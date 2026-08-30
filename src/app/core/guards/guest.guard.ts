@@ -11,12 +11,12 @@ export const guestGuard: CanActivateFn = (route) => {
   const platformId = inject(PLATFORM_ID);
   if (!isPlatformBrowser(platformId)) return true;
 
+  const tokenStorage = inject(TokenStorageService);
+
   // If we just explicitly logged out, always show the login page (don't auto-refresh via cookie).
-  if (route.queryParamMap.get('logout') === 'true') {
+  if (route.queryParamMap.get('logout') === 'true' || tokenStorage.isExplicitlyLoggedOut()) {
     return true;
   }
-
-  const tokenStorage = inject(TokenStorageService);
   const authService = inject(AuthService);
   const router = inject(Router);
   const authNavigation = inject(AuthNavigationService);

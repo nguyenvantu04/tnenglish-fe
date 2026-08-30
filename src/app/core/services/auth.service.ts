@@ -35,7 +35,12 @@ export class AuthService {
       .post<ApiResponse<TokenResponse>>(`${API_CONFIG.baseUrl}/auth/login`, payload, {
         withCredentials: API_CONFIG.withCredentials,
       })
-      .pipe(tap((response) => this.applyAccessToken(response.data?.accessToken ?? null)));
+      .pipe(
+        tap((response) => {
+          this.tokenStorage.setExplicitlyLoggedOut(false);
+          this.applyAccessToken(response.data?.accessToken ?? null);
+        }),
+      );
   }
 
   refreshAccessToken(): Observable<string | null> {
@@ -81,20 +86,18 @@ export class AuthService {
   }
 
   logout(): Observable<ApiResponse<void>> {
-    // Clear client state immediately so guards see us as logged out
-    // even before the HTTP response or if the call fails.
+    // Preserve the explicit logout state across page reloads.
+    this.tokenStorage.setExplicitlyLoggedOut(true);
     this.tokenStorage.clear();
     this.userService.clearMeCache();
     this.isAuthenticated.set(false);
 
-    // Best-effort call to backend to invalidate the refresh cookie (httpOnly).
-    // We don't block on it.
     return this.http
       .post<ApiResponse<void>>(`${API_CONFIG.baseUrl}/auth/logout`, null, {
         withCredentials: API_CONFIG.withCredentials,
       })
       .pipe(
-        catchError(() => of({} as ApiResponse<void>)), // swallow errors; client is already logged out
+        catchError(() => of({} as ApiResponse<void>)),
       );
   }
 

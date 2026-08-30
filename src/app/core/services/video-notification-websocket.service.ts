@@ -11,7 +11,7 @@ export interface VideoNotificationResponse {
 @Injectable({ providedIn: 'root' })
 export class VideoNotificationWebSocketService {
   private readonly client = new Client({
-    brokerURL: 'ws://localhost:8081/ws',
+    brokerURL: 'ws://localhost:8080/ws',
     reconnectDelay: 5000,
     heartbeatIncoming: 4000,
     heartbeatOutgoing: 4000,

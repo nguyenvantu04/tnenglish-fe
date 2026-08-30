@@ -2,6 +2,7 @@ import { Injectable, PLATFORM_ID, inject } from '@angular/core';
 import { isPlatformBrowser } from '@angular/common';
 
 const ACCESS_TOKEN_KEY = 'tn_access_token';
+const LOGOUT_FLAG_KEY = 'tn_logged_out';
 
 @Injectable({ providedIn: 'root' })
 export class TokenStorageService {
@@ -10,6 +11,20 @@ export class TokenStorageService {
   getAccessToken(): string | null {
     if (!this.isBrowser) return null;
     return localStorage.getItem(ACCESS_TOKEN_KEY);
+  }
+
+  isExplicitlyLoggedOut(): boolean {
+    if (!this.isBrowser) return false;
+    return localStorage.getItem(LOGOUT_FLAG_KEY) === 'true';
+  }
+
+  setExplicitlyLoggedOut(value: boolean): void {
+    if (!this.isBrowser) return;
+    if (value) {
+      localStorage.setItem(LOGOUT_FLAG_KEY, 'true');
+      return;
+    }
+    localStorage.removeItem(LOGOUT_FLAG_KEY);
   }
 
   isAccessTokenExpired(token: string | null = this.getAccessToken()): boolean {
