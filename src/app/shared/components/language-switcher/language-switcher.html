@@ -1,0 +1,17 @@
+<button
+  type="button"
+  (click)="toggleLanguage()"
+  class="lang-switcher-btn"
+  [attr.aria-label]="'Switch language to ' + (currentLang() === 'vi' ? 'English' : 'Vietnamese')"
+>
+  <span class="lang-icon" aria-hidden="true">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M5 8h14" />
+      <path d="M4 12h10" />
+      <path d="M6 16h8" />
+      <path d="M15 5c0 5-2 9-5 12" />
+      <path d="M14 19c2.5-1.5 4.5-4.5 5-8" />
+    </svg>
+  </span>
+  <span class="lang-code">{{ currentLang() === 'vi' ? 'VI' : 'EN' }}</span>
+</button>

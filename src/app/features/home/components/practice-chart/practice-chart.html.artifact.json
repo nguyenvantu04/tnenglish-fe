@@ -1,0 +1,19 @@
+{
+  "version": 1,
+  "kind": "html",
+  "title": "fe-tnenglish/src/app/features/home/components/practice-chart/practice-chart.html",
+  "entry": "fe-tnenglish/src/app/features/home/components/practice-chart/practice-chart.html",
+  "renderer": "html",
+  "status": "complete",
+  "exports": [
+    "html",
+    "pdf",
+    "zip"
+  ],
+  "createdAt": "2026-06-07T11:50:08.576Z",
+  "updatedAt": "2026-06-07T11:50:08.576Z",
+  "metadata": {
+    "inferred": true,
+    "reconciled": true
+  }
+}

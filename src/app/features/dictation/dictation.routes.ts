@@ -1,0 +1,16 @@
+import { Routes } from '@angular/router';
+
+export const DICTATION_ROUTES: Routes = [
+  {
+    path: '',
+    loadComponent: () =>
+      import('./pages/dictation-list-page/dictation-list-page').then((m) => m.DictationListPageComponent),
+    title: 'Nghe chép chính tả — TN English',
+  },
+  {
+    path: ':id',
+    loadComponent: () =>
+      import('./pages/dictation-practice-page/dictation-practice-page').then((m) => m.DictationPracticePageComponent),
+    title: 'Luyện nghe — TN English',
+  },
+];

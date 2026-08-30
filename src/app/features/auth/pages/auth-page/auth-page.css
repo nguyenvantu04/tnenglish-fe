@@ -1,0 +1,32 @@
+:host {
+  display: block;
+}
+
+button,
+a,
+input {
+  transition:
+    color 180ms ease,
+    background-color 180ms ease,
+    border-color 180ms ease,
+    box-shadow 180ms ease,
+    opacity 180ms ease;
+}
+
+input::placeholder {
+  color: color-mix(in srgb, var(--color-on-surface-muted) 82%, white 18%);
+}
+
+/* Prevent double focus rings inside .field (global focus-visible + our .field:focus-within ring).
+   The complex aurora + glass layers can turn stacked rings/glows into visual artifacts (the white triangle pointer). */
+.field input:focus-visible,
+.field input:focus {
+  outline: none;
+  box-shadow: none;
+}
+
+/* Extra containment for the glassmorphism + focus glow to avoid compositing artifacts
+   from the drifting orbs / dot pattern / backdrop-filter. */
+.field {
+  isolation: isolate;
+}

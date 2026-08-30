@@ -1,0 +1,70 @@
+import { HttpClient } from '@angular/common/http';
+import { inject, Injectable } from '@angular/core';
+import { finalize, Observable, of, shareReplay, tap } from 'rxjs';
+
+import { ApiResponse } from '../../../core/dto/api-response.dto';
+import { ChangePasswordRequest, UserResponse, UserUpdateRequest } from '../dto/user.dto';
+import { API_CONFIG } from '../../../core/config/api.config';
+
+@Injectable({
+  providedIn: 'root',
+})
+export class UserService {
+  private readonly http = inject(HttpClient);
+  private cachedMe: ApiResponse<UserResponse> | null = null;
+  private meRequest$: Observable<ApiResponse<UserResponse>> | null = null;
+
+  getMe(forceRefresh = false): Observable<ApiResponse<UserResponse>> {
+    if (forceRefresh) {
+      this.clearMeCache();
+    }
+
+    if (this.cachedMe) {
+      return of(this.cachedMe);
+    }
+
+    if (this.meRequest$) {
+      return this.meRequest$;
+    }
+
+    this.meRequest$ = this.http.get<ApiResponse<UserResponse>>(
+      `${API_CONFIG.baseUrl}/users/me`,
+      { withCredentials: API_CONFIG.withCredentials },
+    ).pipe(
+      tap((response) => {
+        this.cachedMe = response;
+      }),
+      finalize(() => {
+        this.meRequest$ = null;
+      }),
+      shareReplay(1),
+    );
+
+    return this.meRequest$;
+  }
+
+  UpdateMe(payload: UserUpdateRequest): Observable<ApiResponse<UserResponse>> {
+    return this.http.put<ApiResponse<UserResponse>>(
+      `${API_CONFIG.baseUrl}/users/me`,
+      payload,
+      { withCredentials: API_CONFIG.withCredentials },
+    ).pipe(
+      tap((response) => {
+        this.cachedMe = response;
+      }),
+    );
+  }
+
+  changePassword(payload: ChangePasswordRequest): Observable<ApiResponse<void>> {
+    return this.http.put<ApiResponse<void>>(
+      `${API_CONFIG.baseUrl}/users/me/password`,
+      payload,
+      { withCredentials: API_CONFIG.withCredentials },
+    );
+  }
+
+  clearMeCache(): void {
+    this.cachedMe = null;
+    this.meRequest$ = null;
+  }
+}

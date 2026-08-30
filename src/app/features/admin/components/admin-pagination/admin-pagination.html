@@ -1,0 +1,25 @@
+@if (totalPages() > 1) {
+  <div *transloco="let t" class="flex flex-col gap-3 border-t border-[var(--color-outline)]/10 px-1 pt-4 sm:flex-row sm:items-center sm:justify-between">
+    <span class="text-xs font-medium text-[var(--color-on-surface-muted)]">
+      {{ t('admin.common.page') }} {{ currentPage() + 1 }} / {{ totalPages() }} · {{ totalElements() }} {{ t('admin.common.records') }}
+    </span>
+    <div class="grid grid-cols-2 gap-2 sm:flex sm:items-center">
+      <button
+        type="button"
+        (click)="goTo(currentPage() - 1)"
+        [disabled]="!hasPrev()"
+        class="rounded-xl border border-[var(--color-outline)]/12 bg-white px-3 py-2 text-xs font-semibold text-[var(--color-on-surface)] transition-colors hover:bg-[var(--color-surface)] disabled:cursor-not-allowed disabled:opacity-40"
+      >
+        ← {{ t('admin.common.previous') }}
+      </button>
+      <button
+        type="button"
+        (click)="goTo(currentPage() + 1)"
+        [disabled]="!hasNext()"
+        class="rounded-xl border border-[var(--color-outline)]/12 bg-white px-3 py-2 text-xs font-semibold text-[var(--color-on-surface)] transition-colors hover:bg-[var(--color-surface)] disabled:cursor-not-allowed disabled:opacity-40"
+      >
+        {{ t('admin.common.next') }} →
+      </button>
+    </div>
+  </div>
+}

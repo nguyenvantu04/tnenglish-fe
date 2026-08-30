@@ -1,0 +1,39 @@
+<header class="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between" *transloco="let t">
+    <div class="flex items-start gap-3">
+        <!-- Hamburger menu - chỉ hiển thị trên mobile/tablet -->
+        <button type="button" (click)="menuClick.emit()"
+            class="mt-1 grid h-10 w-10 shrink-0 place-items-center rounded-[8px] border border-[color:rgba(133,115,119,0.18)] bg-[var(--color-surface-bright)] text-[var(--color-on-surface)] transition hover:bg-[var(--color-surface-container)] lg:hidden"
+            aria-label="Open menu">
+            <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                stroke-linecap="round" stroke-linejoin="round">
+                <line x1="3" y1="6" x2="21" y2="6" />
+                <line x1="3" y1="12" x2="21" y2="12" />
+                <line x1="3" y1="18" x2="21" y2="18" />
+            </svg>
+        </button>
+        <div class="min-w-0">
+            <h1
+                class="font-display flex items-center gap-2 text-[1.35rem] font-bold tracking-tight text-[var(--color-on-surface)] sm:text-[1.5rem] lg:text-[1.75rem]">
+                <span class="truncate">{{ t('home.greeting', { name: userName() }) }}</span>
+                <span class="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-[var(--color-brand-100)] text-[var(--color-brand-600)]"
+                    aria-hidden="true">
+                    <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                        stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M8 13V5" />
+                        <path d="M12 11V3" />
+                        <path d="M16 14V6" />
+                        <path d="M20 10c.5 6-3 11-8 11S4 17 4 12c0-2 1-3.5 2.5-4.5" />
+                    </svg>
+                </span>
+            </h1>
+
+            <p class="mt-1 text-sm font-medium text-[var(--color-on-surface-muted)]">
+                {{ t('home.keepMomentum') }}
+            </p>
+        </div>
+    </div>
+
+    <div class="flex flex-wrap items-center gap-2.5">
+        <app-language-switcher />
+    </div>
+</header>

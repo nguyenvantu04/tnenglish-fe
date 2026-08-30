@@ -1,0 +1,163 @@
+<div class="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm" *transloco="let t">
+    <div class="relative mx-4 w-full max-w-md bg-white rounded-3xl shadow-xl overflow-hidden">
+
+        <!-- Header -->
+        <div class="flex items-center justify-between px-5 py-4 border-b">
+            <div class="font-semibold text-lg text-gray-700">
+                {{ progress().current }} / {{ progress().total }}
+            </div>
+            <button (click)="close.emit()" class="text-2xl text-gray-400 hover:text-gray-600 leading-none">×</button>
+        </div>
+
+        @if (sessionComplete()) {
+        <div class="p-10 text-center">
+            <div class="text-6xl mb-6">🎉</div>
+            <h2 class="text-2xl font-bold mb-2">{{ t('flashcard.sessionComplete') }}</h2>
+            <p class="text-gray-600">{{ reviewedCount() }} {{ t('flashcard.wordsReviewed') }}</p>
+            <button (click)="finishSession()" class="mt-8 px-10 py-3 bg-violet-600 text-white rounded-2xl font-medium">
+                {{ t('flashcard.finish') }}
+            </button>
+        </div>
+        } @else if (currentWord(); as word) {
+
+        <!-- Animated Flip Card Container -->
+        <div class="flip-card-container p-6 cursor-pointer"
+             [@flipCard]="showAnswer() ? 'back' : 'front'"
+             (click)="flipCard()">
+
+            <!-- FRONT SIDE -->
+            <div class="flip-card-face flip-card-front">
+
+                <!-- Image -->
+                @if (word.imageUrl) {
+                <div class="flex justify-center mb-4 pointer-events-none">
+                    <div class="bg-[#f8f1e3] w-32 h-32 rounded-2xl flex items-center justify-center shadow-inner overflow-hidden">
+                        <img [src]="fullUrl(word.imageUrl)" [alt]="word.word" class="max-h-28 object-contain">
+                    </div>
+                </div>
+                }
+
+                <!-- Word + Speaker -->
+                <div class="flex items-center justify-center gap-x-2 mb-1">
+                    <h1 class="text-3xl font-bold text-gray-900 pointer-events-none">{{ word.word }}</h1>
+                    @if (word.audioUrl) {
+                    <button (click)="$event.stopImmediatePropagation(); playAudio(word.audioUrl, word.word)"
+                        class="speaker-btn text-2xl text-violet-500 pointer-events-auto"
+                        title="Play pronunciation"
+                        [disabled]="isPlayingAudio()"
+                        [class.opacity-50]="isPlayingAudio()"
+                        [class.cursor-not-allowed]="isPlayingAudio()">
+                        🔊
+                    </button>
+                    } @else {
+                    <button (click)="$event.stopImmediatePropagation(); playAudio(null, word.word)"
+                        class="speaker-btn text-2xl text-violet-500 pointer-events-auto"
+                        title="Play with TTS"
+                        [disabled]="isPlayingAudio()"
+                        [class.opacity-50]="isPlayingAudio()"
+                        [class.cursor-not-allowed]="isPlayingAudio()">
+                        🔊
+                    </button>
+                    }
+                </div>
+
+                <!-- Pronunciation -->
+                @if (word.pronunciation) {
+                <p class="text-center text-gray-500 font-light mb-6 pointer-events-none">{{ word.pronunciation }}</p>
+                }
+
+                <!-- Tap hint -->
+                <div class="h-32 flex items-center justify-center pointer-events-none">
+                    <div class="text-center">
+                        <div class="text-3xl mb-2">👆</div>
+                        <p class="text-gray-500 text-sm font-medium">{{ t('flashcard.tapToReveal') }}</p>
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- BACK SIDE -->
+            <div class="flip-card-face flip-card-back">
+
+                <!-- Image (smaller on back) -->
+                @if (word.imageUrl) {
+                <div class="flex justify-center mb-3 pointer-events-none">
+                    <div class="bg-[#f8f1e3] w-20 h-20 rounded-xl flex items-center justify-center shadow-inner overflow-hidden">
+                        <img [src]="fullUrl(word.imageUrl)" [alt]="word.word" class="max-h-16 object-contain">
+                    </div>
+                </div>
+                }
+
+                <!-- Word + Speaker -->
+                <div class="flex items-center justify-center gap-x-2 mb-1">
+                    <h1 class="text-2xl font-bold text-gray-900 pointer-events-none">{{ word.word }}</h1>
+                    @if (word.audioUrl) {
+                    <button (click)="$event.stopImmediatePropagation(); playAudio(word.audioUrl, word.word)"
+                        class="speaker-btn text-xl text-violet-500 pointer-events-auto"
+                        title="Play pronunciation"
+                        [disabled]="isPlayingAudio()"
+                        [class.opacity-50]="isPlayingAudio()"
+                        [class.cursor-not-allowed]="isPlayingAudio()">
+                        🔊
+                    </button>
+                    } @else {
+                    <button (click)="$event.stopImmediatePropagation(); playAudio(null, word.word)"
+                        class="speaker-btn text-xl text-violet-500 pointer-events-auto"
+                        title="Play with TTS"
+                        [disabled]="isPlayingAudio()"
+                        [class.opacity-50]="isPlayingAudio()"
+                        [class.cursor-not-allowed]="isPlayingAudio()">
+                        🔊
+                    </button>
+                    }
+                </div>
+
+                <!-- Pronunciation -->
+                @if (word.pronunciation) {
+                <p class="text-center text-gray-500 font-light mb-3 pointer-events-none text-sm">{{ word.pronunciation }}</p>
+                }
+
+                <!-- Meaning -->
+                <div class="bg-violet-50 rounded-xl p-4 mb-3 text-center pointer-events-none">
+                    <p class="text-base font-medium text-gray-800">{{ word.meaning }}</p>
+                </div>
+
+                <!-- Example Sentence -->
+                @if (word.exampleSentence) {
+                <div class="text-xs text-gray-600 italic border-l-3 border-violet-200 pl-3 mb-4 pointer-events-none line-clamp-2">
+                    "{{ word.exampleSentence }}"
+                </div>
+                }
+
+            </div>
+
+        </div>
+
+        <!-- Quality Buttons - Only show after flip -->
+        @if (showAnswer()) {
+        <div class="px-6 pb-8 grid grid-cols-4 gap-3">
+            <button (click)="$event.stopImmediatePropagation(); submitReview('AGAIN')" [disabled]="isSubmitting()"
+                class="quality-btn bg-red-50 text-red-700 border border-red-100 rounded-2xl py-4 text-sm">
+                <div class="text-3xl font-bold">1</div>
+                <div class="mt-1">{{ t('flashcard.again') }}</div>
+            </button>
+            <button (click)="$event.stopImmediatePropagation(); submitReview('HARD')" [disabled]="isSubmitting()"
+                class="quality-btn bg-orange-50 text-orange-700 border border-orange-100 rounded-2xl py-4 text-sm">
+                <div class="text-3xl font-bold">2</div>
+                <div class="mt-1">{{ t('flashcard.hard') }}</div>
+            </button>
+            <button (click)="$event.stopImmediatePropagation(); submitReview('GOOD')" [disabled]="isSubmitting()"
+                class="quality-btn bg-blue-50 text-blue-700 border border-blue-100 rounded-2xl py-4 text-sm">
+                <div class="text-3xl font-bold">3</div>
+                <div class="mt-1">{{ t('flashcard.good') }}</div>
+            </button>
+            <button (click)="$event.stopImmediatePropagation(); submitReview('EASY')" [disabled]="isSubmitting()"
+                class="quality-btn bg-emerald-50 text-emerald-700 border border-emerald-100 rounded-2xl py-4 text-sm">
+                <div class="text-3xl font-bold">4</div>
+                <div class="mt-1">{{ t('flashcard.easy') }}</div>
+            </button>
+        </div>
+        }
+        }
+    </div>
+</div>

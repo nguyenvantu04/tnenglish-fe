@@ -1,0 +1,25 @@
+<div *transloco="let t" class="flex flex-col gap-2 rounded-xl border border-slate-200/80 bg-white px-4 py-3 text-sm text-slate-500 shadow-sm sm:flex-row sm:items-center sm:justify-between">
+  <span>
+    {{ t('admin.common.page') }}
+    <strong class="text-slate-900">{{ page() + 1 }}</strong>/<strong class="text-slate-900">{{ totalPages() || 1 }}</strong>
+    · {{ totalElements() }} {{ t('admin.common.records') }}
+  </span>
+  <div class="flex gap-2">
+    <button
+      type="button"
+      (click)="previous()"
+      [disabled]="!hasPrevious()"
+      class="rounded-lg border border-slate-200 px-3 py-1.5 font-medium text-slate-700 disabled:cursor-not-allowed disabled:opacity-40 hover:bg-slate-50"
+    >
+      {{ t('admin.common.previous') }}
+    </button>
+    <button
+      type="button"
+      (click)="next()"
+      [disabled]="!hasNext()"
+      class="rounded-lg border border-slate-200 px-3 py-1.5 font-medium text-slate-700 disabled:cursor-not-allowed disabled:opacity-40 hover:bg-slate-50"
+    >
+      {{ t('admin.common.next') }}
+    </button>
+  </div>
+</div>

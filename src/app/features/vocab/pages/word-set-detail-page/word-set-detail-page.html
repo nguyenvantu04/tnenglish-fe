@@ -1,0 +1,377 @@
+<div class="flex h-[100dvh] w-full overflow-hidden bg-[var(--color-surface)]">
+    <app-home-sidebar [mobileOpen]="drawerOpen()" (closeMobile)="closeDrawer()" />
+
+    <main class="min-w-0 flex-1 overflow-y-auto">
+        <div class="mx-auto max-w-[1280px] px-4 py-4 sm:px-5 sm:py-5 lg:px-8 lg:py-6 xl:px-9">
+            <ng-container *transloco="let t">
+
+                @if (loading()) {
+                <div class="flex items-center justify-center py-16">
+                    <app-spinner size="lg" />
+                </div>
+                } @else if (accessState() !== 'none') {
+                <div class="flex flex-col items-center justify-center gap-4 py-14 text-center">
+                    <div class="grid h-16 w-16 place-items-center rounded-full bg-[var(--color-surface-container)]">
+                        <svg class="h-7 w-7 text-[var(--color-on-surface-muted)]" viewBox="0 0 24 24" fill="none"
+                            stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M12 15v2" />
+                            <path d="M10 11.5a2 2 0 1 1 4 0c0 1-1 1.5-1.5 2" />
+                            <circle cx="12" cy="12" r="9" />
+                        </svg>
+                    </div>
+                    <div>
+                        <h1 class="font-display text-[1.5rem] font-extrabold tracking-tight text-[var(--color-on-surface)] sm:text-[1.75rem]">
+                            {{ accessState() === 'login-required'
+                                ? t('wordSetDetail.loginRequiredTitle')
+                                : t('wordSetDetail.premiumRequiredTitle') }}
+                        </h1>
+                        <p class="mt-2 max-w-xl text-sm leading-relaxed text-[var(--color-on-surface-muted)]">
+                            {{ accessState() === 'login-required'
+                                ? t('wordSetDetail.loginRequiredDescription')
+                                : t('wordSetDetail.premiumRequiredDescription') }}
+                        </p>
+                    </div>
+                    <div class="flex flex-wrap items-center justify-center gap-3">
+                        <button type="button" (click)="handleAccessCta()"
+                            class="rounded-[10px] bg-[var(--color-brand-500)] px-5 py-2.5 text-sm font-bold text-white shadow-sm transition hover:brightness-110">
+                            {{ accessState() === 'login-required'
+                                ? t('wordSetDetail.loginRequiredCta')
+                                : t('wordSetDetail.premiumRequiredCta') }}
+                        </button>
+                        <button type="button" (click)="goBackToSet()"
+                            class="rounded-[10px] border border-[color:rgba(133,115,119,0.18)] bg-[var(--color-surface-bright)] px-5 py-2.5 text-sm font-bold text-[var(--color-on-surface)] transition hover:bg-[var(--color-surface-container)]">
+                            {{ t('wordSetDetail.backToSetCta') }}
+                        </button>
+                    </div>
+                </div>
+                } @else if (wordSet(); as ws) {
+
+                <!-- Back link -->
+                <a [routerLink]="['/vocab', slug()]"
+                    class="inline-flex items-center gap-1.5 text-sm font-semibold text-[var(--color-on-surface-muted)] transition hover:text-[var(--color-brand-500)]">
+                    <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                        stroke-linecap="round" stroke-linejoin="round">
+                        <line x1="19" y1="12" x2="5" y2="12" />
+                        <polyline points="12 19 5 12 12 5" />
+                    </svg>
+                    {{ t('wordSetDetail.backToSet') }}
+                </a>
+
+                <!-- Header -->
+                <div class="mt-3">
+                    <p class="text-sm font-semibold text-[var(--color-on-surface-muted)]">{{ ws.vocabularySetName }}</p>
+                    <h1 class="mt-1 font-display text-[1.5rem] font-extrabold tracking-tight text-[var(--color-on-surface)] sm:text-[1.75rem]">
+                        {{ ws.name }}
+                    </h1>
+                </div>
+
+                <!-- Stats bar -->
+                <div class="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
+                    <div class="rounded-[12px] border border-[color:rgba(133,115,119,0.1)] bg-[var(--color-surface-bright)] px-4 py-3 text-center">
+                        <p class="text-2xl font-extrabold text-[var(--color-on-surface)]">{{ stats().totalWords }}</p>
+                        <p class="mt-0.5 text-xs font-semibold text-[var(--color-on-surface-muted)]">{{ t('wordSetDetail.totalWords') }}</p>
+                    </div>
+                    <div class="rounded-[12px] border border-[color:rgba(133,115,119,0.1)] bg-[var(--color-surface-bright)] px-4 py-3 text-center">
+                        <p class="text-2xl font-extrabold text-emerald-500">{{ stats().mastered }}</p>
+                        <p class="mt-0.5 text-xs font-semibold text-[var(--color-on-surface-muted)]">{{ t('wordSetDetail.mastered') }}</p>
+                    </div>
+                    <div class="rounded-[12px] border border-[color:rgba(133,115,119,0.1)] bg-[var(--color-surface-bright)] px-4 py-3 text-center">
+                        <p class="text-2xl font-extrabold text-amber-500">{{ stats().learning }}</p>
+                        <p class="mt-0.5 text-xs font-semibold text-[var(--color-on-surface-muted)]">{{ t('wordSetDetail.learning') }}</p>
+                    </div>
+                    <div class="rounded-[12px] border border-[color:rgba(133,115,119,0.1)] bg-[var(--color-surface-bright)] px-4 py-3 text-center">
+                        <p class="text-2xl font-extrabold text-blue-500">{{ stats().newCount }}</p>
+                        <p class="mt-0.5 text-xs font-semibold text-[var(--color-on-surface-muted)]">{{ t('wordSetDetail.new') }}</p>
+                    </div>
+                </div>
+
+                <!-- Due today + action buttons -->
+                <div class="mt-4 flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                        <!-- Tiến độ nghe từ -->
+                        <div class="flex items-center gap-2">
+                            <div class="h-2 w-32 overflow-hidden rounded-full bg-[var(--color-surface-container)]">
+                                <div class="h-full rounded-full bg-[var(--color-brand-500)] transition-all duration-300"
+                                    [style.width.%]="vocabularies().length ? (listenedIds().size / vocabularies().length) * 100 : 0"></div>
+                            </div>
+                            <p class="text-sm font-bold text-[var(--color-on-surface-muted)]">
+                                {{ listenedIds().size }}/{{ vocabularies().length }} {{ t('wordSetDetail.listened') }}
+                            </p>
+                        </div>
+                        @if (!allListened()) {
+                        <p class="mt-1 text-xs text-[var(--color-on-surface-muted)]">{{ t('wordSetDetail.listenHint') }}</p>
+                        }
+                    </div>
+                    <div class="flex items-center gap-3">
+                        <button type="button" (click)="startPractice()"
+                            [disabled]="!allListened()"
+                            class="flex items-center gap-2 rounded-[10px] cta-glow px-5 py-2.5 text-sm font-bold text-white shadow-[var(--shadow-glow)] transition hover:brightness-110 disabled:opacity-50 disabled:cursor-not-allowed">
+                            @if (!allListened()) {
+                            <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <rect x="3" y="11" width="18" height="11" rx="2" ry="2" /><path d="M7 11V7a5 5 0 0 1 10 0v4" />
+                            </svg>
+                            } @else {
+                            <svg class="h-4 w-4" viewBox="0 0 24 24" fill="currentColor">
+                                <polygon points="5 3 19 12 5 21 5 3" />
+                            </svg>
+                            }
+                            {{ t('wordSetDetail.startPractice') }}
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Tabs + View toggle -->
+                <div class="mt-5 flex flex-wrap items-center justify-between gap-3 border-b border-[color:rgba(133,115,119,0.1)] pb-3">
+                    <div class="flex items-center gap-1 rounded-full border border-[color:rgba(133,115,119,0.15)] bg-[var(--color-surface-bright)] p-1">
+                        <button type="button" (click)="activeTab.set('vocabulary')"
+                            class="rounded-full px-4 py-1.5 text-xs font-bold transition"
+                            [class]="activeTab() === 'vocabulary'
+                                ? 'bg-[var(--color-brand-500)] text-white shadow-sm'
+                                : 'text-[var(--color-on-surface)] hover:bg-[var(--color-surface-container)]'">
+                            {{ t('wordSetDetail.vocabularyTab') }}
+                        </button>
+                        <button type="button" (click)="activeTab.set('progress')"
+                            class="rounded-full px-4 py-1.5 text-xs font-bold transition"
+                            [class]="activeTab() === 'progress'
+                                ? 'bg-[var(--color-brand-500)] text-white shadow-sm'
+                                : 'text-[var(--color-on-surface)] hover:bg-[var(--color-surface-container)]'">
+                            {{ t('wordSetDetail.progressTab') }}
+                        </button>
+                    </div>
+
+                    @if (activeTab() === 'vocabulary') {
+                    <div class="flex items-center gap-1 rounded-full border border-[color:rgba(133,115,119,0.15)] bg-[var(--color-surface-bright)] p-1">
+                        <button type="button" (click)="viewMode.set('card')"
+                            class="flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-bold transition"
+                            [class]="viewMode() === 'card'
+                                ? 'bg-[var(--color-brand-500)] text-white shadow-sm'
+                                : 'text-[var(--color-on-surface)] hover:bg-[var(--color-surface-container)]'">
+                            <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="currentColor"><path d="M4 5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v4a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5Zm10 0a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v4a1 1 0 0 1-1 1h-4a1 1 0 0 1-1-1V5ZM4 15a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v4a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1v-4Zm10 0a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v4a1 1 0 0 1-1 1h-4a1 1 0 0 1-1-1v-4Z"/></svg>
+                            {{ t('wordSetDetail.cardView') }}
+                        </button>
+                        <button type="button" (click)="viewMode.set('table')"
+                            class="flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-bold transition"
+                            [class]="viewMode() === 'table'
+                                ? 'bg-[var(--color-brand-500)] text-white shadow-sm'
+                                : 'text-[var(--color-on-surface)] hover:bg-[var(--color-surface-container)]'">
+                            <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="currentColor"><path d="M3 5a1 1 0 0 1 1-1h16a1 1 0 0 1 0 2H4a1 1 0 0 1-1-1Zm0 5a1 1 0 0 1 1-1h16a1 1 0 0 1 0 2H4a1 1 0 0 1-1-1Zm0 5a1 1 0 0 1 1-1h16a1 1 0 0 1 0 2H4a1 1 0 0 1-1-1Zm0 5a1 1 0 0 1 1-1h16a1 1 0 0 1 0 2H4a1 1 0 0 1-1-1Z"/></svg>
+                            {{ t('wordSetDetail.tableView') }}
+                        </button>
+                    </div>
+                    }
+                </div>
+
+                <!-- Vocabulary tab -->
+                @if (activeTab() === 'vocabulary') {
+
+                    <p class="mt-4 text-sm font-semibold text-[var(--color-on-surface-muted)]">
+                        {{ vocabularies().length }} {{ t('wordSetDetail.totalWords') | lowercase }}
+                    </p>
+
+                    @if (viewMode() === 'card') {
+                    <!-- Card view -->
+                    <div class="mt-3 grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-3 rise">
+                        @for (v of vocabularies(); track v.id) {
+                        <div class="vocab-card relative flex flex-col overflow-hidden rounded-[12px] border border-[color:rgba(133,115,119,0.1)] bg-[var(--color-surface-bright)] shadow-sm transition hover:shadow-md hover:-translate-y-0.5">
+                            <!-- Image -->
+                            @if (v.imageUrl) {
+                            <div class="relative w-full overflow-hidden bg-[var(--color-surface-container)]">
+                                <img [src]="fullUrl(v.imageUrl)" [alt]="v.word" class="w-full object-contain" style="max-height: 200px;" />
+                            </div>
+                            }
+
+                            <div class="flex flex-1 flex-col p-4">
+                                <!-- Status + Part of speech badges -->
+                                <div class="flex items-center gap-2">
+                                    @switch (getStatus(v.id)) {
+                                        @case ('MASTERED') {
+                                            <span class="rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-[0.65rem] font-bold text-emerald-600">{{ t('wordSetDetail.masteredWord') }}</span>
+                                        }
+                                        @case ('LEARNING') {
+                                            <span class="rounded-full bg-red-500/15 px-2.5 py-0.5 text-[0.65rem] font-bold text-red-500">{{ t('wordSetDetail.needReview') }}</span>
+                                        }
+                                        @case ('REVIEWING') {
+                                            <span class="rounded-full bg-red-500/15 px-2.5 py-0.5 text-[0.65rem] font-bold text-red-500">{{ t('wordSetDetail.needReview') }}</span>
+                                        }
+                                        @default {
+                                            <span class="rounded-full bg-blue-500/15 px-2.5 py-0.5 text-[0.65rem] font-bold text-blue-500">{{ t('wordSetDetail.newWord') }}</span>
+                                        }
+                                    }
+                                    @if (v.partOfSpeech) {
+                                    <span class="rounded-full border border-[color:rgba(133,115,119,0.15)] px-2.5 py-0.5 text-[0.65rem] font-semibold text-[var(--color-on-surface-muted)]">{{ v.partOfSpeech | lowercase }}</span>
+                                    }
+                                    @if (isListened(v.id)) {
+                                    <span class="ml-auto inline-flex items-center gap-1 rounded-full bg-emerald-500/15 px-2 py-0.5 text-[0.65rem] font-bold text-emerald-600">
+                                        <svg class="h-3 w-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12" /></svg>
+                                        {{ t('wordSetDetail.listenedWord') }}
+                                    </span>
+                                    }
+                                </div>
+
+                                <!-- Word + Audio -->
+                                <div class="mt-2.5 flex items-center justify-between gap-2">
+                                    <h3 class="font-vocab text-lg font-extrabold text-[var(--color-on-surface)]">{{ v.word }}</h3>
+                                    <button type="button" (click)="speak(v)"
+                                        class="grid h-8 w-8 shrink-0 place-items-center rounded-full transition hover:bg-[var(--color-surface-container)] hover:text-[var(--color-brand-500)]"
+                                        [class]="isSpeaking(v.id) ? 'animate-pulse bg-[var(--color-brand-500)] text-white' : 'text-[var(--color-on-surface-muted)]'">
+                                        <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" /><path d="M15.54 8.46a5 5 0 0 1 0 7.07" /><path d="M19.07 4.93a10 10 0 0 1 0 14.14" />
+                                        </svg>
+                                    </button>
+                                </div>
+
+                                <!-- Pronunciation -->
+                                @if (v.pronunciation) {
+                                <p class="font-ipa mt-0.5 text-xs text-[var(--color-on-surface-muted)]">{{ v.pronunciation }}</p>
+                                }
+
+                                <!-- Meaning -->
+                                <p class="mt-1.5 text-sm font-semibold text-[var(--color-on-surface)]">{{ v.meaning }}</p>
+
+                                <!-- Example -->
+                                @if (v.exampleSentence) {
+                                <div class="mt-3 rounded-[8px] border-l-[3px] border-[var(--color-brand-200)] bg-[var(--color-surface)] px-3 py-2">
+                                    <p class="text-xs italic leading-relaxed text-[var(--color-on-surface-muted)]">"{{ v.exampleSentence }}"</p>
+                                </div>
+                                }
+                            </div>
+                        </div>
+                        }
+                    </div>
+                    } @else {
+                    <!-- Table view -->
+                    <div class="mt-4 overflow-x-auto rounded-[12px] border border-[color:rgba(133,115,119,0.1)] bg-[var(--color-surface-bright)]">
+                        <table class="w-full min-w-[700px] text-left text-sm">
+                            <thead class="border-b border-[color:rgba(133,115,119,0.1)] bg-[var(--color-surface)]/60 text-xs uppercase text-[var(--color-on-surface-muted)]">
+                                <tr>
+                                    <th class="px-4 py-3 font-semibold">{{ t('wordSetDetail.tableWord') }}</th>
+                                    <th class="px-4 py-3 font-semibold">{{ t('wordSetDetail.tablePronunciation') }}</th>
+                                    <th class="px-4 py-3 font-semibold">{{ t('wordSetDetail.tableMeaning') }}</th>
+                                    <th class="px-4 py-3 font-semibold">{{ t('wordSetDetail.tablePartOfSpeech') }}</th>
+                                    <th class="px-4 py-3 font-semibold">{{ t('wordSetDetail.tableStatus') }}</th>
+                                    <th class="px-4 py-3 font-semibold text-right"></th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @for (v of vocabularies(); track v.id) {
+                                <tr class="border-b border-[color:rgba(133,115,119,0.06)] transition hover:bg-[var(--color-surface)]/70">
+                                    <td class="font-vocab px-4 py-3 font-bold text-[var(--color-on-surface)]">{{ v.word }}</td>
+                                    <td class="font-ipa px-4 py-3 text-[var(--color-on-surface-muted)]">{{ v.pronunciation ?? '' }}</td>
+                                    <td class="max-w-[16rem] whitespace-normal break-words px-4 py-3 text-[var(--color-on-surface)]">{{ v.meaning }}</td>
+                                    <td class="px-4 py-3">
+                                        @if (v.partOfSpeech) {
+                                        <span class="rounded-full bg-[var(--color-surface-container)] px-2.5 py-0.5 text-xs font-medium text-[var(--color-on-surface-muted)]">{{ v.partOfSpeech | lowercase }}</span>
+                                        }
+                                    </td>
+                                    <td class="px-4 py-3">
+                                        @switch (getStatus(v.id)) {
+                                            @case ('MASTERED') {
+                                                <span class="rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-semibold text-emerald-600">{{ t('wordSetDetail.masteredWord') }}</span>
+                                            }
+                                            @case ('LEARNING') {
+                                                <span class="rounded-full bg-red-100 px-2.5 py-0.5 text-xs font-semibold text-red-500">{{ t('wordSetDetail.needReview') }}</span>
+                                            }
+                                            @case ('REVIEWING') {
+                                                <span class="rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-semibold text-amber-600">{{ t('wordSetDetail.needReview') }}</span>
+                                            }
+                                            @default {
+                                                <span class="rounded-full bg-blue-100 px-2.5 py-0.5 text-xs font-semibold text-blue-500">{{ t('wordSetDetail.newWord') }}</span>
+                                            }
+                                        }
+                                    </td>
+                                    <td class="px-4 py-3 text-right">
+                                        <button type="button" (click)="speak(v)"
+                                            class="grid h-8 w-8 place-items-center rounded-full transition hover:bg-[var(--color-surface-container)] hover:text-[var(--color-brand-500)]"
+                                            [class]="isSpeaking(v.id) ? 'animate-pulse bg-[var(--color-brand-500)] text-white' : 'text-[var(--color-on-surface-muted)]'">
+                                            <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                                <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" /><path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
+                                            </svg>
+                                        </button>
+                                    </td>
+                                </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                    }
+
+                    @if (vocabularies().length === 0) {
+                    <div class="mt-7 flex flex-col items-center text-center">
+                        <div class="grid h-16 w-16 place-items-center rounded-full bg-[var(--color-surface-container)]">
+                            <svg class="h-7 w-7 text-[var(--color-on-surface-muted)]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z" />
+                                <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z" />
+                            </svg>
+                        </div>
+                        <p class="mt-3 text-sm font-bold text-[var(--color-on-surface)]">{{ t('wordSetDetail.noVocabularies') }}</p>
+                    </div>
+                    }
+
+                } @else {
+                <!-- Progress tab -->
+                <div class="mt-4 overflow-x-auto rounded-[12px] border border-[color:rgba(133,115,119,0.1)] bg-[var(--color-surface-bright)]">
+                    <table class="w-full min-w-[600px] text-left text-sm">
+                        <thead class="border-b border-[color:rgba(133,115,119,0.1)] bg-[var(--color-surface)]/60 text-xs uppercase text-[var(--color-on-surface-muted)]">
+                            <tr>
+                                <th class="px-4 py-3 font-semibold">{{ t('wordSetDetail.progressWord') }}</th>
+                                <th class="px-4 py-3 font-semibold">{{ t('wordSetDetail.tableMeaning') }}</th>
+                                <th class="px-4 py-3 font-semibold">{{ t('wordSetDetail.progressStatus') }}</th>
+                                <th class="px-4 py-3 font-semibold">{{ t('wordSetDetail.progressNextReview') }}</th>
+                                <th class="px-4 py-3 font-semibold text-center">{{ t('wordSetDetail.progressCorrect') }}</th>
+                                <th class="px-4 py-3 font-semibold text-center">{{ t('wordSetDetail.progressIncorrect') }}</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @for (item of progressList(); track item.id) {
+                            <tr class="border-b border-[color:rgba(133,115,119,0.06)] transition hover:bg-[var(--color-surface)]/70">
+                                <td class="px-4 py-3 font-bold text-[var(--color-on-surface)]">{{ item.word }}</td>
+                                <td class="max-w-[14rem] whitespace-normal break-words px-4 py-3 text-[var(--color-on-surface)]">{{ item.meaning }}</td>
+                                <td class="px-4 py-3">
+                                    @if (item.progress) {
+                                        @switch (item.progress.status) {
+                                            @case ('MASTERED') {
+                                                <span class="rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-semibold text-emerald-600">{{ t('wordSetDetail.masteredWord') }}</span>
+                                            }
+                                            @case ('LEARNING') {
+                                                <span class="rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-semibold text-amber-600">{{ t('wordSetDetail.learning') }}</span>
+                                            }
+                                            @case ('REVIEWING') {
+                                                <span class="rounded-full bg-blue-100 px-2.5 py-0.5 text-xs font-semibold text-blue-500">{{ t('wordSetDetail.learning') }}</span>
+                                            }
+                                            @default {
+                                                <span class="rounded-full bg-gray-100 px-2.5 py-0.5 text-xs font-semibold text-gray-500">{{ t('wordSetDetail.notStudied') }}</span>
+                                            }
+                                        }
+                                    } @else {
+                                        <span class="rounded-full bg-gray-100 px-2.5 py-0.5 text-xs font-semibold text-gray-500">{{ t('wordSetDetail.notStudied') }}</span>
+                                    }
+                                </td>
+                                <td class="px-4 py-3 text-xs text-[var(--color-on-surface-muted)]">
+                                    @if (item.progress?.nextReviewAt) {
+                                        {{ item.progress!.nextReviewAt | date:'dd/MM/yyyy' }}
+                                    } @else {
+                                        —
+                                    }
+                                </td>
+                                <td class="px-4 py-3 text-center text-xs font-semibold text-emerald-600">{{ item.progress?.totalCorrect ?? 0 }}</td>
+                                <td class="px-4 py-3 text-center text-xs font-semibold text-red-500">{{ item.progress?.totalIncorrect ?? 0 }}</td>
+                            </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+                }
+
+                }
+            </ng-container>
+        </div>
+    </main>
+</div>
+
+@if (showPractice()) {
+<app-flashcard-practice
+    [dueWords]="practiceWords()"
+    [wordSetId]="wordSet()!.id"
+    (close)="closePractice()"
+    (reviewComplete)="onReviewComplete()" />
+}

@@ -1,0 +1,4 @@
+/* Audio player styles - can be extended later */
+:host {
+	display: block;
+}

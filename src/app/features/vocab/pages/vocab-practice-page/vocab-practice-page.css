@@ -1,0 +1,20 @@
+:host {
+    display: block;
+    min-height: 100dvh;
+    background: var(--color-surface);
+}
+
+.vocab-card::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    opacity: 0;
+    transition: opacity 0.3s;
+    background: linear-gradient(135deg, rgba(217, 45, 125, 0.04), transparent 60%);
+    pointer-events: none;
+}
+
+.vocab-card:hover::after {
+    opacity: 1;
+}

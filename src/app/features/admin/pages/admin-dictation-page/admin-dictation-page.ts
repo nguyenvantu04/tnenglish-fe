@@ -1,0 +1,239 @@
+import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { FormsModule } from '@angular/forms';
+import { TranslocoDirective } from '@jsverse/transloco';
+import { AdminDictationService } from '../../services/admin-dictation.service';
+import {
+  AdminDictationLessonAutoCreateRequest,
+  AdminDictationLessonResponse,
+  DictationLevel,
+} from '../../dto/admin-dictation.dto';
+import { PageResponse } from '../../../../core/dto/page-response.dto';
+import { API_CONFIG } from '../../../../core/config/api.config';
+import { AdminConfirmDialogComponent } from '../../components/admin-confirm-dialog/admin-confirm-dialog';
+import { AdminPaginationComponent } from '../../components/admin-pagination/admin-pagination';
+import { ToastService } from '../../../../shared/services/toast.service';
+import {
+  VideoNotificationResponse,
+  VideoNotificationWebSocketService,
+} from '../../../../core/services/video-notification-websocket.service';
+import { AdminI18nService } from '../../services/admin-i18n.service';
+
+const LEVEL_OPTIONS: readonly Exclude<DictationLevel, null>[] = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'];
+
+@Component({
+  selector: 'app-admin-dictation-page',
+  standalone: true,
+  imports: [FormsModule, TranslocoDirective, AdminConfirmDialogComponent, AdminPaginationComponent],
+  templateUrl: './admin-dictation-page.html',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class AdminDictationPageComponent {
+  private readonly service = inject(AdminDictationService);
+  private readonly toast = inject(ToastService);
+  private readonly videoNotifications = inject(VideoNotificationWebSocketService);
+  private readonly i18n = inject(AdminI18nService);
+  private readonly destroyRef = inject(DestroyRef);
+
+  readonly levelOptions = LEVEL_OPTIONS;
+
+  readonly page = signal<PageResponse<AdminDictationLessonResponse> | undefined>(undefined);
+  readonly loading = signal(true);
+  readonly currentPage = signal(0);
+
+  // Create-auto form
+  readonly showForm = signal(false);
+  readonly submitting = signal(false);
+  readonly formYoutubeUrl = signal('');
+  readonly formTitle = signal('');
+  readonly formLevel = signal<DictationLevel>(null);
+
+  // Detail modal
+  readonly detailItem = signal<AdminDictationLessonResponse | null>(null);
+
+  readonly deleteTarget = signal<AdminDictationLessonResponse | null>(null);
+
+  ngOnInit(): void {
+    this.videoNotifications.connect();
+    this.videoNotifications.notifications$
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((notification) => this.handleVideoNotification(notification));
+    this.destroyRef.onDestroy(() => this.videoNotifications.disconnect());
+    this.loadData();
+  }
+
+  loadData(): void {
+    this.loading.set(true);
+    const sub = this.service.getAll({ page: this.currentPage(), size: 20 }).subscribe({
+      next: (res) => {
+        this.page.set(res.data);
+        this.loading.set(false);
+      },
+      error: (err) => {
+        this.toast.error(err?.error?.message ?? this.i18n.t('admin.dictation.loadError'));
+        this.loading.set(false);
+      },
+    });
+    this.destroyRef.onDestroy(() => sub.unsubscribe());
+  }
+
+  refresh(): void {
+    this.loadData();
+  }
+
+  onPageChange(p: number): void {
+    this.currentPage.set(p);
+    this.loadData();
+  }
+
+  // ===== Create auto =====
+
+  openCreateForm(): void {
+    this.formYoutubeUrl.set('');
+    this.formTitle.set('');
+    this.formLevel.set(null);
+    this.showForm.set(true);
+  }
+
+  submitCreateAuto(): void {
+    const youtubeUrl = this.formYoutubeUrl().trim();
+    if (!youtubeUrl) return;
+
+    const payload: AdminDictationLessonAutoCreateRequest = {
+      youtubeUrl,
+      title: this.formTitle().trim() || undefined,
+      level: this.formLevel(),
+    };
+
+    this.submitting.set(true);
+    this.service.createAuto(payload).subscribe({
+      next: () => {
+        this.submitting.set(false);
+        this.showForm.set(false);
+        this.toast.success(this.i18n.t('admin.dictation.created'));
+        this.currentPage.set(0);
+        this.loadData();
+      },
+      error: (err) => {
+        this.submitting.set(false);
+        this.toast.error(err?.error?.message ?? this.i18n.t('admin.dictation.saveError'));
+      },
+    });
+  }
+
+  // ===== Detail =====
+
+  openDetail(item: AdminDictationLessonResponse): void {
+    // List endpoint omits sentences; fetch full record for the detail view.
+    this.service.getById(item.id).subscribe({
+      next: (res) => this.detailItem.set(res.data ?? item),
+      error: (err) => this.toast.error(err?.error?.message ?? this.i18n.t('admin.dictation.loadError')),
+    });
+  }
+
+  // ===== Status =====
+
+  publish(item: AdminDictationLessonResponse): void {
+    this.service.updateStatus(item.id, 'PUBLISHED').subscribe({
+      next: () => {
+        this.toast.success(this.i18n.t('admin.dictation.publishedSuccess'));
+        this.loadData();
+      },
+      error: (err) => this.toast.error(err?.error?.message ?? this.i18n.t('admin.common.actionError')),
+    });
+  }
+
+  unpublish(item: AdminDictationLessonResponse): void {
+    this.service.updateStatus(item.id, 'DRAFT').subscribe({
+      next: () => {
+        this.toast.success(this.i18n.t('admin.dictation.unpublishedSuccess'));
+        this.loadData();
+      },
+      error: (err) => this.toast.error(err?.error?.message ?? this.i18n.t('admin.common.actionError')),
+    });
+  }
+
+  // ===== Delete / restore =====
+
+  confirmDelete(item: AdminDictationLessonResponse): void {
+    this.deleteTarget.set(item);
+  }
+
+  doDelete(): void {
+    const target = this.deleteTarget();
+    if (!target) return;
+    this.service.delete(target.id).subscribe({
+      next: () => {
+        this.deleteTarget.set(null);
+        this.toast.success(this.i18n.t('admin.dictation.deleted'));
+        this.loadData();
+      },
+      error: (err) => this.toast.error(err?.error?.message ?? this.i18n.t('admin.common.actionError')),
+    });
+  }
+
+  doRestore(item: AdminDictationLessonResponse): void {
+    this.service.restore(item.id).subscribe({
+      next: () => {
+        this.toast.success(this.i18n.t('admin.dictation.restoredSuccess'));
+        this.loadData();
+      },
+      error: (err) => this.toast.error(err?.error?.message ?? this.i18n.t('admin.common.actionError')),
+    });
+  }
+
+  // ===== WebSocket notifications =====
+
+  private handleVideoNotification(notification: VideoNotificationResponse): void {
+    if (notification.status === 'COMPLETED') {
+      this.toast.success(notification.message || this.i18n.t('admin.dictation.videoCompleted'));
+    } else {
+      this.toast.error(notification.message || this.i18n.t('admin.dictation.videoFailed'));
+    }
+
+    this.loadData();
+    if (this.detailItem()?.id === notification.lessonId) {
+      this.refreshDetail(notification.lessonId);
+    }
+  }
+
+  private refreshDetail(lessonId: number): void {
+    this.service
+      .getById(lessonId)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (res) => this.detailItem.set(res.data ?? this.detailItem()),
+        error: () => this.detailItem.set(null),
+      });
+  }
+
+  // ===== Helpers =====
+
+  formatStatus(status: string): string {
+    return this.i18n.formatStatus(status);
+  }
+
+  statusBadgeClass(status: string): string {
+    switch (status) {
+      case 'PUBLISHED':
+        return 'bg-emerald-100 text-emerald-600';
+      case 'DRAFT':
+        return 'bg-amber-100 text-amber-600';
+      case 'PROCESSING':
+        return 'bg-blue-100 text-blue-600';
+      case 'FAILED':
+        return 'bg-red-100 text-red-600';
+      case 'REVOKED':
+        return 'bg-gray-200 text-gray-600';
+      default:
+        return 'bg-gray-100 text-gray-500';
+    }
+  }
+
+  getFullAssetUrl(relativePath: string | null): string {
+    if (!relativePath) return '';
+    if (relativePath.startsWith('http')) return relativePath;
+    const cleanPath = relativePath.replace(/\\/g, '/').replace(/^uploads\//i, '');
+    return `${API_CONFIG.baseUrl}/uploads/${cleanPath}`;
+  }
+}

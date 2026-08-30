@@ -1,0 +1,71 @@
+<div *transloco="let t" class="chart-container">
+    <div class="chart-header">
+        <div>
+            <h3 class="chart-title">{{ t('practiceChart.practiceMinutes') }}</h3>
+            <p class="chart-subtitle">{{ t('practiceChart.last7Days') }}</p>
+        </div>
+        <span class="chart-badge">
+            {{ t('home.thisWeek') }}
+        </span>
+    </div>
+
+    <div class="mt-5">
+        @let g = chartGeometry();
+        @if (!hasData()) {
+        <!-- Zero State -->
+        <div class="zero-state">
+            <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" class="mx-auto mb-3 opacity-40" aria-hidden="true">
+                <path d="M3 3v18h18"/>
+                <path d="M18 17V9"/>
+                <path d="M13 17V5"/>
+                <path d="M8 17v-3"/>
+            </svg>
+            <p class="zero-state-text">{{ t('practiceChart.noData') }}</p>
+        </div>
+        } @else {
+        <svg [attr.viewBox]="'0 0 ' + g.width + ' ' + g.height" class="chart-svg" preserveAspectRatio="xMidYMid meet">
+            <defs>
+                <linearGradient id="practiceArea" x1="0" y1="0" x2="0" y2="1" class="area-gradient">
+                    <stop offset="0%" stop-color="var(--color-brand-500)" stop-opacity="0.18" />
+                    <stop offset="100%" stop-color="var(--color-brand-500)" stop-opacity="0" />
+                </linearGradient>
+            </defs>
+
+            <!-- Grid Lines -->
+            @for (n of [0, 0.25, 0.5, 0.75, 1]; track $index) {
+            @let yPos = g.padY + g.innerH - n * g.innerH;
+            <line [attr.x1]="g.padX" [attr.x2]="g.width - g.padX" [attr.y1]="yPos" [attr.y2]="yPos"
+                class="grid-line" />
+            <text [attr.x]="g.padX - 10" [attr.y]="yPos + 4" text-anchor="end" class="y-axis-label">
+                {{ yAxisValues()[$index] }}
+            </text>
+            }
+
+            <!-- Area under curve -->
+            <path [attr.d]="g.areaPath" fill="url(#practiceArea)" />
+
+            <!-- Main line -->
+            <path [attr.d]="g.linePath" class="chart-line" />
+
+            <!-- Data points - Only show if > 0 minutes -->
+            @for (c of g.coords; track $index) {
+            @if (data()[$index].minutes > 0) {
+            <g>
+                <!-- Hover area -->
+                <circle [attr.cx]="c.x" [attr.cy]="c.y" r="12" class="tooltip-trigger" />
+                <!-- Visible point -->
+                <circle [attr.cx]="c.x" [attr.cy]="c.y" r="4" class="data-point" />
+            </g>
+            }
+            }
+
+            <!-- X-axis labels (dates) -->
+            @for (c of g.coords; track $index) {
+            <text [attr.x]="c.x" [attr.y]="g.height - 6" class="x-axis-label">
+                {{ data()[$index].date }}
+            </text>
+            }
+        </svg>
+        }
+    </div>
+</div>

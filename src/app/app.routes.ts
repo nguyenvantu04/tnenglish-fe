@@ -1,0 +1,54 @@
+import { Routes } from '@angular/router';
+import { authGuard } from './core/guards/auth.guard';
+import { adminGuard } from './core/guards/admin.guard';
+
+export const routes: Routes = [
+  {
+    path: 'premium/return',
+    loadComponent: () =>
+      import('./features/premium/pages/payment-return-page/payment-return-page').then(
+        (m) => m.PaymentReturnPageComponent,
+      ),
+  },
+  {
+    path: 'premium/cancel',
+    loadComponent: () =>
+      import('./features/premium/pages/payment-return-page/payment-return-page').then(
+        (m) => m.PaymentReturnPageComponent,
+      ),
+  },
+  {
+    path: 'admin/forbidden',
+    loadComponent: () =>
+      import('./features/admin/pages/admin-forbidden/admin-forbidden-page.component').then(
+        (m) => m.AdminForbiddenPageComponent,
+      ),
+  },
+  {
+    path: 'admin',
+    loadChildren: () => import('./features/admin/admin.routes').then((m) => m.ADMIN_ROUTES),
+    canActivate: [adminGuard],
+  },
+  {
+    path: 'home',
+    loadChildren: () => import('./features/home/home.routes').then((m) => m.HOME_ROUTES),
+    canActivate: [authGuard],
+  },
+  {
+    path: 'vocab',
+    loadChildren: () => import('./features/vocab/vocab.routes').then((m) => m.VOCAB_ROUTES),
+  },
+  {
+    path: 'auth',
+    loadChildren: () => import('./features/auth/auth.routes').then((m) => m.AUTH_ROUTES),
+  },
+  {
+    path: '',
+    redirectTo: '/auth',
+    pathMatch: 'full',
+  },
+  {
+    path: '**',
+    redirectTo: '/home',
+  },
+];

@@ -1,0 +1,147 @@
+<div *transloco="let t" class="flex h-[100dvh] w-full overflow-hidden bg-[var(--color-surface)]">
+    <!-- Sidebar -->
+    <app-home-sidebar class="hidden lg:block" />
+
+    <!-- Main scroll area -->
+    <main class="flex-1 overflow-y-auto">
+        <div class="mx-auto max-w-[760px] px-4 py-5 sm:px-5 sm:py-6 lg:px-8 lg:py-7">
+            <!-- Back -->
+            <button type="button" (click)="goBack()"
+                class="mb-5 inline-flex items-center gap-2 text-sm font-semibold text-[var(--color-on-surface-muted)] hover:text-[var(--color-brand-600)] transition">
+                <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                    stroke-linecap="round" stroke-linejoin="round">
+                    <line x1="19" y1="12" x2="5" y2="12" />
+                    <polyline points="12 19 5 12 12 5" />
+                </svg>
+                {{ t('profile.back') }}
+            </button>
+
+            <div class="flex items-start justify-between gap-4">
+                <div>
+                    <h1 class="text-[1.5rem] font-bold text-[var(--color-on-surface)]">{{ t('profile.title') }}</h1>
+                    <p class="mt-1 text-sm font-semibold text-[var(--color-on-surface-muted)]">{{ t('profile.subtitle') }}
+                    </p>
+                </div>
+                @if (!editing()) {
+                <button type="button" (click)="startEdit()"
+                    class="inline-flex items-center gap-2 rounded-[8px] border border-[color:rgba(217,45,125,0.25)] bg-[var(--color-surface-container)] px-4 py-2 text-sm font-bold text-[var(--color-brand-600)] hover:bg-[var(--color-brand-100)] transition">
+                    <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                        stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M12 20h9" />
+                        <path d="M16.5 3.5a2.121 2.121 0 1 1 3 3L7 19l-4 1 1-4 12.5-12.5z" />
+                    </svg>
+                    {{ t('profile.edit') }}
+                </button>
+                }
+            </div>
+
+            <!-- Profile card -->
+            <div
+                class="mt-5 rounded-[12px] border border-[color:rgba(133,115,119,0.18)] bg-[var(--color-surface-bright)] p-5 shadow-[0_2px_12px_-6px_rgba(33,26,28,0.08)]">
+                <!-- Avatar + name -->
+                <div class="flex items-center gap-4 border-b border-[color:rgba(133,115,119,0.18)] pb-5">
+                    @if (user()?.avatarUrl) {
+                    <img [src]="user()!.avatarUrl" [alt]="user()!.userName"
+                        class="h-16 w-16 rounded-full object-cover" />
+                    } @else {
+                    <span
+                        class="grid h-16 w-16 place-items-center rounded-full bg-gradient-to-br from-[var(--color-brand-400)] to-[var(--color-brand-600)] text-lg font-bold text-white">
+                        {{ initials() }}
+                    </span>
+                    }
+                    <div>
+                        <p class="text-lg font-bold text-[var(--color-on-surface)]">{{ user()?.userName }}</p>
+                        <p class="text-sm font-semibold text-[var(--color-on-surface-muted)]">{{ user()?.email }}</p>
+                    </div>
+                </div>
+
+                @if (!editing()) {
+                <!-- Read-only details -->
+                <dl class="mt-6 grid gap-5 sm:grid-cols-2">
+                    <div>
+                        <dt class="text-[0.7rem] font-bold uppercase tracking-[0.14em] text-[var(--color-on-surface-muted)]">
+                            {{ t('profile.level') }}</dt>
+                        <dd class="mt-1 text-sm font-semibold text-[var(--color-on-surface)]">{{ user()?.level || '—' }}
+                        </dd>
+                    </div>
+                    <div>
+                        <dt class="text-[0.7rem] font-bold uppercase tracking-[0.14em] text-[var(--color-on-surface-muted)]">
+                            {{ t('profile.role') }}</dt>
+                        <dd class="mt-1 text-sm font-semibold text-[var(--color-on-surface)]">{{ user()?.role || '—' }}
+                        </dd>
+                    </div>
+                    <div>
+                        <dt class="text-[0.7rem] font-bold uppercase tracking-[0.14em] text-[var(--color-on-surface-muted)]">
+                            {{ t('profile.dailyGoal') }}</dt>
+                        <dd class="mt-1 text-sm font-semibold text-[var(--color-on-surface)]">
+                            {{ user()?.dailyGoalMinutes ?? '—' }} {{ t('profile.minutes') }}</dd>
+                    </div>
+                    <div>
+                        <dt class="text-[0.7rem] font-bold uppercase tracking-[0.14em] text-[var(--color-on-surface-muted)]">
+                            {{ t('profile.memberSince') }}</dt>
+                        <dd class="mt-1 text-sm font-semibold text-[var(--color-on-surface)]">
+                            {{ user()?.createdAt ? (user()!.createdAt | slice:0:10) : '—' }}</dd>
+                    </div>
+                </dl>
+                } @else {
+                <!-- Edit form -->
+                <form class="mt-6 grid gap-5 sm:grid-cols-2" (ngSubmit)="save()">
+                    <!-- Display name -->
+                    <div class="sm:col-span-2">
+                        <label class="text-[0.7rem] font-bold uppercase tracking-[0.14em] text-[var(--color-on-surface-muted)]">
+                            {{ t('profile.userName') }}</label>
+                        <input type="text" required [ngModel]="draft().userName"
+                            (ngModelChange)="patchDraft({ userName: $event })" name="userName"
+                            class="mt-1.5 w-full rounded-[8px] border border-[color:rgba(133,115,119,0.3)] bg-[var(--color-surface)] px-3 py-2 text-sm font-semibold text-[var(--color-on-surface)] outline-none focus:border-[var(--color-brand-500)] transition" />
+                    </div>
+
+                    <!-- Avatar Upload -->
+                    <div class="sm:col-span-2">
+                        <app-file-upload [label]="t('profile.avatarUrl')" accept="image/*" folder="avatars"
+                            [currentUrl]="draft().avatarUrl || null"
+                            (urlChange)="patchDraft({ avatarUrl: $event ?? '' })" />
+                    </div>
+
+                    <!-- Level -->
+                    <div>
+                        <label class="text-[0.7rem] font-bold uppercase tracking-[0.14em] text-[var(--color-on-surface-muted)]">
+                            {{ t('profile.level') }}</label>
+                        <select [ngModel]="draft().level" (ngModelChange)="patchDraft({ level: $event })" name="level"
+                            class="mt-1.5 w-full rounded-[8px] border border-[color:rgba(133,115,119,0.3)] bg-[var(--color-surface)] px-3 py-2 text-sm font-semibold text-[var(--color-on-surface)] outline-none focus:border-[var(--color-brand-500)] transition">
+                            @for (lvl of levels; track lvl) {
+                            <option [value]="lvl">{{ lvl }}</option>
+                            }
+                        </select>
+                    </div>
+
+                    <!-- Daily goal -->
+                    <div>
+                        <label class="text-[0.7rem] font-bold uppercase tracking-[0.14em] text-[var(--color-on-surface-muted)]">
+                            {{ t('profile.dailyGoal') }} ({{ t('profile.minutes') }})</label>
+                        <input type="number" min="0" [ngModel]="draft().dailyGoalMinutes"
+                            (ngModelChange)="patchDraft({ dailyGoalMinutes: +$event })" name="dailyGoalMinutes"
+                            class="mt-1.5 w-full rounded-[8px] border border-[color:rgba(133,115,119,0.3)] bg-[var(--color-surface)] px-3 py-2 text-sm font-semibold text-[var(--color-on-surface)] outline-none focus:border-[var(--color-brand-500)] transition" />
+                    </div>
+
+                    @if (errorMessage()) {
+                    <p class="sm:col-span-2 text-sm font-semibold text-[var(--color-error,#dc2626)]">
+                        {{ t(errorMessage()!) }}</p>
+                    }
+
+                    <!-- Actions -->
+                    <div class="sm:col-span-2 flex items-center justify-end gap-3 pt-2">
+                        <button type="button" (click)="cancelEdit()" [disabled]="saving()"
+                            class="rounded-[8px] px-4 py-2 text-sm font-bold text-[var(--color-on-surface-muted)] hover:bg-[var(--color-surface-container)] transition disabled:opacity-50">
+                            {{ t('profile.cancel') }}
+                        </button>
+                        <button type="submit" [disabled]="saving()"
+                            class="rounded-[8px] bg-[var(--color-brand-600)] px-5 py-2 text-sm font-bold text-white hover:bg-[var(--color-brand-700,#be2e6b)] transition disabled:opacity-50">
+                            {{ t('profile.save') }}
+                        </button>
+                    </div>
+                </form>
+                }
+            </div>
+        </div>
+    </main>
+</div>

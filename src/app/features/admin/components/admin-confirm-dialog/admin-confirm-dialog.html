@@ -1,0 +1,25 @@
+<div *transloco="let t" class="fixed inset-0 z-50 flex items-center justify-center bg-black/35 p-4" (click)="requestCancel()">
+  <div class="admin-surface-card w-full max-w-md p-6" (click)="$event.stopPropagation()" role="dialog" aria-modal="true">
+    <h3 class="text-lg font-semibold text-[var(--color-on-surface)]">{{ title() }}</h3>
+    <p class="mt-2 text-sm leading-6 text-[var(--color-on-surface-muted)]">{{ message() }}</p>
+    <div class="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+      <button
+        type="button"
+        (click)="requestCancel()"
+        [disabled]="busy()"
+        class="rounded-xl border border-[var(--color-outline)]/12 bg-white px-4 py-2.5 text-sm font-medium text-[var(--color-on-surface-muted)] transition-colors hover:bg-[var(--color-surface)] disabled:cursor-not-allowed disabled:opacity-50"
+      >
+        {{ cancelLabel() || t('admin.common.cancel') }}
+      </button>
+      <button
+        type="button"
+        (click)="requestConfirm()"
+        [disabled]="busy()"
+        class="rounded-xl px-4 py-2.5 text-sm font-semibold text-white transition-colors disabled:cursor-not-allowed disabled:opacity-50"
+        [class]="danger() ? 'bg-red-500 hover:bg-red-600' : 'bg-[var(--color-brand-500)] hover:bg-[var(--color-brand-600)]'"
+      >
+        {{ busy() ? t('admin.common.processing') : (confirmLabel() || t('admin.common.confirm')) }}
+      </button>
+    </div>
+  </div>
+</div>

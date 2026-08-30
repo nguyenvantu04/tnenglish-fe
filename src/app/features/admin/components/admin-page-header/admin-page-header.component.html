@@ -1,0 +1,33 @@
+<header
+  class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"
+  [class.sticky]="sticky()"
+  [class.top-0]="sticky()"
+  [class.z-10]="sticky()"
+  [class.-mx-4]="sticky()"
+  [class.px-4]="sticky()"
+  [class.py-3]="sticky()"
+  [class.sm:-mx-6]="sticky()"
+  [class.sm:px-6]="sticky()"
+  [class.lg:-mx-8]="sticky()"
+  [class.lg:px-8]="sticky()"
+  [class.bg-[var(--color-surface)]/95]="sticky()"
+  [class.backdrop-blur-sm]="sticky()"
+  [class.border-b]="sticky()"
+  [class.border-slate-200/60]="sticky()"
+>
+  <div class="min-w-0">
+    <h1 class="font-display text-2xl font-bold tracking-tight text-slate-900">{{ title() }}</h1>
+    @if (description()) {
+      <p class="mt-1 max-w-2xl text-sm text-slate-500">{{ description() }}</p>
+    }
+  </div>
+  @if (actionLabel()) {
+    <button
+      type="button"
+      (click)="action.emit()"
+      class="shrink-0 rounded-lg bg-[var(--color-brand-500)] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[var(--color-brand-600)]"
+    >
+      {{ actionLabel() }}
+    </button>
+  }
+</header>

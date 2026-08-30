@@ -1,0 +1,19 @@
+{
+  "version": 1,
+  "kind": "html",
+  "title": "fe-tnenglish/src/app/features/vocab/components/flashcard-practice/flashcard-practice.html",
+  "entry": "fe-tnenglish/src/app/features/vocab/components/flashcard-practice/flashcard-practice.html",
+  "renderer": "html",
+  "status": "complete",
+  "exports": [
+    "html",
+    "pdf",
+    "zip"
+  ],
+  "createdAt": "2026-06-07T11:49:25.575Z",
+  "updatedAt": "2026-06-07T11:49:25.575Z",
+  "metadata": {
+    "inferred": true,
+    "reconciled": true
+  }
+}

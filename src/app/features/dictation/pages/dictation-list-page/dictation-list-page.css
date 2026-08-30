@@ -1,0 +1,4 @@
+/* Dictation list page specific styles */
+:host {
+	display: block;
+}

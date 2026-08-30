@@ -1,0 +1,41 @@
+import { HttpClient, HttpParams } from '@angular/common/http';
+import { inject, Injectable } from '@angular/core';
+import { Observable } from 'rxjs';
+import { ApiResponse } from '../../../core/dto/api-response.dto';
+import { PageResponse } from '../../../core/dto/page-response.dto';
+import { API_CONFIG } from '../../../core/config/api.config';
+import { DictationLessonResponse } from '../dto/dictation-lesson.dto';
+import { DictationSubmitRequest, DictationSubmitResponse } from '../dto/dictation-submit.dto';
+
+@Injectable({ providedIn: 'root' })
+export class DictationService {
+  private readonly http = inject(HttpClient);
+  private readonly base = `${API_CONFIG.baseUrl}/dictation-lessons`;
+
+  /** Lấy danh sách bài nghe (chỉ published). Hỗ trợ anonymous. */
+  getAll(params: { page?: number; size?: number } = {}): Observable<ApiResponse<PageResponse<DictationLessonResponse>>> {
+    let httpParams = new HttpParams();
+    if (params.page != null) httpParams = httpParams.set('page', params.page);
+    if (params.size != null) httpParams = httpParams.set('size', params.size);
+    return this.http.get<ApiResponse<PageResponse<DictationLessonResponse>>>(this.base, {
+      params: httpParams,
+      withCredentials: API_CONFIG.withCredentials,
+    });
+  }
+
+  /** Lấy chi tiết 1 bài nghe (sentences sẽ có transcript bị mask nếu chưa submit). */
+  getById(id: number): Observable<ApiResponse<DictationLessonResponse>> {
+    return this.http.get<ApiResponse<DictationLessonResponse>>(`${this.base}/${id}`, {
+      withCredentials: API_CONFIG.withCredentials,
+    });
+  }
+
+  /** Submit câu trả lời cho 1 sentence. Yêu cầu đăng nhập. */
+  submitSentence(sentenceId: number, body: DictationSubmitRequest): Observable<ApiResponse<DictationSubmitResponse>> {
+    return this.http.post<ApiResponse<DictationSubmitResponse>>(
+      `${this.base}/sentences/${sentenceId}/submit`,
+      body,
+      { withCredentials: API_CONFIG.withCredentials }
+    );
+  }
+}
