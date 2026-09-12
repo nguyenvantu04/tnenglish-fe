@@ -81,7 +81,8 @@ export class AdminSidebarComponent {
   logout(): void {
     // Clear happens inside AuthService.logout() immediately (synchronous).
     // Call is best-effort to invalidate the server refresh cookie.
-    this.authService.logout();
+    // Must subscribe — HTTP observables are cold and never fire without it.
+    this.authService.logout().subscribe();
 
     // Use query param so the guest guard on /auth doesn't auto-refresh via cookie and log us back in.
     this.router.navigate(['/auth'], { queryParams: { logout: 'true' } });

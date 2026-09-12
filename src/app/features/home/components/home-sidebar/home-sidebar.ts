@@ -193,11 +193,9 @@ export class HomeSidebarComponent implements OnInit {
     /** Đăng xuất rồi điều hướng về trang đăng nhập */
     logout(): void {
         this.closeMenu();
-        // Clear happens synchronously inside the service.
-        // The HTTP call to /auth/logout is best-effort (to clear refresh cookie on backend).
-        this.authService.logout();
+        // Must subscribe — HTTP observables are cold and never fire without it.
+        this.authService.logout().subscribe();
 
-        // Pass logout=true so guest guard doesn't attempt refresh + auto-redirect back.
         this.router.navigate(['/auth'], { queryParams: { logout: 'true' } });
     }
 }
