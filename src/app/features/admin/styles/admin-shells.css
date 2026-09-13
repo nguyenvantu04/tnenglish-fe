@@ -1,0 +1,83 @@
+/* Admin shell primitives shared across admin pages/components.
+   Migrated verbatim from src/styles.css. */
+
+.admin-search-input,
+.admin-search-input:focus,
+.admin-search-input:focus-visible,
+.admin-toolbar-card input:focus,
+.admin-toolbar-card input:focus-visible,
+.admin-toolbar-card .field:focus-within {
+  outline: none;
+  box-shadow: none;
+  border-color: inherit;
+}
+
+.admin-surface-card,
+.admin-toolbar-card,
+.admin-context-card,
+.admin-table-shell,
+.admin-empty-state,
+.admin-collection-card {
+  border: 1px solid rgba(133, 115, 119, 0.1);
+  border-radius: 24px;
+  background: rgba(255, 255, 255, 0.98);
+  box-shadow: 0 20px 50px -36px rgba(33, 26, 28, 0.24);
+}
+
+.admin-table-shell {
+  border-radius: 22px;
+}
+
+.admin-toolbar-card,
+.admin-context-card {
+  background: rgba(255, 255, 255, 0.96);
+}
+
+.admin-toolbar-card {
+  padding: 0.9rem;
+}
+
+.admin-empty-state {
+  padding-block: 3rem;
+}
+
+.admin-collection-card {
+  transition:
+    border-color 0.18s ease,
+    box-shadow 0.18s ease,
+    transform 0.18s ease;
+}
+
+.admin-collection-card:hover {
+  transform: translateY(-1px);
+  border-color: rgba(133, 115, 119, 0.18);
+  box-shadow: 0 22px 46px -34px rgba(33, 26, 28, 0.22);
+}
+
+.admin-segmented {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px;
+  border: 1px solid rgba(133, 115, 119, 0.12);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.94);
+}
+
+.admin-segmented-button {
+  border: 0;
+  border-radius: 999px;
+  padding: 0.62rem 0.95rem;
+  background: transparent;
+  color: var(--color-on-surface-muted);
+  font-size: 0.875rem;
+  font-weight: 600;
+  transition:
+    background 0.18s ease,
+    color 0.18s ease;
+}
+
+.admin-segmented-button.is-active {
+  background: var(--color-surface-container);
+  color: var(--color-brand-600);
+}
