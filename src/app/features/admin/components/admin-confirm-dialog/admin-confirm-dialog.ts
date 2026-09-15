@@ -6,6 +6,7 @@ import { TranslocoDirective } from '@jsverse/transloco';
   standalone: true,
   imports: [TranslocoDirective],
   templateUrl: './admin-confirm-dialog.html',
+  styleUrl: '../../styles/admin-shells.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class AdminConfirmDialogComponent {

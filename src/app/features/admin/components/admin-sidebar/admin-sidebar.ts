@@ -33,6 +33,7 @@ const NAV_ITEMS: readonly NavItem[] = [
   standalone: true,
   imports: [RouterLink, RouterLinkActive, TranslocoDirective],
   templateUrl: './admin-sidebar.html',
+  styleUrl: './admin-sidebar.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class AdminSidebarComponent {

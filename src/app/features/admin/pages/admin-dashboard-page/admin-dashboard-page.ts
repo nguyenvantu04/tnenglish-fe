@@ -44,6 +44,7 @@ interface KpiCard {
   standalone: true,
   imports: [TranslocoDirective, AdminStatCardComponent, RouterLink, NgTemplateOutlet, DatePipe],
   templateUrl: './admin-dashboard-page.html',
+  styleUrl: './admin-dashboard-page.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class AdminDashboardPageComponent {

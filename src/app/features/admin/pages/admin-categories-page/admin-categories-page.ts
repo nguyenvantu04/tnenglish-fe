@@ -14,6 +14,7 @@ import { AdminI18nService } from '../../services/admin-i18n.service';
   standalone: true,
   imports: [FormsModule, TranslocoDirective, AdminConfirmDialogComponent, AdminPaginationComponent],
   templateUrl: './admin-categories-page.html',
+  styleUrl: '../../styles/admin-shells.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class AdminCategoriesPageComponent {

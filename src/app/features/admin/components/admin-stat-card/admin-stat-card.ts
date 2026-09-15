@@ -7,6 +7,7 @@ import { RouterLink } from '@angular/router';
   standalone: true,
   imports: [RouterLink, NgTemplateOutlet],
   templateUrl: './admin-stat-card.html',
+  styleUrls: ['./admin-stat-card.css', '../../styles/admin-shells.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class AdminStatCardComponent {

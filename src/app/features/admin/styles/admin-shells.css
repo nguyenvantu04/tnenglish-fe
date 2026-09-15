@@ -81,3 +81,10 @@
   background: var(--color-surface-container);
   color: var(--color-brand-600);
 }
+
+@media (prefers-reduced-motion: reduce) {
+  .admin-collection-card {
+    transform: none !important;
+    transition: none !important;
+  }
+}

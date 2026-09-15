@@ -29,6 +29,7 @@ import {
     AdminPaginationComponent,
   ],
   templateUrl: './admin-users-page.html',
+  styleUrl: '../../styles/admin-shells.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class AdminUsersPageComponent implements OnInit {

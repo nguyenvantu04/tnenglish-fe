@@ -26,6 +26,7 @@ const LEVEL_OPTIONS: readonly Exclude<DictationLevel, null>[] = ['A1', 'A2', 'B1
   standalone: true,
   imports: [FormsModule, TranslocoDirective, AdminConfirmDialogComponent, AdminPaginationComponent],
   templateUrl: './admin-dictation-page.html',
+  styleUrl: '../../styles/admin-shells.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class AdminDictationPageComponent {

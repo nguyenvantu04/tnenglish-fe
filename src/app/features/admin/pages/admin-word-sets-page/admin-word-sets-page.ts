@@ -15,6 +15,7 @@ import { AdminI18nService } from '../../services/admin-i18n.service';
   standalone: true,
   imports: [FormsModule, RouterLink, TranslocoDirective, AdminConfirmDialogComponent, AdminPaginationComponent],
   templateUrl: './admin-word-sets-page.html',
+  styleUrl: '../../styles/admin-shells.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class AdminWordSetsPageComponent {

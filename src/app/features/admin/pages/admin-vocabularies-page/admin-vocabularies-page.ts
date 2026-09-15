@@ -21,6 +21,7 @@ type ImportFileType = 'csv' | 'excel';
   standalone: true,
   imports: [FormsModule, RouterLink, TranslocoDirective, AdminConfirmDialogComponent, AdminPaginationComponent],
   templateUrl: './admin-vocabularies-page.html',
+  styleUrl: '../../styles/admin-shells.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class AdminVocabulariesPageComponent {

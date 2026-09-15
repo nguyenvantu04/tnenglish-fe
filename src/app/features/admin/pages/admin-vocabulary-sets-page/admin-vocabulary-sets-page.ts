@@ -19,6 +19,7 @@ const LEVELS = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'] as const;
   standalone: true,
   imports: [FormsModule, RouterLink, TranslocoDirective, AdminPaginationComponent, AdminConfirmDialogComponent, FileUploadComponent],
   templateUrl: './admin-vocabulary-sets-page.html',
+  styleUrl: '../../styles/admin-shells.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class AdminVocabularySetsPageComponent {
