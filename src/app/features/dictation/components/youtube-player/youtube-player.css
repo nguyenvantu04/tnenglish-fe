@@ -1,3 +1,8 @@
+:host {
+  display: block;
+  width: 100%;
+}
+
 .youtube-player-wrapper {
   position: relative;
   width: 100%;
@@ -9,8 +14,20 @@
 }
 
 .player-container {
+  position: absolute;
+  inset: 0;
   width: 100%;
   height: 100%;
+}
+
+/* YouTube API chèn iframe động (không có attribute _ngcontent) nên phải dùng ::ng-deep
+   để ép iframe luôn fill khít 100% khung 16:9, tránh viền đen thừa ở đáy. */
+:host ::ng-deep .player-container iframe {
+  position: absolute !important;
+  inset: 0 !important;
+  width: 100% !important;
+  height: 100% !important;
+  border: 0 !important;
 }
 
 /* Loading & Error States */
@@ -32,7 +49,7 @@
 .spinner {
   width: 40px;
   height: 40px;
-  border: 4px solid rgba(255,255,255,0.3);
+  border: 4px solid rgba(255, 255, 255, 0.3);
   border-top: 4px solid #fff;
   border-radius: 50%;
   animation: spin 1s linear infinite;
@@ -40,7 +57,9 @@
 }
 
 @keyframes spin {
-  to { transform: rotate(360deg); }
+  to {
+    transform: rotate(360deg);
+  }
 }
 
 .error-state button {
@@ -94,9 +113,28 @@
   animation: pulse 1.5s ease-in-out infinite;
 }
 
+.segment-badge--waiting {
+  color: #fef08a;
+}
+
+.segment-badge--waiting::before {
+  background: #f59e0b;
+}
+
+.loop-count {
+  opacity: 0.85;
+  font-weight: 500;
+  margin-left: 2px;
+}
+
 @keyframes pulse {
-  0%, 100% { opacity: 1; }
-  50% { opacity: 0.4; }
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.4;
+  }
 }
 
 /* Custom Controls Overlay */
@@ -105,7 +143,7 @@
   bottom: 0;
   left: 0;
   right: 0;
-  background: linear-gradient(transparent, rgba(0,0,0,0.85));
+  background: linear-gradient(transparent, rgba(0, 0, 0, 0.85));
   padding: 40px 16px 12px;
   z-index: 25;
   display: flex;
@@ -136,7 +174,7 @@
   align-items: center;
   justify-content: center;
   border: none;
-  background: rgba(255,255,255,0.15);
+  background: rgba(255, 255, 255, 0.15);
   color: white;
   border-radius: 50%;
   cursor: pointer;
@@ -145,7 +183,7 @@
 }
 
 .control-btn:hover {
-  background: rgba(255,255,255,0.3);
+  background: rgba(255, 255, 255, 0.3);
   transform: scale(1.1);
 }
 
@@ -174,7 +212,7 @@
 .progress-container {
   flex: 1;
   height: 6px;
-  background: rgba(255,255,255,0.2);
+  background: rgba(255, 255, 255, 0.2);
   border-radius: 9999px;
   cursor: pointer;
   position: relative;
@@ -199,7 +237,7 @@
   height: 12px;
   background: white;
   border-radius: 50%;
-  box-shadow: 0 2px 4px rgba(0,0,0,0.3);
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.3);
   opacity: 0;
   transition: opacity 0.2s ease;
 }
@@ -212,7 +250,7 @@
   display: flex;
   align-items: center;
   gap: 4px;
-  background: rgba(255,255,255,0.1);
+  background: rgba(255, 255, 255, 0.1);
   border-radius: 9999px;
   padding: 2px;
 }
@@ -234,7 +272,7 @@
 }
 
 .speed-btn:hover:not(.active) {
-  background: rgba(255,255,255,0.15);
+  background: rgba(255, 255, 255, 0.15);
 }
 
 /* Segment Timeline */
@@ -244,7 +282,7 @@
   left: 0;
   right: 0;
   height: 3px;
-  background: rgba(255,255,255,0.1);
+  background: rgba(255, 255, 255, 0.1);
   z-index: 15;
   pointer-events: none;
 }

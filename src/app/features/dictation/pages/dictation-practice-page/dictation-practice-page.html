@@ -1,218 +1,491 @@
 <div class="dictation-shell" *transloco="let t">
-	<app-home-sidebar
-		[mobileOpen]="drawerOpen()"
-		(closeMobile)="closeDrawer()"
-		id="home-sidebar-dictation-practice"
-	/>
+  <app-home-sidebar
+    [mobileOpen]="drawerOpen()"
+    (closeMobile)="closeDrawer()"
+    id="home-sidebar-dictation-practice"
+  />
 
-	<main class="dictation-main">
-		<div class="dictation-container">
-			<header class="dictation-header">
-				<button
-					type="button"
-					(click)="openDrawer()"
-					class="mobile-menu-button"
-					[attr.aria-label]="t('featurePlaceholder.openMenu')"
-				>
-					<svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-						<line x1="3" y1="6" x2="21" y2="6" />
-						<line x1="3" y1="12" x2="21" y2="12" />
-						<line x1="3" y1="18" x2="21" y2="18" />
-					</svg>
-				</button>
+  <main class="dictation-main">
+    <div class="dictation-container">
+      <!-- Enhanced Top Header -->
+      <header class="dictation-header">
+        <button
+          type="button"
+          (click)="openDrawer()"
+          class="mobile-menu-button"
+          [attr.aria-label]="t('featurePlaceholder.openMenu')"
+        >
+          <svg
+            class="h-5 w-5"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+          >
+            <line x1="3" y1="6" x2="21" y2="6" />
+            <line x1="3" y1="12" x2="21" y2="12" />
+            <line x1="3" y1="18" x2="21" y2="18" />
+          </svg>
+        </button>
 
-				<div class="min-w-0 flex-1">
-					<a routerLink="/home/dictation" class="dictation-back-link">
-						← {{ t('dictation.backToList') }}
-					</a>
-					<h1 class="dictation-title">
-						{{ lesson()?.title || t('common.loading') }}
-					</h1>
-					<div class="dictation-progress">
-						{{ t('dictation.progressLabel') }}:
-						<span>{{ progress() }}</span>
-					</div>
-				</div>
-			</header>
+        <div class="header-main">
+          <div class="header-top-row">
+            <a routerLink="/home/dictation" class="dictation-back-link">
+              <svg
+                width="16"
+                height="16"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2.5"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              >
+                <line x1="19" y1="12" x2="5" y2="12" />
+                <polyline points="12 19 5 12 12 5" />
+              </svg>
+              <span>{{ t('dictation.backToList') }}</span>
+            </a>
+            <span
+              *ngIf="lesson()?.level as lvl"
+              class="level-badge level-badge--{{ lvl.toLowerCase() }}"
+            >
+              Level {{ lvl }}
+            </span>
+          </div>
 
-			<div *ngIf="isLoading()" class="dictation-loading">
-				<div class="loading-spinner"></div>
-				<p>{{ t('common.loading') }}</p>
-			</div>
+          <h1 class="dictation-title">
+            {{ lesson()?.title || t('common.loading') }}
+          </h1>
 
-			<div *ngIf="error() && !isLoading()" class="dictation-error">
-				{{ t(error() || 'dictation.loadError') }}
-				<a routerLink="/home/dictation">{{ t('dictation.backToList') }}</a>
-			</div>
+          <!-- Overall Progress Strip -->
+          <div class="dictation-progress-bar-container">
+            <div class="dictation-progress-info">
+              <span class="progress-label">{{ t('dictation.overallProgress') }}</span>
+              <span class="progress-count"
+                >{{ progress() }} • {{ overallProgressPercentage() }}%</span
+              >
+            </div>
+            <div
+              class="progress-track"
+              role="progressbar"
+              [attr.aria-valuenow]="overallProgressPercentage()"
+              aria-valuemin="0"
+              aria-valuemax="100"
+            >
+              <div class="progress-fill" [style.width.%]="overallProgressPercentage()"></div>
+            </div>
+          </div>
+        </div>
+      </header>
 
-			<ng-container *ngIf="!isLoading() && !error()">
-				<div class="practice-layout">
-					<section class="practice-panel" *ngIf="currentSentence() as sentence">
-						<div class="video-card">
-							<app-youtube-player
-								*ngIf="videoId()"
-								[videoId]="videoId()"
-								[startTime]="sentence.startTime"
-								[endTime]="sentence.endTime"
-								(ready)="onPlayerReady()"
-							/>
-							<div *ngIf="!videoId()" class="video-empty">
-								{{ t('dictation.noVideo') }}
-							</div>
-						</div>
+      <div *ngIf="isLoading()" class="dictation-loading">
+        <div class="loading-spinner"></div>
+        <p>{{ t('common.loading') }}</p>
+      </div>
 
-						<section class="typing-card" aria-live="polite">
-							<div class="typing-card__header">
-								<div>
-									<label for="dictation-answer" class="typing-card__label">
-										{{ t('dictation.inputLabel') }}
-									</label>
-									<p class="typing-card__hint">
-										{{ effectiveTranscript() ? t('dictation.transcriptAvailable') : t('dictation.lockedMessage') }}
-									</p>
-								</div>
-								<div *ngIf="effectiveTranscript()" class="typing-card__counter">
-									{{ matchedLength() }} / {{ normalizedTranscriptLength() }}
-								</div>
-							</div>
+      <div *ngIf="error() && !isLoading()" class="dictation-error" role="alert">
+        <svg
+          class="h-5 w-5 flex-shrink-0"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+        >
+          <circle cx="12" cy="12" r="10" />
+          <line x1="12" y1="8" x2="12" y2="12" />
+          <line x1="12" y1="16" x2="12.01" y2="16" />
+        </svg>
+        <span>{{ t(error() || 'dictation.loadError') }}</span>
+        <a routerLink="/home/dictation">{{ t('dictation.backToList') }}</a>
+      </div>
 
-							<!-- Word-block grid: each word is a single rounded block -->
-							<div *ngIf="effectiveTranscript(); else lockedTranscript" class="word-block-grid">
-								<span
-									*ngFor="let word of getCharacterSlots()"
-									class="word-block"
-									[class.word-block--filled]="word.allFilled"
-								>
-									<ng-container *ngIf="word.allFilled">{{ word.text }}</ng-container>
-									<ng-container *ngIf="!word.allFilled">{{ word.mask }}</ng-container>
-								</span>
-							</div>
+      <ng-container *ngIf="!isLoading() && !error()">
+        <div class="practice-layout">
+          <!-- Main Practice Workspace -->
+          <section class="practice-panel" *ngIf="currentSentence() as sentence">
+            <!-- Video & Audio Player Card -->
+            <div class="video-card">
+              <app-youtube-player
+                *ngIf="videoId()"
+                [videoId]="videoId()"
+                [startTime]="sentence.startTime"
+                [endTime]="sentence.endTime"
+                [autoLoop]="autoLoop()"
+                [pauseDelay]="pauseDelay()"
+                [playbackRate]="playbackRate()"
+                (previousSegmentClick)="previousSentence()"
+                (nextSegmentClick)="nextSentence()"
+                (ready)="onPlayerReady()"
+              />
+              <div *ngIf="!videoId()" class="video-empty">
+                {{ t('dictation.noVideo') }}
+              </div>
+            </div>
 
-							<ng-template #lockedTranscript>
-								<div class="locked-transcript">
-									{{ t('dictation.lockedMessage') }}
-								</div>
-							</ng-template>
+            <!-- Playback & Loop Toolbar -->
+            <div class="loop-toolbar" role="toolbar" aria-label="Playback controls">
+              <div class="loop-toolbar__left">
+                <!-- Auto-Loop Toggle Button -->
+                <button
+                  type="button"
+                  (click)="toggleAutoLoop()"
+                  class="loop-toggle-btn"
+                  [class.loop-toggle-btn--active]="autoLoop()"
+                  [attr.aria-pressed]="autoLoop()"
+                  [title]="
+                    autoLoop()
+                      ? t('dictation.autoLoop') + ': ' + t('dictation.autoLoopOn')
+                      : t('dictation.autoLoop') + ': ' + t('dictation.autoLoopOff')
+                  "
+                >
+                  <svg
+                    width="16"
+                    height="16"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2.2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                  >
+                    <path d="m17 2 4 4-4 4" />
+                    <path d="M3 11v-1a4 4 0 0 1 4-4h14" />
+                    <path d="m7 22-4-4 4-4" />
+                    <path d="M21 13v1a4 4 0 0 1-4 4H3" />
+                  </svg>
+                  <span>{{ t('dictation.autoLoop') }}</span>
+                  <span class="loop-status-pill">{{
+                    autoLoop() ? t('dictation.autoLoopOn') : t('dictation.autoLoopOff')
+                  }}</span>
+                </button>
 
-							<input
-									#answerInput
-									id="dictation-answer"
-								[value]="userTyped()"
-								(input)="onTypingInput($any($event.target).value)"
-								(keydown.enter)="onAnswerEnter($event)"
-								[disabled]="isSubmitting()"
-								type="text"
-								class="dictation-input"
-								[placeholder]="t('dictation.inputPlaceholder')"
-								autocomplete="off"
-							/>
+                <!-- Pause Delay Selector -->
+                <div *ngIf="autoLoop()" class="pause-delay-group">
+                  <span class="toolbar-label">{{ t('dictation.pauseDelayLabel') }}</span>
+                  <div class="pill-group">
+                    <button
+                      *ngFor="let delay of pauseDelayOptions"
+                      type="button"
+                      (click)="setPauseDelay(delay)"
+                      class="pill-btn"
+                      [class.pill-btn--active]="pauseDelay() === delay"
+                    >
+                      {{ delay }}s
+                    </button>
+                  </div>
+                </div>
+              </div>
 
-							<!-- Inline result after submit -->
-							<div *ngIf="submitResult() as result" class="inline-result">
-								<div class="inline-result__header">
-									<span class="inline-result__score" [class.inline-result__score--perfect]="result.accuracy >= 100">
-										{{ result.accuracy }}%
-									</span>
-									<span class="inline-result__label">{{ t('dictation.correct') }}</span>
-								</div>
-								<div class="diff-list">
-									<span
-										*ngFor="let diff of result.differences"
-										class="diff-chip"
-										[class.diff-chip--correct]="diff.type === 'CORRECT'"
-										[class.diff-chip--wrong]="diff.type !== 'CORRECT'"
-									>
-										{{ diff.word }}
-									</span>
-								</div>
-							</div>
+              <div class="loop-toolbar__right">
+                <!-- Speed Selector -->
+                <div class="speed-group">
+                  <span class="toolbar-label">{{ t('dictation.speedLabel') }}</span>
+                  <div class="pill-group">
+                    <button
+                      *ngFor="let spd of speedOptions"
+                      type="button"
+                      (click)="setPlaybackRate(spd)"
+                      class="pill-btn"
+                      [class.pill-btn--active]="playbackRate() === spd"
+                    >
+                      {{ spd }}×
+                    </button>
+                  </div>
+                </div>
 
-							<div class="practice-actions">
-								<button
-									type="button"
-									(click)="hintFirstLetter()"
-									[disabled]="!effectiveTranscript() || isSentenceComplete()"
-									class="secondary-action"
-								>
-									{{ t('dictation.firstLetterHint') }}
-								</button>
-								<button
-									type="button"
-									(click)="hintShowNextWord()"
-									[disabled]="!effectiveTranscript() || isSentenceComplete()"
-									class="secondary-action"
-								>
-									{{ t('dictation.nextWordHint') }}
-								</button>
-								<button type="button" (click)="replayCurrent()" class="secondary-action action-push">
-									{{ t('dictation.replay') }}
-								</button>
-								<button
-									type="button"
-									(click)="submitAnswer()"
-									[disabled]="!userTyped().trim() || isSubmitting()"
-									class="primary-action"
-								>
-									<span *ngIf="!isSubmitting()">{{ t('dictation.checkAndSave') }}</span>
-									<span *ngIf="isSubmitting()">{{ t('dictation.submitting') }}</span>
-								</button>
-							</div>
-						</section>
+                <!-- Auto-Advance Toggle -->
+                <button
+                  type="button"
+                  (click)="toggleAutoAdvance()"
+                  class="auto-advance-btn"
+                  [class.auto-advance-btn--active]="autoAdvance()"
+                  [attr.aria-pressed]="autoAdvance()"
+                  [title]="t('dictation.autoAdvance')"
+                >
+                  <svg
+                    width="14"
+                    height="14"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2.2"
+                  >
+                    <polygon points="5 4 15 12 5 20 5 4" />
+                    <line x1="19" y1="5" x2="19" y2="19" />
+                  </svg>
+                  <span>{{ t('dictation.autoAdvance') }}</span>
+                </button>
+              </div>
+            </div>
 
-						<section *ngIf="isFinished()" class="completion-card">
-							<div class="completion-icon">🎉</div>
-							<div class="completion-title">{{ t('dictation.completed') }}</div>
-							<button type="button" (click)="goBackToList()" class="primary-action">
-								{{ t('dictation.backToList') }}
-							</button>
-						</section>
-					</section>
+            <!-- Typing & Transcription Area -->
+            <section class="typing-card" aria-live="polite">
+              <div class="typing-card__header">
+                <div>
+                  <label for="dictation-answer" class="typing-card__label">
+                    {{ t('dictation.inputLabel') }}
+                  </label>
+                  <p class="typing-card__hint">
+                    {{
+                      effectiveTranscript()
+                        ? t('dictation.transcriptAvailable')
+                        : t('dictation.lockedMessage')
+                    }}
+                  </p>
+                </div>
 
-					<aside class="sentence-sidebar" aria-label="Sentence list">
-						<div class="sentence-sidebar__title">{{ t('dictation.sentencesInLesson') }}</div>
+                <!-- Real-time typing accuracy badge -->
+                <div *ngIf="effectiveTranscript()" class="typing-card__counter-badge">
+                  <span class="counter-numbers"
+                    >{{ matchedLength() }} / {{ normalizedTranscriptLength() }}</span
+                  >
+                  <span class="counter-percentage">{{ typingMatchPercentage() }}%</span>
+                </div>
+              </div>
 
-						<div class="sentence-list">
-							<div
-								*ngFor="let s of sentences(); let i = index"
-								(click)="goToSentence(i)"
-								(keydown.enter)="goToSentence(i)"
-								(keydown.space)="goToSentence(i); $event.preventDefault()"
-								class="sentence-card"
-								[class.sentence-card--active]="i === currentIndex()"
-								role="button"
-								tabindex="0"
-								[attr.aria-current]="i === currentIndex() ? 'step' : null"
-							>
-								<div class="sentence-status-dot"></div>
+              <!-- Real-time matching progress bar -->
+              <div *ngIf="effectiveTranscript()" class="typing-progress-strip">
+                <div class="typing-progress-track">
+                  <div class="typing-progress-fill" [style.width.%]="typingMatchPercentage()"></div>
+                </div>
+              </div>
 
-								<div class="sentence-card__body">
-									<div class="sentence-card__meta">
-										<span class="sentence-index">#{{ i + 1 }}</span>
-										<span *ngIf="i === currentIndex()" class="sentence-active-badge">
-											{{ t('dictation.learningNow') }}
-										</span>
-									</div>
-									<div class="sentence-mask" [attr.aria-label]="t('dictation.maskedSentence')">
-										•••• ••••• ••• •••••<br />
-										•••• ••••• ••• ••••
-									</div>
-								</div>
+              <!-- Interactive Word-block grid: each word is a rounded block with active focus -->
+              <div *ngIf="effectiveTranscript(); else lockedTranscript" class="word-block-grid">
+                <button
+                  *ngFor="let word of getCharacterSlots()"
+                  type="button"
+                  (click)="onWordClick(word.index)"
+                  class="word-block"
+                  [class.word-block--current]="word.isCurrent"
+                  [class.word-block--correct]="word.state === 'correct'"
+                  [class.word-block--partial]="word.state === 'partial'"
+                  [class.word-block--wrong]="word.state === 'wrong'"
+                  [class.word-block--pending]="word.state === 'pending'"
+                  [attr.aria-label]="
+                    word.state === 'correct' ? word.text : t('dictation.maskedSentence')
+                  "
+                  [title]="t('dictation.clickToReplayWord')"
+                >
+                  <span class="word-block__chars">{{ word.display }}</span>
+                </button>
+              </div>
 
-								<button
-									type="button"
-									(click)="replaySentence(i, $event)"
-									class="sentence-replay"
-									[title]="t('dictation.replay')"
-								>
-									<svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.6">
-										<path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h5M20 20v-5h-5M5.6 15a7 7 0 0011.6 2.6M18.4 9A7 7 0 006.8 6.4" />
-									</svg>
-								</button>
-							</div>
-						</div>
-					</aside>
-				</div>
-			</ng-container>
-		</div>
-	</main>
+              <ng-template #lockedTranscript>
+                <div class="locked-transcript">
+                  <svg
+                    class="h-4 w-4"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                  >
+                    <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
+                    <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+                  </svg>
+                  <span>{{ t('dictation.lockedMessage') }}</span>
+                </div>
+              </ng-template>
+
+              <!-- Main Input Area -->
+              <div class="dictation-input-wrapper">
+                <input
+                  #answerInput
+                  id="dictation-answer"
+                  [value]="userTyped()"
+                  (input)="onTypingInput($any($event.target).value)"
+                  (keydown)="onInputKeydown($event)"
+                  (keydown.enter)="onAnswerEnter($event)"
+                  [disabled]="isSubmitting()"
+                  type="text"
+                  class="dictation-input"
+                  [placeholder]="t('dictation.inputPlaceholder')"
+                  autocomplete="off"
+                  autofocus
+                />
+              </div>
+
+              <!-- Keyboard shortcuts helper chips -->
+              <div class="shortcuts-bar">
+                <span class="shortcut-chip"> <kbd>Esc</kbd> {{ t('dictation.shortcutEsc') }} </span>
+                <span class="shortcut-chip"> <kbd>Tab</kbd> {{ t('dictation.shortcutTab') }} </span>
+                <span class="shortcut-chip">
+                  <kbd>Enter</kbd> {{ t('dictation.shortcutEnter') }}
+                </span>
+                <span class="shortcut-chip">
+                  <kbd>Ctrl + ←/→</kbd> {{ t('dictation.shortcutChangeSentence') }}
+                </span>
+                <span class="shortcut-chip">
+                  <kbd>Ctrl + ↑/↓</kbd> {{ t('dictation.shortcutSpeed') }}
+                </span>
+              </div>
+
+              <!-- Practice Action Buttons -->
+              <div class="practice-actions">
+                <button
+                  type="button"
+                  (click)="hintFirstLetter()"
+                  [disabled]="!effectiveTranscript() || isSentenceComplete()"
+                  class="secondary-action"
+                >
+                  <svg
+                    width="14"
+                    height="14"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                  >
+                    <circle cx="12" cy="12" r="10" />
+                    <line x1="12" y1="16" x2="12" y2="12" />
+                    <line x1="12" y1="8" x2="12.01" y2="8" />
+                  </svg>
+                  <span>{{ t('dictation.firstLetterHint') }}</span>
+                </button>
+                <button
+                  type="button"
+                  (click)="hintShowNextWord()"
+                  [disabled]="!effectiveTranscript() || isSentenceComplete()"
+                  class="secondary-action"
+                >
+                  <svg
+                    width="14"
+                    height="14"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                  >
+                    <path d="M5 12h14" />
+                    <path d="m12 5 7 7-7 7" />
+                  </svg>
+                  <span>{{ t('dictation.nextWordHint') }}</span>
+                </button>
+                <button
+                  type="button"
+                  (click)="replayCurrent()"
+                  class="secondary-action action-push"
+                >
+                  <svg
+                    width="14"
+                    height="14"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                  >
+                    <polygon points="5 3 19 12 5 21 5 3" />
+                  </svg>
+                  <span>{{ t('dictation.replay') }}</span>
+                </button>
+                <button
+                  type="button"
+                  (click)="onPrimaryAction()"
+                  [disabled]="isSubmitting() || (!userTyped().trim() && !isSentenceComplete())"
+                  class="primary-action"
+                >
+                  <span *ngIf="!isSubmitting()">
+                    <ng-container *ngIf="isSentenceComplete()"
+                      >{{ t('dictation.next') }} →</ng-container
+                    >
+                    <ng-container *ngIf="!isSentenceComplete()">{{
+                      t('dictation.checkAndSave')
+                    }}</ng-container>
+                  </span>
+                  <span *ngIf="isSubmitting()">{{ t('dictation.submitting') }}</span>
+                </button>
+              </div>
+            </section>
+
+            <!-- Completion Banner -->
+            <section *ngIf="isFinished()" class="completion-card">
+              <div class="completion-icon">🏆</div>
+              <div class="completion-title">{{ t('dictation.completed') }}</div>
+              <p class="completion-subtitle">
+                Bạn đã hoàn tất tất cả câu trong bài nghe này một cách xuất sắc!
+              </p>
+              <button type="button" (click)="goBackToList()" class="primary-action">
+                {{ t('dictation.backToList') }}
+              </button>
+            </section>
+          </section>
+
+          <!-- Sentence Navigation Sidebar -->
+          <aside class="sentence-sidebar" aria-label="Sentence list">
+            <div class="sentence-sidebar__header">
+              <div class="sentence-sidebar__title">{{ t('dictation.sentencesInLesson') }}</div>
+              <span class="sentence-sidebar__count"
+                >{{ sentences().length }} {{ t('dictation.sentenceUnit') }}</span
+              >
+            </div>
+
+            <div class="sentence-list">
+              <div
+                *ngFor="let s of sentences(); let i = index"
+                (click)="goToSentence(i)"
+                (keydown.enter)="goToSentence(i)"
+                (keydown.space)="goToSentence(i); $event.preventDefault()"
+                class="sentence-card"
+                [class.sentence-card--active]="i === currentIndex()"
+                [class.sentence-card--unlocked]="isSentenceUnlocked(s)"
+                role="button"
+                tabindex="0"
+                [attr.aria-current]="i === currentIndex() ? 'step' : null"
+              >
+                <!-- Status Indicator Dot -->
+                <div
+                  class="sentence-status-dot"
+                  [class.sentence-status-dot--active]="i === currentIndex()"
+                  [class.sentence-status-dot--done]="isSentenceUnlocked(s)"
+                ></div>
+
+                <div class="sentence-card__body">
+                  <div class="sentence-card__meta">
+                    <span class="sentence-index">#{{ i + 1 }}</span>
+                    <span class="sentence-time"
+                      >{{ formatTime(s.startTime) }} - {{ formatTime(s.endTime) }}</span
+                    >
+                    <span *ngIf="i === currentIndex()" class="sentence-active-badge">
+                      {{ t('dictation.learningNow') }}
+                    </span>
+                    <span
+                      *ngIf="isSentenceUnlocked(s) && i !== currentIndex()"
+                      class="sentence-done-badge"
+                    >
+                      ✓ {{ t('dictation.sentenceCompleted') }}
+                    </span>
+                  </div>
+                  <div
+                    class="sentence-mask"
+                    [class.sentence-mask--revealed]="isSentenceUnlocked(s)"
+                  >
+                    {{ getSentencePreview(s) }}
+                  </div>
+                </div>
+
+                <button
+                  type="button"
+                  (click)="replaySentence(i, $event)"
+                  class="sentence-replay"
+                  [title]="t('dictation.replay')"
+                >
+                  <svg
+                    xmlns="http://www.w3.org/2000/svg"
+                    class="h-4 w-4"
+                    fill="none"
+                    viewBox="0 0 24 24"
+                    stroke="currentColor"
+                    stroke-width="2.6"
+                  >
+                    <polygon points="5 3 19 12 5 21 5 3" fill="currentColor" />
+                  </svg>
+                </button>
+              </div>
+            </div>
+          </aside>
+        </div>
+      </ng-container>
+    </div>
+  </main>
 </div>

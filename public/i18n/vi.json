@@ -936,6 +936,21 @@
     "correct": "đúng",
     "correctTranscript": "Transcript đúng",
     "analysis": "Phân tích",
-    "completed": "Bạn đã hoàn thành bài nghe này!"
+    "completed": "Bạn đã hoàn thành bài nghe này!",
+    "autoLoop": "Tự động lặp",
+    "autoLoopOn": "BẬT",
+    "autoLoopOff": "TẮT",
+    "pauseDelayLabel": "Nghỉ:",
+    "speedLabel": "Tốc độ:",
+    "autoAdvance": "Tự qua câu",
+    "shortcutEsc": "Nghe lại",
+    "shortcutTab": "Gợi ý từ",
+    "shortcutEnter": "Kiểm tra",
+    "shortcutNext": "Qua câu",
+    "shortcutChangeSentence": "Đổi câu",
+    "shortcutSpeed": "Tốc độ",
+    "sentenceCompleted": "Hoàn thành",
+    "overallProgress": "Tiến trình",
+    "clickToReplayWord": "Bấm để nghe từ này"
   }
 }

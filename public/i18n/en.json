@@ -936,6 +936,21 @@
     "correct": "correct",
     "correctTranscript": "Correct Transcript",
     "analysis": "Analysis",
-    "completed": "You have completed this dictation lesson!"
+    "completed": "You have completed this dictation lesson!",
+    "autoLoop": "Auto-loop",
+    "autoLoopOn": "ON",
+    "autoLoopOff": "OFF",
+    "pauseDelayLabel": "Pause:",
+    "speedLabel": "Speed:",
+    "autoAdvance": "Auto-advance",
+    "shortcutEsc": "Replay",
+    "shortcutTab": "Word hint",
+    "shortcutEnter": "Check",
+    "shortcutNext": "Next",
+    "shortcutChangeSentence": "Change sentence",
+    "shortcutSpeed": "Speed",
+    "sentenceCompleted": "Completed",
+    "overallProgress": "Progress",
+    "clickToReplayWord": "Click to replay this word"
   }
 }

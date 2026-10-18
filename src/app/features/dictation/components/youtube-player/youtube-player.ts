@@ -36,12 +36,17 @@ export class YoutubePlayerComponent implements AfterViewInit, OnDestroy {
   readonly startTime = input<number>(0);
   readonly endTime = input<number>(0);
   readonly playbackRate = input<number>(1);
+  readonly autoLoop = input<boolean>(false);
+  readonly pauseDelay = input<number>(1.5);
+  readonly maxLoops = input<number>(0);
 
   // Outputs
   readonly ready = output<void>();
   readonly segmentEnded = output<void>();
   readonly isPlayingChange = output<boolean>();
   readonly currentTimeChange = output<number>();
+  readonly previousSegmentClick = output<void>();
+  readonly nextSegmentClick = output<void>();
 
   // Signals
   readonly isReady = signal(false);
@@ -51,15 +56,26 @@ export class YoutubePlayerComponent implements AfterViewInit, OnDestroy {
   readonly error = signal<string | null>(null);
   readonly isSegmentActive = computed(() => this.activeSegment() !== null);
   readonly activeSegmentIndex = signal<number>(0);
-  readonly totalSegments = signal<number>(5); // Will be set by parent component
+  readonly totalSegments = signal<number>(0);
+  readonly isWaitingForLoop = signal<boolean>(false);
+  readonly countdownRemaining = signal<number>(0);
+  readonly currentLoopIteration = signal<number>(1);
 
   // Private
   private player: any = null; // YT.Player
   private timeWatcher: any = null;
+  private countdownTimer: any = null;
   private activeEndTime: number | null = null;
+  // Cờ "đã thực sự đi vào câu": chống race condition sau seekTo(start) khi
+  // currentTime vài frame đầu vẫn là vị trí cũ (thường >= end).
+  private hasEnteredSegment = false;
   readonly activeSegment = signal<{ start: number; end: number } | null>(null);
   private readonly destroyRef = inject(DestroyRef);
   private readonly container = viewChild<ElementRef>('playerContainer');
+
+  // Dừng sớm trước endTime để audio không lọt sang từ đầu của câu kế tiếp,
+  // bù cho độ trễ bất đồng bộ của pauseVideo() trong IFrame API.
+  private static readonly SEGMENT_END_BUFFER = 0.02;
 
   private readonly API_URL = 'https://www.youtube.com/iframe_api';
 
@@ -109,6 +125,8 @@ export class YoutubePlayerComponent implements AfterViewInit, OnDestroy {
     if (!container || !this.videoId()) return;
 
     this.player = new (window as any).YT.Player(container.nativeElement, {
+      width: '100%',
+      height: '100%',
       videoId: this.extractVideoId(this.videoId()),
       playerVars: {
         autoplay: 0,
@@ -131,7 +149,8 @@ export class YoutubePlayerComponent implements AfterViewInit, OnDestroy {
     }
 
     // Extract from full URL
-    const regExp = /(?:youtube\.com\/(?:[^\/]+\/.+\/|(?:v|e(?:mbed)?)\/|.*[?&]v=)|youtu\.be\/)([^"&?\/\s]{11})/i;
+    const regExp =
+      /(?:youtube\.com\/(?:[^\/]+\/.+\/|(?:v|e(?:mbed)?)\/|.*[?&]v=)|youtu\.be\/)([^"&?\/\s]{11})/i;
     const match = urlOrId.match(regExp);
     return match ? match[1] : urlOrId;
   }
@@ -142,11 +161,8 @@ export class YoutubePlayerComponent implements AfterViewInit, OnDestroy {
     this.ready.emit();
     this.setPlaybackRate(this.playbackRate());
 
-    // Initial sync if startTime provided
-    const start = this.startTime();
-    if (start > 0) {
-      event.target.seekTo(start, true);
-    }
+    // Keep the video at 0s on load; do not jump into the middle and skip the intro.
+    // Segment playback (including any start offset) is triggered by the parent.
 
     this.error.set(null);
   }
@@ -182,20 +198,39 @@ export class YoutubePlayerComponent implements AfterViewInit, OnDestroy {
   private startTimeWatcher(): void {
     this.stopTimeWatcher();
 
+    // Tần suất 40ms (~25fps) giúp kiểm soát mốc dừng chính xác đến từng mili-giây, không nuốt âm cuối câu
     this.timeWatcher = setInterval(() => {
-      if (!this.player || !this.activeEndTime) return;
+      if (!this.player || this.activeEndTime == null) return;
 
       const time = this.player.getCurrentTime();
       this.currentTime.set(time);
       this.currentTimeChange.emit(time);
 
-      if (this.activeEndTime && time >= this.activeEndTime - 0.3) {
-        this.player.pauseVideo();
-        this.segmentEnded.emit();
-        this.stopTimeWatcher();
-        this.activeEndTime = null;
+      const segment = this.activeSegment();
+      if (this.activeEndTime == null || !segment) return;
+
+      const end = this.activeEndTime;
+      // Dừng sớm 0.1s trước endTime để không lấn sang từ đầu tiên của câu kế tiếp.
+      const stopAt = Math.max(0, end - YoutubePlayerComponent.SEGMENT_END_BUFFER);
+
+      // Bước 1 — "arm": chỉ bật cờ sau khi currentTime thực sự nằm ở đầu câu
+      // [start - 0.25, start + 0.6]. Tránh trường hợp vừa từ câu trước chuyển sang,
+      // currentTime cũ còn sót lại ở cuối câu khiến cờ bị bật sớm và phát nhảy cóc.
+      if (!this.hasEnteredSegment) {
+        const armMax = segment.start + Math.max(0.6, (stopAt - segment.start) * 0.35);
+        if (time >= segment.start - 0.25 && time <= armMax) {
+          this.hasEnteredSegment = true;
+        } else {
+          return;
+        }
       }
-    }, 250);
+
+      // Bước 2 — dừng khi chạm HOẶC vượt mốc dừng. KHÔNG còn ràng buộc `time < stopAt`
+      // nên nếu một tick nhảy vọt qua mốc vẫn bắt kịp và dừng đúng.
+      if (time >= stopAt) {
+        this.onSegmentReachedEnd(time);
+      }
+    }, 40);
   }
 
   private stopTimeWatcher(): void {
@@ -205,6 +240,76 @@ export class YoutubePlayerComponent implements AfterViewInit, OnDestroy {
     }
   }
 
+  clearLoopTimer(): void {
+    if (this.countdownTimer) {
+      clearInterval(this.countdownTimer);
+      this.countdownTimer = null;
+    }
+    this.isWaitingForLoop.set(false);
+    this.countdownRemaining.set(0);
+  }
+
+  private onSegmentReachedEnd(reachedTime?: number): void {
+    const segment = this.activeSegment();
+    const end = this.activeEndTime;
+    this.hasEnteredSegment = false;
+    this.stopTimeWatcher();
+    this.player?.pauseVideo();
+
+    // Điểm 2: pauseVideo() của IFrame API là bất đồng bộ (độ trễ ~50-300ms tuỳ mạng/buffer),
+    // nên audio có thể chạy lố qua end. Nếu đã lố, tua về mốc dừng (end - 0.1s) để không
+    // lấn sang từ đầu của câu sau.
+    const stopAt =
+      end != null ? Math.max(0, end - YoutubePlayerComponent.SEGMENT_END_BUFFER) : null;
+    if (segment && stopAt != null && reachedTime != null && reachedTime > stopAt + 0.001) {
+      this.player?.seekTo(stopAt, false);
+    }
+
+    this.segmentEnded.emit();
+
+    if (!segment || !this.autoLoop()) {
+      this.activeEndTime = null;
+      return;
+    }
+
+    const max = this.maxLoops();
+    if (max > 0 && this.currentLoopIteration() >= max) {
+      this.activeEndTime = null;
+      return;
+    }
+
+    // Bắt đầu đếm ngược thời gian dừng nghỉ trước khi lặp lại câu
+    this.startLoopCountdown(segment.start, segment.end);
+  }
+
+  private startLoopCountdown(start: number, end: number): void {
+    this.clearLoopTimer();
+    const delay = Math.max(0.5, this.pauseDelay());
+    this.isWaitingForLoop.set(true);
+    this.countdownRemaining.set(delay);
+
+    const stepMs = 100;
+    let remainingMs = Math.round(delay * 1000);
+
+    this.countdownTimer = setInterval(() => {
+      remainingMs -= stepMs;
+      if (remainingMs <= 0) {
+        this.clearLoopTimer();
+        this.currentLoopIteration.update((c) => c + 1);
+
+        if (this.player && this.isReady() && this.activeSegment()) {
+          this.activeEndTime = end;
+          this.hasEnteredSegment = false;
+          this.player.seekTo(start, true);
+          this.player.playVideo();
+          this.startTimeWatcher();
+        }
+      } else {
+        this.countdownRemaining.set(Math.round((remainingMs / 1000) * 10) / 10);
+      }
+    }, stepMs);
+  }
+
   // Public API
   playSegment(start: number, end: number, segmentIndex: number = 0): void {
     if (!this.player || !this.isReady()) {
@@ -212,11 +317,38 @@ export class YoutubePlayerComponent implements AfterViewInit, OnDestroy {
       return;
     }
 
+    this.clearLoopTimer();
     this.activeEndTime = end;
     this.activeSegment.set({ start, end });
     this.activeSegmentIndex.set(segmentIndex);
+    this.currentLoopIteration.set(1);
+    this.hasEnteredSegment = false;
     this.player.seekTo(start, true);
     this.player.playVideo();
+    this.startTimeWatcher();
+  }
+
+  /**
+   * Phát từ đầu video (0s) thay vì nhảy vào startTime của câu đầu, để nghe trọn
+   * phần intro/mở đầu. Segment vẫn được "arm": chỉ khi thời gian phát tự nhiên
+   * chạm startTime của câu thì timeWatcher mới bám mốc và dừng ở endTime.
+   * Dùng cho lần mở bài đầu tiên; các lần replay/chuyển câu dùng {@link #playSegment}.
+   */
+  playFromBeginning(start: number, end: number, segmentIndex: number = 0): void {
+    if (!this.player || !this.isReady()) {
+      console.warn('Player not ready');
+      return;
+    }
+
+    this.clearLoopTimer();
+    this.activeEndTime = end;
+    this.activeSegment.set({ start, end });
+    this.activeSegmentIndex.set(segmentIndex);
+    this.currentLoopIteration.set(1);
+    this.hasEnteredSegment = false;
+    this.player.seekTo(0, true);
+    this.player.playVideo();
+    this.startTimeWatcher();
   }
 
   play(): void {
@@ -224,10 +356,12 @@ export class YoutubePlayerComponent implements AfterViewInit, OnDestroy {
   }
 
   pause(): void {
+    this.clearLoopTimer();
     this.player?.pauseVideo();
   }
 
   toggle(): void {
+    this.clearLoopTimer();
     if (this.isPlaying()) {
       this.pause();
     } else {
@@ -236,6 +370,7 @@ export class YoutubePlayerComponent implements AfterViewInit, OnDestroy {
   }
 
   seekTo(seconds: number): void {
+    this.clearLoopTimer();
     this.player?.seekTo(seconds, true);
     this.activeEndTime = null; // Cancel any active segment
   }
@@ -247,10 +382,9 @@ export class YoutubePlayerComponent implements AfterViewInit, OnDestroy {
   }
 
   replayCurrentSegment(): void {
-    if (this.activeEndTime && this.player) {
-      const start = this.player.getCurrentTime() - 5; // replay from 5s before or current position
-      this.player.seekTo(Math.max(0, start), true);
-      this.player.playVideo();
+    const segment = this.activeSegment();
+    if (segment) {
+      this.playSegment(segment.start, segment.end, this.activeSegmentIndex());
     } else {
       this.play();
     }
@@ -290,20 +424,13 @@ export class YoutubePlayerComponent implements AfterViewInit, OnDestroy {
   }
 
   previousSegment(): void {
-    // Emit event for parent to handle segment navigation
-    // This is a placeholder - actual implementation in dictation-practice-page
-    const currentIdx = this.activeSegmentIndex();
-    if (currentIdx > 0) {
-      // Parent will call playSegment with previous segment data
-    }
+    this.clearLoopTimer();
+    this.previousSegmentClick.emit();
   }
 
   nextSegment(): void {
-    // Emit event for parent to handle segment navigation
-    const currentIdx = this.activeSegmentIndex();
-    if (currentIdx < this.totalSegments() - 1) {
-      // Parent will call playSegment with next segment data
-    }
+    this.clearLoopTimer();
+    this.nextSegmentClick.emit();
   }
 
   hasPreviousSegment(): boolean {
@@ -319,6 +446,7 @@ export class YoutubePlayerComponent implements AfterViewInit, OnDestroy {
   }
 
   private cleanup(): void {
+    this.clearLoopTimer();
     this.stopTimeWatcher();
     if (this.player) {
       this.player.destroy();
