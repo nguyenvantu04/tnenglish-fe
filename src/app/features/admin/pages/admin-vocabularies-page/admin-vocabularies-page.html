@@ -75,7 +75,7 @@
               </thead>
               <tbody>
                 @for (item of page()!.items; track item.id) {
-                  <tr class="border-b border-[var(--color-outline)]/6 align-middle transition-colors hover:bg-[var(--color-surface)]/70" [class.opacity-55]="item.revokedAt">
+                  <tr class="border-b border-[var(--color-outline)]/6 align-middle transition-colors hover:bg-[var(--color-surface)]/70">
                     <td class="px-4 py-4">
                       <div class="font-semibold text-[var(--color-on-surface)]">{{ item.word }}</div>
                       @if (item.pronunciation) {
@@ -95,16 +95,12 @@
                     </td>
                     <td class="hidden px-4 py-4 text-xs text-[var(--color-on-surface-muted)] lg:table-cell">{{ item.wordSetName }}</td>
                     <td class="px-4 py-4">
-                      <span class="rounded-full px-2.5 py-1 text-xs font-semibold" [class]="item.revokedAt ? 'bg-red-100 text-red-600' : 'bg-emerald-100 text-emerald-600'">{{ item.revokedAt ? t('admin.common.deleted') : t('admin.common.active') }}</span>
+                      <span class="rounded-full bg-emerald-100 px-2.5 py-1 text-xs font-semibold text-emerald-600">{{ t('admin.common.active') }}</span>
                     </td>
                     <td class="px-4 py-4 text-right">
                       <div class="flex items-center justify-end gap-2">
-                        @if (item.revokedAt) {
-                          <button (click)="doRestore(item)" class="rounded-xl px-3 py-2 text-xs font-semibold text-[var(--color-brand-600)] transition-colors hover:bg-[var(--color-surface)]">{{ t('admin.common.restore') }}</button>
-                        } @else {
-                          <button (click)="openEditForm(item)" class="rounded-xl px-3 py-2 text-xs font-medium text-[var(--color-on-surface-muted)] transition-colors hover:bg-[var(--color-surface)]">{{ t('admin.common.edit') }}</button>
-                          <button (click)="confirmDelete(item)" class="rounded-xl px-3 py-2 text-xs font-medium text-red-500 transition-colors hover:bg-red-50">{{ t('admin.common.delete') }}</button>
-                        }
+                        <button (click)="openEditForm(item)" class="rounded-xl px-3 py-2 text-xs font-medium text-[var(--color-on-surface-muted)] transition-colors hover:bg-[var(--color-surface)]">{{ t('admin.common.edit') }}</button>
+                        <button (click)="confirmDelete(item)" class="rounded-xl px-3 py-2 text-xs font-medium text-red-500 transition-colors hover:bg-red-50">{{ t('admin.common.delete') }}</button>
                       </div>
                     </td>
                   </tr>
@@ -171,7 +167,7 @@
   }
 
   @if (deleteTarget()) {
-    <app-admin-confirm-dialog [title]="t('admin.vocabularies.deleteTitle')" [message]="t('admin.vocabularies.deleteConfirm', { word: deleteTarget()!.word })" [confirmLabel]="t('admin.common.delete')" [danger]="true" (confirmed)="doDelete()" (cancelled)="deleteTarget.set(null)" />
+    <app-admin-confirm-dialog [title]="t('admin.vocabularies.deleteTitle')" [message]="t('admin.vocabularies.deleteConfirm', { word: deleteTarget()!.word })" [warning]="t('admin.common.deletePermanentWarning')" [confirmLabel]="t('admin.common.deletePermanently')" [danger]="true" (confirmed)="doDelete()" (cancelled)="deleteTarget.set(null)" />
   }
 
   @if (showImportDialog()) {

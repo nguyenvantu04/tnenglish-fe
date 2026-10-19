@@ -6,7 +6,6 @@ export interface AdminCategoryResponse {
   thumbnailUrl: string | null;
   createdAt: string;
   updatedAt: string;
-  revokedAt: string | null;
 }
 
 export interface CategoryCreateRequest {

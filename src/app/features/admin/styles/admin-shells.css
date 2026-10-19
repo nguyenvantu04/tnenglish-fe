@@ -4,12 +4,13 @@
 .admin-search-input,
 .admin-search-input:focus,
 .admin-search-input:focus-visible,
-.admin-toolbar-card input:focus,
-.admin-toolbar-card input:focus-visible,
-.admin-toolbar-card .field:focus-within {
+.admin-toolbar-card .field :is(input, textarea, select):focus,
+.admin-toolbar-card .field :is(input, textarea, select):focus-visible,
+.admin-toolbar-card :is(input, textarea, select).field:focus,
+.admin-toolbar-card :is(input, textarea, select).field:focus-visible {
   outline: none;
+  outline-offset: 0;
   box-shadow: none;
-  border-color: inherit;
 }
 
 .admin-surface-card,

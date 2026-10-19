@@ -41,9 +41,4 @@ export class AdminVocabularySetService {
     });
   }
 
-  restore(id: number): Observable<ApiResponse<AdminVocabularySetResponse>> {
-    return this.http.put<ApiResponse<AdminVocabularySetResponse>>(`${this.base}/${id}/restore`, null, {
-      withCredentials: API_CONFIG.withCredentials,
-    });
-  }
 }

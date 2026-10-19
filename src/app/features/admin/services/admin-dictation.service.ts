@@ -44,13 +44,7 @@ export class AdminDictationService {
     });
   }
 
-  restore(id: number): Observable<ApiResponse<AdminDictationLessonResponse>> {
-    return this.http.put<ApiResponse<AdminDictationLessonResponse>>(`${this.base}/${id}/restore`, null, {
-      withCredentials: API_CONFIG.withCredentials,
-    });
-  }
-
-  updateStatus(id: number, status: 'DRAFT' | 'PUBLISHED' | 'REVOKED'): Observable<ApiResponse<AdminDictationLessonResponse>> {
+  updateStatus(id: number, status: 'DRAFT' | 'PUBLISHED'): Observable<ApiResponse<AdminDictationLessonResponse>> {
     return this.http.put<ApiResponse<AdminDictationLessonResponse>>(
       `${this.base}/${id}/status`,
       { status },

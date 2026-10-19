@@ -59,7 +59,7 @@
             </thead>
             <tbody>
               @for (item of items(); track item.id) {
-                <tr class="border-b border-[var(--color-outline)]/6 align-middle transition-colors hover:bg-[var(--color-surface)]/70" [class.opacity-55]="item.revokedAt">
+                <tr class="border-b border-[var(--color-outline)]/6 align-middle transition-colors hover:bg-[var(--color-surface)]/70">
                   <td class="px-4 py-4">
                     <div class="flex items-center gap-3">
                       @if (item.thumbnailUrl) {
@@ -93,19 +93,15 @@
                   </td>
                   <td class="px-4 py-4 text-xs text-[var(--color-on-surface-muted)]">{{ t('admin.vocabularySets.statsText', { sets: item.wordSetCount, words: item.totalWords }) }}</td>
                   <td class="px-4 py-4">
-                    <span class="rounded-full px-2.5 py-0.5 text-xs font-semibold" [class]="item.revokedAt ? 'bg-red-100 text-red-600' : (!item.isPublished ? 'bg-amber-100 text-amber-700' : 'bg-emerald-100 text-emerald-600')">
-                      {{ item.revokedAt ? t('admin.common.deleted') : (!item.isPublished ? t('admin.common.draft') : t('admin.common.active')) }}
+                    <span class="rounded-full px-2.5 py-0.5 text-xs font-semibold" [class]="!item.isPublished ? 'bg-amber-100 text-amber-700' : 'bg-emerald-100 text-emerald-600'">
+                      {{ !item.isPublished ? t('admin.common.draft') : t('admin.common.active') }}
                     </span>
                   </td>
                   <td class="px-4 py-4 text-right">
                     <div class="flex items-center justify-end gap-2">
-                      @if (!item.revokedAt) {
-                        <a [routerLink]="['/admin/word-sets']" [queryParams]="{ vocabularySetId: item.id, vocabularySetName: item.name }" class="rounded-xl bg-[var(--color-brand-500)]/10 px-3 py-2 text-xs font-semibold text-[var(--color-brand-600)] transition-colors hover:bg-[var(--color-brand-500)]/15">{{ t('admin.common.open') }}</a>
-                        <button (click)="openEdit(item)" class="rounded-xl px-3 py-2 text-xs font-medium text-[var(--color-on-surface-muted)] transition-colors hover:bg-[var(--color-surface)] hover:text-[var(--color-on-surface)]">{{ t('admin.common.edit') }}</button>
-                        <button (click)="confirmDelete(item)" class="rounded-xl px-3 py-2 text-xs font-medium text-red-500 transition-colors hover:bg-red-50">{{ t('admin.common.delete') }}</button>
-                      } @else {
-                        <button (click)="restore(item)" class="rounded-xl px-3 py-2 text-xs font-semibold text-[var(--color-brand-600)] transition-colors hover:bg-[var(--color-surface)]">{{ t('admin.common.restore') }}</button>
-                      }
+                      <a [routerLink]="['/admin/word-sets']" [queryParams]="{ vocabularySetId: item.id, vocabularySetName: item.name }" class="rounded-xl bg-[var(--color-brand-500)]/10 px-3 py-2 text-xs font-semibold text-[var(--color-brand-600)] transition-colors hover:bg-[var(--color-brand-500)]/15">{{ t('admin.common.open') }}</a>
+                      <button (click)="openEdit(item)" class="rounded-xl px-3 py-2 text-xs font-medium text-[var(--color-on-surface-muted)] transition-colors hover:bg-[var(--color-surface)] hover:text-[var(--color-on-surface)]">{{ t('admin.common.edit') }}</button>
+                      <button (click)="confirmDelete(item)" class="rounded-xl px-3 py-2 text-xs font-medium text-red-500 transition-colors hover:bg-red-50">{{ t('admin.common.delete') }}</button>
                     </div>
                   </td>
                 </tr>
@@ -116,7 +112,7 @@
       } @else {
         <div class="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
           @for (item of items(); track item.id) {
-            <article class="admin-collection-card flex h-full flex-col p-5" [class.opacity-60]="item.revokedAt">
+            <article class="admin-collection-card flex h-full flex-col p-5">
               @if (item.thumbnailUrl) {
                 <img [src]="fullUrl(item.thumbnailUrl)" [alt]="item.name" class="mb-4 h-36 w-full rounded-xl object-cover" />
               }
@@ -125,8 +121,8 @@
                   <h3 class="text-xl font-semibold text-[var(--color-on-surface)]">{{ item.name }}</h3>
                   <p class="mt-2 text-sm leading-6 text-[var(--color-on-surface-muted)]">{{ item.description || t('admin.vocabularySets.emptyDescriptionInline') }}</p>
                 </div>
-                <span class="rounded-full px-2.5 py-1 text-[11px] font-semibold" [class]="item.revokedAt ? 'bg-red-100 text-red-600' : (!item.isPublished ? 'bg-amber-100 text-amber-700' : 'bg-emerald-100 text-emerald-600')">
-                  {{ item.revokedAt ? t('admin.common.deleted') : (!item.isPublished ? t('admin.common.draft') : t('admin.common.active')) }}
+                <span class="rounded-full px-2.5 py-1 text-[11px] font-semibold" [class]="!item.isPublished ? 'bg-amber-100 text-amber-700' : 'bg-emerald-100 text-emerald-600'">
+                  {{ !item.isPublished ? t('admin.common.draft') : t('admin.common.active') }}
                 </span>
               </div>
               <div class="mt-4 flex flex-wrap gap-2">
@@ -151,15 +147,11 @@
                 </div>
               </div>
               <div class="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-[var(--color-outline)]/8 pt-4">
-                @if (!item.revokedAt) {
-                  <a [routerLink]="['/admin/word-sets']" [queryParams]="{ vocabularySetId: item.id, vocabularySetName: item.name }" class="rounded-xl bg-[var(--color-brand-500)] px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[var(--color-brand-600)]">{{ t('admin.vocabularySets.openWordSets') }}</a>
-                  <div class="flex items-center gap-2">
-                    <button (click)="openEdit(item)" class="rounded-xl px-3 py-2 text-sm font-medium text-[var(--color-on-surface-muted)] transition-colors hover:bg-[var(--color-surface)]">{{ t('admin.common.edit') }}</button>
-                    <button (click)="confirmDelete(item)" class="rounded-xl px-3 py-2 text-sm font-medium text-red-500 transition-colors hover:bg-red-50">{{ t('admin.common.delete') }}</button>
-                  </div>
-                } @else {
-                  <button (click)="restore(item)" class="rounded-xl px-4 py-2.5 text-sm font-semibold text-[var(--color-brand-600)] transition-colors hover:bg-[var(--color-surface)]">{{ t('admin.common.restore') }}</button>
-                }
+                <a [routerLink]="['/admin/word-sets']" [queryParams]="{ vocabularySetId: item.id, vocabularySetName: item.name }" class="rounded-xl bg-[var(--color-brand-500)] px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[var(--color-brand-600)]">{{ t('admin.vocabularySets.openWordSets') }}</a>
+                <div class="flex items-center gap-2">
+                  <button (click)="openEdit(item)" class="rounded-xl px-3 py-2 text-sm font-medium text-[var(--color-on-surface-muted)] transition-colors hover:bg-[var(--color-surface)]">{{ t('admin.common.edit') }}</button>
+                  <button (click)="confirmDelete(item)" class="rounded-xl px-3 py-2 text-sm font-medium text-red-500 transition-colors hover:bg-red-50">{{ t('admin.common.delete') }}</button>
+                </div>
               </div>
             </article>
           }
@@ -241,6 +233,6 @@
   }
 
   @if (deleteTarget()) {
-    <app-admin-confirm-dialog [title]="t('admin.vocabularySets.deleteTitle')" [message]="t('admin.vocabularySets.deleteConfirm', { name: deleteTarget()!.name })" [confirmLabel]="t('admin.common.delete')" [danger]="true" (confirmed)="onDeleteConfirmed()" (cancelled)="deleteTarget.set(null)" />
+    <app-admin-confirm-dialog [title]="t('admin.vocabularySets.deleteTitle')" [message]="t('admin.vocabularySets.deleteConfirm', { name: deleteTarget()!.name })" [warning]="t('admin.common.deletePermanentWarning')" [confirmLabel]="t('admin.common.deletePermanently')" [danger]="true" (confirmed)="onDeleteConfirmed()" (cancelled)="deleteTarget.set(null)" />
   }
 </ng-container>

@@ -14,14 +14,15 @@
 |---|---------|------------------|
 | R1 | **Token-only** | Màu chỉ qua `var(--color-...)` hoặc Tailwind idiom `text-[var(--color-...)]`. CẤM hex thô trong template & component CSS. |
 | R2 | **Idiom utility chuẩn** | `text-[var(--color-on-surface-muted)]`, `bg-[var(--color-surface)]`, `border-[var(--color-outline)]`. Không tạo class CSS mới cho việc utility đã làm được. |
-| R3 | **Focus-visible** | `outline 2px brand-500` + glow. Trong `.field`: input con `outline:none` — ring hiển thị ở container. |
-| R4 | **Touch target 44px** | Mọi control ≥ `min-h-11` (44px). Nút vùng admin: `admin-dash-btn` 2.5rem. |
+| R3 | **Focus-visible & Single Ring** | `outline 2px brand-500` + glow, không ép `border-radius: 10px` để ôm khít bo góc. Trong `.field`: container nhận viền/glow, input con headless (`outline:none`, `border:none`, `box-shadow:none`). |
+| R4 | **Target size tách khỏi visual size (WCAG 2.2)** | CẤM ép min-height 44px toàn cục lên `<button>`. Phân cấp: Hero CTA (48–56px), Primary (44–48px), Admin/Default (36–40px), Compact (28–32px). Nút compact mở rộng vùng chạm bằng `before:-inset-2` khi cần. |
 | R5 | **Reduced-motion** | Mọi animation mới phải bị disable trong khối `@media (prefers-reduced-motion: reduce)` của `src/styles.css`. |
 | R6 | **tabular-nums** | KPI, bảng số, giá, thời lượng: `tabular-nums` hoặc class `admin-dash-value`. |
 | R7 | **Semantic chỉ cho trạng thái** | emerald/red/amber/blue chỉ cho feedback & trạng thái. Trang trí dùng thang brand + surface. |
-| R8 | **Stylesheet duy nhất** | `src/styles.css` là stylesheet toàn cục duy nhất. Token mới khai báo ở `@theme`. Component CSS viết trong `*.component.css` (≤ 50kB warn / 80kB error). |
+| R8 | **Stylesheet & Cascade Layers** | `src/styles.css` toàn cục. CẤM viết CSS unlayered ở root stylesheet; mọi rule toàn cục phải nằm trong `@theme`, `@layer base`, `@layer components`, hoặc `@utility` để Tailwind utilities luôn có quyền override cao nhất. |
 | R9 | **i18n transloco** | Mọi chuỗi UI qua `{{ 'key' | transloco }}`. Không hard-code text tiếng Việt/Anh trong template. |
 | R10 | **Light-only + isolation** | `color-scheme: light` duy nhất — không tự build dark mode. Field/interactive lồng trong glass/aurora: `isolation: isolate`. |
+| R11 | **Form Controls (Single Source of Focus)** | Tuân thủ 2 pattern rõ ràng: Pattern A (Wrapper `.field` cho input có icon/addon; con headless), Pattern B (Standalone `field-control` cho input trơn). CẤM gán class `.field` trực tiếp lên thẻ `<input>/<textarea>/<select>`. |
 
 Chi tiết đầy đủ + điều kiện ngoại lệ: mục 4.
 
@@ -333,15 +334,19 @@ Footer: grid `2fr 1fr 1fr 1fr` → `1fr 1fr` (900px) → `1fr` (600px); cột ti
 
 ---
 
-## 4. Quy tắc R1–R10 (enforceable)
+## 4. Quy tắc R1–R11 (enforceable)
 
 **R1 · Token-only** — Màu chỉ qua biến token (`var(--color-...)`) hoặc Tailwind arbitrary `text-[var(--color-brand-600)]`. CẤM hex thô trong template & component CSS (trừ gradient KPI đã liệt kê ở 2.6 và màu semantic đã cố định ở 1.4).
 
 **R2 · Idiom utility chuẩn** — `text-[var(--color-on-surface-muted)]` (241+ lượt dùng), `bg-[var(--color-surface)]` (167+), `border-[var(--color-outline)]` (105+) là idiom thống trị. Không tạo class CSS mới cho việc utility đã làm được.
 
-**R3 · Focus-visible** — `outline 2px brand-500` + glow `rgba(217, 45, 125, 0.16)`. Trong `.field` input con phải `outline: none` (chống double ring) — ring hiển thị ở container.
+**R3 · Focus-visible & Single Ring** — Focus indicator chuẩn: `outline: 2px solid var(--color-brand-500); outline-offset: 2px; box-shadow: 0 0 0 4px rgba(217, 45, 125, 0.14);`. Không ép `border-radius: 10px` toàn cục để viền ôm khít theo góc bo tự nhiên của từng phần tử (`rounded-full`, `rounded-xl`). Áp dụng nghiêm ngặt nguyên tắc **Single Source of Focus**: Trong container `.field`, container sở hữu viền và glow; input/select/textarea con là headless (triệt tiêu 100% outline, border, shadow). CẤM để cả cha lẫn con cùng vẽ viền focus.
 
-**R4 · Touch target 44px** — Mọi control ≥ 44px min-height (`min-h-11`). Nút vùng admin dùng `admin-dash-btn` 2.5rem — không tự chế chiều cao khác.
+**R4 · Target size tách khỏi visual size (WCAG 2.2)** — CẤM selector toàn cục ép `min-height: 44px` lên thẻ `<button>`. Kích thước control phân cấp theo 4 bậc chuẩn quốc tế:
+- **Hero CTA**: 48–56px (`min-h-12`/`min-h-14`, `.cta-glow`) — Nút nâng cấp VIP, hành động chính hero.
+- **Primary Action**: 44–48px (`min-h-11`, `.btn`, `.btn-primary`) — Đăng nhập, Nộp bài, Lưu form (đạt WCAG 2.5.5 AAA touch target).
+- **Default / Admin**: 36–40px (`min-h-10`, `.admin-dash-btn` 40px) — Nút Xuất CSV, Lọc danh sách, Toolbar (đạt WCAG 2.5.8 AA target $\ge 24\text{px}$).
+- **Compact Control**: 28–32px (`h-7` hoặc `h-8`) — Word chips, Speed pills, Nút Replay, Phân trang, Tag, Table action. Khi cần hỗ trợ cảm ứng trên thiết bị di động, mở rộng vùng bấm bằng pseudo-element vô hình `relative before:absolute before:content-[''] before:-inset-2` thay vì kéo giãn kích thước mắt thấy của nút.
 
 **R5 · Reduced-motion** — Mọi animation/transition mới phải nằm trong khối `@media (prefers-reduced-motion: reduce)` disable toàn cục của `styles.css`; không thêm motion chạy liên tục (loop > 6s) ngoài ambient nền.
 
@@ -349,21 +354,29 @@ Footer: grid `2fr 1fr 1fr 1fr` → `1fr 1fr` (900px) → `1fr` (600px); cột ti
 
 **R7 · Semantic chỉ cho trạng thái** — emerald/red/amber/blue chỉ dùng cho feedback (toast, banner, validation) và trạng thái; trang trí dùng thang brand + surface; chart dùng bảng palette admin (1.5).
 
-**R8 · Stylesheet duy nhất** — `src/styles.css` là stylesheet toàn cục duy nhất (per angular.json); token mới khai báo ở `@theme`; CSS component viết trong `*.component.css`; budget component style ≤ 50kB (warn) / 80kB (error).
+**R8 · Stylesheet & Cascade Layers** — `src/styles.css` là stylesheet toàn cục duy nhất. **CẤM viết CSS unlayered ở root stylesheet**. Mọi rule toàn cục bắt buộc nằm trong `@theme`, `@layer base`, `@layer components`, hoặc `@utility`. Nhờ cơ chế layer của Tailwind v4, các utility class viết trong HTML luôn có quyền override cao nhất mà không bao giờ cần đến `!important`.
 
 **R9 · i18n transloco** — Mọi chuỗi UI hiển thị qua `@jsverse/transloco` (`{{ 'key' | transloco }}`); không hard-code text tiếng Việt/Anh trong template; `lang="vi"` mặc định ở index.html.
 
 **R10 · Light-only + isolation** — `color-scheme: light` duy nhất — không build dark mode tự phát; khi lồng field/interactive trong glass hoặc aurora: `isolation: isolate`.
 
+**R11 · Form Controls Architecture** — Chỉ chọn 1 trong 2 Pattern khi dựng form:
+- **Pattern A — Wrapper `.field` (Khuyên dùng khi có icon/addon/search/label)**: Thẻ wrapper sở hữu background, border, radius và glow ring khi `:focus-within`. Thẻ input con bên trong bắt buộc là headless: `w-full bg-transparent outline-none border-none shadow-none`.
+- **Pattern B — Standalone Control (Dành cho input/select/textarea đơn giản độc lập)**: Dùng class `field-control` hoặc Tailwind utilities trực tiếp trên input. Thẻ input tự thân sở hữu border và focus ring qua `:focus-visible`.
+- **CẤM** gán class `.field` trực tiếp lên thẻ `<input>`, `<textarea>`, `<select>` nếu không dùng wrapper.
+
 ---
 
-## 5. Do / Don't + ví dụ chuẩn (auth page)
+## 5. Do / Don't + ví dụ chuẩn (auth page & form controls)
 
 - ✓ Màu qua utility idiom chuẩn: `text-[var(--color-brand-600)]` · `bg-[var(--color-surface-container)]` — giống auth page, mọi feature page.
 - ✗ Hex thô trong template: `text-[#d92d7d]`, `style="color:#857377"` — **review reject ngay lập tức**.
-- ✓ Input bọc trong `.field` — focus ring ở container.
-- ✗ Input trần tự vẽ border — sinh double ring, lệch hệ elevation.
-- ✓ Nút dùng `.btn` / `.cta-glow` / `.admin-dash-btn` (đã có 44px, motion, focus) — chỉ thêm variant màu qua token nếu thật cần.
+- ✓ Input bọc trong wrapper `.field` — focus ring ở container, input con headless `outline-none bg-transparent`.
+- ✗ Input trần bọc thêm outline — sinh double ring (hộp lồng hộp), lệch hệ elevation.
+- ✓ Nút compact (word chips, pills, icon buttons) giữ kích thước nhỏ gọn 28–32px (`h-7`/`h-8`), mở rộng touch target vô hình qua `before:-inset-2`.
+- ✗ Ép cứng min-height/min-width 44px lên mọi thẻ button — làm phình to các chip/pill và vỡ layout.
+- ✓ Mọi custom CSS toàn cục đặt trong `@layer components` hoặc `@layer base` của `src/styles.css`.
+- ✗ Viết CSS unlayered ngoài layer — làm chết toàn bộ utility classes của Tailwind trong HTML.
 - ✗ Copy pattern từ landing page — landing chạy trên biến legacy `--*-rgb` không định nghĩa; copy sang trang mới = UI vỡ + lệch chuẩn.
 
 ```html

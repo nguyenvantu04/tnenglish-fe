@@ -187,16 +187,6 @@ export class AdminVocabulariesPageComponent {
     });
   }
 
-  doRestore(item: AdminVocabularyResponse): void {
-    this.service.restore(item.id).subscribe({
-      next: () => {
-        this.toast.success(this.i18n.t('admin.common.restoredSuccess'));
-        this.loadData();
-      },
-      error: (err) => this.toast.error(err?.error?.message ?? this.i18n.t('admin.vocabularies.restoreError')),
-    });
-  }
-
   openImportDialog(): void {
     this.selectedFile.set(null);
     this.importResult.set(null);

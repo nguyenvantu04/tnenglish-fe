@@ -17,12 +17,12 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
       align-items: center;
       justify-content: center;
       color: var(--color-brand-500, #d92d7d);
-      animation: spin 0.75s linear infinite;
+      animation: appSpinnerRotate 0.75s linear infinite;
     }
     .spinner-sm svg { width: 1rem; height: 1rem; }
     .spinner-md svg { width: 1.5rem; height: 1.5rem; }
     .spinner-lg svg { width: 2.5rem; height: 2.5rem; }
-    @keyframes spin { to { transform: rotate(360deg); } }
+    @keyframes appSpinnerRotate { to { transform: rotate(360deg); } }
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

@@ -19,7 +19,6 @@ export interface AdminVocabularyResponse {
   vocabularySetName: string;
   createdAt: string;
   updatedAt: string;
-  revokedAt: string | null;
 }
 
 export interface VocabularyCreateRequest {

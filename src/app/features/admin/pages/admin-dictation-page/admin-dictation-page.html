@@ -44,7 +44,7 @@
             </thead>
             <tbody>
               @for (item of page()!.items; track item.id) {
-                <tr class="border-b border-[var(--color-outline)]/6 align-middle transition-colors hover:bg-[var(--color-surface)]/70" [class.opacity-55]="item.status === 'REVOKED'">
+                <tr class="border-b border-[var(--color-outline)]/6 align-middle transition-colors hover:bg-[var(--color-surface)]/70">
                   <td class="px-4 py-4">
                     @if (item.thumbnailUrl) {
                       <img [src]="getFullAssetUrl(item.thumbnailUrl)" alt="" class="h-10 w-16 rounded-lg object-cover" />
@@ -67,17 +67,13 @@
                   </td>
                   <td class="px-4 py-4 text-right">
                     <div class="flex items-center justify-end gap-2">
-                      @if (item.status === 'REVOKED') {
-                        <button (click)="doRestore(item)" class="rounded-xl px-3 py-2 text-xs font-semibold text-[var(--color-brand-600)] transition-colors hover:bg-[var(--color-surface)]">{{ t('admin.common.restore') }}</button>
-                      } @else {
-                        <button (click)="openDetail(item)" class="rounded-xl px-3 py-2 text-xs font-medium text-[var(--color-on-surface-muted)] transition-colors hover:bg-[var(--color-surface)] hover:text-[var(--color-on-surface)]">{{ t('admin.dictation.viewDetail') }}</button>
-                        @if (item.status === 'DRAFT') {
-                          <button (click)="publish(item)" class="rounded-xl px-3 py-2 text-xs font-medium text-emerald-600 transition-colors hover:bg-emerald-50">{{ t('admin.dictation.publish') }}</button>
-                        } @else if (item.status === 'PUBLISHED') {
-                          <button (click)="unpublish(item)" class="rounded-xl px-3 py-2 text-xs font-medium text-amber-600 transition-colors hover:bg-amber-50">{{ t('admin.dictation.unpublish') }}</button>
-                        }
-                        <button (click)="confirmDelete(item)" class="rounded-xl px-3 py-2 text-xs font-medium text-red-500 transition-colors hover:bg-red-50">{{ t('admin.common.delete') }}</button>
+                      <button (click)="openDetail(item)" class="rounded-xl px-3 py-2 text-xs font-medium text-[var(--color-on-surface-muted)] transition-colors hover:bg-[var(--color-surface)] hover:text-[var(--color-on-surface)]">{{ t('admin.dictation.viewDetail') }}</button>
+                      @if (item.status === 'DRAFT') {
+                        <button (click)="publish(item)" class="rounded-xl px-3 py-2 text-xs font-medium text-emerald-600 transition-colors hover:bg-emerald-50">{{ t('admin.dictation.publish') }}</button>
+                      } @else if (item.status === 'PUBLISHED') {
+                        <button (click)="unpublish(item)" class="rounded-xl px-3 py-2 text-xs font-medium text-amber-600 transition-colors hover:bg-amber-50">{{ t('admin.dictation.unpublish') }}</button>
                       }
+                      <button (click)="confirmDelete(item)" class="rounded-xl px-3 py-2 text-xs font-medium text-red-500 transition-colors hover:bg-red-50">{{ t('admin.common.delete') }}</button>
                     </div>
                   </td>
                 </tr>
@@ -163,7 +159,7 @@
     }
 
     @if (deleteTarget(); as target) {
-      <app-admin-confirm-dialog [title]="t('admin.dictation.deleteTitle')" [message]="t('admin.dictation.deleteMessage')" [confirmLabel]="t('admin.common.delete')" [danger]="true" (confirmed)="doDelete()" (cancelled)="deleteTarget.set(null)" />
+      <app-admin-confirm-dialog [title]="t('admin.dictation.deleteTitle')" [message]="t('admin.dictation.deleteMessage')" [warning]="t('admin.common.deletePermanentWarning')" [confirmLabel]="t('admin.common.deletePermanently')" [danger]="true" (confirmed)="doDelete()" (cancelled)="deleteTarget.set(null)" />
     }
   </section>
 </ng-container>

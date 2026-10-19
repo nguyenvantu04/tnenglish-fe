@@ -90,12 +90,4 @@
     .flip-card-face {
         min-height: 280px;
     }
-
-    .text-4xl {
-        font-size: 1.85rem;
-    }
-
-    .h-40 {
-        height: 120px;
-    }
 }

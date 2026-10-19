@@ -40,9 +40,4 @@ export class AdminCategoryService {
     });
   }
 
-  restore(id: number): Observable<ApiResponse<AdminCategoryResponse>> {
-    return this.http.put<ApiResponse<AdminCategoryResponse>>(`${this.base}/${id}/restore`, null, {
-      withCredentials: API_CONFIG.withCredentials,
-    });
-  }
 }

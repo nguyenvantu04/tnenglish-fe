@@ -94,11 +94,4 @@ export class AdminCategoriesPageComponent {
       error: (err) => { this.deleteTarget.set(null); this.toast.error(err?.error?.message ?? this.i18n.t('admin.categories.deleteError')) },
     });
   }
-
-  doRestore(item: AdminCategoryResponse): void {
-    this.service.restore(item.id).subscribe({
-      next: () => { this.toast.success(this.i18n.t('admin.common.restoredSuccess')); this.loadData(); },
-      error: (err) => this.toast.error(err?.error?.message ?? this.i18n.t('admin.categories.restoreError')),
-    });
-  }
 }

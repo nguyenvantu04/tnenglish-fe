@@ -426,7 +426,7 @@
             (keydown.enter)="onAnswerEnter($event)"
             [disabled]="isSubmitting()"
             type="text"
-            class="w-full bg-transparent text-lg font-semibold tracking-[0.01em] text-[var(--color-on-surface)] outline-none placeholder:text-[var(--color-on-surface-muted)]"
+            class="w-full bg-transparent text-lg font-semibold tracking-[0.01em] text-[var(--color-on-surface)] outline-none focus:outline-none focus:ring-0 focus-visible:outline-none placeholder:text-[var(--color-on-surface-muted)]"
             [placeholder]="t('dictation.inputPlaceholder')"
             autocomplete="off"
             autofocus

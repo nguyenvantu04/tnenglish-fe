@@ -34,7 +34,7 @@
                 </div>
                 } @else {
                 <!-- Review reminder banner -->
-                @if (stats().dueToday > 0) {
+                @if (stats().dueToday !== 0) {
                 <div
                     class="mt-6 flex items-center gap-3.5 rounded-[14px] border border-[color:rgba(217,45,125,0.12)] bg-gradient-to-r from-[var(--color-brand-50)] to-[rgba(255,241,247,0.4)] px-5 py-4 sm:px-6 rise">
                     <span
@@ -57,7 +57,7 @@
                 }
 
                 <!-- Stats cards -->
-                <div class="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-3 rise rise-d1">
+                <div class="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-3 rise rise-delay-1">
                     <!-- Words learned -->
                     <div
                         class="flex items-center gap-4 rounded-[12px] border border-[color:rgba(133,115,119,0.12)] bg-[var(--color-surface-bright)] px-5 py-4 shadow-sm">
@@ -113,7 +113,7 @@
                 }
 
                 <!-- Category filter tabs -->
-                <div class="mt-7 flex flex-wrap items-center gap-2 rise rise-d2">
+                <div class="mt-7 flex flex-wrap items-center gap-2 rise rise-delay-2">
                     <button type="button" (click)="selectCategory(null)"
                         class="rounded-[10px] px-4 py-2 text-sm font-bold transition"
                         [class]="activeCategory() === null
@@ -157,7 +157,7 @@
                 </div>
                 } @else {
                 <!-- Cards grid -->
-                <div class="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 rise rise-d3">
+                <div class="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 rise rise-delay-3">
                     @for (set of filteredSets(); track set.id) {
                     <a [routerLink]="['/vocab', set.slug]"
                         class="vocab-card group relative flex flex-col overflow-hidden rounded-[14px] border border-[color:rgba(133,115,119,0.1)] bg-[var(--color-surface-bright)] shadow-sm transition hover:shadow-lg hover:-translate-y-0.5">

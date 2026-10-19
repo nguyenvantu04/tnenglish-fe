@@ -13,7 +13,6 @@ export interface AdminVocabularySetResponse {
   totalWords: number;
   createdAt: string;
   updatedAt: string;
-  revokedAt: string | null;
 }
 
 export interface VocabularySetCreateRequest {

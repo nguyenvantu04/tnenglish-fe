@@ -8,7 +8,6 @@ export interface AdminWordSetResponse {
   wordCount: number;
   createdAt: string;
   updatedAt: string;
-  revokedAt: string | null;
 }
 
 export interface WordSetCreateRequest {

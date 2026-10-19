@@ -154,7 +154,7 @@ export class AdminDictationPageComponent {
     });
   }
 
-  // ===== Delete / restore =====
+  // ===== Delete =====
 
   confirmDelete(item: AdminDictationLessonResponse): void {
     this.deleteTarget.set(item);
@@ -167,16 +167,6 @@ export class AdminDictationPageComponent {
       next: () => {
         this.deleteTarget.set(null);
         this.toast.success(this.i18n.t('admin.dictation.deleted'));
-        this.loadData();
-      },
-      error: (err) => this.toast.error(err?.error?.message ?? this.i18n.t('admin.common.actionError')),
-    });
-  }
-
-  doRestore(item: AdminDictationLessonResponse): void {
-    this.service.restore(item.id).subscribe({
-      next: () => {
-        this.toast.success(this.i18n.t('admin.dictation.restoredSuccess'));
         this.loadData();
       },
       error: (err) => this.toast.error(err?.error?.message ?? this.i18n.t('admin.common.actionError')),
@@ -224,8 +214,6 @@ export class AdminDictationPageComponent {
         return 'bg-blue-100 text-blue-600';
       case 'FAILED':
         return 'bg-red-100 text-red-600';
-      case 'REVOKED':
-        return 'bg-gray-200 text-gray-600';
       default:
         return 'bg-gray-100 text-gray-500';
     }

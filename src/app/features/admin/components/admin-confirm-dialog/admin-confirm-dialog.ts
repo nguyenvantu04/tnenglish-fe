@@ -12,6 +12,7 @@ import { TranslocoDirective } from '@jsverse/transloco';
 export class AdminConfirmDialogComponent {
   readonly title = input.required<string>();
   readonly message = input.required<string>();
+  readonly warning = input<string>('');
   readonly confirmLabel = input<string>('');
   readonly cancelLabel = input<string>('');
   readonly danger = input<boolean>(false);

@@ -40,12 +40,6 @@ export class AdminWordSetService {
     });
   }
 
-  restore(id: number): Observable<ApiResponse<AdminWordSetResponse>> {
-    return this.http.put<ApiResponse<AdminWordSetResponse>>(`${this.base}/${id}/restore`, null, {
-      withCredentials: API_CONFIG.withCredentials,
-    });
-  }
-
   importCsv(wordSetId: number, file: File): Observable<ApiResponse<CsvImportResponse>> {
     const formData = this.buildImportFormData(file);
     return this.http.post<ApiResponse<CsvImportResponse>>(

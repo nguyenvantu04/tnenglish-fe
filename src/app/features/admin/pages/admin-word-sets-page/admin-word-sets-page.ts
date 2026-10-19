@@ -150,13 +150,4 @@ export class AdminWordSetsPageComponent {
     });
   }
 
-  doRestore(item: AdminWordSetResponse): void {
-    this.service.restore(item.id).subscribe({
-      next: () => {
-        this.toast.success(this.i18n.t('admin.common.restoredSuccess'));
-        this.loadData();
-      },
-      error: (err) => this.toast.error(err?.error?.message ?? this.i18n.t('admin.wordSets.restoreError')),
-    });
-  }
 }

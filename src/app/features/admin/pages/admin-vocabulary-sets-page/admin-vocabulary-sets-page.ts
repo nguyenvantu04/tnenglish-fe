@@ -167,17 +167,6 @@ export class AdminVocabularySetsPageComponent {
     this.destroyRef.onDestroy(() => sub.unsubscribe());
   }
 
-  restore(item: AdminVocabularySetResponse): void {
-    const sub = this.vocabSetService.restore(item.id).subscribe({
-      next: () => {
-        this.toast.success(this.i18n.t('admin.common.restoredSuccess'));
-        this.loadItems();
-      },
-      error: (err) => this.toast.error(err?.error?.message ?? this.i18n.t('admin.vocabularySets.restoreError')),
-    });
-    this.destroyRef.onDestroy(() => sub.unsubscribe());
-  }
-
   private emptyForm(): VocabularySetCreateRequest {
     return { name: '', description: '', plan: 'FREE', displayOrder: 0, isPublished: false, thumbnailUrl: '' };
   }

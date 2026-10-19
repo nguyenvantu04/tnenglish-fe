@@ -45,11 +45,10 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
-:where(a, button, [role='button'], [role='tab'], summary):focus-visible {
-  outline: 2px solid currentColor;
+:where(button, a, [role='button'], [role='tab'], summary, input, select, textarea):focus-visible {
+  outline: 2px solid var(--color-brand-500);
   outline-offset: 2px;
-  box-shadow: 0 0 0 4px rgba(217, 45, 125, 0.16);
-  border-radius: 10px;
+  box-shadow: 0 0 0 4px rgba(217, 45, 125, 0.14);
 }
 
 :where(a, button, [role='button'], [role='tab'], summary) {
@@ -178,24 +177,84 @@ body {
   animation-delay: 0.24s;
 }
 
-/* Field focus ring matching brand */
-.field {
-  background: rgba(255, 255, 255, 0.85);
-  border: 1px solid var(--color-outline);
-  border-radius: var(--radius-token);
-  transition:
-    border-color 0.2s ease,
-    box-shadow 0.2s ease,
-    background 0.2s ease;
+@layer components {
+  /* Field focus ring matching brand */
+  .field {
+    background: rgba(255, 255, 255, 0.85);
+    border: 1px solid var(--color-outline);
+    border-radius: var(--radius-token);
+    transition:
+      border-color 0.2s ease,
+      box-shadow 0.2s ease,
+      background 0.2s ease;
+  }
+
+  .field:focus-within {
+    border-color: var(--color-brand-500);
+    box-shadow: 0 0 0 4px rgba(217, 45, 125, 0.15);
+    background: #fff;
+    position: relative;
+    z-index: 2;
+    isolation: isolate;
+  }
+
+  /* Reusable dashboard shells */
+  .dashboard-card-shell {
+    border: 1px solid rgba(133, 115, 119, 0.12);
+    border-radius: 22px;
+    background: var(--color-surface-bright);
+    box-shadow: 0 18px 45px -34px rgba(33, 26, 28, 0.22);
+  }
+
+  .dashboard-inset-shell {
+    border-radius: 18px;
+    background: rgba(255, 248, 248, 0.72);
+  }
+
+  .dashboard-brand-pill {
+    border-radius: 9999px;
+    background: var(--color-surface-container);
+    color: var(--color-brand-600);
+  }
+
+  .dashboard-muted-pill {
+    border-radius: 9999px;
+    background: rgba(255, 248, 248, 0.82);
+    color: var(--color-on-surface-muted);
+  }
 }
 
-.field:focus-within {
-  border-color: var(--color-brand-500);
-  box-shadow: 0 0 0 4px rgba(217, 45, 125, 0.15);
-  background: #fff;
-  position: relative;
-  z-index: 2;
-  isolation: isolate;
+/*
+ * Single focus ring contract:
+ * - `.field` is the only focus indicator (border + glow) for grouped controls.
+ * - Inputs nested inside `.field` must never paint their own border, outline or ring.
+ * - Controls that are themselves `.field` keep the container border/glow but drop the
+ *   global `:focus-visible` outline.
+ * These rules live outside `@layer components` so they also win over the unlayered
+ * global `:focus-visible` reset and Tailwind utilities.
+ */
+.field input,
+.field textarea,
+.field select,
+.field input:focus,
+.field input:focus-visible,
+.field textarea:focus,
+.field textarea:focus-visible,
+.field select:focus,
+.field select:focus-visible {
+  outline: none !important;
+  outline-offset: 0 !important;
+  box-shadow: none !important;
+  border: none !important;
+  background-color: transparent !important;
+}
+
+:is(input, textarea, select).field:focus,
+:is(input, textarea, select).field:focus-visible,
+.field:focus,
+.field:focus-visible {
+  outline: none !important;
+  outline-offset: 0 !important;
 }
 
 /* Tab indicator */
@@ -233,42 +292,8 @@ body {
   font-weight: 600;
 }
 
-/* Consistent button touch targets - minimum 44px */
-.btn,
-button[type='button'],
-button[type='submit'] {
+/* Touch targets utility for standard buttons (do not blanket-apply to all button elements) */
+.btn {
   min-height: 44px;
   min-width: 44px;
-}
-
-/* Reusable dashboard shells */
-.dashboard-card-shell {
-  border: 1px solid rgba(133, 115, 119, 0.12);
-  border-radius: 22px;
-  background: var(--color-surface-bright);
-  box-shadow: 0 18px 45px -34px rgba(33, 26, 28, 0.22);
-}
-
-.dashboard-inset-shell {
-  border-radius: 18px;
-  background: rgba(255, 248, 248, 0.72);
-}
-
-.dashboard-brand-pill {
-  border-radius: 9999px;
-  background: var(--color-surface-container);
-  color: var(--color-brand-600);
-}
-
-.dashboard-muted-pill {
-  border-radius: 9999px;
-  background: rgba(255, 248, 248, 0.82);
-  color: var(--color-on-surface-muted);
-}
-
-/* Focus ring consistency across all interactive elements */
-:where(button, a, input, select, textarea):focus-visible {
-  outline: 2px solid var(--color-brand-500);
-  outline-offset: 2px;
-  box-shadow: 0 0 0 4px rgba(217, 45, 125, 0.12);
 }

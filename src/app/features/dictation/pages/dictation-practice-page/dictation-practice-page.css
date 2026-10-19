@@ -6,6 +6,13 @@
   display: block;
 }
 
+/* The wrapping `.field` owns the only focus ring for the answer input. */
+#dictation-answer:focus,
+#dictation-answer:focus-visible {
+  outline: none !important;
+  box-shadow: none !important;
+}
+
 .studio-list-scroll {
   scrollbar-width: thin;
   scrollbar-color: color-mix(in srgb, var(--color-outline) 35%, transparent) transparent;
