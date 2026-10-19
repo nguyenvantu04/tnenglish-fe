@@ -1,4 +1,205 @@
-/* Audio player styles - can be extended later */
 :host {
 	display: block;
+	width: 100%;
+}
+
+.audio-player {
+	position: relative;
+	display: flex;
+	flex-direction: column;
+	gap: 0.85rem;
+	padding: 1rem 1.1rem;
+	border: 1px solid color-mix(in srgb, var(--color-outline) 36%, transparent);
+	border-radius: var(--radius-token);
+	background: linear-gradient(180deg, var(--color-surface-bright), var(--color-surface));
+	box-shadow: 0 10px 30px -18px rgba(33, 26, 28, 0.25);
+	overflow: hidden;
+}
+
+.audio-player audio {
+	display: none;
+}
+
+.audio-player__main {
+	display: flex;
+	align-items: center;
+	gap: 0.9rem;
+}
+
+.ap-btn--play {
+	display: grid;
+	place-items: center;
+	width: 3rem;
+	height: 3rem;
+	flex: 0 0 auto;
+	border: none;
+	border-radius: 999px;
+	background: var(--color-brand-500);
+	color: var(--color-surface-bright);
+	cursor: pointer;
+	box-shadow: 0 6px 18px -6px rgba(217, 45, 125, 0.55);
+	transition:
+		transform 0.15s ease,
+		background 0.15s ease;
+}
+
+.ap-btn--play:hover:not(:disabled) {
+	background: var(--color-brand-600);
+	transform: translateY(-1px);
+}
+
+.ap-btn--play:disabled {
+	opacity: 0.5;
+	cursor: not-allowed;
+	box-shadow: none;
+}
+
+.audio-player__body {
+	flex: 1;
+	min-width: 0;
+	display: flex;
+	flex-direction: column;
+	gap: 0.5rem;
+}
+
+.waveform {
+	display: flex;
+	align-items: center;
+	gap: 2px;
+	height: 3rem;
+}
+
+.waveform__bar {
+	flex: 1 1 auto;
+	min-width: 2px;
+	border-radius: 999px;
+	background: color-mix(in srgb, var(--color-outline) 40%, transparent);
+	opacity: 0.55;
+	transition:
+		background 0.12s linear,
+		opacity 0.12s linear;
+}
+
+.waveform__bar--active {
+	background: linear-gradient(180deg, var(--color-brand-400), var(--color-brand-600));
+	opacity: 1;
+}
+
+.segment-timeline {
+	display: flex;
+	align-items: center;
+	gap: 0.5rem;
+	font-size: 0.75rem;
+	font-weight: 700;
+	color: var(--color-on-surface-muted);
+}
+
+.segment-time {
+	min-width: 34px;
+}
+
+.segment-time:first-child {
+	text-align: right;
+}
+
+.segment-track {
+	position: relative;
+	flex: 1;
+	height: 5px;
+	border-radius: 999px;
+	background: color-mix(in srgb, var(--color-outline) 24%, transparent);
+	overflow: hidden;
+}
+
+.segment-track__fill {
+	height: 100%;
+	border-radius: 999px;
+	background: linear-gradient(90deg, var(--color-brand-600), var(--color-brand-400));
+	transition: width 0.08s linear;
+}
+
+.audio-player__controls {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 0.75rem;
+}
+
+.ap-icon-btn {
+	display: grid;
+	place-items: center;
+	width: 2.75rem;
+	height: 2.75rem;
+	border: 1px solid color-mix(in srgb, var(--color-outline) 40%, transparent);
+	border-radius: 999px;
+	background: var(--color-surface-bright);
+	color: var(--color-on-surface);
+	cursor: pointer;
+	transition: all 0.15s ease;
+}
+
+.ap-icon-btn:hover:not(:disabled) {
+	background: color-mix(in srgb, var(--color-brand-500) 12%, transparent);
+	border-color: var(--color-brand-400);
+	color: var(--color-brand-600);
+}
+
+.ap-icon-btn:disabled {
+	opacity: 0.5;
+	cursor: not-allowed;
+}
+
+.ap-speed {
+	display: inline-flex;
+	align-items: center;
+	gap: 2px;
+	padding: 3px;
+	border: 1px solid color-mix(in srgb, var(--color-outline) 36%, transparent);
+	border-radius: 999px;
+	background: var(--color-surface);
+}
+
+.ap-speed__btn {
+	min-height: 1.85rem;
+	padding: 0.25rem 0.55rem;
+	border: none;
+	border-radius: 999px;
+	background: transparent;
+	font-size: 0.75rem;
+	font-weight: 750;
+	color: var(--color-on-surface-muted);
+	cursor: pointer;
+	transition: all 0.12s ease;
+}
+
+.ap-speed__btn:hover {
+	color: var(--color-on-surface);
+	background: color-mix(in srgb, var(--color-outline) 12%, transparent);
+}
+
+.ap-speed__btn--active {
+	background: var(--color-brand-500);
+	color: var(--color-surface-bright);
+}
+
+.audio-player__countdown {
+	position: absolute;
+	top: 0.75rem;
+	right: 0.75rem;
+	display: inline-flex;
+	align-items: center;
+	gap: 0.3rem;
+	padding: 0.2rem 0.55rem;
+	border-radius: 999px;
+	background: color-mix(in srgb, var(--color-brand-500) 12%, transparent);
+	color: var(--color-brand-600);
+	font-size: 0.7rem;
+	font-weight: 800;
+}
+
+@media (max-width: 480px) {
+	.waveform {
+		height: 2.4rem;
+		gap: 1px;
+	}
 }

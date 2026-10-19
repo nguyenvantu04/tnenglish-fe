@@ -1,14 +1,14 @@
-<div class="youtube-player-wrapper">
+<div class="youtube-player-wrapper" *transloco="let t">
   <!-- Loading state -->
   <div *ngIf="!isReady() && !error()" class="loading-state">
     <div class="spinner"></div>
-    <p>Đang tải YouTube player...</p>
+    <p>{{ t('dictation.youtubeLoading') }}</p>
   </div>
 
   <!-- Error state -->
   <div *ngIf="error()" class="error-state">
     <p>{{ error() }}</p>
-    <button (click)="retryLoad()">Thử lại</button>
+    <button class="error-retry-btn" (click)="retryLoad()">{{ t('dictation.retry') }}</button>
   </div>
 
   <!-- Player container -->
@@ -22,13 +22,14 @@
   <!-- Segment Badge Overlay -->
   <div *ngIf="isSegmentActive()" class="segment-overlay">
     <span *ngIf="isPlaying()" class="segment-badge segment-badge--playing">
-      Đoạn {{ activeSegmentIndex() + 1 }}<span *ngIf="totalSegments()">/{{ totalSegments() }}</span>
+      {{ t('dictation.sentenceLabel') }} {{ activeSegmentIndex() + 1
+      }}<span *ngIf="totalSegments()">/{{ totalSegments() }}</span>
       <span *ngIf="currentLoopIteration() > 1" class="loop-count"
-        >(Lần {{ currentLoopIteration() }})</span
+        >({{ t('dictation.loopRound', { count: currentLoopIteration() }) }})</span
       >
     </span>
     <span *ngIf="isWaitingForLoop()" class="segment-badge segment-badge--waiting">
-      ⏸ Nghỉ {{ countdownRemaining() }}s...
+      ⏸ {{ t('dictation.pauseDelayLabel') }} {{ countdownRemaining() }}s...
     </span>
   </div>
 
@@ -45,7 +46,7 @@
       <button
         class="control-btn play-pause"
         (click)="toggle()"
-        [attr.aria-label]="isPlaying() ? 'Pause' : 'Play'"
+        [attr.aria-label]="isPlaying() ? t('dictation.pause') : t('dictation.play')"
       >
         <svg *ngIf="!isPlaying()" width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
           <path d="M8 5v14l11-7z" />
@@ -60,7 +61,7 @@
         class="control-btn"
         (click)="previousSegment()"
         [disabled]="!hasPreviousSegment()"
-        [attr.aria-label]="'Previous segment'"
+        [attr.aria-label]="t('dictation.previousSentence')"
       >
         <svg
           width="18"
@@ -80,7 +81,7 @@
         class="control-btn"
         (click)="nextSegment()"
         [disabled]="!hasNextSegment()"
-        [attr.aria-label]="'Next segment'"
+        [attr.aria-label]="t('dictation.nextSentence')"
       >
         <svg
           width="18"
@@ -137,7 +138,7 @@
         *ngIf="isSegmentActive()"
         class="control-btn"
         (click)="replayCurrentSegment()"
-        [attr.aria-label]="'Replay current segment'"
+        [attr.aria-label]="t('dictation.replay')"
       >
         <svg
           width="18"

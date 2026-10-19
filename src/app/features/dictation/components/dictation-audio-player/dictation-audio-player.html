@@ -1,61 +1,85 @@
-<div class="flex items-center gap-3 rounded-xl border border-[color:rgba(133,115,119,0.12)] bg-[var(--color-surface-bright)] p-3 shadow-sm">
+<div class="audio-player" *transloco="let t">
 	<audio #audioEl [src]="src() || undefined" preload="metadata"></audio>
 
-	<!-- Play / Pause / Replay -->
-	<div class="flex items-center gap-1">
+	<div class="audio-player__main">
+		<!-- Play / Pause -->
 		<button
 			type="button"
 			(click)="toggle()"
-			class="flex h-10 w-10 items-center justify-center rounded-full bg-[var(--color-brand-500)] text-white transition hover:bg-[var(--color-brand-600)]"
+			class="ap-btn ap-btn--play"
 			[disabled]="!src()"
+			[attr.aria-label]="isPlaying() ? t('dictation.pause') : t('dictation.play')"
 		>
-			<svg *ngIf="!isPlaying()" class="h-5 w-5" viewBox="0 0 24 24" fill="currentColor">
+			<svg *ngIf="!isPlaying()" class="h-6 w-6" viewBox="0 0 24 24" fill="currentColor">
 				<path d="M8 5v14l11-7z" />
 			</svg>
-			<svg *ngIf="isPlaying()" class="h-5 w-5" viewBox="0 0 24 24" fill="currentColor">
+			<svg *ngIf="isPlaying()" class="h-6 w-6" viewBox="0 0 24 24" fill="currentColor">
 				<path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z" />
 			</svg>
 		</button>
 
+		<div class="audio-player__body">
+			<!-- Waveform bars -->
+			<div class="waveform" role="presentation" aria-hidden="true">
+				<span
+					*ngFor="let bar of waveformBars; let i = index"
+					class="waveform__bar"
+					[class.waveform__bar--active]="i < activeBarCount()"
+					[style.height.%]="bar"
+				></span>
+			</div>
+
+			<!-- Segment timeline -->
+			<div class="segment-timeline">
+				<span class="segment-time tabular-nums">{{ formatTime(currentTime()) }}</span>
+				<div class="segment-track">
+					<div class="segment-track__fill" [style.width.%]="segmentProgress()"></div>
+				</div>
+				<span class="segment-time tabular-nums">{{ formatTime(duration()) }}</span>
+			</div>
+		</div>
+	</div>
+
+	<div class="audio-player__controls">
 		<button
 			type="button"
-			(click)="replay()"
-			class="flex h-10 w-10 items-center justify-center rounded-full border border-[color:rgba(133,115,119,0.2)] text-[var(--color-on-surface)] hover:bg-[var(--color-surface-container)]"
+			(click)="replayCurrentSegment()"
+			class="ap-icon-btn"
 			[disabled]="!src()"
+			[title]="t('dictation.replay')"
+			[attr.aria-label]="t('dictation.replay')"
 		>
-			<svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+			<svg
+				class="h-4 w-4"
+				viewBox="0 0 24 24"
+				fill="none"
+				stroke="currentColor"
+				stroke-width="2"
+				stroke-linecap="round"
+				stroke-linejoin="round"
+			>
 				<polyline points="23 4 23 10 17 10" />
 				<path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10" />
 			</svg>
 		</button>
-	</div>
 
-	<!-- Progress -->
-	<div class="flex flex-1 items-center gap-2 text-xs text-[var(--color-on-surface-muted)]">
-		<span class="tabular-nums min-w-[34px] text-right">{{ formatTime(currentTime()) }}</span>
-
-		<div class="relative h-1 flex-1 rounded-full bg-[var(--color-surface-container)]">
-			<div
-				class="absolute left-0 top-0 h-1 rounded-full bg-[var(--color-brand-500)] transition-all"
-				[style.width.%]="duration() > 0 ? (currentTime() / duration()) * 100 : 0"
-			></div>
+		<div class="ap-speed" role="group" [attr.aria-label]="t('dictation.speedLabel')">
+			<button
+				*ngFor="let r of speedOptions"
+				type="button"
+				(click)="setPlaybackRate(r)"
+				class="ap-speed__btn"
+				[class.ap-speed__btn--active]="playbackRate() === r"
+			>
+				{{ r }}×
+			</button>
 		</div>
-
-		<span class="tabular-nums min-w-[34px]">{{ formatTime(duration()) }}</span>
 	</div>
 
-	<!-- Speed controls -->
-	<div class="flex items-center gap-1 text-xs">
-		<button
-			*ngFor="let r of [0.75, 1, 1.25]"
-			type="button"
-			(click)="setPlaybackRate(r)"
-			class="rounded-md px-2 py-1 font-medium transition"
-			[class.bg-[var(--color-brand-100)]]="playbackRate() === r"
-			[class.text-[var(--color-brand-700)]]="playbackRate() === r"
-			[class.text-[var(--color-on-surface-muted)]]="playbackRate() !== r"
-		>
-			{{ r }}x
-		</button>
+	<div *ngIf="isWaitingForLoop()" class="audio-player__countdown">
+		<svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="currentColor">
+			<path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z" />
+		</svg>
+		<span class="tabular-nums">{{ countdownRemaining() }}s</span>
 	</div>
 </div>
