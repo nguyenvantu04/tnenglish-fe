@@ -1,0 +1,85 @@
+<div class="panel" *transloco="let t">
+	<!-- Đang chấm -->
+	<div *ngIf="!attempt() || attempt()?.status === 'PENDING'" class="pending">
+		<div class="spinner" aria-hidden="true"></div>
+		<p class="pending-title">{{ t('shadowing.score.pending') }}</p>
+		<p class="pending-help">{{ t('shadowing.score.pendingHelp') }}</p>
+	</div>
+
+	<!-- Chấm thất bại -->
+	<div *ngIf="attempt()?.status === 'FAILED'" class="failed" role="alert">
+		<p class="failed-title">{{ t('shadowing.score.failed') }}</p>
+		<p *ngIf="attempt()?.errorMessage" class="failed-message">{{ attempt()?.errorMessage }}</p>
+		<p class="failed-help">{{ t('shadowing.score.retryHint') }}</p>
+	</div>
+
+	<!-- Kết quả -->
+	<ng-container *ngIf="attempt()?.status === 'COMPLETED'">
+		<div class="summary">
+			<div class="ring" [class]="toneClass()" [style.--pct]="attempt()?.accuracyScore ?? 0" role="progressbar" [attr.aria-valuenow]="displayScore(attempt()!.accuracyScore)"
+				aria-valuemin="0" aria-valuemax="100"
+				[attr.aria-valuetext]="displayScore(attempt()!.accuracyScore) + '/100'">
+				<span class="ring-value tabular-nums">{{ displayScore(attempt()!.accuracyScore) }}</span>
+				<span class="ring-label">{{ t('shadowing.score.accuracy') }}</span>
+			</div>
+
+			<div class="engine" *ngIf="attempt()?.scorer">
+				<span class="engine-badge" [class.engine-badge--azure]="isAzure()">
+					{{ t(isAzure() ? 'shadowing.score.scorerAzure' : 'shadowing.score.scorerWhisper') }}
+				</span>
+			</div>
+		</div>
+
+		<!-- Sub-scores (chỉ Azure có) -->
+		<div *ngIf="subScores().length > 0" class="subs">
+			<div *ngFor="let sub of subScores()" class="sub">
+				<span class="sub-label">{{ t(sub.key) }}</span>
+				<div class="sub-track">
+					<div class="sub-fill" [style.width.%]="sub.value"></div>
+				</div>
+				<span class="sub-value tabular-nums">{{ displayScore(sub.value) }}</span>
+			</div>
+		</div>
+
+		<!-- Word chips -->
+		<div *ngIf="words().length > 0" class="words">
+			<p class="words-label">{{ t('shadowing.score.words') }}</p>
+			<div class="words-row">
+				<button
+					*ngFor="let w of words(); let i = index"
+					type="button"
+					class="word-chip"
+					[ngClass]="chipClass(w.status)"
+					(click)="onWordClick(w.word, i)"
+					[attr.aria-label]="w.word"
+				>
+					{{ w.word }}
+					<span *ngIf="w.accuracyScore != null" class="word-score tabular-nums">
+						{{ displayScore(w.accuracyScore) }}
+					</span>
+				</button>
+			</div>
+		</div>
+
+		<!-- Phoneme chi tiết cho từ chưa chuẩn (Azure) -->
+		<div *ngIf="weakWords().length > 0" class="phonemes">
+			<p class="words-label">{{ t('shadowing.score.phoneme') }}</p>
+			<div *ngFor="let w of weakWords()" class="phoneme-row">
+				<span class="phoneme-word">{{ w.word }}</span>
+				<span
+					*ngFor="let ph of w.phonemes"
+					class="phoneme-chip"
+					[class.phoneme-chip--weak]="ph.accuracyScore != null && ph.accuracyScore < 60"
+				>
+					{{ ph.phoneme }}
+					<span class="tabular-nums">{{ displayScore(ph.accuracyScore) }}</span>
+				</span>
+			</div>
+		</div>
+
+		<!-- Whisper: bản transcribe để đối chiếu -->
+		<p *ngIf="!isAzure() && attempt()?.transcribedText" class="transcribed">
+			{{ t('shadowing.score.transcribed') }}: {{ attempt()!.transcribedText }}
+		</p>
+	</ng-container>
+</div>

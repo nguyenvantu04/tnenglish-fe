@@ -1,7 +1,6 @@
 import { Routes } from '@angular/router';
 
 const PLACEHOLDER_HOME_FEATURES = [
-    { path: 'shadowing', labelKey: 'sidebar.shadowing' },
     { path: 'speaking', labelKey: 'sidebar.speakingPractice' },
     { path: 'videos', labelKey: 'sidebar.myVideos' },
     { path: 'wordlist', labelKey: 'sidebar.myWordlist' },
@@ -28,6 +27,11 @@ export const HOME_ROUTES: Routes = [
         path: 'dictation',
         loadChildren: () =>
             import('../dictation/dictation.routes').then((m) => m.DICTATION_ROUTES),
+    },
+    {
+        path: 'shadowing',
+        loadChildren: () =>
+            import('../shadowing/shadowing.routes').then((m) => m.SHADOWING_ROUTES),
     },
     {
         path: 'premium',

@@ -31,8 +31,10 @@
                 <!-- Image -->
                 @if (word.imageUrl) {
                 <div class="flex justify-center mb-4 pointer-events-none">
-                    <div class="bg-[#f8f1e3] w-32 h-32 rounded-2xl flex items-center justify-center shadow-inner overflow-hidden">
-                        <img [src]="fullUrl(word.imageUrl)" [alt]="word.word" class="max-h-28 object-contain">
+                    <!-- Khung ảnh: aspect cố định + object-contain => ảnh LUÔN hiển thị trọn vẹn (letterbox),
+                         không bị cắt hai bên như khi chỉ dùng max-h-*. p-2 giữ ảnh không dính sát bo góc. -->
+                    <div class="bg-[var(--color-surface-container)] w-32 h-32 rounded-2xl shadow-inner overflow-hidden">
+                        <img [src]="fullUrl(word.imageUrl)" [alt]="word.word" class="h-full w-full object-contain p-2">
                     </div>
                 </div>
                 }
@@ -82,8 +84,8 @@
                 <!-- Image (smaller on back) -->
                 @if (word.imageUrl) {
                 <div class="flex justify-center mb-3 pointer-events-none">
-                    <div class="bg-[#f8f1e3] w-20 h-20 rounded-xl flex items-center justify-center shadow-inner overflow-hidden">
-                        <img [src]="fullUrl(word.imageUrl)" [alt]="word.word" class="max-h-16 object-contain">
+                    <div class="bg-[var(--color-surface-container)] w-20 h-20 rounded-xl shadow-inner overflow-hidden">
+                        <img [src]="fullUrl(word.imageUrl)" [alt]="word.word" class="h-full w-full object-contain p-1.5">
                     </div>
                 </div>
                 }

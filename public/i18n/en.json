@@ -1027,5 +1027,63 @@
     "resultAnnounce": "{{pct}}% accurate, {{wrong}} wrong words, {{extra}} extra words",
     "shortcutLoopDesc": "Toggle sentence loop",
     "replayThisWord": "Hear this word"
+  },
+  "shadowing": {
+    "pageTitle": "Shadowing",
+    "practiceTitle": "Shadowing practice",
+    "listSubtitle": "Listen to the native audio, repeat and record your voice to get a pronunciation score.",
+    "subtitle": "Listen → Record → Get scored",
+    "loadError": "Could not load practice lessons. Please try again.",
+    "invalidLesson": "Invalid lesson",
+    "emptyLesson": "This lesson has no sentences to practice.",
+    "emptyTitle": "No lessons yet",
+    "emptyDescription": "No lessons have been published yet. Please come back later.",
+    "sentenceUnit": "sentences",
+    "updated": "Updated",
+    "backToList": "Back to list",
+    "listenTitle": "1. Listen to the native audio",
+    "transcriptLabel": "Transcript",
+    "playSentence": "Play sentence",
+    "prev": "Previous",
+    "next": "Next",
+    "shortcutHint": "Shortcuts: Space = play, R = record/stop, ←/→ = change sentence",
+    "recordTitle": "2. Record your voice",
+    "submit": "Submit for scoring",
+    "submitting": "Submitting...",
+    "submitError": "Could not submit the recording. Please try again.",
+    "dailyLimit": "You have reached today's recording limit.",
+    "deleteError": "Could not delete the recording.",
+    "playbackError": "Could not play the recording.",
+    "recorder": {
+      "start": "Start recording",
+      "stop": "Stop",
+      "rerecord": "Re-record",
+      "remaining": "{{s}}s left",
+      "denied": "Microphone permission not granted",
+      "deniedHelp": "Allow microphone access in your browser's address bar and try again.",
+      "micError": "Your browser does not support recording or the microphone failed.",
+      "tooShort": "Recording too short, please try again."
+    },
+    "score": {
+      "title": "3. Result",
+      "pending": "Scoring...",
+      "pendingHelp": "The result will appear automatically in a few seconds.",
+      "failed": "Scoring failed",
+      "retryHint": "Please record and submit again.",
+      "accuracy": "Pronunciation",
+      "fluency": "Fluency",
+      "completeness": "Completeness",
+      "prosody": "Prosody",
+      "words": "Word by word",
+      "phoneme": "Phoneme detail",
+      "transcribed": "Recognized speech",
+      "scorerAzure": "Scored by Azure — phoneme level",
+      "scorerWhisper": "Scored by Whisper — word level"
+    },
+    "history": {
+      "title": "History for this sentence",
+      "play": "Play recording",
+      "delete": "Delete recording"
+    }
   }
 }

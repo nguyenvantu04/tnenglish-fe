@@ -1,0 +1,210 @@
+/* Thẻ luyện tập — theo mẫu .app-card của DESIGN.md (surface-bright + hairline). */
+.practice-card {
+	border-radius: 16px;
+	border: 1px solid var(--hairline);
+	background: var(--color-surface-bright);
+	padding: 18px;
+	box-shadow: var(--shadow-card);
+}
+
+.card-title {
+	margin: 0;
+	font-size: 0.8rem;
+	font-weight: 700;
+	text-transform: uppercase;
+	letter-spacing: 0.06em;
+	color: var(--color-on-surface-muted);
+}
+
+/* --- Sentence rail --- */
+.sentence-pill {
+	position: relative;
+	min-width: 34px;
+	height: 32px;
+	padding: 0 8px;
+	border-radius: 999px;
+	border: 1px solid var(--hairline);
+	background: var(--color-surface-bright);
+	color: var(--color-on-surface-muted);
+	font-size: 0.82rem;
+	font-weight: 600;
+	cursor: pointer;
+	flex-shrink: 0;
+	transition: all var(--duration-micro) var(--ease-out-expo);
+}
+
+.sentence-pill::before {
+	content: '';
+	position: absolute;
+	inset: -6px;
+}
+
+.sentence-pill:hover {
+	border-color: var(--color-brand-300);
+	color: var(--color-brand-600);
+}
+
+.sentence-pill--active {
+	border-color: var(--color-brand-400);
+	background: var(--color-brand-50);
+	color: var(--color-brand-600);
+}
+
+/* --- Transcript --- */
+.transcript {
+	margin: 6px 0 0;
+	font-size: 1.05rem;
+	line-height: 1.65;
+	color: var(--color-on-surface);
+}
+
+/* --- Buttons --- */
+.btn-secondary {
+	position: relative;
+	display: inline-flex;
+	align-items: center;
+	min-height: 36px;
+	padding: 0 16px;
+	border-radius: 10px;
+	background: var(--color-brand-500);
+	color: #fff;
+	font-size: 0.85rem;
+	font-weight: 600;
+	border: none;
+	cursor: pointer;
+	transition: background var(--duration-micro) var(--ease-out-expo),
+		transform var(--duration-micro) var(--ease-out-expo);
+}
+
+.btn-secondary::before {
+	content: '';
+	position: absolute;
+	inset: -8px;
+}
+
+.btn-secondary:hover {
+	background: var(--color-brand-600);
+	transform: translateY(-1px);
+}
+
+.btn-ghost {
+	position: relative;
+	display: inline-flex;
+	align-items: center;
+	min-height: 36px;
+	padding: 0 14px;
+	border-radius: 10px;
+	border: 1px solid var(--hairline);
+	background: var(--color-surface-bright);
+	color: var(--color-on-surface-muted);
+	font-size: 0.85rem;
+	cursor: pointer;
+}
+
+.btn-ghost::before {
+	content: '';
+	position: absolute;
+	inset: -8px;
+}
+
+.btn-ghost:hover:not(:disabled) {
+	color: var(--color-brand-600);
+	border-color: var(--color-brand-300);
+}
+
+.btn-ghost:disabled {
+	opacity: 0.45;
+	cursor: not-allowed;
+}
+
+.btn-submit {
+	position: relative;
+	width: 100%;
+	min-height: 44px;
+	border-radius: 12px;
+	border: none;
+	background: var(--color-brand-500);
+	color: #fff;
+	font-size: 0.9rem;
+	font-weight: 700;
+	cursor: pointer;
+	transition: background var(--duration-micro) var(--ease-out-expo),
+		transform var(--duration-micro) var(--ease-out-expo),
+		box-shadow var(--duration-base) var(--ease-out-expo);
+}
+
+.btn-submit:hover:not(:disabled) {
+	background: var(--color-brand-600);
+	transform: translateY(-1px);
+	box-shadow: var(--shadow-glow);
+}
+
+.btn-submit:disabled {
+	opacity: 0.5;
+	cursor: not-allowed;
+}
+
+/* --- History --- */
+.history-row {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	font-size: 0.8rem;
+}
+
+.history-play,
+.history-delete {
+	position: relative;
+	display: grid;
+	place-items: center;
+	width: 30px;
+	height: 30px;
+	border-radius: 8px;
+	border: 1px solid var(--hairline);
+	background: var(--color-surface-bright);
+	color: var(--color-on-surface-muted);
+	cursor: pointer;
+}
+
+.history-play::before,
+.history-delete::before {
+	content: '';
+	position: absolute;
+	inset: -7px;
+}
+
+.history-play:hover {
+	color: var(--color-brand-600);
+	border-color: var(--color-brand-300);
+}
+
+.history-delete:hover {
+	color: rgb(220 38 38);
+	border-color: rgb(252 165 165);
+}
+
+.history-score {
+	font-weight: 700;
+	color: var(--color-on-surface);
+	min-width: 30px;
+	text-align: right;
+}
+
+.history-score--none {
+	color: var(--color-on-surface-muted);
+	font-weight: 500;
+}
+
+.history-time {
+	color: var(--color-on-surface-muted);
+	margin-left: auto;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.sentence-pill,
+	.btn-secondary,
+	.btn-submit,
+	.btn-ghost {
+		transition: none;
+	}
+}

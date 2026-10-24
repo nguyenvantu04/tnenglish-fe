@@ -175,8 +175,10 @@
                         <div class="vocab-card relative flex flex-col overflow-hidden rounded-[12px] border border-[color:rgba(133,115,119,0.1)] bg-[var(--color-surface-bright)] shadow-sm transition hover:shadow-md hover:-translate-y-0.5">
                             <!-- Image -->
                             @if (v.imageUrl) {
-                            <div class="relative w-full overflow-hidden bg-[var(--color-surface-container)]">
-                                <img [src]="fullUrl(v.imageUrl)" [alt]="v.word" class="w-full object-contain" style="max-height: 200px;" />
+                            <!-- Khung ảnh tỉ lệ cố định (4:3). object-contain => ảnh dọc/ngang/ảnh dài
+                                 đều hiện trọn vẹn; bỏ inline style max-height để card không bị nhảy chiều cao. -->
+                            <div class="relative aspect-[4/3] w-full overflow-hidden bg-[var(--color-surface-container)]">
+                                <img [src]="fullUrl(v.imageUrl)" [alt]="v.word" class="h-full w-full object-contain p-2" />
                             </div>
                             }
 

@@ -1,0 +1,195 @@
+.recorder-card {
+	display: flex;
+	flex-direction: column;
+	gap: 14px;
+}
+
+.denied-box {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 6px;
+	padding: 18px 14px;
+	border-radius: 12px;
+	border: 1px solid rgb(254 215 215 / 0.9);
+	background: rgb(254 242 242);
+	text-align: center;
+}
+
+.denied-icon {
+	font-size: 1.6rem;
+}
+
+.denied-title {
+	font-size: 0.9rem;
+	font-weight: 600;
+	color: var(--color-on-surface);
+	margin: 0;
+}
+
+.denied-help {
+	font-size: 0.8rem;
+	color: var(--color-on-surface-muted);
+	margin: 0;
+}
+
+.btn-retry {
+	margin-top: 4px;
+	border-radius: 8px;
+	border: 1px solid var(--hairline);
+	background: var(--color-surface-bright);
+	padding: 4px 14px;
+	font-size: 0.8rem;
+	cursor: pointer;
+}
+
+/* --- Level meter: dải cột cao theo âm lượng mic thời gian thực --- */
+.meter {
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+}
+
+.meter-track {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	gap: 3px;
+	height: 56px;
+	border-radius: 10px;
+	border: 1px solid var(--hairline);
+	background: color-mix(in srgb, var(--color-outline) 8%, transparent);
+	overflow: hidden;
+}
+
+.meter-bar {
+	flex: 1;
+	max-width: 8px;
+	min-height: 3px;
+	border-radius: 999px;
+	background: color-mix(in srgb, var(--color-outline) 35%, transparent);
+	transition: height 90ms linear;
+}
+
+.meter-bar--live {
+	background: linear-gradient(180deg, var(--color-brand-400), var(--color-brand-600));
+}
+
+.meter-meta {
+	display: flex;
+	align-items: baseline;
+	justify-content: space-between;
+	font-size: 0.8rem;
+	color: var(--color-on-surface-muted);
+}
+
+.meter-time {
+	font-weight: 600;
+	color: var(--color-on-surface);
+}
+
+/* --- Nút bấm: tuân thủ R4 (compact 32px, mở vùng chạm bằng before) --- */
+.controls {
+	display: flex;
+	justify-content: center;
+}
+
+.btn-record,
+.btn-stop {
+	position: relative;
+	display: inline-flex;
+	align-items: center;
+	gap: 8px;
+	min-height: 40px;
+	padding: 0 20px;
+	border-radius: 999px;
+	font-size: 0.9rem;
+	font-weight: 600;
+	cursor: pointer;
+	border: none;
+	transition: transform var(--duration-micro) var(--ease-out-expo),
+		box-shadow var(--duration-base) var(--ease-out-expo);
+}
+
+.btn-record::before,
+.btn-stop::before {
+	content: '';
+	position: absolute;
+	inset: -8px;
+}
+
+.btn-record {
+	background: var(--color-brand-500);
+	color: #fff;
+}
+
+.btn-record:hover:not(:disabled) {
+	background: var(--color-brand-600);
+	transform: translateY(-1px);
+	box-shadow: var(--shadow-glow);
+}
+
+.btn-record:disabled {
+	opacity: 0.5;
+	cursor: not-allowed;
+}
+
+.btn-record-dot {
+	width: 10px;
+	height: 10px;
+	border-radius: 999px;
+	background: #fff;
+}
+
+.btn-stop {
+	background: var(--color-surface-bright);
+	color: var(--color-on-surface);
+	border: 1px solid rgb(220 38 38 / 0.35);
+}
+
+.btn-stop:hover {
+	background: color-mix(in srgb, rgb(220 38 38 / 0.06), var(--color-surface-bright));
+}
+
+.btn-stop-square {
+	width: 10px;
+	height: 10px;
+	border-radius: 2px;
+	background: rgb(220 38 38);
+}
+
+.recorded-actions {
+	display: flex;
+	gap: 10px;
+}
+
+.btn-rerecord {
+	position: relative;
+	min-height: 36px;
+	padding: 0 16px;
+	border-radius: 999px;
+	border: 1px solid var(--hairline);
+	background: var(--color-surface-bright);
+	color: var(--color-on-surface);
+	font-size: 0.85rem;
+	cursor: pointer;
+}
+
+.btn-rerecord::before {
+	content: '';
+	position: absolute;
+	inset: -8px;
+}
+
+.btn-rerecord:hover {
+	border-color: var(--color-brand-400);
+	color: var(--color-brand-600);
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.meter-bar,
+	.btn-record,
+	.btn-stop {
+		transition: none;
+	}
+}

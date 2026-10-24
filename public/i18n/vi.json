@@ -1024,5 +1024,63 @@
     "sentenceAnnounce": "Câu {{index}}/{{total}}",
     "resultAnnounce": "Chính xác {{pct}}%, {{wrong}} từ sai, {{extra}} từ thừa",
     "shortcutLoopDesc": "Bật/tắt lặp câu"
+  },
+  "shadowing": {
+    "pageTitle": "Shadowing",
+    "practiceTitle": "Luyện shadowing",
+    "listSubtitle": "Nghe câu gốc, đọc theo và ghi âm giọng của bạn để chấm điểm phát âm.",
+    "subtitle": "Nghe → Ghi âm → Chấm điểm phát âm",
+    "loadError": "Không thể tải danh sách bài luyện. Vui lòng thử lại.",
+    "invalidLesson": "Bài luyện không hợp lệ",
+    "emptyLesson": "Bài học chưa có câu nào để luyện.",
+    "emptyTitle": "Chưa có bài luyện nào",
+    "emptyDescription": "Admin chưa xuất bản bài nào. Vui lòng quay lại sau.",
+    "sentenceUnit": "câu",
+    "updated": "Cập nhật",
+    "backToList": "Quay lại danh sách",
+    "listenTitle": "1. Nghe câu gốc",
+    "transcriptLabel": "Nội dung câu",
+    "playSentence": "Phát câu",
+    "prev": "Câu trước",
+    "next": "Câu sau",
+    "shortcutHint": "Phím tắt: Space = phát câu, R = ghi âm/dừng, ←/→ = chuyển câu",
+    "recordTitle": "2. Ghi âm giọng bạn",
+    "submit": "Gửi chấm điểm",
+    "submitting": "Đang gửi...",
+    "submitError": "Gửi bản ghi thất bại. Vui lòng thử lại.",
+    "dailyLimit": "Bạn đã đạt giới hạn số lần ghi âm trong hôm nay.",
+    "deleteError": "Không xóa được bản ghi.",
+    "playbackError": "Không phát được bản ghi.",
+    "recorder": {
+      "start": "Bắt đầu ghi",
+      "stop": "Dừng ghi",
+      "rerecord": "Thu lại",
+      "remaining": "Còn {{s}}s",
+      "denied": "Chưa cấp quyền truy cập micro",
+      "deniedHelp": "Hãy cho phép truy cập micro trong thanh địa chỉ của trình duyệt rồi thử lại.",
+      "micError": "Trình duyệt không hỗ trợ ghi âm hoặc micro bị lỗi.",
+      "tooShort": "Bản ghi quá ngắn, hãy thử lại."
+    },
+    "score": {
+      "title": "3. Kết quả",
+      "pending": "Đang chấm điểm...",
+      "pendingHelp": "Kết quả sẽ tự động hiện sau vài giây.",
+      "failed": "Chấm điểm thất bại",
+      "retryHint": "Hãy thử ghi lại và gửi lại bản ghi.",
+      "accuracy": "Điểm phát âm",
+      "fluency": "Trôi chảy",
+      "completeness": "Đủ nội dung",
+      "prosody": "Ngữ điệu",
+      "words": "Từng từ",
+      "phoneme": "Chi tiết âm tiết (phoneme)",
+      "transcribed": "Hệ thống nghe được",
+      "scorerAzure": "Chấm bằng Azure — chi tiết từng phoneme",
+      "scorerWhisper": "Chấm bằng Whisper — so khớp từng từ"
+    },
+    "history": {
+      "title": "Lịch sử của câu này",
+      "play": "Phát bản ghi",
+      "delete": "Xóa bản ghi"
+    }
   }
 }
