@@ -39,6 +39,17 @@ export class DictationAudioPlayerComponent implements AfterViewInit, OnDestroy {
 	readonly autoLoop = input<boolean>(false);
 	readonly pauseDelay = input<number>(1.5);
 	readonly maxLoops = input<number>(0);
+	readonly showControls = input<boolean>(true);
+	/**
+	 * Dịch sớm bao nhiêu giây so với mốc bắt đầu câu khi phát.
+	 * Bù lệch trễ của auto-caption YouTube (0.2–0.6 s) để không cắt mất âm đầu.
+	 */
+	/**
+	 * Dừng muộn bao nhiêu giây so với mốc kết thúc câu khi phát.
+	 * Bù việc cửa sổ cue kết thúc sớm hơn lời nói để không nuốt mất âm cuối.
+	 */
+	/** Khoang trong toi cau TRUOC (giay) - dung de co khoang noi, tranh lan cau ke. */
+	/** Khoang trong toi cau SAU (giay) - dung de co khoang noi, tranh lan cau ke. */
 
 	// Outputs
 	readonly ready = output<void>();
@@ -53,10 +64,8 @@ export class DictationAudioPlayerComponent implements AfterViewInit, OnDestroy {
 	readonly duration = signal(0);
 	readonly activeSegment = signal<{ start: number; end: number } | null>(null);
 	readonly activeSegmentIndex = signal(0);
-	readonly isSegmentActive = computed(() => this.activeSegment() !== null);
 	readonly isWaitingForLoop = signal(false);
 	readonly countdownRemaining = signal(0);
-	readonly currentLoopIteration = signal(1);
 
 	/** Tiến độ (0-100) trong phạm vi câu đang phát. */
 	readonly segmentProgress = computed(() => {
@@ -84,7 +93,11 @@ export class DictationAudioPlayerComponent implements AfterViewInit, OnDestroy {
 	private rafId: number | null = null;
 	private countdownTimer: ReturnType<typeof setInterval> | null = null;
 	private activeEndTime: number | null = null;
+	/** #1: seek đang chờ hạ cánh — chặn arm trên thời gian CŨ. */
+	private pendingSeek: { target: number; at: number } | null = null;
 	private hasEnteredSegment = false;
+	/** Mốc bắt đầu phát thực tế sau khi nới pre-roll (dùng để "arm" cờ theo dõi). */
+	private playFromTime = 0;
 	private loopIteration = 1;
 
 	constructor() {
@@ -126,8 +139,18 @@ export class DictationAudioPlayerComponent implements AfterViewInit, OnDestroy {
 		this.audio.addEventListener('play', () => {
 			this.isPlaying.set(true);
 			this.isPlayingChange.emit(true);
-			if (this.activeEndTime != null && !this.isWaitingForLoop()) {
+			if (this.isWaitingForLoop()) {
+				return;
+			}
+			if (this.activeEndTime != null) {
 				this.startTimeWatcher();
+				return;
+			}
+			// B1: sau khi một câu phát XONG, activeEndTime đã bị xoá. Nếu người học bấm play
+			// (Space khi focus ở body, hoặc bất kỳ play() nào) mà KHÔNG arm lại thì audio chạy
+			// tới HẾT FILE mà không có watcher — đúng lỗi "chạy hết file, không dừng".
+			if (this.activeSegment()) {
+				this.replayCurrentSegment();
 			}
 		});
 
@@ -140,6 +163,12 @@ export class DictationAudioPlayerComponent implements AfterViewInit, OnDestroy {
 		this.audio.addEventListener('ended', () => {
 			this.isPlaying.set(false);
 			this.isPlayingChange.emit(false);
+			// F2: file hết TRƯỚC khi chạm activeEndTime (tail 0.40s có thể vượt quá độ dài media)
+			// — vẫn phải coi là HẾT CÂU, nếu không segmentEnded/auto-loop không bao giờ chạy.
+			if (this.activeEndTime != null) {
+				this.onSegmentReachedEnd();
+				return;
+			}
 			this.stopTimeWatcher();
 		});
 
@@ -169,8 +198,10 @@ export class DictationAudioPlayerComponent implements AfterViewInit, OnDestroy {
 		this.activeEndTime = null;
 		this.activeSegment.set(null);
 		this.hasEnteredSegment = false;
+		this.pendingSeek = null;
+		// #2: nguồn mới chưa seek được ⇒ phải bỏ ready, nếu không player báo ready sớm.
+		this.isReady.set(false);
 		this.loopIteration = 1;
-		this.currentLoopIteration.set(1);
 		this.isPlaying.set(false);
 		this.duration.set(0);
 		this.currentTime.set(0);
@@ -198,10 +229,35 @@ export class DictationAudioPlayerComponent implements AfterViewInit, OnDestroy {
 			}
 
 			// "Arm" cờ sau khi thời gian thực sự đi vào đầu câu (chống race khi vừa seek).
+			// `playFromTime` là mốc BẮT ĐẦU CUỐI CÙNG do PAGE tính (đã gồm pre-roll 0.10s,
+			// bị co theo khoảng trống thật) — player KHÔNG tự nới thêm.
+			// #1: chờ seek THẬT SỰ hạ cánh trước khi arm. `currentTime` setter có thể bị clamp/hoãn,
+			// và nếu arm trên thời gian CŨ thì câu có thể dừng ngay lập tức (không nghe được gì).
+			if (this.pendingSeek) {
+				const arrived = Math.abs(time - this.pendingSeek.target) <= 0.20;
+				const elapsed = performance.now() - this.pendingSeek.at;
+				if (!arrived && elapsed < 800) {
+					this.rafId = requestAnimationFrame(loop);
+					return;
+				}
+				this.pendingSeek = null;
+			}
+
 			if (!this.hasEnteredSegment) {
-				const armMax = segment.start + Math.max(0.6, (this.activeEndTime - segment.start) * 0.35);
-				if (time >= segment.start - 0.25 && time <= armMax) {
+				// F3: arm chỉ khi thời gian NẰM TRONG câu (chưa qua mốc dừng). Nếu thời gian cũ còn
+				// sót ở cuối câu trước (lớn hơn mốc dừng) thì SEEK LẠI về đầu câu thay vì arm rồi
+				// dừng ngay lập tức.
+				if (time >= this.playFromTime - 0.05 && time < this.activeEndTime) {
 					this.hasEnteredSegment = true;
+				} else if (time > this.activeEndTime) {
+					try {
+						this.audio.currentTime = this.playFromTime;
+					} catch {
+						// Bỏ qua nếu audio chưa sẵn sàng.
+					}
+					this.pendingSeek = { target: this.playFromTime, at: performance.now() };
+					this.rafId = requestAnimationFrame(loop);
+					return;
 				} else {
 					this.rafId = requestAnimationFrame(loop);
 					return;
@@ -275,7 +331,6 @@ export class DictationAudioPlayerComponent implements AfterViewInit, OnDestroy {
 			if (remainingMs <= 0) {
 				this.clearLoopTimer();
 				this.loopIteration += 1;
-				this.currentLoopIteration.set(this.loopIteration);
 
 				if (this.audio && this.isReady() && this.activeSegment()) {
 					this.activeEndTime = end;
@@ -286,6 +341,9 @@ export class DictationAudioPlayerComponent implements AfterViewInit, OnDestroy {
 						// Bỏ qua nếu audio chưa sẵn sàng.
 					}
 					this.currentTime.set(start);
+					// F4: set pendingSeek cho lần seek lại này, nếu không rAF đầu tiên có thể đọc
+					// mốc cũ (cuối câu) và dừng ngay ⇒ lặp vô tận không nghe được gì.
+					this.pendingSeek = { target: start, at: performance.now() };
 					this.play();
 					this.startTimeWatcher();
 				}
@@ -313,19 +371,21 @@ export class DictationAudioPlayerComponent implements AfterViewInit, OnDestroy {
 		}
 
 		this.clearLoopTimer();
-		this.activeEndTime = end;
+		const bounds = { seekFrom: Math.max(0, start), stopAt: Math.max(end, start) }; // Page da noi + chan; player KHONG noi them
+		this.activeEndTime = bounds.stopAt;
 		this.activeSegment.set({ start, end });
 		this.activeSegmentIndex.set(segmentIndex);
 		this.loopIteration = 1;
-		this.currentLoopIteration.set(1);
 		this.hasEnteredSegment = false;
+		this.playFromTime = bounds.seekFrom;
 
 		try {
-			this.audio.currentTime = Math.max(0, start);
+			this.audio.currentTime = bounds.seekFrom;
 		} catch {
 			// Bỏ qua nếu audio chưa sẵn sàng.
 		}
-		this.currentTime.set(Math.max(0, start));
+		this.currentTime.set(bounds.seekFrom);
+		this.pendingSeek = { target: bounds.seekFrom, at: performance.now() };
 		this.play();
 		this.startTimeWatcher();
 	}
@@ -341,12 +401,13 @@ export class DictationAudioPlayerComponent implements AfterViewInit, OnDestroy {
 		}
 
 		this.clearLoopTimer();
-		this.activeEndTime = end;
+		const bounds = { seekFrom: Math.max(0, start), stopAt: Math.max(end, start) }; // Page da noi + chan; player KHONG noi them
+		this.activeEndTime = bounds.stopAt;
 		this.activeSegment.set({ start, end });
 		this.activeSegmentIndex.set(segmentIndex);
 		this.loopIteration = 1;
-		this.currentLoopIteration.set(1);
 		this.hasEnteredSegment = false;
+		this.playFromTime = 0;
 
 		try {
 			this.audio.currentTime = 0;
@@ -372,6 +433,26 @@ export class DictationAudioPlayerComponent implements AfterViewInit, OnDestroy {
 			this.pause();
 		} else {
 			this.play();
+		}
+	}
+
+	seekTo(seconds: number): void {
+		if (!this.audio) return;
+		this.clearLoopTimer();
+		const seg = this.activeSegment();
+		// F5: tua tới/quá mốc dừng của câu ⇒ phát lại câu từ đầu (giống player video),
+		// thay vì pause ngay lập tức.
+		if (seg && seconds >= seg.end - 0.05) {
+			this.playSegment(seg.start, seg.end, this.activeSegmentIndex());
+			return;
+		}
+		this.audio.currentTime = Math.max(0, seconds);
+		this.currentTime.set(this.audio.currentTime);
+		if (seg) {
+			this.activeEndTime = seg.end;
+			this.hasEnteredSegment = false;
+			this.pendingSeek = { target: this.audio.currentTime, at: performance.now() };
+			this.startTimeWatcher();
 		}
 	}
 

@@ -61,7 +61,10 @@
                   <td class="px-4 py-4 text-[var(--color-on-surface-muted)]">{{ item.level || t('admin.common.notAvailable') }}</td>
                   <td class="px-4 py-4 text-[var(--color-on-surface-muted)]">{{ item.sentenceCount }}</td>
                   <td class="px-4 py-4">
-                    <span class="rounded-full px-2.5 py-1 text-xs font-semibold" [class]="statusBadgeClass(item.status)">
+                    <span class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold" [class]="statusBadgeClass(item.status)">
+                      @if (item.status === 'PROCESSING') {
+                        <span class="h-3 w-3 shrink-0 animate-spin rounded-full border-2 border-current border-t-transparent" aria-hidden="true"></span>
+                      }
                       {{ formatStatus(item.status) }}
                     </span>
                   </td>
@@ -113,7 +116,14 @@
           </div>
           <div class="mt-6 flex justify-end gap-3">
             <button (click)="showForm.set(false)" class="rounded-xl border border-[var(--color-outline)]/12 bg-white px-4 py-2.5 text-sm font-medium text-[var(--color-on-surface-muted)] hover:bg-[var(--color-surface)]">{{ t('admin.common.cancel') }}</button>
-            <button (click)="submitCreateAuto()" [disabled]="!formYoutubeUrl().trim() || submitting()" class="rounded-xl bg-[var(--color-brand-500)] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[var(--color-brand-600)] disabled:opacity-50">{{ t('admin.common.save') }}</button>
+            <button (click)="submitCreateAuto()" [disabled]="!formYoutubeUrl().trim() || submitting()" class="inline-flex items-center gap-2 rounded-xl bg-[var(--color-brand-500)] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[var(--color-brand-600)] disabled:opacity-50">
+              @if (submitting()) {
+                <span class="h-4 w-4 shrink-0 animate-spin rounded-full border-2 border-white border-t-transparent" aria-hidden="true"></span>
+                <span>{{ t('admin.dictation.creating') }}</span>
+              } @else {
+                <span>{{ t('admin.common.save') }}</span>
+              }
+            </button>
           </div>
         </div>
       </div>
@@ -133,7 +143,10 @@
           </div>
 
           @if (detail.status === 'PROCESSING') {
-            <p class="mt-4 rounded-xl bg-blue-50 px-4 py-3 text-sm text-blue-700">{{ t('admin.dictation.processingNote') }}</p>
+            <p class="mt-4 flex items-center gap-2 rounded-xl bg-blue-50 px-4 py-3 text-sm text-blue-700">
+              <span class="h-4 w-4 shrink-0 animate-spin rounded-full border-2 border-current border-t-transparent" aria-hidden="true"></span>
+              {{ t('admin.dictation.processingNote') }}
+            </p>
           } @else if (detail.status === 'FAILED') {
             <p class="mt-4 rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700">{{ t('admin.dictation.failedNote') }}</p>
           }

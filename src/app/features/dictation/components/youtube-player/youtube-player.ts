@@ -34,12 +34,11 @@ export class YoutubePlayerComponent implements AfterViewInit, OnDestroy {
   }
   // Inputs
   readonly videoId = input.required<string>();
-  readonly startTime = input<number>(0);
-  readonly endTime = input<number>(0);
   readonly playbackRate = input<number>(1);
   readonly autoLoop = input<boolean>(false);
   readonly pauseDelay = input<number>(1.5);
   readonly maxLoops = input<number>(0);
+  readonly showOverlayControls = input<boolean>(true);
 
   // Outputs
   readonly ready = output<void>();
@@ -80,7 +79,7 @@ export class YoutubePlayerComponent implements AfterViewInit, OnDestroy {
 
   // Seek Lock Guard: sai số cho phép coi như đã nhảy tới mốc seek, và thời gian tối đa
   // chờ player cập nhật vị trí mới trước khi bỏ khoá (tránh kẹt vĩnh viễn).
-  private static readonly SEEK_LOCK_TOLERANCE = 0.5;
+  private static readonly SEEK_LOCK_TOLERANCE = 0.15; // < độ dài từ ngắn nhất (M6): 0.5s từng làm word-replay bị false-stop
   private static readonly SEEK_LOCK_TIMEOUT_MS = 2000;
 
   private readonly API_URL = 'https://www.youtube.com/iframe_api';
@@ -136,7 +135,7 @@ export class YoutubePlayerComponent implements AfterViewInit, OnDestroy {
       videoId: this.extractVideoId(this.videoId()),
       playerVars: {
         autoplay: 0,
-        controls: 1,
+        controls: this.showOverlayControls() ? 1 : 0,
         rel: 0,
         modestbranding: 1,
         // Tắt phụ đề CC gốc của YouTube: cc_load_policy = 0 (không tự bật caption),
@@ -252,12 +251,25 @@ export class YoutubePlayerComponent implements AfterViewInit, OnDestroy {
       const stopAt = end;
 
       // Bước 1 — "arm": chỉ bật cờ sau khi currentTime thực sự nằm ở đầu câu
-      // [start - 0.25, start + 0.6]. Tránh trường hợp vừa từ câu trước chuyển sang,
-      // currentTime cũ còn sót lại ở cuối câu khiến cờ bị bật sớm và phát nhảy cóc.
+      // cờ chỉ đòi `time >= start - 0.25` (KHÔNG còn chặn trên). Trước đây còn chặn trên
+      // bằng armMax nên khi currentTime đã vượt armMax thì cờ KHÔNG BAO GIỜ bật, watcher
+      // thoát sớm mãi và video chạy tới HẾT FILE. Việc chống thời gian cũ do isSeekLocked lo.
       if (!this.hasEnteredSegment) {
-        const armMax = segment.start + Math.max(0.6, (stopAt - segment.start) * 0.35);
-        if (time >= segment.start - 0.25 && time <= armMax) {
+        // F3: arm CHỈ khi thời gian NẰM TRONG câu (chưa qua mốc dừng). Nếu thời gian CŨ còn sót
+        // (vượt mốc dừng — ví dụ vừa replay một từ ngắn) thì SEEK LẠI về đầu câu, thay vì arm
+        // rồi dừng ngay lập tức (mất tiếng). seekTarget ở trên tự throttlea các lần seek lại
+        // vì isSeekLocked() cho vòng lặp thoát sớm trong lúc đang khoá seek.
+        if (time >= segment.start - 0.25 && time < stopAt) {
           this.hasEnteredSegment = true;
+        } else if (time > stopAt) {
+          this.seekTarget = { target: segment.start, at: performance.now() };
+          try {
+            this.player.seekTo(segment.start, true);
+          } catch {
+            // Bỏ qua nếu player chưa sẵn sàng.
+          }
+          this.timeWatcher = requestAnimationFrame(loop);
+          return;
         } else {
           this.timeWatcher = requestAnimationFrame(loop);
           return;
@@ -421,8 +433,16 @@ export class YoutubePlayerComponent implements AfterViewInit, OnDestroy {
   }
 
   play(): void {
+    if (!this.player) return;
+    // B1: câu đã phát XONG (activeEndTime đã bị xoá) mà người học bấm play ⇒ phải ARM LẠI
+    // watcher, nếu không video chạy tới HẾT FILE mà không dừng — đúng lỗi "chạy hết file".
+    const segment = this.activeSegment();
+    if (this.activeEndTime == null && segment) {
+      this.replayCurrentSegment();
+      return;
+    }
     this.unmuteForPlayback();
-    this.player?.playVideo();
+    this.player.playVideo();
   }
 
   pause(): void {
@@ -453,9 +473,19 @@ export class YoutubePlayerComponent implements AfterViewInit, OnDestroy {
 
   seekTo(seconds: number): void {
     this.clearLoopTimer();
+    const seg = this.activeSegment();
+    // M4: tua tới/quá mốc dừng của câu ⇒ dừng ngay lập tức là vô nghĩa. Phát lại câu từ đầu.
+    if (seg && seconds >= seg.end - 0.05) {
+      this.playSegment(seg.start, seg.end, this.activeSegmentIndex());
+      return;
+    }
     this.player?.seekTo(seconds, true);
     this.seekTarget = { target: seconds, at: performance.now() };
-    this.activeEndTime = null; // Cancel any active segment
+    if (seg) {
+      this.activeEndTime = seg.end;
+      this.hasEnteredSegment = true;
+      this.startTimeWatcher();
+    }
   }
 
   setPlaybackRate(rate: number): void {
@@ -524,9 +554,6 @@ export class YoutubePlayerComponent implements AfterViewInit, OnDestroy {
     return this.activeSegmentIndex() < this.totalSegments() - 1;
   }
 
-  getDuration(): number {
-    return this.player?.getDuration() || 0;
-  }
 
   private cleanup(): void {
     this.clearLoopTimer();

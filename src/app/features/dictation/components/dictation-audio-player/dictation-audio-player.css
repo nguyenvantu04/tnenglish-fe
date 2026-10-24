@@ -12,7 +12,7 @@
 	border: 1px solid color-mix(in srgb, var(--color-outline) 36%, transparent);
 	border-radius: var(--radius-token);
 	background: linear-gradient(180deg, var(--color-surface-bright), var(--color-surface));
-	box-shadow: 0 10px 30px -18px rgba(33, 26, 28, 0.25);
+	box-shadow: var(--shadow-card);
 	overflow: hidden;
 }
 
@@ -37,7 +37,7 @@
 	background: var(--color-brand-500);
 	color: var(--color-surface-bright);
 	cursor: pointer;
-	box-shadow: 0 6px 18px -6px rgba(217, 45, 125, 0.55);
+	box-shadow: var(--shadow-glow);
 	transition:
 		transform 0.15s ease,
 		background 0.15s ease;

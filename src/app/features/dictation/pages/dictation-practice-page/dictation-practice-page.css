@@ -6,27 +6,59 @@
   display: block;
 }
 
-/* The wrapping `.field` owns the only focus ring for the answer input. */
-#dictation-answer:focus,
-#dictation-answer:focus-visible {
-  outline: none !important;
-  box-shadow: none !important;
-}
-
 .studio-list-scroll {
   scrollbar-width: thin;
   scrollbar-color: color-mix(in srgb, var(--color-outline) 35%, transparent) transparent;
 }
 
 .studio-list-scroll::-webkit-scrollbar {
-  width: 8px;
+  width: 6px;
 }
 
 .studio-list-scroll::-webkit-scrollbar-thumb {
   border-radius: 9999px;
-  background: color-mix(in srgb, var(--color-outline) 32%, transparent);
+  background: color-mix(in srgb, var(--color-outline) 30%, transparent);
 }
 
 .studio-list-scroll::-webkit-scrollbar-track {
   background: transparent;
+}
+
+@keyframes modalFadeIn {
+  from {
+    opacity: 0;
+    transform: scale(0.96) translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+[role="dialog"] > div {
+  animation: modalFadeIn var(--duration-base, 200ms) var(--ease-out-expo, cubic-bezier(0.22, 1, 0.36, 1));
+}
+
+/* Reveal 0.3s theo DESIGN.md (mục duration: Accordion / reveal) — dùng cho
+   transcript mở khoá ở rail, review panel và slots gợi ý khi chúng xuất hiện. */
+@keyframes revealIn {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.reveal-in {
+  animation: revealIn 300ms var(--ease-out-expo, cubic-bezier(0.22, 1, 0.36, 1)) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [role="dialog"] > div,
+  .reveal-in {
+    animation: none;
+  }
 }

@@ -2,8 +2,9 @@
 	<audio #audioEl [src]="src() || undefined" preload="metadata"></audio>
 
 	<div class="audio-player__main">
-		<!-- Play / Pause -->
+		<!-- Play / Pause (only in standalone mode) -->
 		<button
+			*ngIf="showControls()"
 			type="button"
 			(click)="toggle()"
 			class="ap-btn ap-btn--play"
@@ -29,8 +30,8 @@
 				></span>
 			</div>
 
-			<!-- Segment timeline -->
-			<div class="segment-timeline">
+			<!-- Segment timeline (only in standalone mode) -->
+			<div class="segment-timeline" *ngIf="showControls()">
 				<span class="segment-time tabular-nums">{{ formatTime(currentTime()) }}</span>
 				<div class="segment-track">
 					<div class="segment-track__fill" [style.width.%]="segmentProgress()"></div>
@@ -40,7 +41,7 @@
 		</div>
 	</div>
 
-	<div class="audio-player__controls">
+	<div class="audio-player__controls" *ngIf="showControls()">
 		<button
 			type="button"
 			(click)="replayCurrentSegment()"

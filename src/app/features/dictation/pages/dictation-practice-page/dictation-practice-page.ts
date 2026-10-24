@@ -2,6 +2,7 @@ import {
   ChangeDetectionStrategy,
   Component,
   computed,
+  DestroyRef,
   effect,
   ElementRef,
   HostListener,
@@ -11,18 +12,18 @@ import {
 } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { CommonModule } from '@angular/common';
-import { FormsModule } from '@angular/forms';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { Title } from '@angular/platform-browser';
 import { DictationService } from '../../services/dictation.service';
 import { DictationLessonResponse, DictationSentenceResponse } from '../../dto/dictation-lesson.dto';
 import { YoutubePlayerComponent } from '../../components/youtube-player/youtube-player';
 import { DictationAudioPlayerComponent } from '../../components/dictation-audio-player/dictation-audio-player';
-import { DictationSubmitResponse } from '../../dto/dictation-submit.dto';
+import { DictationSubmitResponse, WordTiming } from '../../dto/dictation-submit.dto';
 import { API_CONFIG } from '../../../../core/config/api.config';
+import { tokenizeForDisplay } from '../../utils/word-normalization';
+import { paddedSegmentBounds } from '../../utils/segment-padding';
 
 export type WordSlotState = 'correct' | 'partial' | 'wrong' | 'pending';
-export type DictationMode = 'shadowing' | 'dictation' | 'listen';
 export type SidebarTab = 'transcript' | 'tips';
 
 export interface WordSlot {
@@ -32,6 +33,28 @@ export interface WordSlot {
   display: string;
   state: WordSlotState;
   isCurrent: boolean;
+  /** Vị trí của từ này trong danh sách từ người học gõ (null = chưa gõ tới). */
+  typedIndex: number | null;
+}
+
+/**
+ * Một ô chấm trên hàng tiến độ khi câu còn bị ẩn transcript.
+ * <p>Chỉ dùng độ dài từ do backend cung cấp (không có nội dung đáp án), hiển thị
+ * các ký tự người học ĐÃ GÕ trước và số chấm còn lại của từ đích.
+ */
+export interface TypingSlot {
+  index: number;
+  typedChars: string[];
+  dots: number[];
+  isCurrent: boolean;
+  /** Trạng thái so khớp tức thời với từ đích (khi backend trả answerWords). */
+  state: WordSlotState;
+  /** Chuỗi hiển thị kiểu S English: chữ đã gõ hoặc ký tự mask "•". */
+  display: string;
+  /** Trạng thái hiển thị đã gộp cả từ được mở bằng gợi ý. */
+  visual: WordSlotState | 'hint';
+  /** Từ đã được mở trọn bằng cách bấm chip / Alt+R. */
+  isRevealed: boolean;
 }
 
 @Component({
@@ -39,7 +62,6 @@ export interface WordSlot {
   standalone: true,
   imports: [
     CommonModule,
-    FormsModule,
     RouterLink,
     TranslocoDirective,
     YoutubePlayerComponent,
@@ -55,11 +77,18 @@ export class DictationPracticePageComponent {
   private readonly dictationService = inject(DictationService);
   private readonly title = inject(Title);
   private readonly transloco = inject(TranslocoService);
+  private readonly destroyRef = inject(DestroyRef);
 
   @ViewChild(YoutubePlayerComponent) youtubePlayer?: YoutubePlayerComponent;
   @ViewChild(DictationAudioPlayerComponent) audioPlayer?: DictationAudioPlayerComponent;
-  @ViewChild('answerInput') answerInput?: ElementRef<HTMLInputElement>;
+  @ViewChild('answerInput') answerInput?: ElementRef<HTMLTextAreaElement>;
   @ViewChild('segmentRail') segmentRail?: ElementRef<HTMLElement>;
+  @ViewChild('shortcutsModal') shortcutsModal?: ElementRef<HTMLElement>;
+  @ViewChild('resetModal') resetModal?: ElementRef<HTMLElement>;
+  @ViewChild('revealConfirmButton') revealConfirmButton?: ElementRef<HTMLButtonElement>;
+
+  /** Timer đếm ngược tự nộp / tự chuyển câu. */
+  private countdownTimer: ReturnType<typeof setInterval> | null = null;
 
   /** Trạng thái phát của player đang hoạt động (đồng bộ từ output isPlayingChange). */
   readonly isPlaying = signal(false);
@@ -70,9 +99,6 @@ export class DictationPracticePageComponent {
 
   // Chế độ phát: 'video' (YouTube) hoặc 'audio' (file mp3 tải sẵn) — giống SEnglish.
   readonly playbackMode = signal<'video' | 'audio'>(this.readStoredPlaybackMode());
-
-  /** Chế độ luyện tập trên nhóm pill ở header. */
-  readonly activeMode = signal<DictationMode>('dictation');
 
   /** Tab đang chọn trong sidebar phải. */
   readonly activeTab = signal<SidebarTab>('transcript');
@@ -87,19 +113,57 @@ export class DictationPracticePageComponent {
   readonly userTyped = signal('');
   readonly submitResult = signal<DictationSubmitResponse | null>(null);
   readonly isSubmitting = signal(false);
+  readonly submitError = signal<string | null>(null);
 
-  // Player options & Loop controls
-  readonly autoLoop = signal<boolean>(false);
-  readonly pauseDelay = signal<number>(1.5);
-  readonly playbackRate = signal<number>(1.0);
-  readonly autoAdvance = signal<boolean>(true);
-  readonly showTranslation = signal<boolean>(false);
+  // Dialogs & Modals
+  readonly isShortcutsModalOpen = signal(false);
+  readonly isResetConfirmOpen = signal(false);
+
+  // Player options & Loop controls (persisted in localStorage)
+  readonly autoLoop = signal<boolean>(this.readStoredBoolean('dictation_auto_loop', false));
+  readonly pauseDelay = signal<number>(this.readStoredNumber('dictation_pause_delay', 1.5));
+  readonly playbackRate = signal<number>(this.readStoredNumber('dictation_playback_rate', 1.0));
+
+  /**
+   * Tự động nộp khi gõ đủ từ — TẮT mặc định.
+   * <p>Trước đây một toggle duy nhất `autoAdvance` vừa tự nộp vừa tự chuyển câu và
+   * mặc định BẬT, tước mất quyền kiểm soát của người học (không kịp sửa 1 từ)
+   * và cuộn mất bảng diff trước khi đọc xong. Tách thành 2 hành vi độc lập,
+   * mặc định tắt, khi bật có đếm ngược 3-2-1 huỷ được.
+   */
+  readonly autoSubmit = signal<boolean>(this.readStoredBoolean('dictation_auto_submit', false));
+  readonly autoNext = signal<boolean>(this.readStoredBoolean('dictation_auto_next', false));
+
+  readonly showTranslation = signal<boolean>(this.readStoredBoolean('dictation_show_translation', false));
   readonly showAllTranscripts = signal<boolean>(false);
-  readonly favorite = signal<boolean>(false);
-  readonly reportedIndex = signal<number | null>(null);
 
-  readonly pauseDelayOptions = [1.0, 1.5, 2.0, 3.0] as const;
-  readonly speedPills: readonly number[] = [0.5, 0.75, 1.0, 1.25, 1.5];
+  /** Đếm ngược 3-2-1 trước khi tự nộp / tự chuyển câu (null = không đếm). */
+  readonly countdown = signal<number | null>(null);
+  /** Các câu người học đã dùng gợi ý — câu đó không được tính là đã chinh phục. */
+  readonly assistedSentenceIds = signal<ReadonlySet<number>>(new Set<number>());
+
+  /** Các từ đã mở trọn bằng cách bấm chip hoặc Alt+R (chỉ ảnh hưởng hiển thị). */
+  readonly revealedWordIndexes = signal<ReadonlySet<number>>(new Set<number>());
+
+  /** Các từ đã mở chữ cái đầu bằng Alt+H (chỉ ảnh hưởng hiển thị). */
+  readonly firstLetterWordIndexes = signal<ReadonlySet<number>>(new Set<number>());
+  /** Hộp xác nhận 2 bước trước khi hiện toàn bộ đáp án. */
+  readonly isRevealConfirmOpen = signal(false);
+  /** Chiều cao bàn phím mềm che mất viewport (px) — dùng để đẩy ô nhập lên trên. */
+  readonly keyboardInset = signal(0);
+  /** Thu gọn khung media để tập trung gõ (mặc định thu gọn trên màn hình hẹp). */
+  readonly isMediaCollapsed = signal(this.readInitialMediaCollapsed());
+  /** Nội dung thông báo cho trình đọc màn hình (aria-live). */
+  readonly announcement = signal('');
+
+  /**
+   * Mốc thời gian từng từ, khoá theo sentence id.
+   * <p>Có sẵn cho câu đã mở khoá (từ response của bài) và cho câu vừa nộp
+   * (từ response của lần submit) — nhờ vậy người học bấm vào một từ gõ sai
+   * sẽ nghe đúng từ đó thay vì phải nghe lại cả câu.
+   */
+  readonly wordTimings = signal<ReadonlyMap<number, readonly WordTiming[]>>(new Map());
+
   readonly speedOptions: readonly number[] = [0.5, 0.75, 1.0, 1.25, 1.5];
 
   // Lần mở bài đầu tiên: phát video từ 0s để nghe trọn intro, chỉ bám mốc segment
@@ -161,22 +225,6 @@ export class DictationPracticePageComponent {
       .trim();
   }
 
-  readonly typingMatchPercentage = computed(() => {
-    const slots = this.getCharacterSlots();
-    if (slots.length === 0) return 0;
-    let totalChars = 0;
-    let correctChars = 0;
-    for (const slot of slots) {
-      totalChars += slot.text.length;
-      if (slot.state === 'correct') {
-        correctChars += slot.text.length;
-      } else if (slot.state === 'partial') {
-        correctChars += slot.typed.length;
-      }
-    }
-    return totalChars > 0 ? Math.min(100, Math.round((correctChars / totalChars) * 100)) : 0;
-  });
-
   readonly completedCount = computed(() => {
     return this.sentences().filter((s) => Boolean(s.transcript?.trim())).length;
   });
@@ -193,32 +241,12 @@ export class DictationPracticePageComponent {
     return total > 0 ? `${this.currentIndex() + 1}/${total}` : '0/0';
   });
 
-  /** Độ chính xác tổng hợp (0-100). */
-  readonly accuracyPercentage = computed(() => {
-    const result = this.submitResult();
-    if (result && typeof result.accuracy === 'number') {
-      return Math.round(result.accuracy);
-    }
-    return this.wordMatchPercentage();
-  });
-
   readonly isFinished = computed(() => {
     return (
       this.sentences().length > 0 &&
       this.currentIndex() === this.sentences().length - 1 &&
       this.submitResult() !== null
     );
-  });
-
-  // Live matching: longest correct normalized prefix.
-  readonly matchedLength = computed(() => {
-    const correct = this.normalize(this.effectiveTranscript());
-    const typed = this.normalize(this.userTyped());
-    let i = 0;
-    while (i < correct.length && i < typed.length && correct[i] === typed[i]) {
-      i++;
-    }
-    return i;
   });
 
   readonly isSentenceComplete = computed(() => {
@@ -241,22 +269,133 @@ export class DictationPracticePageComponent {
     return total > 0 ? Math.round((this.correctWordCount() / total) * 100) : 0;
   });
 
-  readonly words = computed(() => {
-    const text = this.effectiveTranscript().trim();
-    if (!text) return [];
-    return text.split(/\s+/).map((w) => w.replace(/[.,!?;:]$/, ''));
+  /** Số từ của câu theo backend — có sẵn cả khi transcript đang bị ẩn. */
+  readonly expectedWordCount = computed<number | null>(() => {
+    const sentence = this.currentSentence();
+    if (!sentence) return null;
+    if (typeof sentence.wordCount === 'number' && sentence.wordCount > 0) {
+      return sentence.wordCount;
+    }
+    // Fallback cho backend cũ chưa gửi wordCount: suy ra từ transcript đã mở khoá.
+    const total = this.totalWordCount();
+    return total > 0 ? total : null;
+  });
+
+  /** Số từ người học đã gõ (đếm theo đúng quy tắc chấm điểm). */
+  readonly typedWordCount = computed(() => this.typedWords().length);
+
+  /** Các từ đích đã chuẩn hoá — có cả khi transcript còn bị ẩn. */
+  readonly answerWords = computed<string[]>(() => {
+    const words = this.currentSentence()?.answerWords;
+    if (words && words.length > 0) return words;
+    // Fallback: transcript đã mở khoá nhưng backend cũ chưa gửi answerWords.
+    const transcript = this.effectiveTranscript();
+    return transcript
+      ? tokenizeForDisplay(transcript).map((token) => token.normalized)
+      : [];
+  });
+
+  /** Độ dài từng từ của câu hiện tại (có cả khi transcript còn bị ẩn). */
+  readonly sentenceWordLengths = computed<number[]>(() => {
+    const lengths = this.currentSentence()?.wordLengths;
+    if (lengths && lengths.length > 0) return lengths;
+    const words = this.answerWords();
+    if (words.length > 0) return words.map((word) => word.length);
+    // Fallback khi transcript đã mở khoá nhưng backend cũ chưa gửi answerWords.
+    return this.targetWordTokens().map((token) => token.normalized.length);
+  });
+
+  /**
+   * Hàng ô chấm tiến độ hiển thị khi transcript còn bị ẩn.
+   * <p>Mỗi ô ứng với một từ đích: các ký tự đã gõ hiện thành chữ, phần còn lại
+   * hiện thành chấm. Ô đang gõ được tô sáng và chấm kế tiếp sáng màu brand để
+   * tạo cảm giác "con trỏ chạy" theo thao tác gõ. Khi backend trả answerWords,
+   * mỗi ô còn được tô màu ngay: xanh = đúng, vàng = đúng tiền tố, đỏ = sai.
+   */
+  readonly typingSlots = computed<TypingSlot[]>(() => {
+    const lengths = this.sentenceWordLengths();
+    if (lengths.length === 0) return [];
+
+    const typed = this.typedWords();
+    const targets = this.answerWords();
+    const raw = this.userTyped();
+    const revealed = this.revealedWordIndexes();
+    const firstLetters = this.firstLetterWordIndexes();
+    // Khi vừa gõ dấu cách, con trỏ đã sang từ kế tiếp; ngược lại vẫn đang ở từ cuối.
+    const activeIndex =
+      typed.length === 0 ? 0 : /\s$/.test(raw) ? typed.length : typed.length - 1;
+
+    return lengths.map((length, index) => {
+      const typedWord = typed[index] ?? '';
+      const typedChars = typedWord.split('');
+      const dotCount = Math.max(0, length - typedChars.length);
+      const target = targets[index];
+      const isRevealed = revealed.has(index);
+
+      let state: WordSlotState = 'pending';
+      if (typedWord) {
+        if (target) {
+          state =
+            typedWord === target
+              ? 'correct'
+              : target.startsWith(typedWord)
+                ? 'partial'
+                : 'wrong';
+        }
+      }
+
+      let visual: TypingSlot['visual'] = state;
+      let display: string;
+      if (isRevealed || state === 'correct') {
+        visual = 'correct';
+        display = target || typedWord;
+      } else if (firstLetters.has(index)) {
+        visual = 'hint';
+        display = (target?.[0] ?? '') + '•'.repeat(Math.max(0, length - 1));
+      } else if (state === 'partial') {
+        display = typedWord + '•'.repeat(dotCount);
+      } else if (state === 'wrong') {
+        display = typedWord;
+      } else {
+        display = '•'.repeat(length);
+      }
+
+      return {
+        index,
+        typedChars,
+        dots: Array.from({ length: dotCount }, () => 0),
+        isCurrent: index === activeIndex,
+        state,
+        display,
+        visual,
+        isRevealed,
+      };
+    });
+  });
+
+  /** Tiến độ theo số từ đã gõ (0-100). */
+  readonly wordProgressPercentage = computed(() => {
+    const total = this.expectedWordCount();
+    if (!total) return 0;
+    return Math.min(100, Math.round((this.typedWordCount() / total) * 100));
+  });
+
+  /** Người học đã dùng gợi ý cho câu hiện tại chưa. */
+  readonly isCurrentAssisted = computed(() => {
+    const sentence = this.currentSentence();
+    return sentence ? this.assistedSentenceIds().has(sentence.id) : false;
   });
 
   readonly targetWordTokens = computed<Array<{ raw: string; normalized: string }>>(() => {
-    const text = this.effectiveTranscript().trim();
-    if (!text) return [];
-    return text
-      .split(/\s+/)
-      .map((token) => ({
-        raw: token.replace(/^[^a-z0-9']+|[^a-z0-9']+$/gi, ''),
-        normalized: this.normalize(token),
-      }))
-      .filter((token) => token.normalized.length > 0);
+    // Dùng chung hàm chuẩn hoá với backend để số từ luôn khớp (xem
+    // features/dictation/utils/word-normalization.ts).
+    const transcript = this.effectiveTranscript();
+    if (transcript) {
+      return tokenizeForDisplay(transcript);
+    }
+    // Transcript còn bị ẩn: dùng danh sách từ backend gửi kèm để so khớp tức thời,
+    // phục vụ tô màu xanh/vàng/đỏ và phím tắt gợi ý trước khi nộp.
+    return this.answerWords().map((word) => ({ raw: word, normalized: word }));
   });
 
   readonly targetWords = computed<string[]>(() =>
@@ -269,36 +408,9 @@ export class DictationPracticePageComponent {
       .filter((w) => w.length > 0),
   );
 
-  /** Danh từ riêng trong câu (viết hoa, không ở đầu câu) — hiển thị badge gợi ý. */
-  readonly properNouns = computed<string[]>(() => {
-    const tokens = this.targetWordTokens();
-    const found: string[] = [];
-    tokens.forEach((token, i) => {
-      if (i > 0 && /^[A-Z][A-Za-z'’-]+$/.test(token.raw) && !found.includes(token.raw)) {
-        found.push(token.raw);
-      }
-    });
-    return found;
-  });
-
-  readonly revealedWordCount = computed(() => {
-    let count = 0;
-    let pos = 0;
-    const matched = this.matchedLength();
-
-    for (const word of this.words()) {
-      const w = this.normalize(word);
-      if (pos + w.length <= matched) {
-        count++;
-        pos += w.length + 1;
-      } else {
-        break;
-      }
-    }
-    return count;
-  });
-
   constructor() {
+    this.watchKeyboardInset();
+
     const idParam = this.route.snapshot.paramMap.get('id');
     const lessonId = idParam ? Number(idParam) : null;
 
@@ -319,14 +431,16 @@ export class DictationPracticePageComponent {
       const sentence = this.currentSentence();
       // activePlayer đọc playbackMode() nên effect tự re-run khi đổi chế độ.
       const player = this.activePlayer;
-      if (
-        sentence &&
-        player?.isReady() &&
-        !this.initialPlaybackStarted &&
-        this.activeMode() === 'dictation'
-      ) {
+      if (sentence && player?.isReady() && !this.initialPlaybackStarted) {
         setTimeout(() => this.startInitialPlayback(), 80);
       }
+    });
+
+    // Đổi câu thì xoá trạng thái mở từ của câu trước (chip trở về dạng mask).
+    effect(() => {
+      this.currentIndex();
+      this.revealedWordIndexes.set(new Set());
+      this.firstLetterWordIndexes.set(new Set());
     });
 
     // Tự động cuộn card câu đang học vào giữa tầm nhìn của danh sách câu bên phải.
@@ -354,31 +468,52 @@ export class DictationPracticePageComponent {
   }
 
   // ==========================================================================
-  // Header controls (mode / playback mode / favourite / tabs)
+  // Header controls (playback mode / tabs)
   // ==========================================================================
-
-  setMode(mode: DictationMode): void {
-    if (this.activeMode() === mode) return;
-
-    if (mode !== 'dictation') {
-      this.youtubePlayer?.pause();
-      this.audioPlayer?.pause();
-    }
-
-    this.activeMode.set(mode);
-
-    if (mode === 'dictation') {
-      this.replayActiveWhenReady();
-      this.focusAnswerInput();
-    }
-  }
 
   setTab(tab: SidebarTab): void {
     this.activeTab.set(tab);
   }
 
-  toggleFavorite(): void {
-    this.favorite.update((v) => !v);
+  openShortcutsModal(): void {
+    this.isShortcutsModalOpen.set(true);
+    setTimeout(() => {
+      this.shortcutsModal?.nativeElement?.focus();
+    });
+  }
+
+  closeShortcutsModal(): void {
+    this.isShortcutsModalOpen.set(false);
+    this.focusAnswerInput();
+  }
+
+  openResetConfirm(): void {
+    this.isResetConfirmOpen.set(true);
+    setTimeout(() => {
+      this.resetModal?.nativeElement?.focus();
+    });
+  }
+
+  closeResetConfirm(): void {
+    this.isResetConfirmOpen.set(false);
+    this.focusAnswerInput();
+  }
+
+  confirmResetProgress(): void {
+    this.resetProgress();
+    this.closeResetConfirm();
+  }
+
+  retryCurrentSentence(): void {
+    this.cancelCountdown();
+    this.submitResult.set(null);
+    this.submitError.set(null);
+    this.revealedWordIndexes.set(new Set());
+    this.firstLetterWordIndexes.set(new Set());
+    // GIỮ NGUYÊN bài đã gõ: người học nhìn bảng diff để biết sai ở đâu rồi sửa
+    // đúng từ đó, thay vì phải xoá và gõ lại cả câu.
+    this.replayCurrent();
+    this.focusAnswerInput();
   }
 
   setPlaybackMode(mode: 'video' | 'audio'): void {
@@ -399,11 +534,103 @@ export class DictationPracticePageComponent {
     this.replayActiveWhenReady();
   }
 
+  /**
+   * Nghe lại N giây cuối vừa nghe.
+   * <p>Trước đây mọi lần nghe lại đều phát lại CẢ CÂU từ đầu, nên gặp 1 từ khó
+   * cũng phải nghe lại cả câu — rất chậm và phá flow. Nút này chỉ tua về 3 giây
+   * cuối để nghe lại đúng chỗ vướng.
+   */
+  replayLastSeconds(seconds = 3): void {
+    const sentence = this.currentSentence();
+    const player = this.activePlayer;
+    if (!sentence || !player?.isReady()) return;
+
+    const segmentStart = this.computeSegmentStart(this.currentIndex());
+    const target = Math.max(segmentStart, this.currentTime() - seconds);
+    player.playSegment(target, this.computeSegmentEnd(this.currentIndex()), this.currentIndex());
+  }
+
+  toggleMediaCollapsed(): void {
+    this.isMediaCollapsed.update((v) => !v);
+  }
+
+  private readInitialMediaCollapsed(): boolean {
+    try {
+      // Trên màn hình hẹp, khung media chiếm gần hết không gian và đẩy ô nhập
+      // xuống dưới màn hình → thu gọn mặc định, người dùng tự mở lại khi cần.
+      return window.matchMedia('(max-width: 1023px)').matches;
+    } catch {
+      return false;
+    }
+  }
+
+  /**
+   * Cập nhật chiều cao bàn phím mềm đang che mất viewport.
+   * <p>Chromium hỗ trợ `interactive-widget=resizes-content` (đã thêm vào meta
+   * viewport) nên co gọn viewport luôn. iOS Safari chưa hỗ trợ, nên phải tự tính
+   * khoảng che từ `visualViewport` (nghe cả resize lẫn scroll, đọc qua rAF để
+   * lấy giá trị ổn định) rồi đặt vào biến `--kb-inset` trên thẻ gốc.
+   */
+  private watchKeyboardInset(): void {
+    if (typeof window === 'undefined' || !window.visualViewport) return;
+
+    const viewport = window.visualViewport;
+    let frame = 0;
+
+    const update = (): void => {
+      frame = 0;
+      const inset = Math.max(0, window.innerHeight - viewport.height - viewport.offsetTop);
+      this.keyboardInset.set(inset);
+    };
+
+    const schedule = (): void => {
+      if (!frame) frame = requestAnimationFrame(update);
+    };
+
+    viewport.addEventListener('resize', schedule);
+    viewport.addEventListener('scroll', schedule);
+
+    this.destroyRef.onDestroy(() => {
+      viewport.removeEventListener('resize', schedule);
+      viewport.removeEventListener('scroll', schedule);
+      if (frame) cancelAnimationFrame(frame);
+    });
+  }
+
+  /** Đẩy nội dung thông báo cho trình đọc màn hình (không announce theo keystroke). */
+  announce(message: string): void {
+    this.announcement.set(message);
+  }
+
   private readStoredPlaybackMode(): 'video' | 'audio' {
     try {
       return localStorage.getItem('dictation_playback_mode') === 'audio' ? 'audio' : 'video';
     } catch {
       return 'video';
+    }
+  }
+
+  private readStoredBoolean(key: string, defaultValue: boolean): boolean {
+    try {
+      const val = localStorage.getItem(key);
+      if (val === 'true') return true;
+      if (val === 'false') return false;
+      return defaultValue;
+    } catch {
+      return defaultValue;
+    }
+  }
+
+  private readStoredNumber(key: string, defaultValue: number): number {
+    try {
+      const val = localStorage.getItem(key);
+      if (val) {
+        const num = parseFloat(val);
+        if (!Number.isNaN(num) && num > 0) return num;
+      }
+      return defaultValue;
+    } catch {
+      return defaultValue;
     }
   }
 
@@ -434,70 +661,73 @@ export class DictationPracticePageComponent {
   // Trong ngữ âm học, các âm xát/âm gió (/s/, /z/, /ʃ/, /tʃ/) và âm tắt dần cần
   // 80-100ms để nhả trọn âm đuôi. Âm bật đầu (/p/, /b/, /d/, /t/) cần 20-30ms đón âm.
   // SEAM_GUARD là sàn im lặng an toàn tuyệt đối (20ms) ngăn 2 câu chạm nhau.
-  private static readonly LEAD_OUT_MAX_SECONDS = 0.10;
-  private static readonly LEAD_IN_MAX_SECONDS = 0.03;
   private static readonly SEAM_GUARD_SECONDS = 0.02;
 
   /**
    * Tính điểm bắt đầu phát cho câu tại `index`.
    * Đón âm đầu 30ms nếu có khoảng lặng phía trước, luôn chặn dưới bởi mốc kết thúc
-   * của câu trước + 20ms sàn an toàn để không bao giờ nghe tiếng của câu trước.
+   * của câu trước + 20ms sàn an toàn; pre-roll 0.10s bị co xuống gap/2.
    */
   private computeSegmentStart(index: number): number {
     const sentence = this.sentences()[index];
     if (!sentence) return 0;
-    if (index === 0) {
-      return Math.max(
-        0,
-        sentence.startTime - DictationPracticePageComponent.LEAD_IN_MAX_SECONDS,
-      );
+    // NGUỒN SỰ THẬT DUY NHẤT: page tự nới (0.10s) và tự chặn; hai player KHÔNG nới thêm.
+    // Biên dùng Number.NaN để util dùng khoảng nới ĐẦY ĐỦ (câu đầu không có câu trước).
+    const prev = index > 0 ? this.sentences()[index - 1] : undefined;
+    const gapBefore = prev ? sentence.startTime - prev.endTime : Number.NaN;
+    const bounds = paddedSegmentBounds(
+      sentence.startTime,
+      sentence.endTime,
+      undefined,
+      undefined,
+      gapBefore,
+      Number.NaN,
+    );
+    if (!prev) {
+      return Math.max(0, bounds.seekFrom);
     }
-    const prev = this.sentences()[index - 1];
-    const gap = sentence.startTime - prev.endTime;
-    const budget = Math.max(
-      0,
-      gap - DictationPracticePageComponent.SEAM_GUARD_SECONDS,
-    );
-    // 30% ngân sách khoảng lặng cho lead-in câu sau, tối đa 30ms
-    const leadIn = Math.min(
-      DictationPracticePageComponent.LEAD_IN_MAX_SECONDS,
-      budget * 0.3,
-    );
-    return Math.max(
-      prev.endTime + DictationPracticePageComponent.SEAM_GUARD_SECONDS,
-      sentence.startTime - leadIn,
-    );
+    // F1: mốc từ của Whisper có thể CHỒNG LẤN (đo được 0.66s ở lesson 25). Khi đó hai bên
+    // phải dùng CHUNG một "đường nối" là TRUNG ĐIỂM vùng chồng — nếu không mỗi bên cắt
+    // một kiểu và có thể tạo cửa sổ rỗng.
+    const seam =
+      sentence.startTime < prev.endTime
+        ? (prev.endTime + sentence.startTime) / 2
+        : prev.endTime + DictationPracticePageComponent.SEAM_GUARD_SECONDS;
+    return Math.max(seam, bounds.seekFrom);
   }
 
   /**
    * Tính điểm kết thúc phát cho câu tại `index`.
-   * Nhả trọn vẹn 100ms âm cuối vào khoảng lặng phía sau (tránh cụt âm gió),
-   * luôn chặn trên bởi mốc bắt đầu câu sau - 20ms sàn an toàn để không bao giờ
-   * lọt sang từ đầu của câu kế tiếp.
+   * Nới tail 0.40s (bị co xuống gap/2, đo được mốc kết thúc từ của Whisper sớm hơn
+   * tiếng nói thật 0.1-0.40s) rồi CHẶN CỨNG bởi mốc bắt đầu câu sau - 20ms sàn an toàn,
+   * nên không bao giờ lọt sang từ đầu của câu kế tiếp.
    */
   private computeSegmentEnd(index: number): number {
     const sentence = this.sentences()[index];
     if (!sentence) return 0;
+    // NGUỒN SỰ THẬT DUY NHẤT: page tự nới tail (0.40s, bị co xuống gap/2) và tự chặn;
+    // hai player KHÔNG nới thêm. Dùng Number.NaN ở câu CUỐI để nới ĐẦY ĐỦ 0.40s
+    // (trước đây truyền 0 nên câu cuối bị cụt từ tới ~0.30s).
     const next = this.sentences()[index + 1];
+    const gapAfter = next ? next.startTime - sentence.endTime : Number.NaN;
+    const bounds = paddedSegmentBounds(
+      sentence.startTime,
+      sentence.endTime,
+      undefined,
+      undefined,
+      Number.NaN,
+      gapAfter,
+    );
     if (!next) {
-      return (
-        sentence.endTime + DictationPracticePageComponent.LEAD_OUT_MAX_SECONDS
-      );
+      return bounds.stopAt;
     }
-    const gap = next.startTime - sentence.endTime;
-    const budget = Math.max(
-      0,
-      gap - DictationPracticePageComponent.SEAM_GUARD_SECONDS,
-    );
-    // 70% ngân sách khoảng lặng cho lead-out câu trước, tối đa 100ms
-    const leadOut = Math.min(
-      DictationPracticePageComponent.LEAD_OUT_MAX_SECONDS,
-      budget * 0.7,
-    );
-    return Math.min(
-      next.startTime - DictationPracticePageComponent.SEAM_GUARD_SECONDS,
-      sentence.endTime + leadOut,
-    );
+    // F1: đối xứng với computeSegmentStart — dùng CHUNG trung điểm khi mốc từ chồng lấn.
+    const seam =
+      next.startTime < sentence.endTime
+        ? (sentence.endTime + next.startTime) / 2
+        : next.startTime - DictationPracticePageComponent.SEAM_GUARD_SECONDS;
+    // Không bao giờ lấn sang câu sau, và KHÔNG BAO GIỜ để cửa sổ rỗng/âm.
+    return Math.max(Math.min(seam, bounds.stopAt), sentence.startTime + 0.01);
   }
 
   normalize(str: string): string {
@@ -523,6 +753,16 @@ export class DictationPracticePageComponent {
         this.userTyped.set('');
         this.submitResult.set(null);
         this.initialPlaybackStarted = false;
+
+        // Nạp mốc thời gian theo từ của các câu đã mở khoá (backend chỉ trả cho câu đã học).
+        const timings = new Map<number, readonly WordTiming[]>();
+        for (const sentence of data.sentences ?? []) {
+          if (sentence.wordTimings?.length) {
+            timings.set(sentence.id, sentence.wordTimings);
+          }
+        }
+        this.wordTimings.set(timings);
+
         const lessonTitle = this.transloco.translate('dictation.practiceTitle', {
           title: data.title,
         });
@@ -563,13 +803,20 @@ export class DictationPracticePageComponent {
   goToSentence(index: number): void {
     if (index < 0 || index >= this.sentences().length) return;
 
+    this.cancelCountdown();
     this.currentIndex.set(index);
     this.userTyped.set('');
     this.submitResult.set(null);
-    this.reportedIndex.set(null);
+    this.submitError.set(null);
 
     this.playSentenceAt(index);
     this.focusAnswerInput();
+    this.announce(
+      this.transloco.translate('dictation.sentenceAnnounce', {
+        index: index + 1,
+        total: this.sentences().length,
+      }),
+    );
   }
 
   /** Phát câu tại `index` bằng player đang hoạt động (video hoặc audio). */
@@ -597,17 +844,26 @@ export class DictationPracticePageComponent {
   }
 
   toggleAutoLoop(): void {
-    this.autoLoop.update((v) => !v);
-  }
-
-  setPauseDelay(delay: number): void {
-    this.pauseDelay.set(delay);
+    this.autoLoop.update((v) => {
+      const next = !v;
+      try {
+        localStorage.setItem('dictation_auto_loop', String(next));
+      } catch (error) {
+        void error;
+      }
+      return next;
+    });
   }
 
   setPlaybackRate(speed: number): void {
     this.playbackRate.set(speed);
     this.youtubePlayer?.setPlaybackRate(speed);
     this.audioPlayer?.setPlaybackRate(speed);
+    try {
+      localStorage.setItem('dictation_playback_rate', String(speed));
+    } catch (error) {
+      void error;
+    }
   }
 
   cycleSpeed(direction: number): void {
@@ -620,12 +876,72 @@ export class DictationPracticePageComponent {
     this.setPlaybackRate(speeds[nextIdx]);
   }
 
-  toggleAutoAdvance(): void {
-    this.autoAdvance.update((v) => !v);
+  toggleAutoSubmit(): void {
+    this.autoSubmit.update((v) => {
+      const next = !v;
+      try {
+        localStorage.setItem('dictation_auto_submit', String(next));
+      } catch (error) {
+        void error;
+      }
+      if (!next) this.cancelCountdown();
+      return next;
+    });
+  }
+
+  toggleAutoNext(): void {
+    this.autoNext.update((v) => {
+      const next = !v;
+      try {
+        localStorage.setItem('dictation_auto_next', String(next));
+      } catch (error) {
+        void error;
+      }
+      if (!next) this.cancelCountdown();
+      return next;
+    });
+  }
+
+  /**
+   * Đếm ngược 3-2-1 trước khi tự động nộp / tự chuyển câu.
+   * Người học huỷ được bằng cách gõ thêm hoặc bấm nút huỷ.
+   */
+  private startCountdown(onDone: () => void): void {
+    this.cancelCountdown();
+    let remaining = 3;
+    this.countdown.set(remaining);
+    this.countdownTimer = setInterval(() => {
+      remaining -= 1;
+      if (remaining <= 0) {
+        this.cancelCountdown();
+        onDone();
+        return;
+      }
+      this.countdown.set(remaining);
+    }, 1000);
+  }
+
+  cancelCountdown(): void {
+    if (this.countdownTimer) {
+      clearInterval(this.countdownTimer);
+      this.countdownTimer = null;
+    }
+    if (this.countdown() !== null) {
+      this.countdown.set(null);
+      this.announce(this.transloco.translate('dictation.countdownCancelled'));
+    }
   }
 
   toggleShowTranslation(): void {
-    this.showTranslation.update((v) => !v);
+    this.showTranslation.update((v) => {
+      const next = !v;
+      try {
+        localStorage.setItem('dictation_show_translation', String(next));
+      } catch (error) {
+        void error;
+      }
+      return next;
+    });
   }
 
   /** "Đặt lại tiến độ": quay về câu đầu và xoá trạng thái gõ hiện tại. */
@@ -633,7 +949,6 @@ export class DictationPracticePageComponent {
     this.currentIndex.set(0);
     this.userTyped.set('');
     this.submitResult.set(null);
-    this.reportedIndex.set(null);
     this.initialPlaybackStarted = false;
     if (this.sentences().length > 0) {
       this.playSentenceAt(0);
@@ -646,18 +961,25 @@ export class DictationPracticePageComponent {
     this.showAllTranscripts.update((v) => !v);
   }
 
-  /** "Báo cáo": đánh dấu câu hiện tại đã được báo cáo. */
-  reportSentence(): void {
-    this.reportedIndex.set(this.currentIndex());
-  }
+  readonly segmentProgress = computed(() => {
+    const s = this.currentSentence();
+    if (!s || s.endTime <= s.startTime) return 0;
+    const current = this.currentTime();
+    const progress = ((current - s.startTime) / (s.endTime - s.startTime)) * 100;
+    return Math.max(0, Math.min(100, progress));
+  });
 
-  /** "Lưu câu": chấm & lưu câu trả lời hiện tại. */
-  saveSentence(): void {
-    this.submitAnswer();
-  }
-
-  isReported(index: number): boolean {
-    return this.reportedIndex() === index;
+  seekToProgress(event: MouseEvent): void {
+    const s = this.currentSentence();
+    const player = this.activePlayer;
+    if (!s || !player?.isReady()) return;
+    const target = event.currentTarget as HTMLElement;
+    if (!target) return;
+    const rect = target.getBoundingClientRect();
+    const clickX = event.clientX - rect.left;
+    const ratio = Math.max(0, Math.min(1, clickX / rect.width));
+    const targetTime = s.startTime + ratio * (s.endTime - s.startTime);
+    player.seekTo(targetTime);
   }
 
   // ==========================================================================
@@ -666,7 +988,16 @@ export class DictationPracticePageComponent {
 
   @HostListener('window:keydown', ['$event'])
   handleGlobalKeydown(event: KeyboardEvent): void {
-    if (this.activeMode() !== 'dictation') return;
+
+    // Khi modal đang mở, chỉ nhận Escape để đóng modal, không kích hoạt shortcut học bài
+    if (this.isShortcutsModalOpen() || this.isResetConfirmOpen()) {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        this.closeShortcutsModal();
+        this.closeResetConfirm();
+      }
+      return;
+    }
 
     // Đánh dấu đã dùng Control theo tổ hợp (Ctrl+phím khác) để không replay nhầm
     // khi người dùng nhả phím Control.
@@ -674,7 +1005,8 @@ export class DictationPracticePageComponent {
       this.controlComboPressed = true;
     }
 
-    // Alt+H: gợi ý chữ cái đầu còn thiếu. Alt+R: xem (gợi ý) từ tiếp theo.
+    // Alt+H: gợi ý chữ cái đầu còn thiếu.
+    // Alt+R: điền từ đúng cho chỗ sai đầu tiên (không còn kẹt ở tiền tố).
     if (event.altKey && event.code === 'KeyH') {
       event.preventDefault();
       this.hintFirstLetter();
@@ -682,7 +1014,7 @@ export class DictationPracticePageComponent {
     }
     if (event.altKey && event.code === 'KeyR') {
       event.preventDefault();
-      this.hintShowNextWord();
+      this.hintFixFirstWrong();
       return;
     }
 
@@ -696,8 +1028,45 @@ export class DictationPracticePageComponent {
       }
     }
 
-    // Escape or Ctrl+Space: Replay current sentence without losing focus
-    if (event.key === 'Escape' || (event.ctrlKey && event.code === 'Space')) {
+    // Escape: chỉ đóng modal. Trước đây Escape vừa đóng modal vừa replay câu,
+    // khiến người dùng quen "Escape = thoát/hủy" bị phát lại audio bất ngờ.
+    if (event.key === 'Escape') {
+      if (this.isShortcutsModalOpen()) {
+        event.preventDefault();
+        this.closeShortcutsModal();
+        return;
+      }
+      if (this.isResetConfirmOpen()) {
+        event.preventDefault();
+        this.closeResetConfirm();
+        return;
+      }
+      if (this.isRevealConfirmOpen()) {
+        event.preventDefault();
+        this.cancelReveal();
+        return;
+      }
+      return;
+    }
+
+    // Phím ?: mở modal phím tắt (chỉ khi không gõ trong input)
+    if (event.key === '?' && (event.target as HTMLElement)?.tagName !== 'INPUT') {
+      event.preventDefault();
+      this.openShortcutsModal();
+      return;
+    }
+
+    // Alt+L: bật/tắt loop khi không gõ trong input.
+    // (Trước đây dùng phím "L" đơn — vi phạm WCAG 2.1.4 Character Key Shortcuts
+    // vì bắt người dùng nhấn 1 phím chữ để kích hoạt chức năng.)
+    if (event.altKey && (event.key === 'l' || event.key === 'L')) {
+      event.preventDefault();
+      this.toggleAutoLoop();
+      return;
+    }
+
+    // Ctrl+Space: Replay câu hiện tại
+    if (event.ctrlKey && event.code === 'Space') {
       event.preventDefault();
       this.replayCurrent();
       this.focusAnswerInput();
@@ -731,7 +1100,6 @@ export class DictationPracticePageComponent {
 
   @HostListener('window:keyup', ['$event'])
   handleGlobalKeyup(event: KeyboardEvent): void {
-    if (this.activeMode() !== 'dictation') return;
     if (event.key === 'Control') {
       // Chỉ replay khi Control được nhấn đơn thuần (không ghép Ctrl + phím khác),
       // tránh phá vỡ các tổ hợp Ctrl+Arrow/Ctrl+Space.
@@ -743,29 +1111,41 @@ export class DictationPracticePageComponent {
     }
   }
 
-  onInputKeydown(event: KeyboardEvent): void {
-    if (event.key === 'Tab') {
-      event.preventDefault();
-      this.hintShowNextWord();
-    }
+  onInputKeydown(_event: KeyboardEvent): void {
+    // Để phím Tab di chuyển focus tự nhiên theo chuẩn WCAG 2.1.2
   }
 
   onTypingInput(value: string): void {
     this.userTyped.set(value);
+    this.submitError.set(null);
+    // Gõ thêm là hành động chủ động → huỷ đếm ngược tự động.
+    this.cancelCountdown();
     this.youtubePlayer?.clearLoopTimer();
     this.audioPlayer?.clearLoopTimer();
+    this.autoGrowTextarea();
     if (
-      this.autoAdvance() &&
+      this.autoSubmit() &&
       this.isSentenceComplete() &&
       !this.isSubmitting() &&
       !this.submitResult()
     ) {
-      setTimeout(() => {
-        if (this.isSentenceComplete() && !this.submitResult()) {
+      this.startCountdown(() => {
+        if (this.isSentenceComplete() && !this.submitResult() && !this.isSubmitting()) {
           this.submitAnswer();
         }
-      }, 400);
+      });
     }
+  }
+
+  /**
+   * Tự giãn chiều cao ô nhập theo nội dung (1-4 dòng) để câu dài không bị tràn
+   * ngang và người học review lại được toàn bộ câu mình đã gõ.
+   */
+  autoGrowTextarea(): void {
+    const el = this.answerInput?.nativeElement;
+    if (!el) return;
+    el.style.height = 'auto';
+    el.style.height = `${Math.min(el.scrollHeight, 160)}px`;
   }
 
   private focusAnswerInput(): void {
@@ -776,44 +1156,116 @@ export class DictationPracticePageComponent {
       input.focus();
       const cursorPosition = input.value.length;
       input.setSelectionRange(cursorPosition, cursorPosition);
+      this.autoGrowTextarea();
     });
   }
 
   onPrimaryAction(): void {
-    if (this.isSentenceComplete()) {
+    if (this.submitResult()) {
       if (this.currentIndex() < this.sentences().length - 1) {
         this.nextSentence();
       } else {
-        this.submitAnswer();
+        this.goBackToList();
       }
-    } else if (this.userTyped().trim()) {
+      return;
+    }
+
+    if (this.userTyped().trim()) {
       this.submitAnswer();
     }
   }
 
   onAnswerEnter(event: Event): void {
+    const keyboardEvent = event as KeyboardEvent;
+    // IME (Unikey/EVKey tiếng Việt): Enter đang compose chưa phải Enter thật.
+    if (keyboardEvent.isComposing) return;
     event.preventDefault();
     if (this.isSubmitting()) return;
     this.onPrimaryAction();
   }
 
-  hintFirstLetter(): void {
-    const correct = this.normalize(this.effectiveTranscript());
-    const matched = this.matchedLength();
-    if (!correct || matched >= correct.length) return;
+  /**
+   * Alt+R — mở trọn từ chưa lộ đầu tiên (giống S English "Reveal word").
+   * <p>Gợi ý chỉ thay đổi hiển thị của chip, không tự chèn chữ vào ô nhập.
+   */
+  hintFixFirstWrong(): void {
+    const slot = this.typingSlots().find(
+      (candidate) => !candidate.isRevealed && candidate.visual !== 'correct',
+    );
+    if (!slot) return;
 
-    this.userTyped.set(this.userTyped().trimEnd() + correct[matched]);
+    const next = new Set(this.revealedWordIndexes());
+    next.add(slot.index);
+    this.revealedWordIndexes.set(next);
+    this.clearFirstLetter(slot.index);
+    this.markAssisted();
+    this.focusAnswerInput();
   }
 
-  hintShowNextWord(): void {
-    const correct = this.normalize(this.effectiveTranscript());
-    let i = this.matchedLength();
-    if (!correct || i >= correct.length) return;
+  /** Alt+H — mở chữ cái đầu của từ chưa lộ đầu tiên (giống S English "1st letter"). */
+  hintFirstLetter(): void {
+    const slot = this.typingSlots().find(
+      (candidate) =>
+        !candidate.isRevealed && candidate.visual !== 'hint' && candidate.visual !== 'correct',
+    );
+    if (!slot) return;
 
-    while (i < correct.length && correct[i] === ' ') i++;
-    while (i < correct.length && correct[i] !== ' ') i++;
+    const next = new Set(this.firstLetterWordIndexes());
+    next.add(slot.index);
+    this.firstLetterWordIndexes.set(next);
+    this.clearRevealed(slot.index);
+    this.markAssisted();
+    this.focusAnswerInput();
+  }
 
-    this.userTyped.set(correct.slice(0, i).trim());
+  /** Chip có thể bấm để ẩn/hiện từ (trừ khi câu đã hoàn tất). */
+  canRevealWord(slot: TypingSlot): boolean {
+    return !this.isSentenceComplete() && slot.index < this.answerWords().length;
+  }
+
+  /** Bấm chip để ẩn/hiện trọn từ tại vị trí đó (đánh dấu đã dùng gợi ý khi mở). */
+  revealWordAt(index: number): void {
+    if (this.isSentenceComplete()) return;
+    const target = this.answerWords()[index];
+    if (!target) return;
+
+    const revealed = this.revealedWordIndexes();
+    const next = new Set(revealed);
+    if (next.has(index)) {
+      next.delete(index);
+    } else {
+      next.add(index);
+      this.markAssisted();
+    }
+    this.revealedWordIndexes.set(next);
+    this.clearFirstLetter(index);
+  }
+
+  /** Mở tất cả chip của câu hiện tại (giống nút "Show all" của S English). */
+  showAllWords(): void {
+    const total = this.typingSlots().length;
+    if (total === 0) return;
+    this.revealedWordIndexes.set(new Set(Array.from({ length: total }, (_, index) => index)));
+    this.firstLetterWordIndexes.set(new Set());
+    this.markAssisted();
+  }
+
+  private clearRevealed(index: number): void {
+    this.revealedWordIndexes.update((set) => {
+      if (!set.has(index)) return set;
+      const next = new Set(set);
+      next.delete(index);
+      return next;
+    });
+  }
+
+  private clearFirstLetter(index: number): void {
+    this.firstLetterWordIndexes.update((set) => {
+      if (!set.has(index)) return set;
+      const next = new Set(set);
+      next.delete(index);
+      return next;
+    });
   }
 
   /** Mở cả câu: điền trọn transcript hiện có vào ô nhập để học sinh đối chiếu. */
@@ -824,27 +1276,98 @@ export class DictationPracticePageComponent {
     this.focusAnswerInput();
   }
 
+  /**
+   * "Hiện tất cả" giờ phải qua xác nhận 2 bước và đánh dấu câu là ĐÃ DÙNG GỢI Ý.
+   * <p>Trước đây bấm một cái là điền thẳng đáp án vào ô nhập; nộp lên là đạt
+   * 100% và câu bị mở khoá transcript vĩnh viễn mà học sinh chưa chép được từ nào.
+   */
+  openRevealConfirm(): void {
+    if (!this.effectiveTranscript()) return;
+    this.isRevealConfirmOpen.set(true);
+    setTimeout(() => this.revealConfirmButton?.nativeElement?.focus());
+  }
+
+  cancelReveal(): void {
+    this.isRevealConfirmOpen.set(false);
+    this.focusAnswerInput();
+  }
+
+  confirmRevealAll(): void {
+    this.isRevealConfirmOpen.set(false);
+    this.markAssisted();
+    this.hintShowSentence();
+  }
+
+  /** Ghi nhận người học đã dùng gợi ý cho câu hiện tại. */
+  private markAssisted(): void {
+    const sentence = this.currentSentence();
+    if (!sentence) return;
+    this.assistedSentenceIds.update((set) => {
+      if (set.has(sentence.id)) return set;
+      const next = new Set(set);
+      next.add(sentence.id);
+      return next;
+    });
+  }
+
   submitAnswer(): void {
     const sentence = this.currentSentence();
     const answer = this.userTyped().trim();
     if (!sentence || !answer || this.isSubmitting()) return;
 
     this.isSubmitting.set(true);
+    this.submitError.set(null);
 
     this.dictationService
       .submitSentence(sentence.id, {
         userAnswer: answer,
+        assisted: this.isCurrentAssisted(),
       })
       .subscribe({
         next: (res) => {
           const result = res.data!;
           this.submitResult.set(result);
-          this.patchCurrentSentenceTranscript(sentence.id, result.correctTranscript);
+
+          // Lưu mốc thời gian theo từ của câu vừa nộp để bấm từ sai nghe đúng từ đó.
+          if (result.wordTimings?.length) {
+            this.wordTimings.update((current) => {
+              const next = new Map(current);
+              next.set(sentence.id, result.wordTimings!);
+              return next;
+            });
+          }
+          // Rail danh sách câu bên phải chỉ mở transcript khi câu chấm ĐÚNG 100%
+          // VÀ không dùng gợi ý (backend cũng kiểm tra lại ở phía server).
+          if (result.accuracy >= 100 && !this.isCurrentAssisted()) {
+            this.patchCurrentSentenceTranscript(sentence.id, result.correctTranscript);
+          }
           this.isSubmitting.set(false);
-          this.focusAnswerInput();
+
+          this.announce(
+            this.transloco.translate('dictation.resultAnnounce', {
+              pct: result.accuracy,
+              wrong: (result.breakdown?.missing ?? 0) + (result.breakdown?.substituted ?? 0),
+              extra: result.breakdown?.extra ?? 0,
+            }),
+          );
+
+          if (
+            this.autoNext() &&
+            result.accuracy >= 80 &&
+            this.currentIndex() < this.sentences().length - 1
+          ) {
+            this.startCountdown(() => {
+              if (this.currentSentence()?.id === sentence.id) {
+                this.nextSentence();
+              }
+            });
+          } else {
+            this.focusAnswerInput();
+          }
         },
         error: (err: unknown) => {
           console.error('Submit failed', err);
+          this.submitError.set('dictation.submitFailed');
           this.isSubmitting.set(false);
           this.focusAnswerInput();
         },
@@ -897,14 +1420,61 @@ export class DictationPracticePageComponent {
     player.playSegment(start, this.computeSegmentEnd(this.currentIndex()), this.currentIndex());
   }
 
-  /** Nút tròn lớn trung tâm: đang phát thì tạm dừng, ngược lại phát lại câu từ đầu. */
+  /** Nút tròn lớn trung tâm: đang phát thì tạm dừng, ngược lại tiếp tục phát hoặc phát lại từ đầu câu. */
   onPlayPauseClick(): void {
     const player = this.activePlayer;
     if (!player?.isReady()) return;
     if (this.isPlaying()) {
       player.pause();
     } else {
-      this.replayCurrent();
+      const s = this.currentSentence();
+      const current = this.currentTime();
+      if (s && current >= s.startTime && current < s.endTime - 0.2) {
+        player.play();
+      } else {
+        this.replayCurrent();
+      }
+    }
+  }
+
+  onScrubberKeydown(event: KeyboardEvent): void {
+    const s = this.currentSentence();
+    const player = this.activePlayer;
+    if (!s || !player?.isReady()) return;
+    const step = Math.max(0.5, (s.endTime - s.startTime) * 0.05);
+    if (event.key === 'ArrowLeft' || event.key === 'ArrowDown') {
+      event.preventDefault();
+      player.seekTo(Math.max(s.startTime, this.currentTime() - step));
+    } else if (event.key === 'ArrowRight' || event.key === 'ArrowUp') {
+      event.preventDefault();
+      player.seekTo(Math.min(s.endTime, this.currentTime() + step));
+    } else if (event.key === 'Home') {
+      event.preventDefault();
+      player.seekTo(s.startTime);
+    } else if (event.key === 'End') {
+      event.preventDefault();
+      player.seekTo(s.endTime);
+    }
+  }
+
+  onModalKeydown(event: KeyboardEvent, modalEl: HTMLElement): void {
+    if (event.key !== 'Tab') return;
+    const focusable = modalEl.querySelectorAll<HTMLElement>(
+      'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
+    );
+    if (focusable.length === 0) return;
+    const first = focusable[0];
+    const last = focusable[focusable.length - 1];
+    if (event.shiftKey) {
+      if (document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      }
+    } else {
+      if (document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
     }
   }
 
@@ -920,16 +1490,58 @@ export class DictationPracticePageComponent {
     this.playSentenceAt(index);
   }
 
+  /**
+   * Bấm vào một từ: nếu có mốc thời gian theo từ thì tua thẳng tới đúng từ đó
+   * (nghe đúng từ mình gõ sai — thứ mà trước đây phải nghe lại cả câu),
+   * ngược lại thì nghe lại cả câu.
+   */
   onWordClick(wordIndex: number): void {
-    this.replayCurrent();
-    const prefix = this.words()
-      .slice(0, wordIndex + 1)
-      .join(' ')
-      .trim();
-    if (prefix) {
-      this.userTyped.set(prefix);
+    const sentence = this.currentSentence();
+    const player = this.activePlayer;
+    if (!sentence || !player?.isReady()) {
+      this.focusAnswerInput();
+      return;
+    }
+
+    const timing = this.wordTimingFor(sentence.id, wordIndex);
+    if (timing) {
+      // Cap CẢ HAI đầu vào cửa sổ của CÂU: mốc từ của Whisper có thể lệch vài trăm ms,
+      // nếu không cap thì có thể phát lấn sang câu trước/sau hoặc tạo cửa sổ rỗng.
+      const wordFrom = Math.max(
+        timing.start,
+        this.computeSegmentStart(this.currentIndex()),
+      );
+      const wordTo = Math.min(
+        timing.end,
+        this.computeSegmentEnd(this.currentIndex()),
+      );
+      player.playSegment(
+        wordFrom,
+        Math.max(wordTo, wordFrom + 0.05),
+        this.currentIndex(),
+      );
+    } else {
+      this.replayCurrent();
     }
     this.focusAnswerInput();
+  }
+
+  /** Mốc thời gian của từ thứ `wordIndex` trong câu `sentenceId` (null nếu không có). */
+  wordTimingFor(sentenceId: number, wordIndex: number): WordTiming | null {
+    const timings = this.wordTimings().get(sentenceId);
+    if (!timings) return null;
+    return timings.find((timing) => timing.index === wordIndex) ?? null;
+  }
+
+  /** Nhãn/tooltip của nút từ, đổi theo việc có mốc thời gian theo từ hay không. */
+  wordClickLabel(wordIndex: number): string {
+    const sentence = this.currentSentence();
+    const hasTiming = sentence
+      ? this.wordTimingFor(sentence.id, wordIndex) !== null
+      : false;
+    return hasTiming
+      ? this.transloco.translate('dictation.replayThisWord')
+      : this.transloco.translate('dictation.clickToReplayWord');
   }
 
   goBackToList(): void {
@@ -947,31 +1559,45 @@ export class DictationPracticePageComponent {
     return Boolean(sentence.transcript?.trim());
   }
 
-  /** Độ chính xác hiển thị trên badge của từng câu trong sidebar. */
-  sentenceAccuracy(index: number): number {
-    if (index === this.currentIndex()) {
-      return this.submitResult()
-        ? this.accuracyPercentage()
-        : Math.max(this.wordMatchPercentage(), this.isSentenceComplete() ? 100 : 0);
+  /** Số từ của một câu (ưu tiên wordCount backend, sau đó wordLengths/transcript). */
+  sentenceWordCount(sentence: DictationSentenceResponse): number {
+    if (typeof sentence.wordCount === 'number' && sentence.wordCount > 0) {
+      return sentence.wordCount;
     }
-    return this.isSentenceUnlocked(this.sentences()[index]) ? 100 : 0;
+    if (sentence.wordLengths?.length) {
+      return sentence.wordLengths.length;
+    }
+    return tokenizeForDisplay(this.stripSpeakerMarkers(sentence.transcript ?? '')).length;
   }
 
+  /** Dải ô tiến độ (tối đa 20 ô) hiển thị trong rail bên phải. */
+  segmentBars(sentence: DictationSentenceResponse): number[] {
+    return Array.from(
+      { length: Math.min(this.sentenceWordCount(sentence), 20) },
+      (_, index) => index,
+    );
+  }
+
+  /** Xem trước câu trong sidebar: transcript nếu đã mở khoá. */
   getSentencePreview(sentence: DictationSentenceResponse): string {
-    const transcript = this.stripSpeakerMarkers(sentence.transcript ?? '').trim();
-    if (transcript) {
-      return transcript;
-    }
-    const duration = Math.max(1, Math.round(sentence.endTime - sentence.startTime));
-    const approxWords = Math.min(12, Math.max(3, Math.round(duration * 2.2)));
-    return Array.from({ length: approxWords }, () => '•••••').join(' ');
+    return this.stripSpeakerMarkers(sentence.transcript ?? '').trim();
   }
 
-  /** Số hàng chấm mờ cho câu chưa học (thu gọn). */
-  collapsedDots(sentence: DictationSentenceResponse): string[] {
-    const duration = Math.max(1, Math.round(sentence.endTime - sentence.startTime));
-    const groups = Math.min(4, Math.max(1, Math.round(duration / 3)));
-    return Array.from({ length: groups }, (_, i) => '••••'.slice(0, 3 + (i % 3)));
+  /**
+   * Từng từ của câu kèm trạng thái đối chiếu (giống tab Transcript của S English).
+   * <p>Chỉ câu hiện tại mới có trạng thái; các câu khác trả về `null`.
+   */
+  sentenceWordStates(
+    sentence: DictationSentenceResponse,
+  ): Array<{ text: string; state: WordSlotState | null }> {
+    const tokens = tokenizeForDisplay(this.getSentencePreview(sentence));
+    const isCurrent = sentence.id === this.currentSentence()?.id;
+    const slots = isCurrent ? this.getCharacterSlots() : [];
+
+    return tokens.map((token, index) => ({
+      text: token.raw,
+      state: isCurrent ? (slots[index]?.state ?? null) : null,
+    }));
   }
 
   /**
@@ -1065,15 +1691,8 @@ export class DictationPracticePageComponent {
         display,
         state,
         isCurrent,
+        typedIndex,
       };
     });
-  }
-
-  getWordHints(): Array<{ word: string; revealed: boolean; index: number }> {
-    return this.words().map((w, i) => ({
-      word: w,
-      revealed: i < this.revealedWordCount(),
-      index: i,
-    }));
   }
 }

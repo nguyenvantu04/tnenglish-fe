@@ -88,4 +88,10 @@
     transform: none !important;
     transition: none !important;
   }
+
+  /* Spinner xoay: tắt chuyển động khi người dùng bật giảm chuyển động.
+     Nhãn chữ đi kèm vẫn giữ nguyên ngữ nghĩa "đang xử lý". */
+  .animate-spin {
+    animation: none !important;
+  }
 }

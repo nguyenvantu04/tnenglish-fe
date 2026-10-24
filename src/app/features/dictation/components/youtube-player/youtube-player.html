@@ -34,7 +34,7 @@
   </div>
 
   <!-- Custom Controls Overlay -->
-  <div class="custom-controls" *ngIf="isReady() && !error()">
+  <div class="custom-controls" *ngIf="showOverlayControls() && isReady() && !error()">
     <!-- Progress Bar -->
     <div class="progress-container" (click)="seekToPosition($event)">
       <div class="progress-bar" [style.width.%]="getProgressPercentage()"></div>

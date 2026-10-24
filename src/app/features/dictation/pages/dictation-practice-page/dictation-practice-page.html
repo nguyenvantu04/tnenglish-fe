@@ -1,16 +1,25 @@
-<div class="min-h-[100dvh] bg-[var(--color-surface)] text-[var(--color-on-surface)]" *transloco="let t">
+<div
+  class="min-h-[100dvh] bg-[var(--color-surface)] text-[var(--color-on-surface)]"
+  [style.--kb-inset.px]="keyboardInset()"
+  *transloco="let t"
+>
+  <!-- Vùng thông báo cho trình đọc màn hình.
+       KHÔNG announce theo từng phím gõ (anti-pattern WCAG) — chỉ set khi đổi câu
+       hoặc khi có kết quả chấm điểm. -->
+  <div class="sr-only" aria-live="polite" aria-atomic="true">{{ announcement() }}</div>
   <!-- ============================ TOP HEADER ============================ -->
   <header
-    class="sticky top-0 z-40 flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-[color:rgba(133,115,119,0.15)] bg-[var(--color-surface-bright)] px-4 py-2.5"
+    class="sticky top-0 z-40 flex flex-wrap items-center justify-between gap-x-3 gap-y-2 border-b border-[var(--hairline)] bg-[var(--color-surface-bright)]/95 px-4 py-2.5 backdrop-blur-md"
   >
-    <div class="flex min-w-0 flex-1 items-center gap-2">
+    <!-- Left: Navigation & Lesson Info -->
+    <div class="flex min-w-0 items-center gap-2.5">
       <a
         routerLink="/home/dictation"
-        class="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-[color:rgba(133,115,119,0.18)] bg-[var(--color-surface)] text-[var(--color-on-surface)] transition hover:border-[var(--color-brand-400)] hover:bg-[var(--color-brand-50)] hover:text-[var(--color-brand-600)]"
+        class="grid h-9 w-9 shrink-0 place-items-center rounded-lg border border-[var(--hairline)] bg-[var(--color-surface)] text-[var(--color-on-surface)] transition hover:border-[var(--color-brand-400)] hover:bg-[var(--color-brand-50)] hover:text-[var(--color-brand-600)]"
         [attr.aria-label]="t('dictation.backToList')"
         [title]="t('dictation.backToList')"
       >
-        <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+        <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
           <line x1="19" y1="12" x2="5" y2="12" />
           <polyline points="12 19 5 12 12 5" />
         </svg>
@@ -23,110 +32,70 @@
         {{ lvl }}
       </span>
 
-      <h1 class="min-w-0 truncate font-display text-base font-bold tracking-tight text-[var(--color-on-surface)]">
+      <h1 class="max-w-[200px] truncate font-display text-sm font-bold tracking-tight text-[var(--color-on-surface)] sm:max-w-xs md:max-w-md md:text-base" [title]="lesson()?.title || ''">
         {{ lesson()?.title || t('common.loading') }}
       </h1>
-
-      <button
-        type="button"
-        class="grid h-10 w-10 shrink-0 place-items-center rounded-xl border transition"
-        [ngClass]="
-          favorite()
-            ? 'border-[var(--color-gold-400)] bg-[color-mix(in_srgb,var(--color-gold-400)_16%,transparent)] text-[var(--color-gold-500)]'
-            : 'border-[color:rgba(133,115,119,0.18)] bg-[var(--color-surface)] text-[var(--color-on-surface-muted)] hover:text-[var(--color-brand-600)]'
-        "
-        [attr.aria-pressed]="favorite()"
-        [attr.aria-label]="t('dictation.favorite')"
-        [title]="t('dictation.favorite')"
-        (click)="toggleFavorite()"
-      >
-        <svg class="h-5 w-5" viewBox="0 0 24 24" [attr.fill]="favorite() ? 'currentColor' : 'none'" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
-        </svg>
-      </button>
     </div>
 
-    <nav
-      class="order-3 flex w-full items-center justify-center gap-1 rounded-full border border-[color:rgba(133,115,119,0.15)] bg-[var(--color-surface)] p-1 md:order-none md:w-auto"
-      [attr.aria-label]="t('dictation.playbackMode')"
-    >
-      <button
-        type="button"
-        class="inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-sm font-bold transition"
-        [ngClass]="
-          activeMode() === 'shadowing'
-            ? 'bg-[var(--color-brand-500)] text-white shadow-sm'
-            : 'text-[var(--color-on-surface-muted)] hover:text-[var(--color-on-surface)]'
-        "
-        (click)="setMode('shadowing')"
-      >
-        <span aria-hidden="true">🎤</span><span>{{ t('dictation.modeShadowing') }}</span>
-      </button>
-      <button
-        type="button"
-        class="inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-sm font-bold transition"
-        [ngClass]="
-          activeMode() === 'dictation'
-            ? 'bg-[var(--color-brand-500)] text-white shadow-sm'
-            : 'text-[var(--color-on-surface-muted)] hover:text-[var(--color-on-surface)]'
-        "
-        (click)="setMode('dictation')"
-      >
-        <span aria-hidden="true">🎧</span><span>{{ t('dictation.modeDictation') }}</span>
-      </button>
-      <button
-        type="button"
-        class="inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-sm font-bold transition"
-        [ngClass]="
-          activeMode() === 'listen'
-            ? 'bg-[var(--color-brand-500)] text-white shadow-sm'
-            : 'text-[var(--color-on-surface-muted)] hover:text-[var(--color-on-surface)]'
-        "
-        (click)="setMode('listen')"
-      >
-        <span aria-hidden="true">🗣️</span><span>{{ t('dictation.modeListen') }}</span>
-      </button>
-    </nav>
-
-    <div class="flex flex-1 items-center justify-end gap-2">
+    <!-- Right: Media Source & Shortcuts Dialog Trigger -->
+    <div class="flex items-center gap-2">
+      <!-- Media Type Segmented Control -->
       <div
-        class="inline-flex items-center gap-0.5 rounded-xl border border-[color:rgba(133,115,119,0.15)] bg-[var(--color-surface)] p-1"
+        class="inline-flex items-center gap-0.5 rounded-lg border border-[var(--hairline)] bg-[var(--color-surface)] p-1"
         role="group"
-        [attr.aria-label]="t('dictation.playbackMode')"
+        [attr.aria-label]="t('dictation.mediaSourceLabel')"
       >
         <button
           type="button"
-          class="inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition"
+          class="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-bold transition sm:px-3 sm:py-1.5"
           [ngClass]="
             playbackMode() === 'video'
-              ? 'border border-[color:rgba(133,115,119,0.15)] bg-[var(--color-surface-bright)] text-[var(--color-on-surface)] shadow-sm'
+              ? 'border border-[var(--hairline)] bg-[var(--color-surface-bright)] text-[var(--color-on-surface)] shadow-xs'
               : 'border border-transparent text-[var(--color-on-surface-muted)] hover:text-[var(--color-on-surface)]'
           "
           (click)="setPlaybackMode('video')"
         >
-          <span aria-hidden="true">🎬</span><span>{{ t('dictation.modeVideo') }}</span>
+          <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="2" y="2" width="20" height="20" rx="2.18" ry="2.18" />
+            <line x1="7" y1="2" x2="7" y2="22" />
+            <line x1="17" y1="2" x2="17" y2="22" />
+            <line x1="2" y1="12" x2="22" y2="12" />
+            <line x1="2" y1="7" x2="7" y2="7" />
+            <line x1="2" y1="17" x2="7" y2="17" />
+            <line x1="17" y1="17" x2="22" y2="17" />
+            <line x1="17" y1="7" x2="22" y2="7" />
+          </svg>
+          <span>{{ t('dictation.modeVideo') }}</span>
         </button>
+
         <button
           type="button"
-          class="inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition"
+          class="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-bold transition sm:px-3 sm:py-1.5"
           [ngClass]="
             playbackMode() === 'audio'
-              ? 'border border-[color:rgba(133,115,119,0.15)] bg-[var(--color-surface-bright)] text-[var(--color-on-surface)] shadow-sm'
+              ? 'border border-[var(--hairline)] bg-[var(--color-surface-bright)] text-[var(--color-on-surface)] shadow-xs'
               : 'border border-transparent text-[var(--color-on-surface-muted)] hover:text-[var(--color-on-surface)]'
           "
           (click)="setPlaybackMode('audio')"
         >
-          <span aria-hidden="true">🎧</span><span>{{ t('dictation.modeAudio') }}</span>
+          <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M9 18V5l12-2v13" />
+            <circle cx="6" cy="18" r="3" />
+            <circle cx="18" cy="16" r="3" />
+          </svg>
+          <span>{{ t('dictation.modeAudio') }}</span>
         </button>
       </div>
 
+      <!-- Shortcuts Dialog Button -->
       <button
         type="button"
-        class="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-[color:rgba(133,115,119,0.18)] bg-[var(--color-surface)] text-[var(--color-on-surface-muted)] transition hover:border-[var(--color-brand-400)] hover:text-[var(--color-brand-600)]"
+        class="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[var(--hairline)] bg-[var(--color-surface)] px-2.5 text-xs font-bold text-[var(--color-on-surface-muted)] transition hover:border-[var(--color-brand-400)] hover:text-[var(--color-brand-600)]"
         [attr.aria-label]="t('dictation.shortcutsLabel')"
         [title]="t('dictation.shortcutsLabel')"
+        (click)="openShortcutsModal()"
       >
-        <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
           <rect x="2" y="6" width="20" height="12" rx="2" />
           <line x1="6" y1="10" x2="6" y2="10" />
           <line x1="10" y1="10" x2="10" y2="10" />
@@ -134,182 +103,238 @@
           <line x1="18" y1="10" x2="18" y2="10" />
           <line x1="7" y1="14" x2="17" y2="14" />
         </svg>
+        <span class="hidden sm:inline">{{ t('dictation.shortcutsLabel') }}</span>
       </button>
     </div>
   </header>
 
-  <!-- Loading -->
-  <div *ngIf="isLoading()" class="flex flex-col items-center justify-center gap-3 px-4 py-20 text-[var(--color-on-surface-muted)]">
-    <div class="h-9 w-9 animate-spin rounded-full border-4 border-[var(--color-brand-200)] border-t-[var(--color-brand-500)]"></div>
-    <span class="text-sm">{{ t('common.loading') }}</span>
+  <!-- ============================ LOADING STATE ============================ -->
+  <div *ngIf="isLoading()" class="flex flex-col items-center justify-center gap-3 px-4 py-24 text-[var(--color-on-surface-muted)]">
+    <div class="h-10 w-10 animate-spin rounded-full border-4 border-[var(--color-brand-200)] border-t-[var(--color-brand-500)]"></div>
+    <span class="text-sm font-medium">{{ t('common.loading') }}</span>
   </div>
 
-  <!-- Error -->
+  <!-- ============================ ERROR STATE ============================ -->
   <div
     *ngIf="error() && !isLoading()"
-    class="mx-4 my-6 flex flex-wrap items-center gap-3 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-semibold text-rose-600"
+    class="mx-auto my-8 max-w-xl flex items-center justify-between gap-4 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-semibold text-rose-700"
     role="alert"
   >
     <span>{{ t(error() || 'dictation.loadError') }}</span>
-    <a routerLink="/home/dictation" class="text-[var(--color-brand-600)] underline">{{ t('dictation.backToList') }}</a>
+    <a routerLink="/home/dictation" class="font-bold text-[var(--color-brand-600)] underline">{{ t('dictation.backToList') }}</a>
   </div>
 
-  <!-- Placeholder for non-dictation modes -->
+  <!-- ============================ MAIN WORKSPACE (S English: rail trái + practice phải) ============================ -->
   <div
-    *ngIf="!isLoading() && !error() && activeMode() !== 'dictation'"
-    class="flex flex-1 flex-col items-center justify-center gap-2.5 px-6 py-20 text-center"
+    class="mx-auto flex w-full max-w-[1400px] flex-col gap-3 p-3 sm:p-4 lg:grid lg:h-[calc(100dvh-3.75rem)] lg:grid-cols-[320px_minmax(0,1fr)] lg:grid-rows-[auto_minmax(0,1fr)] xl:grid-cols-[360px_minmax(0,1fr)] lg:gap-0 lg:overflow-hidden lg:p-0"
+    *ngIf="!isLoading() && !error() && currentSentence() as sentence"
   >
-    <div class="text-5xl" aria-hidden="true">🎧</div>
-    <h2 class="font-display text-xl font-bold text-[var(--color-on-surface)]">
-      {{ t('featurePlaceholder.heading', { feature: activeMode() }) }}
-    </h2>
-    <p class="max-w-lg text-sm leading-relaxed text-[var(--color-on-surface-muted)]">
-      {{ t('featurePlaceholder.intro') }}
-    </p>
-  </div>
+    <!-- Media Frame (strictly above-the-fold) -->
+    <div class="overflow-hidden rounded-xl border border-[var(--hairline)] bg-[var(--color-surface-bright)] p-2 shadow-[var(--shadow-card)] lg:col-start-1 lg:row-start-1 lg:rounded-none lg:border-0 lg:border-r lg:border-b lg:border-[var(--hairline)] lg:p-3 lg:shadow-none">
+      <!-- Header row: nút thu gọn media để dành chỗ cho ô nhập (quan trọng trên mobile) -->
+      <div class="flex items-center justify-between gap-2 px-1 pb-1.5">
+        <span class="text-[0.68rem] font-extrabold uppercase tracking-[0.08em] text-[var(--color-on-surface-muted)]">
+          {{ t('dictation.mediaLabel') }}
+        </span>
+        <button
+          type="button"
+          class="relative inline-flex h-7 items-center gap-1 rounded-lg border border-[var(--hairline)] bg-[var(--color-surface)] px-2 text-[0.68rem] font-bold text-[var(--color-on-surface-muted)] transition before:absolute before:-inset-2 before:content-[''] hover:border-[var(--color-brand-400)] hover:text-[var(--color-brand-600)]"
+          [attr.aria-expanded]="!isMediaCollapsed()"
+          [attr.aria-label]="isMediaCollapsed() ? t('dictation.showMedia') : t('dictation.hideMedia')"
+          (click)="toggleMediaCollapsed()"
+        >
+          <svg class="h-3 w-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" [class.rotate-180]="isMediaCollapsed()">
+            <polyline points="6 9 12 15 18 9" />
+          </svg>
+          <span>{{ isMediaCollapsed() ? t('dictation.showMedia') : t('dictation.hideMedia') }}</span>
+        </button>
+      </div>
 
-  <!-- ============================ MAIN 2-COLUMN BODY ============================ -->
-  <div
-    class="mx-auto flex w-full max-w-[1600px] flex-col gap-4 p-4 lg:grid lg:grid-cols-[minmax(0,65fr)_minmax(0,35fr)] lg:items-start"
-    *ngIf="!isLoading() && !error() && activeMode() === 'dictation' && currentSentence() as sentence"
-  >
-    <!-- ==================== LEFT STAGE (65%) ==================== -->
-    <section class="flex min-w-0 flex-col gap-3.5">
-      <!-- Media player -->
-      <div class="rounded-2xl border border-[color:rgba(133,115,119,0.15)] bg-[var(--color-surface-bright)] p-2 shadow-[0_18px_50px_-34px_rgba(33,26,28,0.2)]">
-        <div *ngIf="playbackMode() === 'video'" class="overflow-hidden rounded-2xl">
-          <app-youtube-player
-            *ngIf="videoId()"
-            [videoId]="videoId()"
-            [startTime]="sentence.startTime"
-            [endTime]="sentence.endTime"
-            [autoLoop]="autoLoop()"
-            [pauseDelay]="pauseDelay()"
-            [playbackRate]="playbackRate()"
-            (isPlayingChange)="isPlaying.set($event)"
-            (currentTimeChange)="onTimeChange($event)"
-            (previousSegmentClick)="previousSentence()"
-            (nextSegmentClick)="nextSentence()"
-            (ready)="onPlayerReady()"
-          />
-          <div
-            *ngIf="!videoId()"
-            class="grid min-h-48 place-items-center rounded-2xl bg-[var(--color-surface)] text-sm font-semibold text-[var(--color-on-surface-muted)]"
-          >
-            {{ t('dictation.noVideo') }}
-          </div>
-        </div>
-
-        <div *ngIf="playbackMode() === 'audio'" class="rounded-2xl bg-[var(--color-surface)] p-1.5">
-          <app-dictation-audio-player
-            *ngIf="audioSrc()"
-            [src]="audioSrc()"
-            [autoLoop]="autoLoop()"
-            [pauseDelay]="pauseDelay()"
-            [playbackRate]="playbackRate()"
-            (isPlayingChange)="isPlaying.set($event)"
-            (currentTimeChange)="onTimeChange($event)"
-            (ready)="onPlayerReady()"
-          />
-          <div
-            *ngIf="!audioSrc()"
-            class="grid min-h-48 place-items-center text-sm font-semibold text-[var(--color-on-surface-muted)]"
-          >
-            {{ t('dictation.noAudio') }}
-          </div>
+      <ng-container *ngIf="!isMediaCollapsed()">
+      <div *ngIf="playbackMode() === 'video'" class="relative aspect-video max-h-[min(30vh,400px)] lg:max-h-[min(42vh,450px)] w-full overflow-hidden rounded-xl bg-[var(--color-premium-dark)] mx-auto">
+        <app-youtube-player
+          *ngIf="videoId()"
+          class="block h-full w-full"
+          [videoId]="videoId()"
+          [autoLoop]="autoLoop()"
+          [pauseDelay]="pauseDelay()"
+          [playbackRate]="playbackRate()"
+          [showOverlayControls]="false"
+          (isPlayingChange)="isPlaying.set($event)"
+          (currentTimeChange)="onTimeChange($event)"
+          (previousSegmentClick)="previousSentence()"
+          (nextSegmentClick)="nextSentence()"
+          (ready)="onPlayerReady()"
+        />
+        <div
+          *ngIf="!videoId()"
+          class="grid h-full min-h-48 place-items-center rounded-xl bg-[var(--color-surface)] text-sm font-semibold text-[var(--color-on-surface-muted)]"
+        >
+          {{ t('dictation.noVideo') }}
         </div>
       </div>
 
-      <!-- Playback control bar -->
-      <div
-        class="grid grid-cols-1 items-center gap-3 rounded-xl border border-[color:rgba(133,115,119,0.15)] bg-[var(--color-surface-bright)] px-4 py-2.5 shadow-[0_18px_50px_-34px_rgba(33,26,28,0.18)] sm:grid-cols-[1fr_auto_1fr]"
-      >
-        <div class="tabular-nums text-sm font-bold text-[var(--color-on-surface-muted)]">
-          {{ formatTime(currentTime()) }} / {{ formatTime(duration()) }}
+      <div *ngIf="playbackMode() === 'audio'" class="rounded-xl bg-[var(--color-surface)] p-2">
+        <app-dictation-audio-player
+          *ngIf="audioSrc()"
+          [src]="audioSrc()"
+          [autoLoop]="autoLoop()"
+          [pauseDelay]="pauseDelay()"
+          [playbackRate]="playbackRate()"
+          [showControls]="false"
+          (isPlayingChange)="isPlaying.set($event)"
+          (currentTimeChange)="onTimeChange($event)"
+          (ready)="onPlayerReady()"
+        />
+        <div
+          *ngIf="!audioSrc()"
+          class="grid min-h-36 place-items-center text-sm font-semibold text-[var(--color-on-surface-muted)]"
+        >
+          {{ t('dictation.noAudio') }}
         </div>
+      </div>
+      </ng-container>
+    </div>
 
-        <div class="flex items-center justify-center gap-2.5">
+    <!-- Unified Audio Transport Console with Interactive Timeline Scrubber -->
+    <div
+      class="flex flex-col gap-2 border-b border-[var(--hairline)] pb-3 lg:col-start-2 lg:row-start-1 lg:px-6 lg:pt-3 lg:pb-2"
+    >
+      <!-- Timeline Scrubber Bar with Keyboard Navigation & Accessible Label -->
+      <div
+        class="group relative h-2 w-full cursor-pointer rounded-full bg-[color-mix(in_srgb,var(--color-outline)_20%,transparent)] transition-all hover:h-2.5 focus-visible:ring-2 focus-visible:ring-[var(--color-brand-500)] focus-visible:ring-offset-2 focus-visible:outline-none before:absolute before:-inset-2 before:content-['']"
+        role="slider"
+        tabindex="0"
+        [attr.aria-label]="t('dictation.scrubberLabel')"
+        [attr.aria-valuenow]="segmentProgress()"
+        [attr.aria-valuetext]="formatTime(currentTime()) + ' / ' + formatTime(sentence.endTime || duration())"
+        aria-valuemin="0"
+        aria-valuemax="100"
+        (click)="seekToProgress($event)"
+        (keydown)="onScrubberKeydown($event)"
+      >
+        <div
+          class="h-full overflow-hidden rounded-full bg-[var(--color-brand-500)] transition-[width] duration-100"
+          [style.width.%]="segmentProgress()"
+        ></div>
+      </div>
+
+      <div class="flex flex-wrap items-center justify-between gap-3 pt-1">
+        <!-- Left: Sentence Navigator & Time -->
+        <div class="flex items-center gap-2">
           <button
             type="button"
-            class="grid h-10 w-10 place-items-center rounded-full border border-[color:rgba(133,115,119,0.18)] bg-[var(--color-surface)] text-[var(--color-on-surface-muted)] transition hover:border-[var(--color-brand-400)] hover:text-[var(--color-brand-600)] disabled:cursor-not-allowed disabled:opacity-40"
+            class="grid h-8 w-8 place-items-center rounded-lg border border-[var(--hairline)] bg-[var(--color-surface)] text-[var(--color-on-surface-muted)] transition hover:border-[var(--color-brand-400)] hover:text-[var(--color-brand-600)] disabled:cursor-not-allowed disabled:opacity-40"
             [disabled]="currentIndex() === 0"
             [attr.aria-label]="t('dictation.previousSentence')"
-            [title]="t('dictation.previousSentence')"
+            [title]="t('dictation.previousSentence') + ' (Ctrl+Left)'"
             (click)="previousSentence()"
           >
-            <svg class="h-[18px] w-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
               <line x1="19" y1="12" x2="5" y2="12" />
               <polyline points="12 19 5 12 12 5" />
             </svg>
           </button>
 
+          <span class="rounded-lg bg-[var(--color-brand-50)] px-2.5 py-1 font-display text-xs font-bold text-[var(--color-brand-700)]">
+            #{{ currentIndex() + 1 }} / {{ sentences().length }}
+          </span>
+
           <button
             type="button"
-            class="grid h-10 w-10 place-items-center rounded-full border border-[color:rgba(133,115,119,0.18)] bg-[var(--color-surface)] text-[var(--color-on-surface-muted)] transition hover:border-[var(--color-brand-400)] hover:text-[var(--color-brand-600)]"
-            [attr.aria-label]="t('dictation.replay')"
-            [title]="t('dictation.replayCurrent')"
+            class="grid h-8 w-8 place-items-center rounded-lg border border-[var(--hairline)] bg-[var(--color-surface)] text-[var(--color-on-surface-muted)] transition hover:border-[var(--color-brand-400)] hover:text-[var(--color-brand-600)] disabled:cursor-not-allowed disabled:opacity-40"
+            [disabled]="currentIndex() >= sentences().length - 1"
+            [attr.aria-label]="t('dictation.nextSentence')"
+            [title]="t('dictation.nextSentence') + ' (Ctrl+Right)'"
+            (click)="nextSentence()"
+          >
+            <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="5" y1="12" x2="19" y2="12" />
+              <polyline points="12 5 19 12 12 19" />
+            </svg>
+          </button>
+
+          <span class="ml-1 hidden tabular-nums text-xs font-medium text-[var(--color-on-surface-muted)] sm:inline">
+            {{ formatTime(currentTime()) }} / {{ formatTime(duration()) }}
+          </span>
+        </div>
+
+        <!-- Center: Playback Controls (Hero Play/Pause, Replay, Replay-last-3s, Auto-loop) -->
+        <div class="flex items-center gap-2">
+          <!-- Replay Button -->
+          <button
+            type="button"
+            class="grid h-10 w-10 place-items-center rounded-full border border-[var(--hairline)] bg-[var(--color-surface)] text-[var(--color-on-surface-muted)] transition hover:border-[var(--color-brand-400)] hover:text-[var(--color-brand-600)]"
+            [attr.aria-label]="t('dictation.replayCurrent')"
+            [title]="t('dictation.replayCurrent') + ' (Ctrl+Space)'"
             (click)="replayCurrent()"
           >
-            <svg class="h-[18px] w-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
               <polyline points="23 4 23 10 17 10" />
               <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10" />
             </svg>
           </button>
 
+          <!-- Replay last 3 seconds: nghe lại đúng đoạn vừa vướng
+               thay vì phải nghe lại cả câu từ đầu. -->
           <button
             type="button"
-            class="grid h-14 w-14 place-items-center rounded-full bg-[var(--color-brand-500)] text-white shadow-[0_10px_28px_-12px_rgba(217,45,125,0.7)] transition hover:-translate-y-px hover:bg-[var(--color-brand-600)]"
+            class="relative grid h-8 w-8 place-items-center rounded-full border border-[var(--hairline)] bg-[var(--color-surface)] text-[var(--color-on-surface-muted)] transition before:absolute before:-inset-2 before:content-[''] hover:border-[var(--color-brand-400)] hover:text-[var(--color-brand-600)]"
+            [attr.aria-label]="t('dictation.replayLast3s')"
+            [title]="t('dictation.replayLast3s')"
+            (click)="replayLastSeconds(3)"
+          >
+            <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="1 4 1 10 7 10" />
+              <path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10" />
+            </svg>
+            <span class="sr-only">3s</span>
+          </button>
+
+          <!-- Large Play / Pause Button with Shadow Glow Token -->
+          <button
+            type="button"
+            class="grid h-12 w-12 place-items-center rounded-full bg-[var(--color-brand-500)] text-white shadow-[var(--shadow-glow)] transition hover:-translate-y-px hover:bg-[var(--color-brand-600)]"
             [attr.aria-label]="isPlaying() ? t('dictation.pause') : t('dictation.play')"
             (click)="onPlayPauseClick()"
           >
-            <svg *ngIf="!isPlaying()" class="h-6 w-6" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z" /></svg>
-            <svg *ngIf="isPlaying()" class="h-6 w-6" viewBox="0 0 24 24" fill="currentColor"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z" /></svg>
+            <svg *ngIf="!isPlaying()" class="h-5 w-5" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z" /></svg>
+            <svg *ngIf="isPlaying()" class="h-5 w-5" viewBox="0 0 24 24" fill="currentColor"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z" /></svg>
           </button>
 
+          <!-- Auto-loop Button -->
           <button
             type="button"
-            class="grid h-10 w-10 place-items-center rounded-full border transition"
+            class="inline-flex h-9 items-center gap-1.5 rounded-full border px-3 text-xs font-bold transition"
             [ngClass]="
               autoLoop()
                 ? 'border-[var(--color-brand-400)] bg-[var(--color-brand-50)] text-[var(--color-brand-600)]'
-                : 'border-[color:rgba(133,115,119,0.18)] bg-[var(--color-surface)] text-[var(--color-on-surface-muted)] hover:border-[var(--color-brand-400)] hover:text-[var(--color-brand-600)]'
+                : 'border-[var(--hairline)] bg-[var(--color-surface)] text-[var(--color-on-surface-muted)] hover:border-[var(--color-brand-400)] hover:text-[var(--color-brand-600)]'
             "
             [attr.aria-pressed]="autoLoop()"
             [attr.aria-label]="t('dictation.autoLoop')"
-            [title]="t('dictation.autoLoop')"
+            [title]="t('dictation.autoLoop') + ' (Alt+L)'"
             (click)="toggleAutoLoop()"
           >
-            <svg class="h-[18px] w-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
               <path d="m17 2 4 4-4 4" />
               <path d="M3 11v-1a4 4 0 0 1 4-4h14" />
               <path d="m7 22-4-4 4-4" />
               <path d="M21 13v1a4 4 0 0 1-4 4H3" />
             </svg>
-          </button>
-
-          <button
-            type="button"
-            class="grid h-10 w-10 place-items-center rounded-full border border-[color:rgba(133,115,119,0.18)] bg-[var(--color-surface)] text-[var(--color-on-surface-muted)] transition hover:border-[var(--color-brand-400)] hover:text-[var(--color-brand-600)] disabled:cursor-not-allowed disabled:opacity-40"
-            [disabled]="currentIndex() >= sentences().length - 1"
-            [attr.aria-label]="t('dictation.nextSentence')"
-            [title]="t('dictation.nextSentence')"
-            (click)="nextSentence()"
-          >
-            <svg class="h-[18px] w-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-              <line x1="5" y1="12" x2="19" y2="12" />
-              <polyline points="12 5 19 12 12 19" />
-            </svg>
+            <span>{{ autoLoop() ? t('dictation.autoLoopOn') : t('dictation.autoLoop') }}</span>
           </button>
         </div>
 
-        <div class="flex items-center justify-start gap-0.5 sm:justify-end" role="group" [attr.aria-label]="t('dictation.speedLabel')">
+        <!-- Right: Speed Selector Pills -->
+        <div class="flex items-center gap-1" role="group" [attr.aria-label]="t('dictation.speedLabel')">
           <button
-            *ngFor="let spd of speedPills"
+            *ngFor="let spd of speedOptions"
             type="button"
-            class="rounded-full px-2.5 py-1 text-xs font-bold tabular-nums transition"
+            class="rounded-lg px-2 py-1 text-xs font-bold tabular-nums transition"
             [ngClass]="
               playbackRate() === spd
-                ? 'bg-[var(--color-brand-500)] text-white'
+                ? 'bg-[var(--color-brand-500)] text-white shadow-xs'
                 : 'text-[var(--color-on-surface-muted)] hover:bg-[var(--color-brand-50)] hover:text-[var(--color-on-surface)]'
             "
             (click)="setPlaybackRate(spd)"
@@ -318,150 +343,286 @@
           </button>
         </div>
       </div>
+    </div>
 
-      <!-- Dictation typing workspace -->
+    <!-- ==================== RIGHT COLUMN: PRACTICE ==================== -->
+    <section class="flex min-w-0 flex-col lg:col-start-2 lg:row-start-2 lg:h-full lg:overflow-y-auto lg:px-6 lg:py-4 studio-list-scroll">
+      <div class="mx-auto flex w-full max-w-4xl flex-col gap-3.5 lg:gap-4">
+
+      <!-- ==================== HERO DICTATION WORKSPACE ==================== -->
       <div
-        class="flex flex-col gap-3 rounded-2xl border border-[color:rgba(133,115,119,0.15)] bg-[var(--color-surface-bright)] p-4 shadow-[0_18px_50px_-34px_rgba(33,26,28,0.18)]"
+        class="flex flex-col gap-3.5 sm:gap-4"
       >
-        <!-- Row 1: stats + controls -->
-        <div class="flex flex-wrap items-center gap-2">
-          <span class="rounded-full bg-[var(--color-brand-100)] px-2.5 py-0.5 text-xs font-extrabold text-[var(--color-brand-700)]">
-            #{{ currentIndex() + 1 }}
+        <!-- Workspace Header: sentence badge + behaviour toggles (trạng thái đã dời xuống strip ngay trên ô nhập) -->
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--hairline)] pb-2.5">
+          <div class="flex items-center gap-2">
+            <span class="rounded-full bg-[var(--color-brand-100)] px-2.5 py-0.5 text-xs font-extrabold text-[var(--color-brand-700)]">
+              #{{ currentIndex() + 1 }}
+            </span>
+
+            <span
+              *ngIf="isCurrentAssisted()"
+              class="rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-extrabold text-amber-800"
+              [title]="t('dictation.assistedBadgeHint')"
+            >
+              {{ t('dictation.assistedBadge') }}
+            </span>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+            <!-- Auto-Submit Toggle (tách khỏi auto-next, mặc định TẮT) -->
+            <button
+              type="button"
+              class="inline-flex items-center gap-1.5 text-xs font-bold text-[var(--color-on-surface-muted)] transition hover:text-[var(--color-on-surface)]"
+              role="switch"
+              [attr.aria-checked]="autoSubmit()"
+              (click)="toggleAutoSubmit()"
+            >
+              <span
+                class="relative inline-block h-4 w-7 rounded-full transition"
+                [ngClass]="autoSubmit() ? 'bg-[var(--color-brand-500)]' : 'bg-[color-mix(in_srgb,var(--color-outline)_35%,transparent)]'"
+              >
+                <span
+                  class="absolute top-0.5 left-0.5 h-3 w-3 rounded-full bg-[var(--color-surface-bright)] transition-transform"
+                  [ngClass]="autoSubmit() ? 'translate-x-3' : 'translate-x-0'"
+                ></span>
+              </span>
+              <span>{{ t('dictation.autoSubmit') }}</span>
+            </button>
+
+            <!-- Auto-Next Toggle -->
+            <button
+              type="button"
+              class="inline-flex items-center gap-1.5 text-xs font-bold text-[var(--color-on-surface-muted)] transition hover:text-[var(--color-on-surface)]"
+              role="switch"
+              [attr.aria-checked]="autoNext()"
+              (click)="toggleAutoNext()"
+            >
+              <span
+                class="relative inline-block h-4 w-7 rounded-full transition"
+                [ngClass]="autoNext() ? 'bg-[var(--color-brand-500)]' : 'bg-[color-mix(in_srgb,var(--color-outline)_35%,transparent)]'"
+              >
+                <span
+                  class="absolute top-0.5 left-0.5 h-3 w-3 rounded-full bg-[var(--color-surface-bright)] transition-transform"
+                  [ngClass]="autoNext() ? 'translate-x-3' : 'translate-x-0'"
+                ></span>
+              </span>
+              <span>{{ t('dictation.autoNext') }}</span>
+            </button>
+
+            <!-- Show/Hide Translation / Transcript Toggle -->
+            <button
+              type="button"
+              class="inline-flex items-center gap-1.5 text-xs font-bold text-[var(--color-on-surface-muted)] transition hover:text-[var(--color-on-surface)]"
+              role="switch"
+              [attr.aria-checked]="showTranslation()"
+              (click)="toggleShowTranslation()"
+            >
+              <span
+                class="relative inline-block h-4 w-7 rounded-full transition"
+                [ngClass]="showTranslation() ? 'bg-[var(--color-brand-500)]' : 'bg-[color-mix(in_srgb,var(--color-outline)_35%,transparent)]'"
+              >
+                <span
+                  class="absolute top-0.5 left-0.5 h-3 w-3 rounded-full bg-[var(--color-surface-bright)] transition-transform"
+                  [ngClass]="showTranslation() ? 'translate-x-3' : 'translate-x-0'"
+                ></span>
+              </span>
+              <span>{{ showTranslation() ? t('dictation.hideTranslation') : t('dictation.translationLabel') }}</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- STATUS STRIP — dải trạng thái gọn nằm NGAY TRÊN ô nhập.
+             Khi đang gõ, mắt người học dán ở vùng ô nhập chứ không phải header trên cùng,
+             nên thông tin "đang ở câu nào / còn bao nhiêu từ / khớp mấy %" phải nằm ở đây. -->
+        <div
+          class="flex flex-wrap items-center gap-x-3 gap-y-1.5 rounded-lg border border-[var(--hairline)] bg-[var(--color-surface)] px-3 py-2"
+        >
+          <span class="font-display text-xs font-extrabold tabular-nums text-[var(--color-on-surface)]">
+            #{{ currentIndex() + 1 }} / {{ sentences().length }}
           </span>
+
           <span class="tabular-nums text-xs font-bold text-[var(--color-on-surface-muted)]">
-            {{ t('dictation.wordsCount', { correct: correctWordCount(), total: totalWordCount() }) }}
+            {{ typedWordCount() }}<ng-container *ngIf="expectedWordCount() as total">/{{ total }}</ng-container>
+            {{ t('dictation.wordsUnit') }}
           </span>
-          <span class="tabular-nums text-xs font-bold text-emerald-600">
+
+          <span
+            *ngIf="effectiveTranscript()"
+            class="tabular-nums text-xs font-bold"
+            [ngClass]="wordMatchPercentage() >= 80 ? 'text-emerald-600' : 'text-[var(--color-on-surface-muted)]'"
+          >
             {{ t('dictation.matchLabel', { percent: wordMatchPercentage() }) }}
           </span>
 
-          <span class="rounded-md border border-[color:rgba(133,115,119,0.2)] bg-[var(--color-surface)] px-2 py-0.5 font-mono text-[0.68rem] font-bold text-[var(--color-on-surface-muted)]">
-            ↵ {{ t('dictation.enterNextShort') }}
+          <span
+            *ngIf="!effectiveTranscript()"
+            class="text-xs font-medium text-[var(--color-on-surface-muted)]"
+          >
+            {{ t('dictation.listeningPrompt') }}
           </span>
-          <span class="rounded-md border border-[color:rgba(133,115,119,0.2)] bg-[var(--color-surface)] px-2 py-0.5 font-mono text-[0.68rem] font-bold text-[var(--color-on-surface-muted)]">
-            ctrl {{ t('dictation.ctrlReplayShort') }}
+
+          <!-- Nhắc phím tắt inline (chỉ desktop — trên mobile quá hẹp) -->
+          <span class="ml-auto hidden items-center gap-1.5 text-[0.68rem] font-semibold text-[var(--color-on-surface-muted)] md:flex">
+            <kbd class="rounded border border-[var(--hairline)] bg-[var(--color-surface-bright)] px-1.5 py-0.5 font-mono">↵</kbd>
+            <span>{{ t('dictation.enterSubmit') }}</span>
+            <kbd class="ml-1 rounded border border-[var(--hairline)] bg-[var(--color-surface-bright)] px-1.5 py-0.5 font-mono">Ctrl</kbd>
+            <span>{{ t('dictation.ctrlReplay') }}</span>
           </span>
-
-          <div class="flex-1"></div>
-
-          <button
-            type="button"
-            class="rounded-lg border border-[color:rgba(133,115,119,0.2)] bg-[var(--color-surface)] px-3 py-1.5 text-xs font-bold text-[var(--color-on-surface-muted)] transition hover:border-[var(--color-brand-400)] hover:text-[var(--color-brand-600)] disabled:cursor-not-allowed disabled:opacity-50"
-            (click)="saveSentence()"
-            [disabled]="isSubmitting()"
-          >
-            {{ t('dictation.saveSentence') }}
-          </button>
-          <button
-            type="button"
-            class="rounded-lg border px-3 py-1.5 text-xs font-bold transition"
-            [ngClass]="
-              isReported(currentIndex())
-                ? 'border-[var(--color-brand-400)] bg-[var(--color-brand-50)] text-[var(--color-brand-600)]'
-                : 'border-[color:rgba(133,115,119,0.2)] bg-[var(--color-surface)] text-[var(--color-on-surface-muted)] hover:border-[var(--color-brand-400)] hover:text-[var(--color-brand-600)]'
-            "
-            (click)="reportSentence()"
-          >
-            {{ t('dictation.report') }}
-          </button>
-
-          <button
-            type="button"
-            class="inline-flex items-center gap-2 text-xs font-bold text-[var(--color-on-surface-muted)]"
-            role="switch"
-            [attr.aria-checked]="autoAdvance()"
-            (click)="toggleAutoAdvance()"
-          >
-            <span
-              class="relative inline-block h-5 w-9 rounded-full transition"
-              [ngClass]="autoAdvance() ? 'bg-[var(--color-brand-500)]' : 'bg-[color-mix(in_srgb,var(--color-outline)_35%,transparent)]'"
-            >
-              <span
-                class="absolute top-0.5 left-0.5 h-4 w-4 rounded-full bg-[var(--color-surface-bright)] transition-transform"
-                [ngClass]="autoAdvance() ? 'translate-x-4' : 'translate-x-0'"
-              ></span>
-            </span>
-            <span [ngClass]="autoAdvance() ? 'text-[var(--color-on-surface)]' : ''">{{ t('dictation.autoNext') }}</span>
-          </button>
-
-          <button
-            type="button"
-            class="inline-flex items-center gap-2 text-xs font-bold text-[var(--color-on-surface-muted)]"
-            role="switch"
-            [attr.aria-checked]="showTranslation()"
-            (click)="toggleShowTranslation()"
-          >
-            <span
-              class="relative inline-block h-5 w-9 rounded-full transition"
-              [ngClass]="showTranslation() ? 'bg-[var(--color-brand-500)]' : 'bg-[color-mix(in_srgb,var(--color-outline)_35%,transparent)]'"
-            >
-              <span
-                class="absolute top-0.5 left-0.5 h-4 w-4 rounded-full bg-[var(--color-surface-bright)] transition-transform"
-                [ngClass]="showTranslation() ? 'translate-x-4' : 'translate-x-0'"
-              ></span>
-            </span>
-            <span [ngClass]="showTranslation() ? 'text-[var(--color-on-surface)]' : ''">{{ t('dictation.hideTranslation') }}</span>
-          </button>
         </div>
 
-        <!-- Translation (optional) -->
+        <!-- Optional Translation / Transcript Note -->
         <p
           *ngIf="showTranslation() && effectiveTranscript()"
-          class="rounded-lg border border-dashed border-[color:rgba(133,115,119,0.25)] bg-[var(--color-surface)] px-3 py-2 text-sm text-[var(--color-on-surface-muted)]"
+          class="rounded-xl border border-dashed border-[var(--hairline-strong)] bg-[var(--color-surface)] px-3.5 py-2.5 text-sm leading-relaxed text-[var(--color-on-surface-muted)]"
         >
           <span class="mr-1.5 text-[0.72rem] font-extrabold uppercase tracking-[0.08em] text-[var(--color-brand-600)]">
-            {{ t('dictation.translationLabel') }}
+            {{ t('dictation.translationLabel') }}:
           </span>
           {{ effectiveTranscript() }}
         </p>
 
-        <!-- Row 2: typing input -->
-        <div class="field flex min-h-12 items-center px-4 py-3">
-          <input
+        <div class="flex flex-col gap-3">
+        <!-- HERO INPUT FIELD (Pattern A: wrapper .field sở hữu focus ring, con headless — R3 & R11)
+             Dùng <textarea> thay <input> để câu dài không tràn ngang và người học
+             review lại được toàn bộ câu mình vừa gõ trước khi nộp. -->
+        <div class="field order-2 flex min-h-12 items-start gap-2 rounded-xl border-2 px-5 py-2 transition lg:order-1">
+          <textarea
             #answerInput
             id="dictation-answer"
+            rows="1"
             [value]="userTyped()"
             (input)="onTypingInput($any($event.target).value)"
             (keydown)="onInputKeydown($event)"
             (keydown.enter)="onAnswerEnter($event)"
             [disabled]="isSubmitting()"
-            type="text"
-            class="w-full bg-transparent text-lg font-semibold tracking-[0.01em] text-[var(--color-on-surface)] outline-none focus:outline-none focus:ring-0 focus-visible:outline-none placeholder:text-[var(--color-on-surface-muted)]"
+            class="min-w-0 flex-1 resize-none overflow-hidden bg-transparent text-[1.25rem] leading-relaxed font-medium tracking-[0.01em] text-[var(--color-on-surface)] outline-none focus:outline-none focus:ring-0 focus-visible:outline-none border-none shadow-none placeholder:text-[var(--color-on-surface-muted)]"
             [placeholder]="t('dictation.inputPlaceholder')"
             autocomplete="off"
+            spellcheck="false"
             autofocus
-          />
+          ></textarea>
         </div>
 
-        <!-- Row 3: proper nouns -->
-        <div *ngIf="properNouns().length" class="flex flex-wrap items-center gap-1.5">
-          <span class="text-[0.72rem] font-extrabold uppercase tracking-[0.08em] text-[var(--color-on-surface-muted)]">
-            {{ t('dictation.properNouns') }}
-          </span>
-          <span
-            *ngFor="let noun of properNouns()"
-            class="rounded-full bg-[var(--color-brand-100)] px-2.5 py-0.5 text-xs font-bold text-[var(--color-brand-700)]"
-          >
-            {{ noun }}
-          </span>
-        </div>
+        <!-- Chip từng từ (kiểu S English): mask bằng ký tự • trong font mono.
+             Màu theo trạng thái; bấm chip để ẩn/hiện trọn từ (không chèn vào ô nhập). -->
+        <ng-container *ngIf="!effectiveTranscript()">
+          <div class="order-1 flex flex-col gap-2 lg:order-3">
+            <div *ngIf="typingSlots().length" class="flex items-center justify-between gap-2">
+              <p class="flex items-center gap-1.5 text-xs text-[var(--color-on-surface-muted)]">
+                <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z" />
+                  <circle cx="12" cy="12" r="3" />
+                </svg>
+                <span>{{ t('dictation.clickToReveal') }}</span>
+              </p>
+              <button
+                type="button"
+                class="flex items-center gap-1 text-xs text-[var(--color-on-surface-muted)] transition hover:text-[var(--color-on-surface)] disabled:opacity-40"
+                [disabled]="isSentenceComplete()"
+                (click)="showAllWords()"
+              >
+                <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z" />
+                  <circle cx="12" cy="12" r="3" />
+                </svg>
+                <span>{{ t('dictation.showAllWords') }}</span>
+              </button>
+            </div>
 
-        <!-- Row 4: word chips -->
-        <div *ngIf="effectiveTranscript(); else lockedTranscript">
-          <div class="mb-2 flex items-center gap-3">
+            <div
+              *ngIf="typingSlots().length; else wordProgressFallback"
+              class="flex flex-wrap items-center gap-1.5"
+              role="group"
+              [attr.aria-label]="t('dictation.lockedWordProgressLabel')"
+            >
+              <button
+                *ngFor="let slot of typingSlots()"
+                type="button"
+                class="inline-flex items-center gap-1.5 rounded-lg border px-3.5 py-2 text-sm font-medium transition-colors disabled:cursor-default"
+                [ngClass]="{
+                  'border-green-500/30 bg-green-500/10 text-green-600': slot.visual === 'correct',
+                  'border-yellow-500/50 bg-yellow-500/10 text-yellow-700': slot.visual === 'partial',
+                  'border-red-500/40 bg-red-500/10 text-red-600': slot.visual === 'wrong',
+                  'border-dashed border-yellow-500/40 bg-yellow-500/10 text-yellow-600': slot.visual === 'hint',
+                  'border-[var(--hairline)] bg-[var(--color-surface-container)] text-[var(--color-on-surface-muted)] enabled:hover:border-[var(--color-on-surface)]/20 enabled:hover:text-[var(--color-on-surface)]': slot.visual === 'pending'
+                }"
+                [disabled]="!canRevealWord(slot)"
+                [attr.aria-pressed]="slot.isRevealed"
+                [attr.aria-label]="slot.display + ' — ' + t('dictation.hintRevealWord')"
+                (click)="revealWordAt(slot.index)"
+              >
+                <span class="font-mono text-sm">{{ slot.display }}</span>
+              </button>
+            </div>
+          </div>
+
+          <div *ngIf="typingSlots().length" class="order-3 flex flex-wrap items-center gap-2 lg:order-2">
             <button
               type="button"
-              class="text-xs font-bold text-[var(--color-on-surface-muted)] transition hover:text-[var(--color-brand-600)]"
-              (click)="hintShowNextWord()"
+              class="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[var(--hairline)] bg-[var(--color-surface)] px-3 text-sm font-medium text-[var(--color-on-surface-muted)] transition enabled:hover:border-[var(--color-brand-300)] enabled:hover:text-[var(--color-on-surface)]"
+              [disabled]="isSentenceComplete()"
+              (click)="hintFirstLetter()"
             >
-              👁 {{ t('dictation.tapToReveal') }}
+              <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M15 5h6" />
+                <path d="M15 12h6" />
+                <path d="M3 19h18" />
+                <path d="m3 12 3.553-7.724a.5.5 0 0 1 .894 0L11 12" />
+                <path d="M3.92 10h6.16" />
+              </svg>
+              <span class="hidden sm:inline">{{ t('dictation.hintFirstLetter') }}</span>
+              <kbd class="ml-1 hidden rounded border border-current px-1 font-mono text-[10px] opacity-60 md:inline">Alt+H</kbd>
             </button>
             <button
               type="button"
-              class="text-xs font-bold text-[var(--color-on-surface-muted)] transition hover:text-[var(--color-brand-600)]"
-              (click)="hintShowSentence()"
+              class="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[var(--hairline)] bg-[var(--color-surface)] px-3 text-sm font-medium text-[var(--color-on-surface-muted)] transition enabled:hover:border-[var(--color-brand-300)] enabled:hover:text-[var(--color-on-surface)]"
+              [disabled]="isSentenceComplete()"
+              (click)="hintFixFirstWrong()"
             >
-              👁 {{ t('dictation.revealAll') }}
+              <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z" />
+                <circle cx="12" cy="12" r="3" />
+              </svg>
+              <span class="hidden sm:inline">{{ t('dictation.hintRevealWord') }}</span>
+              <kbd class="ml-1 hidden rounded border border-current px-1 font-mono text-[10px] opacity-60 md:inline">Alt+R</kbd>
+            </button>
+          </div>
+        </ng-container>
+        </div>
+
+        <!-- Fallback cho backend cũ chưa gửi wordLengths: giữ thanh tiến độ số từ. -->
+        <ng-template #wordProgressFallback>
+          <div *ngIf="expectedWordCount() as total" class="flex items-center gap-2">
+            <div
+              class="h-1.5 flex-1 overflow-hidden rounded-full bg-[color-mix(in_srgb,var(--color-outline)_18%,transparent)]"
+              role="progressbar"
+              [attr.aria-label]="t('dictation.wordProgressLabel')"
+              [attr.aria-valuenow]="typedWordCount()"
+              [attr.aria-valuemax]="total"
+              [attr.aria-valuetext]="t('dictation.wordsCount', { correct: typedWordCount(), total: total })"
+            >
+              <div
+                class="h-full rounded-full bg-[var(--color-brand-500)] transition-[width] duration-200"
+                [style.width.%]="wordProgressPercentage()"
+              ></div>
+            </div>
+            <span class="tabular-nums text-[0.7rem] font-extrabold text-[var(--color-on-surface-muted)]">
+              {{ typedWordCount() }}/{{ total }}
+            </span>
+          </div>
+        </ng-template>
+
+        <!-- Word Chips / Slot Indicators with Accessible Labels & Non-color Icons (WCAG 1.4.1) -->
+        <div *ngIf="effectiveTranscript()" class="reveal-in">
+          <div class="mb-2 flex items-center justify-between gap-2 text-xs font-bold text-[var(--color-on-surface-muted)]">
+            <span>{{ t('dictation.unlockedSentenceNote') }}</span>
+            <button
+              type="button"
+              class="shrink-0 text-xs font-bold text-[var(--color-brand-600)] underline transition hover:text-[var(--color-brand-700)]"
+              (click)="openRevealConfirm()"
+            >
+              {{ t('dictation.revealAll') }}
             </button>
           </div>
 
@@ -469,244 +630,657 @@
             <button
               *ngFor="let word of getCharacterSlots()"
               type="button"
-              class="rounded-full border px-3 py-1.5 text-sm font-bold tracking-[0.02em] transition hover:-translate-y-px"
+              class="relative inline-flex items-center gap-1 rounded-lg border px-3.5 py-2 text-sm font-medium transition enabled:hover:-translate-y-px"
               [ngClass]="{
-                'border-emerald-300 bg-emerald-50 text-emerald-700': word.state === 'correct',
-                'border-amber-300 bg-amber-50 text-amber-700': word.state === 'partial',
-                'border-rose-300 bg-rose-50 text-rose-600': word.state === 'wrong',
-                'border-dashed border-[color:rgba(133,115,119,0.25)] bg-[var(--color-brand-50)] text-[var(--color-on-surface-muted)]':
-                  word.state === 'pending',
-                'border-[var(--color-brand-400)] bg-[var(--color-brand-50)] text-[var(--color-on-surface)] shadow-[0_0_0_3px_rgba(217,45,125,0.2)]':
-                  word.isCurrent && word.state !== 'correct'
+                'border-green-500/30 bg-green-500/10 text-green-600': word.state === 'correct',
+                'border-yellow-500/50 bg-yellow-500/10 text-yellow-700': word.state === 'partial',
+                'border-red-500/40 bg-red-500/10 text-red-600': word.state === 'wrong',
+                'border-[var(--hairline)] bg-[var(--color-surface-container)] text-[var(--color-on-surface-muted)]':
+                  word.state === 'pending'
               }"
               (click)="onWordClick(word.index)"
-              [title]="t('dictation.clickToReplayWord')"
+              [attr.aria-label]="word.display + (word.state === 'correct' ? ' (' + t('dictation.differenceCorrect') + ')' : word.state === 'partial' ? ' (~)' : word.state === 'wrong' ? ' (✕)' : '')"
+              [title]="wordClickLabel(word.index)"
             >
-              {{ word.display }}
+              <span class="font-mono text-sm">{{ word.display }}</span>
             </button>
           </div>
         </div>
 
-        <ng-template #lockedTranscript>
-          <div class="rounded-lg border border-amber-300 bg-amber-50 px-3.5 py-2.5 text-sm font-semibold text-amber-700">
-            🔒 {{ t('dictation.lockedMessage') }}
+        <!-- Post-Submission Evaluation & Diff Review Panel -->
+        <div
+          *ngIf="submitResult() as result"
+          class="reveal-in rounded-xl border border-[var(--hairline)] bg-[var(--color-surface)] p-4 shadow-xs"
+        >
+          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--hairline)] pb-3">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="font-display text-sm font-bold text-[var(--color-on-surface)]">
+                {{ t('dictation.reviewTitle') }}
+              </span>
+              <span
+                class="rounded-full px-2.5 py-0.5 text-xs font-extrabold tabular-nums"
+                [ngClass]="
+                  result.accuracy >= 80
+                    ? 'bg-emerald-100 text-emerald-800'
+                    : result.accuracy >= 50
+                      ? 'bg-amber-100 text-amber-800'
+                      : 'bg-rose-100 text-rose-800'
+                "
+              >
+                {{ t('dictation.accuracyBadge') }}: {{ result.accuracy }}%
+              </span>
+
+              <!-- Phân rã điểm: đúng / sai / thiếu / thừa — giúp thấy rõ
+                   từ thừa cũng bị trừ điểm (metric F1), không phải "miễn phí". -->
+              <span
+                *ngIf="result.breakdown"
+                class="flex flex-wrap items-center gap-1 text-[0.68rem] font-bold tabular-nums"
+              >
+                <span class="rounded-md bg-emerald-100 px-1.5 py-0.5 text-emerald-800">
+                  ✓ {{ result.breakdown.correct }}
+                </span>
+                <span
+                  *ngIf="result.breakdown.substituted > 0"
+                  class="rounded-md bg-rose-50 px-1.5 py-0.5 text-rose-700 ring-1 ring-rose-200"
+                >
+                  ✕ {{ result.breakdown.substituted }}
+                </span>
+                <span
+                  *ngIf="result.breakdown.missing > 0"
+                  class="rounded-md bg-amber-100 px-1.5 py-0.5 text-amber-800"
+                >
+                  − {{ result.breakdown.missing }}
+                </span>
+                <span
+                  *ngIf="result.breakdown.extra > 0"
+                  class="rounded-md bg-rose-100 px-1.5 py-0.5 text-rose-800 line-through"
+                >
+                  + {{ result.breakdown.extra }}
+                </span>
+              </span>
+            </div>
+
+            <div class="flex items-center gap-2">
+              <button
+                type="button"
+                class="rounded-lg border border-[var(--hairline)] bg-[var(--color-surface-bright)] px-3 py-1.5 text-xs font-bold text-[var(--color-on-surface-muted)] transition hover:border-[var(--color-brand-400)] hover:text-[var(--color-brand-600)]"
+                (click)="retryCurrentSentence()"
+              >
+                🔄 {{ t('dictation.retryKeptAnswer') }}
+              </button>
+
+              <button
+                type="button"
+                class="rounded-lg bg-[var(--color-brand-500)] px-3.5 py-1.5 font-display text-xs font-bold text-white shadow-xs transition hover:bg-[var(--color-brand-600)]"
+                (click)="onPrimaryAction()"
+              >
+                {{ t('dictation.nextSentenceAction') }} ↵
+              </button>
+            </div>
           </div>
-        </ng-template>
 
-        <!-- Row 5: actions -->
-        <div class="flex flex-wrap items-center gap-2">
+          <!-- Differences Breakdown -->
+          <div class="mt-3 flex flex-col gap-2">
+            <span class="text-xs font-bold uppercase tracking-wider text-[var(--color-on-surface-muted)]">
+              {{ t('dictation.correctTranscript') }}:
+            </span>
+            <p class="text-base font-semibold leading-relaxed text-[var(--color-on-surface)]">
+              {{ result.correctTranscript }}
+            </p>
+
+            <div *ngIf="result.differences.length" class="mt-1 flex flex-wrap gap-1.5">
+              <span
+                *ngFor="let diff of result.differences"
+                class="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-semibold"
+                [ngClass]="{
+                  'bg-emerald-100 text-emerald-800': diff.type === 'CORRECT',
+                  'bg-amber-100 text-amber-800 border border-dashed border-amber-300': diff.type === 'MISSING',
+                  'bg-rose-100 text-rose-800 line-through': diff.type === 'EXTRA',
+                  'bg-rose-50 text-rose-700 border border-rose-200': diff.type === 'SUBSTITUTED'
+                }"
+              >
+                <span>{{ diff.word }}</span>
+                <span class="text-[0.62rem] opacity-75">({{ t('dictation.difference' + (diff.type === 'CORRECT' ? 'Correct' : diff.type === 'MISSING' ? 'Missing' : diff.type === 'EXTRA' ? 'Extra' : 'Substituted')) }})</span>
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Inline Submit Error Banner -->
+        <div
+          *ngIf="submitError()"
+          class="flex items-center justify-between gap-3 rounded-xl border border-rose-200 bg-rose-50 px-4 py-2.5 text-xs font-semibold text-rose-700"
+          role="alert"
+        >
+          <span>{{ t(submitError()!) }}</span>
           <button
             type="button"
-            class="inline-flex min-h-11 items-center gap-2 rounded-xl border border-[color:rgba(133,115,119,0.18)] bg-[var(--color-surface-bright)] px-4 py-2.5 text-sm font-bold text-[var(--color-on-surface)] transition hover:border-[var(--color-brand-400)] disabled:cursor-not-allowed disabled:opacity-45"
-            [disabled]="!effectiveTranscript() || isSentenceComplete()"
-            (click)="hintFirstLetter()"
+            class="text-xs font-bold underline text-rose-800"
+            (click)="submitAnswer()"
           >
-            <span class="text-base" aria-hidden="true">🔤</span>
-            <span>{{ t('dictation.firstLetterHint') }}</span>
-            <kbd class="rounded-md border border-[color:rgba(133,115,119,0.2)] bg-[var(--color-surface)] px-1.5 py-0.5 font-mono text-[0.62rem] font-bold">Alt+H</kbd>
+            {{ t('dictation.retry') }}
           </button>
+        </div>
 
-          <button
-            type="button"
-            class="inline-flex min-h-11 items-center gap-2 rounded-xl border border-[color:rgba(133,115,119,0.18)] bg-[var(--color-surface-bright)] px-4 py-2.5 text-sm font-bold text-[var(--color-on-surface)] transition hover:border-[var(--color-brand-400)] disabled:cursor-not-allowed disabled:opacity-45"
-            [disabled]="!effectiveTranscript() || isSentenceComplete()"
-            (click)="hintShowNextWord()"
-          >
-            <span class="text-base" aria-hidden="true">👁</span>
-            <span>{{ t('dictation.wordHint') }}</span>
-            <kbd class="rounded-md border border-[color:rgba(133,115,119,0.2)] bg-[var(--color-surface)] px-1.5 py-0.5 font-mono text-[0.62rem] font-bold">Alt+R</kbd>
-          </button>
-
+        <!-- ACTION ROW: gợi ý (trái) · đếm ngược + CTA (phải)
+             Trên mobile hàng này dính đáy màn hình (sticky) để bàn phím mềm không
+             che mất nút hành động chính. -->
+        <div
+          class="sticky bottom-[var(--kb-inset,0px)] z-10 flex flex-wrap items-center justify-between gap-2 bg-[var(--color-surface)] pt-2 pb-2 md:static md:pb-0"
+        >
           <div class="flex-1"></div>
 
+          <!-- Countdown huỷ được (chỉ hiện khi bật tự nộp / tự chuyển câu) -->
+          <div *ngIf="countdown() as remaining" class="flex items-center gap-2">
+            <span class="tabular-nums text-xs font-extrabold text-[var(--color-brand-600)]">
+              {{ t('dictation.countdownLabel', { seconds: remaining }) }}
+            </span>
+            <button
+              type="button"
+              class="rounded-lg border border-[var(--hairline)] bg-[var(--color-surface)] px-2 py-1 text-xs font-bold text-[var(--color-on-surface-muted)] transition hover:border-[var(--color-brand-400)] hover:text-[var(--color-brand-600)]"
+              (click)="cancelCountdown()"
+            >
+              {{ t('dictation.countdownCancel') }}
+            </button>
+          </div>
+
+          <!-- Hero Primary Action Button (Using token shadow) -->
           <button
             type="button"
-            class="inline-flex min-h-11 items-center gap-2 rounded-xl bg-[var(--color-brand-500)] px-6 py-2.5 font-display text-sm font-bold text-white shadow-[0_10px_28px_-14px_rgba(217,45,125,0.8)] transition hover:-translate-y-px hover:bg-[var(--color-brand-600)] hover:shadow-[var(--shadow-glow)] disabled:cursor-not-allowed disabled:opacity-50 disabled:shadow-none"
-            [disabled]="isSubmitting() || (!userTyped().trim() && !isSentenceComplete())"
+            class="inline-flex min-h-12 items-center gap-2 rounded-xl bg-[var(--color-brand-500)] px-6 py-2.5 font-display text-sm font-bold text-white shadow-[var(--shadow-glow)] transition hover:-translate-y-px hover:bg-[var(--color-brand-600)] disabled:cursor-not-allowed disabled:opacity-50 disabled:shadow-none"
+            [disabled]="isSubmitting() || (!userTyped().trim() && !submitResult())"
             (click)="onPrimaryAction()"
           >
-            <span>{{ isSentenceComplete() ? t('dictation.next') : t('dictation.checkAndSave') }}</span>
-            <span class="text-base" aria-hidden="true">↵</span>
+            <span *ngIf="isSubmitting()" class="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent"></span>
+            <span>{{ submitResult() ? t('dictation.next') : t('dictation.checkAndSave') }}</span>
+            <kbd class="rounded border border-white/40 bg-white/15 px-1.5 py-0.2 font-mono text-[0.62rem]">↵</kbd>
           </button>
         </div>
       </div>
 
-      <!-- Completion banner -->
+      <!-- Completion Banner -->
       <div
         *ngIf="isFinished()"
-        class="rounded-2xl border border-[color:rgba(133,115,119,0.15)] bg-[var(--color-surface-bright)] p-6 text-center shadow-[0_18px_50px_-34px_rgba(33,26,28,0.18)]"
+        class="rounded-xl border border-[var(--hairline)] bg-[var(--color-surface-bright)] p-6 text-center shadow-[var(--shadow-card)]"
       >
         <div class="text-4xl" aria-hidden="true">🏆</div>
         <h2 class="mt-2 font-display text-xl font-bold text-[var(--color-on-surface)]">{{ t('dictation.completed') }}</h2>
-        <p class="mt-1 mb-3 text-sm text-[var(--color-on-surface-muted)]">{{ t('dictation.completedSubtitle') }}</p>
+        <p class="mt-1 mb-4 text-sm text-[var(--color-on-surface-muted)]">{{ t('dictation.completedSubtitle') }}</p>
         <button
           type="button"
-          class="inline-flex min-h-11 items-center gap-2 rounded-xl bg-[var(--color-brand-500)] px-6 py-2.5 font-display text-sm font-bold text-white transition hover:bg-[var(--color-brand-600)]"
+          class="inline-flex min-h-11 items-center gap-2 rounded-xl bg-[var(--color-brand-500)] px-6 py-2.5 font-display text-sm font-bold text-white shadow-[var(--shadow-glow)] transition hover:bg-[var(--color-brand-600)]"
           (click)="goBackToList()"
         >
           {{ t('dictation.backToList') }}
         </button>
       </div>
+      </div>
     </section>
 
-    <!-- ==================== RIGHT SIDEBAR (35%) ==================== -->
+    <!-- ==================== LEFT COLUMN: RAIL ==================== -->
     <aside
-      class="flex min-w-0 flex-col gap-3 rounded-2xl border border-[color:rgba(133,115,119,0.15)] bg-[var(--color-surface-bright)] p-4 shadow-[0_18px_50px_-34px_rgba(33,26,28,0.18)] lg:sticky lg:top-[4.5rem] lg:max-h-[calc(100dvh-5.5rem)]"
+      class="flex min-w-0 flex-col gap-3 rounded-xl border border-[var(--hairline)] bg-[var(--color-surface-bright)] p-4 shadow-[var(--shadow-card)] lg:col-start-1 lg:row-start-2 lg:min-h-0 lg:gap-3 lg:overflow-y-auto lg:rounded-none lg:border-0 lg:border-r lg:p-3 lg:shadow-none studio-list-scroll"
     >
-      <!-- Tabs -->
-      <div class="flex gap-4 border-b border-[color:rgba(133,115,119,0.15)]" role="tablist">
+      <!-- Tabs (WAI-ARIA accessible tablist) -->
+      <div class="flex gap-4 border-b border-[var(--hairline)]" role="tablist">
         <button
           type="button"
           role="tab"
+          id="tab-transcript"
+          aria-controls="tabpanel-transcript"
           class="relative pb-2 text-sm font-bold transition"
           [ngClass]="activeTab() === 'transcript' ? 'text-[var(--color-on-surface)]' : 'text-[var(--color-on-surface-muted)] hover:text-[var(--color-on-surface)]'"
           [attr.aria-selected]="activeTab() === 'transcript'"
           (click)="setTab('transcript')"
         >
-          📑 {{ t('dictation.transcriptTab') }}
+          <span class="inline-flex items-center gap-1.5">
+            <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+              <polyline points="14 2 14 8 20 8" />
+              <line x1="16" y1="13" x2="8" y2="13" />
+              <line x1="16" y1="17" x2="8" y2="17" />
+              <polyline points="10 9 9 9 8 9" />
+            </svg>
+            <span>{{ t('dictation.transcriptTab') }}</span>
+          </span>
           <span *ngIf="activeTab() === 'transcript'" class="absolute inset-x-0 -bottom-px h-0.5 rounded-full bg-[var(--color-brand-500)]"></span>
         </button>
+
         <button
           type="button"
           role="tab"
+          id="tab-tips"
+          aria-controls="tabpanel-tips"
           class="relative pb-2 text-sm font-bold transition"
           [ngClass]="activeTab() === 'tips' ? 'text-[var(--color-on-surface)]' : 'text-[var(--color-on-surface-muted)] hover:text-[var(--color-on-surface)]'"
           [attr.aria-selected]="activeTab() === 'tips'"
           (click)="setTab('tips')"
         >
-          ✨ {{ t('dictation.tipsTab') }}
+          <span class="inline-flex items-center gap-1.5">
+            <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="10" />
+              <line x1="12" y1="16" x2="12" y2="12" />
+              <line x1="12" y1="8" x2="12.01" y2="8" />
+            </svg>
+            <span>{{ t('dictation.tipsTab') }}</span>
+          </span>
           <span *ngIf="activeTab() === 'tips'" class="absolute inset-x-0 -bottom-px h-0.5 rounded-full bg-[var(--color-brand-500)]"></span>
         </button>
       </div>
 
-      <!-- Progress row -->
-      <div class="flex flex-col gap-2">
-        <div class="flex flex-wrap items-center gap-2.5">
-          <span class="font-display text-base font-extrabold tabular-nums text-[var(--color-on-surface)]">{{ progress() }}</span>
-          <button type="button" class="text-xs font-bold text-[var(--color-on-surface-muted)] underline underline-offset-2 transition hover:text-[var(--color-brand-600)]" (click)="resetProgress()">
-            {{ t('dictation.resetProgress') }}
-          </button>
-          <button type="button" class="text-xs font-bold text-[var(--color-on-surface-muted)] underline underline-offset-2 transition hover:text-[var(--color-brand-600)]" (click)="toggleShowAll()">
-            {{ t('dictation.showSubtitles') }}
-          </button>
-          <span class="ml-auto inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-2.5 py-0.5 text-[0.7rem] font-extrabold text-emerald-700">
-            {{ t('dictation.accuracy') }} {{ accuracyPercentage() }}%
-            <span class="tabular-nums text-[var(--color-brand-600)]">{{ overallProgressPercentage() }}%</span>
-          </span>
-        </div>
-        <div class="h-1.5 overflow-hidden rounded-full bg-[color-mix(in_srgb,var(--color-outline)_18%,transparent)]" role="progressbar" [attr.aria-valuenow]="overallProgressPercentage()" aria-valuemin="0" aria-valuemax="100">
-          <div class="h-full rounded-full bg-[var(--color-brand-500)] transition-[width] duration-200" [style.width.%]="overallProgressPercentage()"></div>
-        </div>
-      </div>
-
-      <!-- Transcript list -->
+      <!-- Tabpanel 1: Transcript ([hidden] to keep DOM IDs alive for aria-controls) -->
       <div
-        #segmentRail
-        class="studio-list-scroll -mr-1 flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto pr-1"
-        *ngIf="activeTab() === 'transcript'"
+        id="tabpanel-transcript"
+        role="tabpanel"
+        aria-labelledby="tab-transcript"
+        class="flex min-h-0 flex-1 flex-col gap-3"
+        [hidden]="activeTab() !== 'transcript'"
       >
-        <div
-          *ngFor="let s of sentences(); let i = index"
-          class="cursor-pointer rounded-xl border p-2.5 text-left transition"
-          [ngClass]="
-            i === currentIndex()
-              ? 'border-2 border-[var(--color-brand-500)] bg-[var(--color-brand-50)] shadow-[0_10px_30px_-24px_rgba(217,45,125,0.7)]'
-              : 'border-[color:rgba(133,115,119,0.15)] bg-[var(--color-surface)] hover:border-[var(--color-brand-200)] hover:bg-[var(--color-brand-50)]'
-          "
-          role="button"
-          tabindex="0"
-          [attr.data-segment-index]="i"
-          (click)="goToSentence(i)"
-          (keydown.enter)="goToSentence(i)"
-        >
-          <ng-container *ngIf="i === currentIndex(); else collapsed">
-            <div class="flex items-center gap-1.5">
-              <span
-                *ngIf="isSentenceUnlocked(s) || submitResult()"
-                class="grid h-[18px] w-[18px] place-items-center rounded-full bg-[var(--color-brand-500)] text-[0.7rem] font-black text-white"
-                >✓</span
-              >
-              <span class="rounded-full bg-[var(--color-brand-100)] px-2.5 py-0.5 text-xs font-extrabold text-[var(--color-brand-700)]">#{{ i + 1 }}</span>
-              <span class="rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-extrabold tabular-nums text-emerald-700">{{ sentenceAccuracy(i) }}%</span>
-              <span class="rounded-full bg-[var(--color-brand-500)] px-2.5 py-0.5 text-[0.7rem] font-extrabold tracking-[0.06em] text-white">{{ t('dictation.learningNow') }}</span>
-              <div class="flex-1"></div>
+        <!-- Overall Progress Strip with Accessible Attributes -->
+        <div class="flex flex-col gap-2 rounded-xl bg-[var(--color-surface)] p-2.5 border border-[var(--hairline)]">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="font-display text-sm font-extrabold tabular-nums text-[var(--color-on-surface)]">
+              {{ progress() }}
+            </span>
+            <div class="flex items-center gap-2">
               <button
                 type="button"
-                class="grid h-8 w-8 shrink-0 place-items-center rounded-full border border-[var(--color-brand-200)] bg-[var(--color-surface-bright)] text-[var(--color-on-surface-muted)] transition hover:border-[var(--color-brand-500)] hover:text-[var(--color-brand-600)]"
-                [attr.aria-label]="t('dictation.replay')"
-                (click)="replaySentence(i, $event)"
+                class="text-xs font-bold text-[var(--color-on-surface-muted)] underline underline-offset-2 transition hover:text-[var(--color-brand-600)]"
+                (click)="openResetConfirm()"
               >
-                <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                  <polyline points="23 4 23 10 17 10" />
-                  <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10" />
-                </svg>
+                {{ t('dictation.resetProgress') }}
+              </button>
+              <button
+                type="button"
+                class="text-xs font-bold text-[var(--color-on-surface-muted)] underline underline-offset-2 transition hover:text-[var(--color-brand-600)]"
+                (click)="toggleShowAll()"
+              >
+                {{ t('dictation.showSubtitles') }}
               </button>
             </div>
-            <p class="mt-1.5 text-sm leading-relaxed text-[var(--color-on-surface)]" *ngIf="effectiveTranscript(); else collapsedDots">
-              {{ effectiveTranscript() }}
-            </p>
-            <ng-template #collapsedDots>
-              <p class="mt-1.5 text-sm tracking-[0.12em] text-[var(--color-on-surface-muted)]">{{ getSentencePreview(s) }}</p>
-            </ng-template>
-          </ng-container>
+          </div>
 
-          <ng-template #collapsed>
-            <div class="flex items-center gap-1.5">
-              <span
-                *ngIf="isSentenceUnlocked(s)"
-                class="grid h-[18px] w-[18px] place-items-center rounded-full bg-emerald-100 text-[0.7rem] font-black text-emerald-700"
-                >✓</span
-              >
-              <span class="rounded-full bg-[var(--color-surface-container)] px-2.5 py-0.5 text-xs font-extrabold text-[var(--color-on-surface-muted)]">#{{ i + 1 }}</span>
-            </div>
-            <p
-              class="mt-1.5 text-sm leading-relaxed text-[var(--color-on-surface-muted)]"
-              *ngIf="showAllTranscripts() && isSentenceUnlocked(s); else collapsedDots2"
-            >
-              {{ getSentencePreview(s) }}
-            </p>
-            <ng-template #collapsedDots2>
-              <div class="mt-1.5 flex flex-wrap gap-1.5">
-                <span *ngFor="let row of collapsedDots(s)" class="text-[0.8rem] tracking-[0.1em] text-[color-mix(in_srgb,var(--color-on-surface-muted)_55%,transparent)]">{{ row }}</span>
+          <div
+            class="h-1.5 overflow-hidden rounded-full bg-[color-mix(in_srgb,var(--color-outline)_18%,transparent)]"
+            role="progressbar"
+            [attr.aria-label]="t('dictation.overallProgress')"
+            [attr.aria-valuenow]="overallProgressPercentage()"
+            [attr.aria-valuetext]="overallProgressPercentage() + '%'"
+            aria-valuemin="0"
+            aria-valuemax="100"
+          >
+            <div
+              class="h-full rounded-full bg-[var(--color-brand-500)] transition-[width] duration-300"
+              [style.width.%]="overallProgressPercentage()"
+            ></div>
+          </div>
+        </div>
+
+        <!-- Dải ô tiến độ gọn cho từng câu trong rail (tối đa 20 ô) -->
+        <ng-template #segmentBarsTpl let-s let-idx="idx">
+          <div class="mt-1.5 flex flex-wrap items-center gap-0.5">
+            <span
+              *ngFor="let barIndex of segmentBars(s)"
+              class="h-1.5 w-3 rounded-[2px]"
+              [ngClass]="{
+                'bg-emerald-500/50': isSentenceUnlocked(s) || (idx === currentIndex() && barIndex < typedWordCount()),
+                'bg-[color-mix(in_srgb,var(--color-brand-500)_45%,transparent)]': !isSentenceUnlocked(s) && idx === currentIndex() && barIndex === typedWordCount(),
+                'bg-[color-mix(in_srgb,var(--color-on-surface-muted)_20%,transparent)]': !isSentenceUnlocked(s) && (idx !== currentIndex() || barIndex > typedWordCount())
+              }"
+            ></span>
+            <span *ngIf="sentenceWordCount(s) > 20" class="text-[9px] leading-none text-[var(--color-on-surface-muted)]">
+              +{{ sentenceWordCount(s) - 20 }}
+            </span>
+          </div>
+        </ng-template>
+
+        <!-- Transcript Rail (Scrollable list with auto-scroll) -->
+        <div
+          #segmentRail
+          class="studio-list-scroll -mr-1 flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto pr-1"
+        >
+          <div
+            *ngFor="let s of sentences(); let i = index"
+            class="group cursor-pointer rounded-xl border p-3 text-left transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-brand-500)]"
+            [ngClass]="
+              i === currentIndex()
+                ? 'border-[var(--color-brand-300)] bg-[var(--color-brand-50)]'
+                : isSentenceUnlocked(s)
+                  ? 'border-emerald-500/25 bg-emerald-500/5 hover:border-emerald-500/40'
+                  : 'border-[var(--hairline)] bg-[var(--color-surface)] hover:border-[var(--color-brand-200)] hover:bg-[var(--color-brand-50)]'
+            "
+            tabindex="0"
+            [attr.aria-current]="i === currentIndex() ? 'true' : null"
+            [attr.data-segment-index]="i"
+            (click)="goToSentence(i)"
+            (keydown.enter)="goToSentence(i)"
+            (keydown.space)="$event.preventDefault(); goToSentence(i)"
+          >
+            <!-- Active Sentence Layout -->
+            <ng-container *ngIf="i === currentIndex(); else collapsed">
+              <div class="flex items-center gap-1.5">
+                <span
+                  *ngIf="isSentenceUnlocked(s)"
+                  class="grid h-[18px] w-[18px] place-items-center rounded-full bg-[var(--color-brand-500)] text-[0.65rem] font-black text-white"
+                >✓</span>
+                <span class="rounded-full bg-[var(--color-brand-100)] px-2.5 py-0.5 text-xs font-extrabold text-[var(--color-brand-700)]">
+                  #{{ i + 1 }}
+                </span>
+                <div class="flex-1"></div>
+                <button
+                  type="button"
+                  class="grid h-7 w-7 shrink-0 place-items-center rounded-full border border-[var(--color-brand-200)] bg-[var(--color-surface-bright)] text-[var(--color-on-surface-muted)] transition hover:border-[var(--color-brand-500)] hover:text-[var(--color-brand-600)]"
+                  [attr.aria-label]="t('dictation.replay')"
+                  (click)="replaySentence(i, $event)"
+                >
+                  <svg class="h-3 w-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <polyline points="23 4 23 10 17 10" />
+                    <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10" />
+                  </svg>
+                </button>
               </div>
+
+              <div class="reveal-in mt-2 flex flex-wrap gap-1" *ngIf="isSentenceUnlocked(s); else collapsedActiveDots">
+                <span
+                  *ngFor="let word of sentenceWordStates(s)"
+                  class="inline-flex items-baseline gap-1 rounded border px-1.5 py-0.5 text-[11px] font-medium"
+                  [ngClass]="{
+                    'border-green-500/30 bg-green-500/10 text-green-700': word.state === 'correct',
+                    'border-yellow-500/40 bg-yellow-500/10 text-yellow-700': word.state === 'partial',
+                    'border-red-500/30 bg-red-500/10 text-red-600': word.state === 'wrong',
+                    'border-[var(--hairline)] bg-[var(--color-surface)] text-[var(--color-on-surface-muted)]': word.state === null || word.state === 'pending'
+                  }"
+                >
+                  <span>{{ word.text }}</span>
+                  <span *ngIf="word.state" class="text-[9px] font-semibold opacity-70">
+                    ({{ word.state === 'correct' ? t('dictation.differenceCorrect') : word.state === 'pending' ? t('dictation.differenceMissing') : t('dictation.differenceSubstituted') }})
+                  </span>
+                </span>
+              </div>
+              <ng-template #collapsedActiveDots>
+                <ng-container *ngTemplateOutlet="segmentBarsTpl; context: { $implicit: s, idx: i }"></ng-container>
+              </ng-template>
+            </ng-container>
+
+            <!-- Collapsed (Inactive) Sentence Layout -->
+            <ng-template #collapsed>
+              <div class="flex items-center gap-1.5">
+                <span
+                  *ngIf="isSentenceUnlocked(s)"
+                  class="grid h-[18px] w-[18px] place-items-center rounded-full bg-emerald-100 text-[0.65rem] font-black text-emerald-700"
+                >✓</span>
+                <span class="rounded-full bg-[var(--color-surface-container)] px-2 py-0.5 text-xs font-bold text-[var(--color-on-surface-muted)]">
+                  #{{ i + 1 }}
+                </span>
+                <div class="flex-1"></div>
+                <button
+                  type="button"
+                  class="grid h-6 w-6 shrink-0 place-items-center rounded-full text-[var(--color-on-surface-muted)] opacity-0 transition group-hover:opacity-100 hover:text-[var(--color-brand-600)]"
+                  [attr.aria-label]="t('dictation.replay')"
+                  (click)="replaySentence(i, $event)"
+                >
+                  <svg class="h-3 w-3" viewBox="0 0 24 24" fill="currentColor">
+                    <path d="M8 5v14l11-7z" />
+                  </svg>
+                </button>
+              </div>
+
+              <p
+                class="mt-1.5 text-xs leading-relaxed text-[var(--color-on-surface-muted)] line-clamp-2"
+                *ngIf="showAllTranscripts() && isSentenceUnlocked(s); else collapsedDots2"
+              >
+                {{ getSentencePreview(s) }}
+              </p>
+              <ng-template #collapsedDots2>
+                <ng-container *ngTemplateOutlet="segmentBarsTpl; context: { $implicit: s, idx: i }"></ng-container>
+              </ng-template>
             </ng-template>
-          </ng-template>
+          </div>
         </div>
       </div>
 
-      <!-- Tips tab -->
-      <div class="studio-list-scroll min-h-0 flex-1 overflow-y-auto" *ngIf="activeTab() === 'tips'">
+      <!-- Tabpanel 2: Tips ([hidden] to keep DOM IDs alive) -->
+      <div
+        id="tabpanel-tips"
+        role="tabpanel"
+        aria-labelledby="tab-tips"
+        class="studio-list-scroll min-h-0 flex-1 overflow-y-auto pr-1"
+        [hidden]="activeTab() !== 'tips'"
+      >
         <h2 class="font-display text-base font-bold text-[var(--color-on-surface)]">{{ lesson()?.title }}</h2>
-        <p *ngIf="lesson()?.description" class="mt-1 mb-3 text-sm leading-relaxed text-[var(--color-on-surface-muted)]">{{ lesson()?.description }}</p>
-        <ul class="flex flex-col gap-2">
-          <li class="flex items-center gap-2.5 text-sm text-[var(--color-on-surface-muted)]">
-            <kbd class="min-w-12 rounded-md border border-[color:rgba(133,115,119,0.2)] bg-[var(--color-surface)] px-2 py-0.5 text-center font-mono text-[0.68rem] font-bold text-[var(--color-on-surface)]">Alt+H</kbd>
-            <span>{{ t('dictation.firstLetterHint') }}</span>
-          </li>
-          <li class="flex items-center gap-2.5 text-sm text-[var(--color-on-surface-muted)]">
-            <kbd class="min-w-12 rounded-md border border-[color:rgba(133,115,119,0.2)] bg-[var(--color-surface)] px-2 py-0.5 text-center font-mono text-[0.68rem] font-bold text-[var(--color-on-surface)]">Alt+R</kbd>
-            <span>{{ t('dictation.nextWordHint') }}</span>
-          </li>
-          <li class="flex items-center gap-2.5 text-sm text-[var(--color-on-surface-muted)]">
-            <kbd class="min-w-12 rounded-md border border-[color:rgba(133,115,119,0.2)] bg-[var(--color-surface)] px-2 py-0.5 text-center font-mono text-[0.68rem] font-bold text-[var(--color-on-surface)]">Tab</kbd>
-            <span>{{ t('dictation.shortcutTab') }}</span>
-          </li>
-          <li class="flex items-center gap-2.5 text-sm text-[var(--color-on-surface-muted)]">
-            <kbd class="min-w-12 rounded-md border border-[color:rgba(133,115,119,0.2)] bg-[var(--color-surface)] px-2 py-0.5 text-center font-mono text-[0.68rem] font-bold text-[var(--color-on-surface)]">Ctrl</kbd>
-            <span>{{ t('dictation.shortcutEsc') }}</span>
-          </li>
-          <li class="flex items-center gap-2.5 text-sm text-[var(--color-on-surface-muted)]">
-            <kbd class="min-w-12 rounded-md border border-[color:rgba(133,115,119,0.2)] bg-[var(--color-surface)] px-2 py-0.5 text-center font-mono text-[0.68rem] font-bold text-[var(--color-on-surface)]">Enter</kbd>
-            <span>{{ t('dictation.shortcutEnter') }}</span>
-          </li>
-        </ul>
-        <div class="mt-4 flex flex-wrap gap-2">
-          <span class="rounded-full bg-[var(--color-surface-container)] px-2.5 py-1 text-xs font-bold text-[var(--color-on-surface-muted)]">{{ sentences().length }} {{ t('dictation.sentenceUnit') }}</span>
-          <span *ngIf="lesson()?.level" class="rounded-full bg-[var(--color-surface-container)] px-2.5 py-1 text-xs font-bold text-[var(--color-on-surface-muted)]">
-            {{ t('dictation.levelLabel') }} {{ lesson()?.level }}
+        <p *ngIf="lesson()?.description" class="mt-1 mb-3 text-xs leading-relaxed text-[var(--color-on-surface-muted)]">
+          {{ lesson()?.description }}
+        </p>
+
+        <div class="mt-3 flex flex-col gap-2">
+          <span class="text-xs font-bold uppercase tracking-wider text-[var(--color-on-surface-muted)]">
+            {{ t('dictation.shortcutsLabel') }}
           </span>
+
+          <ul class="flex flex-col gap-2">
+            <li class="flex items-center gap-2.5 text-xs text-[var(--color-on-surface-muted)]">
+              <kbd class="min-w-14 shrink-0 whitespace-nowrap rounded-md border border-[var(--hairline)] bg-[var(--color-surface)] px-2 py-0.5 text-center font-mono text-[0.68rem] font-bold text-[var(--color-on-surface)]">Alt+H</kbd>
+              <span>{{ t('dictation.shortcutAltHDesc') }}</span>
+            </li>
+            <li class="flex items-center gap-2.5 text-xs text-[var(--color-on-surface-muted)]">
+              <kbd class="min-w-14 shrink-0 whitespace-nowrap rounded-md border border-[var(--hairline)] bg-[var(--color-surface)] px-2 py-0.5 text-center font-mono text-[0.68rem] font-bold text-[var(--color-on-surface)]">Alt+R</kbd>
+              <span>{{ t('dictation.shortcutAltRDesc') }}</span>
+            </li>
+            <li class="flex items-center gap-2.5 text-xs text-[var(--color-on-surface-muted)]">
+              <kbd class="min-w-14 shrink-0 whitespace-nowrap rounded-md border border-[var(--hairline)] bg-[var(--color-surface)] px-2 py-0.5 text-center font-mono text-[0.68rem] font-bold text-[var(--color-on-surface)]">Ctrl+Space</kbd>
+              <span>{{ t('dictation.shortcutSpaceReplayDesc') }}</span>
+            </li>
+            <li class="flex items-center gap-2.5 text-xs text-[var(--color-on-surface-muted)]">
+              <kbd class="min-w-14 shrink-0 whitespace-nowrap rounded-md border border-[var(--hairline)] bg-[var(--color-surface)] px-2 py-0.5 text-center font-mono text-[0.68rem] font-bold text-[var(--color-on-surface)]">Enter</kbd>
+              <span>{{ t('dictation.shortcutEnterDesc') }}</span>
+            </li>
+            <li class="flex items-center gap-2.5 text-xs text-[var(--color-on-surface-muted)]">
+              <kbd class="min-w-14 shrink-0 whitespace-nowrap rounded-md border border-[var(--hairline)] bg-[var(--color-surface)] px-2 py-0.5 text-center font-mono text-[0.68rem] font-bold text-[var(--color-on-surface)]">Ctrl+←/→</kbd>
+              <span>{{ t('dictation.shortcutArrowsDesc') }}</span>
+            </li>
+
+            <li class="flex items-center gap-2.5 text-xs text-[var(--color-on-surface-muted)]">
+              <kbd class="min-w-14 shrink-0 whitespace-nowrap rounded-md border border-[var(--hairline)] bg-[var(--color-surface)] px-2 py-0.5 text-center font-mono text-[0.68rem] font-bold text-[var(--color-on-surface)]">Alt+L</kbd>
+              <span>{{ t('dictation.shortcutLoopDesc') }}</span>
+            </li>
+          </ul>
         </div>
       </div>
     </aside>
+  </div>
+
+  <!-- ============================ KEYBOARD SHORTCUTS MODAL ============================ -->
+  <div
+    *ngIf="isShortcutsModalOpen()"
+    class="fixed inset-0 z-50 flex items-center justify-center bg-[color-mix(in_srgb,var(--color-on-surface)_40%,transparent)] p-4 backdrop-blur-xs"
+    (click)="closeShortcutsModal()"
+  >
+    <div
+      #shortcutsModal
+      role="dialog"
+      aria-modal="true"
+      tabindex="-1"
+      [attr.aria-label]="t('dictation.shortcutsModalTitle')"
+      class="flex w-full max-w-lg flex-col gap-4 rounded-xl border border-[var(--hairline)] bg-[var(--color-surface-bright)] p-6 shadow-2xl focus:outline-none"
+      (click)="$event.stopPropagation()"
+      (keydown)="onModalKeydown($event, shortcutsModal)"
+    >
+      <div class="flex items-center justify-between border-b border-[var(--hairline)] pb-3">
+        <div class="flex items-center gap-2 font-display text-base font-bold text-[var(--color-on-surface)]">
+          <svg class="h-5 w-5 text-[var(--color-brand-500)]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="2" y="6" width="20" height="12" rx="2" />
+            <line x1="6" y1="10" x2="6" y2="10" />
+            <line x1="10" y1="10" x2="10" y2="10" />
+            <line x1="14" y1="10" x2="14" y2="10" />
+            <line x1="18" y1="10" x2="18" y2="10" />
+            <line x1="7" y1="14" x2="17" y2="14" />
+          </svg>
+          <span>{{ t('dictation.shortcutsModalTitle') }}</span>
+        </div>
+        <button
+          type="button"
+          class="grid h-8 w-8 place-items-center rounded-lg text-[var(--color-on-surface-muted)] transition hover:bg-[var(--color-brand-50)] hover:text-[var(--color-brand-600)]"
+          [attr.aria-label]="t('dictation.close')"
+          (click)="closeShortcutsModal()"
+        >
+          <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="18" y1="6" x2="6" y2="18" />
+            <line x1="6" y1="6" x2="18" y2="18" />
+          </svg>
+        </button>
+      </div>
+
+      <p class="text-xs leading-relaxed text-[var(--color-on-surface-muted)]">
+        {{ t('dictation.shortcutsModalDesc') }}
+      </p>
+
+      <div class="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+        <div class="flex items-center gap-2 rounded-xl bg-[var(--color-surface)] p-2.5 border border-[var(--hairline)]">
+          <kbd class="min-w-16 shrink-0 whitespace-nowrap rounded-md border border-[var(--hairline)] bg-[var(--color-surface-bright)] px-2 py-1 text-center font-mono text-xs font-bold text-[var(--color-on-surface)]">Enter</kbd>
+          <span class="text-xs font-medium text-[var(--color-on-surface)]">{{ t('dictation.shortcutEnterDesc') }}</span>
+        </div>
+
+        <div class="flex items-center gap-2 rounded-xl bg-[var(--color-surface)] p-2.5 border border-[var(--hairline)]">
+          <kbd class="min-w-16 shrink-0 whitespace-nowrap rounded-md border border-[var(--hairline)] bg-[var(--color-surface-bright)] px-2 py-1 text-center font-mono text-xs font-bold text-[var(--color-on-surface)]">Ctrl+Space</kbd>
+          <span class="text-xs font-medium text-[var(--color-on-surface)]">{{ t('dictation.shortcutSpaceReplayDesc') }}</span>
+        </div>
+
+        <div class="flex items-center gap-2 rounded-xl bg-[var(--color-surface)] p-2.5 border border-[var(--hairline)]">
+          <kbd class="min-w-16 shrink-0 whitespace-nowrap rounded-md border border-[var(--hairline)] bg-[var(--color-surface-bright)] px-2 py-1 text-center font-mono text-xs font-bold text-[var(--color-on-surface)]">Alt+H</kbd>
+          <span class="text-xs font-medium text-[var(--color-on-surface)]">{{ t('dictation.shortcutAltHDesc') }}</span>
+        </div>
+
+        <div class="flex items-center gap-2 rounded-xl bg-[var(--color-surface)] p-2.5 border border-[var(--hairline)]">
+          <kbd class="min-w-16 shrink-0 whitespace-nowrap rounded-md border border-[var(--hairline)] bg-[var(--color-surface-bright)] px-2 py-1 text-center font-mono text-xs font-bold text-[var(--color-on-surface)]">Alt+R</kbd>
+          <span class="text-xs font-medium text-[var(--color-on-surface)]">{{ t('dictation.shortcutAltRDesc') }}</span>
+        </div>
+
+        <div class="flex items-center gap-2 rounded-xl bg-[var(--color-surface)] p-2.5 border border-[var(--hairline)]">
+          <kbd class="min-w-16 shrink-0 whitespace-nowrap rounded-md border border-[var(--hairline)] bg-[var(--color-surface-bright)] px-2 py-1 text-center font-mono text-xs font-bold text-[var(--color-on-surface)]">Ctrl+← / →</kbd>
+          <span class="text-xs font-medium text-[var(--color-on-surface)]">{{ t('dictation.shortcutArrowsDesc') }}</span>
+        </div>
+
+        <div class="flex items-center gap-2 rounded-xl bg-[var(--color-surface)] p-2.5 border border-[var(--hairline)]">
+          <kbd class="min-w-16 shrink-0 whitespace-nowrap rounded-md border border-[var(--hairline)] bg-[var(--color-surface-bright)] px-2 py-1 text-center font-mono text-xs font-bold text-[var(--color-on-surface)]">Ctrl+↑ / ↓</kbd>
+          <span class="text-xs font-medium text-[var(--color-on-surface)]">{{ t('dictation.shortcutSpeedDesc') }}</span>
+        </div>
+
+        <div class="flex items-center gap-2 rounded-xl bg-[var(--color-surface)] p-2.5 border border-[var(--hairline)]">
+          <kbd class="min-w-16 shrink-0 whitespace-nowrap rounded-md border border-[var(--hairline)] bg-[var(--color-surface-bright)] px-2 py-1 text-center font-mono text-xs font-bold text-[var(--color-on-surface)]">Alt+L</kbd>
+          <span class="text-xs font-medium text-[var(--color-on-surface)]">{{ t('dictation.shortcutLoopDesc') }}</span>
+        </div>
+      </div>
+
+      <div class="flex justify-end pt-2">
+        <button
+          type="button"
+          class="rounded-xl bg-[var(--color-brand-500)] px-5 py-2 font-display text-xs font-bold text-white transition hover:bg-[var(--color-brand-600)]"
+          (click)="closeShortcutsModal()"
+        >
+          {{ t('dictation.close') }}
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============================ RESET PROGRESS CONFIRMATION MODAL ============================ -->
+  <div
+    *ngIf="isResetConfirmOpen()"
+    class="fixed inset-0 z-50 flex items-center justify-center bg-[color-mix(in_srgb,var(--color-on-surface)_40%,transparent)] p-4 backdrop-blur-xs"
+    (click)="closeResetConfirm()"
+  >
+    <div
+      #resetModal
+      role="dialog"
+      aria-modal="true"
+      tabindex="-1"
+      [attr.aria-label]="t('dictation.resetConfirmTitle')"
+      class="flex w-full max-w-md flex-col gap-4 rounded-xl border border-[var(--hairline)] bg-[var(--color-surface-bright)] p-6 shadow-2xl focus:outline-none"
+      (click)="$event.stopPropagation()"
+      (keydown)="onModalKeydown($event, resetModal)"
+    >
+      <div class="flex items-center gap-2.5 font-display text-base font-bold text-[var(--color-on-surface)]">
+        <div class="grid h-8 w-8 place-items-center rounded-lg bg-amber-50 text-amber-600">
+          <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z" />
+            <line x1="12" y1="9" x2="12" y2="13" />
+            <line x1="12" y1="17" x2="12.01" y2="17" />
+          </svg>
+        </div>
+        <span>{{ t('dictation.resetConfirmTitle') }}</span>
+      </div>
+
+      <p class="text-xs leading-relaxed text-[var(--color-on-surface-muted)]">
+        {{ t('dictation.resetConfirmMessage') }}
+      </p>
+
+      <div class="flex items-center justify-end gap-2 pt-2">
+        <button
+          type="button"
+          class="rounded-xl border border-[var(--hairline)] bg-[var(--color-surface)] px-4 py-2 text-xs font-bold text-[var(--color-on-surface-muted)] transition hover:border-[var(--color-brand-400)] hover:text-[var(--color-on-surface)]"
+          (click)="closeResetConfirm()"
+        >
+          {{ t('dictation.cancel') }}
+        </button>
+
+        <button
+          type="button"
+          class="rounded-xl bg-rose-600 px-4 py-2 font-display text-xs font-bold text-white shadow-xs transition hover:bg-rose-700"
+          (click)="confirmResetProgress()"
+        >
+          {{ t('dictation.confirmReset') }}
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============================ REVEAL-ALL CONFIRMATION MODAL ============================ -->
+  <div
+    *ngIf="isRevealConfirmOpen()"
+    class="fixed inset-0 z-50 flex items-center justify-center bg-[color-mix(in_srgb,var(--color-on-surface)_40%,transparent)] p-4 backdrop-blur-xs"
+    (click)="cancelReveal()"
+  >
+    <div
+      role="dialog"
+      aria-modal="true"
+      tabindex="-1"
+      [attr.aria-label]="t('dictation.showAllConfirmTitle')"
+      class="flex w-full max-w-md flex-col gap-4 rounded-xl border border-[var(--hairline)] bg-[var(--color-surface-bright)] p-6 shadow-2xl focus:outline-none"
+      (click)="$event.stopPropagation()"
+    >
+      <div class="flex items-center gap-2.5 font-display text-base font-bold text-[var(--color-on-surface)]">
+        <div class="grid h-8 w-8 place-items-center rounded-lg bg-amber-50 text-amber-600">
+          <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z" />
+            <line x1="12" y1="9" x2="12" y2="13" />
+            <line x1="12" y1="17" x2="12.01" y2="17" />
+          </svg>
+        </div>
+        <span>{{ t('dictation.showAllConfirmTitle') }}</span>
+      </div>
+
+      <p class="text-xs leading-relaxed text-[var(--color-on-surface-muted)]">
+        {{ t('dictation.showAllConfirmMessage') }}
+      </p>
+
+      <div class="flex items-center justify-end gap-2 pt-2">
+        <button
+          type="button"
+          class="rounded-xl border border-[var(--hairline)] bg-[var(--color-surface)] px-4 py-2 text-xs font-bold text-[var(--color-on-surface-muted)] transition hover:border-[var(--color-brand-400)] hover:text-[var(--color-on-surface)]"
+          (click)="cancelReveal()"
+        >
+          {{ t('dictation.cancel') }}
+        </button>
+
+        <button
+          #revealConfirmButton
+          type="button"
+          class="rounded-xl bg-[var(--color-brand-500)] px-4 py-2 font-display text-xs font-bold text-white shadow-xs transition hover:bg-[var(--color-brand-600)]"
+          (click)="confirmRevealAll()"
+        >
+          {{ t('dictation.confirmReveal') }}
+        </button>
+      </div>
+    </div>
   </div>
 </div>

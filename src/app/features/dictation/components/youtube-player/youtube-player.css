@@ -10,7 +10,7 @@
   border-radius: 1rem;
   overflow: hidden;
   aspect-ratio: 16 / 9;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+  box-shadow: var(--shadow-card);
 }
 
 .player-container {
@@ -23,11 +23,11 @@
 /* YouTube API chèn iframe động (không có attribute _ngcontent) nên phải dùng ::ng-deep
    để ép iframe luôn fill khít 100% khung 16:9, tránh viền đen thừa ở đáy. */
 :host ::ng-deep .player-container iframe {
-  position: absolute !important;
-  inset: 0 !important;
-  width: 100% !important;
-  height: 100% !important;
-  border: 0 !important;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
 }
 
 /* Loading & Error States */
@@ -241,7 +241,7 @@
   height: 12px;
   background: var(--color-surface-bright);
   border-radius: 50%;
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.3);
+  box-shadow: var(--shadow-toast);
   opacity: 0;
   transition: opacity 0.2s ease;
 }
