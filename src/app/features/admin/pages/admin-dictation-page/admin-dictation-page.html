@@ -113,6 +113,16 @@
                 }
               </select>
             </label>
+
+            <label class="block text-sm font-medium text-[var(--color-on-surface)]">
+              {{ t('admin.dictation.categoryLabel') }}
+              <select class="field mt-1 block w-full rounded-xl px-3 py-3 text-sm" [ngModel]="formCategoryId()" (ngModelChange)="formCategoryId.set($event)">
+                <option [ngValue]="null">{{ t('admin.dictation.categoryNone') }}</option>
+                @for (item of categoryOptions(); track item.id) {
+                  <option [ngValue]="item.id">{{ item.name }}</option>
+                }
+              </select>
+            </label>
           </div>
           <div class="mt-6 flex justify-end gap-3">
             <button (click)="showForm.set(false)" class="rounded-xl border border-[var(--color-outline)]/12 bg-white px-4 py-2.5 text-sm font-medium text-[var(--color-on-surface-muted)] hover:bg-[var(--color-surface)]">{{ t('admin.common.cancel') }}</button>

@@ -3,6 +3,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { AdminDictationService } from '../../services/admin-dictation.service';
+import { AdminCategoryService } from '../../services/admin-category.service';
 import {
   AdminDictationLessonAutoCreateRequest,
   AdminDictationLessonResponse,
@@ -31,12 +32,19 @@ const LEVEL_OPTIONS: readonly Exclude<DictationLevel, null>[] = ['A1', 'A2', 'B1
 })
 export class AdminDictationPageComponent {
   private readonly service = inject(AdminDictationService);
+  private readonly categoryService = inject(AdminCategoryService);
   private readonly toast = inject(ToastService);
   private readonly videoNotifications = inject(VideoNotificationWebSocketService);
   private readonly i18n = inject(AdminI18nService);
   private readonly destroyRef = inject(DestroyRef);
 
   readonly levelOptions = LEVEL_OPTIONS;
+
+  /** Chủ đề cho dropdown (bảng categories). */
+  readonly categoryOptions = signal<Array<{ id: number; name: string }>>([]);
+
+  /** Chủ đề đang chọn trong form tạo bài. */
+  readonly formCategoryId = signal<number | null>(null);
 
   readonly page = signal<PageResponse<AdminDictationLessonResponse> | undefined>(undefined);
   readonly loading = signal(true);
@@ -89,10 +97,26 @@ export class AdminDictationPageComponent {
 
   // ===== Create auto =====
 
+  /** Nạp danh sách chủ đề cho dropdown (chỉ gọi khi mở form). */
+  private loadCategories(): void {
+    this.categoryService
+      .getAll({ size: 100 })
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (res) =>
+          this.categoryOptions.set(
+            (res.data?.items ?? []).map((item: { id: number; name: string }) => ({ id: item.id, name: item.name })),
+          ),
+        error: () => this.categoryOptions.set([]),
+      });
+  }
+
   openCreateForm(): void {
     this.formYoutubeUrl.set('');
     this.formTitle.set('');
     this.formLevel.set(null);
+    this.formCategoryId.set(null);
+    this.loadCategories();
     this.showForm.set(true);
   }
 
@@ -104,6 +128,7 @@ export class AdminDictationPageComponent {
       youtubeUrl,
       title: this.formTitle().trim() || undefined,
       level: this.formLevel(),
+      categoryId: this.formCategoryId(),
     };
 
     this.submitting.set(true);

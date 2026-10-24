@@ -39,7 +39,11 @@ describe('DictationPracticePageComponent', () => {
       providers: [
         {
           provide: ActivatedRoute,
-          useValue: { snapshot: { paramMap: { get: () => null } } },
+          useValue: {
+            snapshot: { paramMap: { get: () => null } },
+            // component giờ nghe paramMap để nạp lại khi đổi bài (bấm card gợi ý)
+            paramMap: of({ get: () => null }),
+          },
         },
         { provide: Router, useValue: { navigate: vi.fn() } },
         {
@@ -168,7 +172,30 @@ describe('DictationPracticePageComponent', () => {
         'wrong',
       ]);
     });
-  });
+
+      it('hàng chip (typingSlots): câu đã qua vẫn CHE •••, bấm mới hiện từng từ', () => {
+        component.sentences.set([
+          sentence({
+            transcript: 'We can sit here on the grass.',
+            wordCount: 7,
+            wordLengths: [2, 3, 3, 4, 2, 3, 5],
+            answerWords: ['we', 'can', 'sit', 'here', 'on', 'the', 'grass'],
+          }),
+        ]);
+        component.currentIndex.set(0);
+        component.userTyped.set('');
+
+        // Chưa bấm → mọi ô vẫn che ••• (đúng như chip người dùng thấy)
+        const before = component.typingSlots().map((slot) => slot.display);
+        expect(before.every((text) => /^•+$/.test(text))).toBe(true);
+
+        // Bấm từ thứ 4 → chỉ từ đó hiện ra, các từ khác giữ nguyên
+        component.revealWordAt(3);
+        const after = component.typingSlots().map((slot) => slot.display);
+        expect(after[3].toLowerCase()).toContain('here');
+        expect(after[0]).toBe(before[0]);
+      });
+    });
 
   describe('gợi ý khi transcript còn bị ẩn', () => {
     beforeEach(() => {
@@ -248,35 +275,24 @@ describe('DictationPracticePageComponent', () => {
   });
 
   describe('cờ đã dùng gợi ý', () => {
-    it('đánh dấu câu là đã dùng gợi ý sau khi hiện toàn bộ đáp án', () => {
-      component.sentences.set([sentence({ transcript: 'hello world' })]);
+    it('"Mở tất cả" mở hết chip và đánh dấu đã dùng gợi ý (không điền vào ô nhập)', () => {
+      component.sentences.set([
+        sentence({
+          transcript: 'hello world',
+          wordCount: 2,
+          wordLengths: [5, 5],
+          answerWords: ['hello', 'world'],
+        }),
+      ]);
 
       expect(component.isCurrentAssisted()).toBe(false);
 
-      component.confirmRevealAll();
+      component.showAllWords();
 
       expect(component.isCurrentAssisted()).toBe(true);
-      expect(component.userTyped()).toBe('hello world');
+      expect(component.typingSlots().every((slot) => slot.isRevealed)).toBe(true);
+      expect(component.userTyped()).toBe('');
     });
   });
 
-  describe('transcript dạng từng từ', () => {
-    it('gắn trạng thái Đúng/Thiếu cho từng từ của câu hiện tại', () => {
-      const current = sentence({ transcript: 'hello world' });
-      component.sentences.set([current]);
-      component.userTyped.set('hello');
-
-      expect(component.sentenceWordStates(current)).toEqual([
-        { text: 'hello', state: 'correct' },
-        { text: 'world', state: 'pending' },
-      ]);
-    });
-
-    it('bỏ dấu câu khi hiển thị từng từ', () => {
-      const current = sentence({ transcript: 'Hello, world!' });
-      component.sentences.set([current]);
-
-      expect(component.sentenceWordStates(current).map((word) => word.text)).toEqual(['Hello', 'world']);
-    });
-  });
 });

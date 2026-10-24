@@ -11,6 +11,7 @@ import {
   ViewChild,
 } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CommonModule } from '@angular/common';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { Title } from '@angular/platform-browser';
@@ -20,6 +21,7 @@ import { YoutubePlayerComponent } from '../../components/youtube-player/youtube-
 import { DictationAudioPlayerComponent } from '../../components/dictation-audio-player/dictation-audio-player';
 import { DictationSubmitResponse, WordTiming } from '../../dto/dictation-submit.dto';
 import { API_CONFIG } from '../../../../core/config/api.config';
+import { HomeSidebarComponent } from '../../../home/components/home-sidebar/home-sidebar';
 import { tokenizeForDisplay } from '../../utils/word-normalization';
 import { paddedSegmentBounds } from '../../utils/segment-padding';
 
@@ -61,6 +63,7 @@ export interface TypingSlot {
   selector: 'app-dictation-practice-page',
   standalone: true,
   imports: [
+    HomeSidebarComponent,
     CommonModule,
     RouterLink,
     TranslocoDirective,
@@ -105,6 +108,11 @@ export class DictationPracticePageComponent {
 
   readonly lesson = signal<DictationLessonResponse | null>(null);
   readonly sentences = signal<DictationSentenceResponse[]>([]);
+
+  /** Thẻ gợi ý bài học cùng chủ đề (tab "Gợi ý bài học" ở panel phải). */
+  readonly relatedLessons = signal<
+    Array<{ id: number; title: string; level: string | null; thumbnail: string | null }>
+  >([]);
   readonly currentIndex = signal(0);
   readonly isLoading = signal(true);
   readonly error = signal<string | null>(null);
@@ -120,7 +128,12 @@ export class DictationPracticePageComponent {
   readonly isResetConfirmOpen = signal(false);
 
   // Player options & Loop controls (persisted in localStorage)
-  readonly autoLoop = signal<boolean>(this.readStoredBoolean('dictation_auto_loop', false));
+  /**
+   * Auto-loop mặc định TẮT và KHÔNG ghi nhớ giữa các phiên — trước đây bật một lần là
+   * localStorage giữ nguyên nên lần nào vào bài cũng tự lặp lại câu liên tục.
+   * Người học muốn nghe lại thì bấm nút nghe lại, hoặc tự bật auto-loop cho phiên đó.
+   */
+  readonly autoLoop = signal<boolean>(false);
   readonly pauseDelay = signal<number>(this.readStoredNumber('dictation_pause_delay', 1.5));
   readonly playbackRate = signal<number>(this.readStoredNumber('dictation_playback_rate', 1.0));
 
@@ -134,8 +147,11 @@ export class DictationPracticePageComponent {
   readonly autoSubmit = signal<boolean>(this.readStoredBoolean('dictation_auto_submit', false));
   readonly autoNext = signal<boolean>(this.readStoredBoolean('dictation_auto_next', false));
 
-  readonly showTranslation = signal<boolean>(this.readStoredBoolean('dictation_show_translation', false));
-  readonly showAllTranscripts = signal<boolean>(false);
+  /**
+   * Khung "Dịch" mặc định TẮT và KHÔNG ghi nhớ giữa các phiên — trước đây bật một lần là
+   * localStorage giữ nguyên nên lần nào vào bài khung cũng hiện sẵn.
+   */
+  readonly showTranslation = signal<boolean>(false);
 
   /** Đếm ngược 3-2-1 trước khi tự nộp / tự chuyển câu (null = không đếm). */
   readonly countdown = signal<number | null>(null);
@@ -155,6 +171,20 @@ export class DictationPracticePageComponent {
   readonly isMediaCollapsed = signal(this.readInitialMediaCollapsed());
   /** Nội dung thông báo cho trình đọc màn hình (aria-live). */
   readonly announcement = signal('');
+
+  /** Trạng thái mở taskbar (sidebar) trên mobile. */
+  readonly drawerOpen = signal(false);
+
+  openDrawer(): void {
+    this.drawerOpen.set(true);
+  }
+
+  closeDrawer(): void {
+    this.drawerOpen.set(false);
+  }
+
+  /** Bật animation ĐỎ cho hàng chip khi câu chưa đúng 100% (tự tắt sau ~0.6s). */
+  readonly wrongFlash = signal(false);
 
   /**
    * Mốc thời gian từng từ, khoá theo sentence id.
@@ -411,6 +441,14 @@ export class DictationPracticePageComponent {
   constructor() {
     this.watchKeyboardInset();
 
+    // Nghe paramMap thay vì snapshot: bấm card gợi ý / đổi bài khác id thì
+    // Angular TÁI DÙNG component (không chạy lại khởi tạo) ⇒ phải nạp lại theo param.
+    this.route.paramMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((params) => {
+      const changedId = Number(params.get('id'));
+      if (changedId && changedId !== this.lesson()?.id) {
+        this.loadLesson(changedId);
+      }
+    });
     const idParam = this.route.snapshot.paramMap.get('id');
     const lessonId = idParam ? Number(idParam) : null;
 
@@ -749,6 +787,7 @@ export class DictationPracticePageComponent {
         const data = res.data!;
         this.lesson.set(data);
         this.sentences.set(this.sanitizeSentenceTimestamps(data.sentences ?? []));
+        this.loadRelatedLessons(data.id);
         this.currentIndex.set(0);
         this.userTyped.set('');
         this.submitResult.set(null);
@@ -808,6 +847,10 @@ export class DictationPracticePageComponent {
     this.userTyped.set('');
     this.submitResult.set(null);
     this.submitError.set(null);
+    // Gợi ý đã mở là theo TỪNG CÂU: chuyển câu (kể cả quay lại câu cũ) thì các chip che lại
+    // như ban đầu, bấm mới hiện. Nếu không xoá, chỉ số từ trùng nhau sẽ làm lộ từ ở câu khác.
+    this.revealedWordIndexes.set(new Set());
+    this.firstLetterWordIndexes.set(new Set());
 
     this.playSentenceAt(index);
     this.focusAnswerInput();
@@ -843,16 +886,9 @@ export class DictationPracticePageComponent {
     }
   }
 
+  /** Bật/tắt auto-loop cho RIÊNG phiên làm việc này (không ghi localStorage). */
   toggleAutoLoop(): void {
-    this.autoLoop.update((v) => {
-      const next = !v;
-      try {
-        localStorage.setItem('dictation_auto_loop', String(next));
-      } catch (error) {
-        void error;
-      }
-      return next;
-    });
+    this.autoLoop.update((v) => !v);
   }
 
   setPlaybackRate(speed: number): void {
@@ -932,16 +968,9 @@ export class DictationPracticePageComponent {
     }
   }
 
+  /** Bật/tắt khung "Dịch" cho RIÊNG phiên làm việc này (không ghi localStorage). */
   toggleShowTranslation(): void {
-    this.showTranslation.update((v) => {
-      const next = !v;
-      try {
-        localStorage.setItem('dictation_show_translation', String(next));
-      } catch (error) {
-        void error;
-      }
-      return next;
-    });
+    this.showTranslation.update((v) => !v);
   }
 
   /** "Đặt lại tiến độ": quay về câu đầu và xoá trạng thái gõ hiện tại. */
@@ -954,11 +983,6 @@ export class DictationPracticePageComponent {
       this.playSentenceAt(0);
     }
     this.focusAnswerInput();
-  }
-
-  /** "Hiện": bật/tắt hiển thị transcript của toàn bộ các câu đã mở khoá. */
-  toggleShowAll(): void {
-    this.showAllTranscripts.update((v) => !v);
   }
 
   readonly segmentProgress = computed(() => {
@@ -1116,6 +1140,11 @@ export class DictationPracticePageComponent {
   }
 
   onTypingInput(value: string): void {
+    // Sửa lại ⇒ xoá trạng thái ĐÃ CHẤM để Enter tiếp theo nộp lại
+    if (this.submitResult()) {
+      this.submitResult.set(null);
+      this.submitError.set(null);
+    }
     this.userTyped.set(value);
     this.submitError.set(null);
     // Gõ thêm là hành động chủ động → huỷ đếm ngược tự động.
@@ -1181,7 +1210,21 @@ export class DictationPracticePageComponent {
     if (keyboardEvent.isComposing) return;
     event.preventDefault();
     if (this.isSubmitting()) return;
-    this.onPrimaryAction();
+    this.onEnterAction();
+  }
+
+  /**
+   * ENTER: chưa nộp ⇒ nộp. Đã nộp + đúng 100% ⇒ sang câu.
+   * Còn lại (chưa đúng 100%) ⇒ NỘP LẠI (dù không sửa gì) — không tự sang câu.
+   */
+  onEnterAction(): void {
+    if (this.submitResult() && this.isSentenceComplete()) {
+      this.onPrimaryAction();
+      return;
+    }
+    if (this.userTyped().trim()) {
+      this.submitAnswer();
+    }
   }
 
   /**
@@ -1218,14 +1261,17 @@ export class DictationPracticePageComponent {
     this.focusAnswerInput();
   }
 
-  /** Chip có thể bấm để ẩn/hiện từ (trừ khi câu đã hoàn tất). */
+  /**
+   * Chip có thể bấm để ẩn/hiện từ.
+   * <p>KHÔNG chặn theo "câu đã hoàn tất" nữa: khi quay lại một câu đã trả lời, ô nhập đã được
+   * xoá trống nên các từ hiện lại dạng che ••• — người học vẫn phải bấm ra xem được.
+   */
   canRevealWord(slot: TypingSlot): boolean {
-    return !this.isSentenceComplete() && slot.index < this.answerWords().length;
+    return slot.index < this.answerWords().length;
   }
 
   /** Bấm chip để ẩn/hiện trọn từ tại vị trí đó (đánh dấu đã dùng gợi ý khi mở). */
   revealWordAt(index: number): void {
-    if (this.isSentenceComplete()) return;
     const target = this.answerWords()[index];
     if (!target) return;
 
@@ -1328,6 +1374,13 @@ export class DictationPracticePageComponent {
           const result = res.data!;
           this.submitResult.set(result);
 
+          // Chưa đúng 100% ⇒ nháy ĐỎ toàn bộ chip rồi tự khôi phục
+          if (result.accuracy < 100) {
+            this.wrongFlash.set(false);
+            setTimeout(() => this.wrongFlash.set(true));
+            setTimeout(() => this.wrongFlash.set(false), 700);
+          }
+
           // Lưu mốc thời gian theo từ của câu vừa nộp để bấm từ sai nghe đúng từ đó.
           if (result.wordTimings?.length) {
             this.wordTimings.update((current) => {
@@ -1336,9 +1389,9 @@ export class DictationPracticePageComponent {
               return next;
             });
           }
-          // Rail danh sách câu bên phải chỉ mở transcript khi câu chấm ĐÚNG 100%
-          // VÀ không dùng gợi ý (backend cũng kiểm tra lại ở phía server).
-          if (result.accuracy >= 100 && !this.isCurrentAssisted()) {
+          // Rail danh sách câu bên trái mở transcript khi câu chấm ĐÚNG 100% — kể cả khi có
+          // dùng gợi ý (đã qua câu thì cần đối chiếu đáp án đầy đủ; backend cũng mở khoá như vậy).
+          if (result.accuracy >= 100) {
             this.patchCurrentSentenceTranscript(sentence.id, result.correctTranscript);
           }
           this.isSubmitting.set(false);
@@ -1495,7 +1548,19 @@ export class DictationPracticePageComponent {
    * (nghe đúng từ mình gõ sai — thứ mà trước đây phải nghe lại cả câu),
    * ngược lại thì nghe lại cả câu.
    */
+  /**
+   * Bấm chip từ ở khối "Transcript đã mở khoá":
+   *   - từ còn che (•••) ⇒ HIỆN từ đó (tính là đã dùng gợi ý, giống Alt+R);
+   *   - từ đã hiện      ⇒ NGHE LẠI đúng từ đó.
+   */
   onWordClick(wordIndex: number): void {
+    const slot = this.getCharacterSlots()[wordIndex];
+    if (slot && slot.display.includes('•')) {
+      this.revealWordAt(wordIndex);
+      this.focusAnswerInput();
+      return;
+    }
+
     const sentence = this.currentSentence();
     const player = this.activePlayer;
     if (!sentence || !player?.isReady()) {
@@ -1533,8 +1598,12 @@ export class DictationPracticePageComponent {
     return timings.find((timing) => timing.index === wordIndex) ?? null;
   }
 
-  /** Nhãn/tooltip của nút từ, đổi theo việc có mốc thời gian theo từ hay không. */
+  /** Nhãn/tooltip của nút từ: còn che ⇒ "Xem từ"; đã hiện ⇒ nghe lại theo mốc thời gian từ. */
   wordClickLabel(wordIndex: number): string {
+    const slot = this.getCharacterSlots()[wordIndex];
+    if (slot && slot.display.includes('•')) {
+      return this.transloco.translate('dictation.wordHint');
+    }
     const sentence = this.currentSentence();
     const hasTiming = sentence
       ? this.wordTimingFor(sentence.id, wordIndex) !== null
@@ -1542,6 +1611,26 @@ export class DictationPracticePageComponent {
     return hasTiming
       ? this.transloco.translate('dictation.replayThisWord')
       : this.transloco.translate('dictation.clickToReplayWord');
+  }
+
+  /** Tải danh sách bài cùng chủ đề; lỗi/không có thì để rỗng (tab hiện thông báo). */
+  private loadRelatedLessons(lessonId: number): void {
+    this.dictationService.getRelatedLessons(lessonId).subscribe({
+      next: (res) => this.relatedLessons.set(
+        (res.data ?? []).map((item) => ({
+          id: item.id,
+          title: item.title,
+          level: item.level ?? null,
+          thumbnail: this.fullUrl(item.thumbnailUrl),
+        })),
+      ),
+      error: () => this.relatedLessons.set([]),
+    });
+  }
+
+  /** Mở bài gợi ý (cùng route luyện, đổi id). */
+  openRelatedLesson(id: number): void {
+    void this.router.navigate(['/home/dictation', id]);
   }
 
   goBackToList(): void {
@@ -1578,26 +1667,19 @@ export class DictationPracticePageComponent {
     );
   }
 
+  /**
+   * Số chấm của MỘT TỪ trong rail (kiểu S English): bằng số ký tự của từ đó.
+   * Kẹp trong khoảng 2–10 chấm để từ rất ngắn/dài vẫn nhìn gọn.
+   */
+  sentenceDotOffsets(sentence: DictationSentenceResponse, wordIndex: number): number[] {
+    const lengths = sentence.wordLengths ?? [];
+    const length = lengths[wordIndex] ?? 3;
+    return Array.from({ length: Math.min(Math.max(length, 2), 10) }, (_, index) => index);
+  }
+
   /** Xem trước câu trong sidebar: transcript nếu đã mở khoá. */
   getSentencePreview(sentence: DictationSentenceResponse): string {
     return this.stripSpeakerMarkers(sentence.transcript ?? '').trim();
-  }
-
-  /**
-   * Từng từ của câu kèm trạng thái đối chiếu (giống tab Transcript của S English).
-   * <p>Chỉ câu hiện tại mới có trạng thái; các câu khác trả về `null`.
-   */
-  sentenceWordStates(
-    sentence: DictationSentenceResponse,
-  ): Array<{ text: string; state: WordSlotState | null }> {
-    const tokens = tokenizeForDisplay(this.getSentencePreview(sentence));
-    const isCurrent = sentence.id === this.currentSentence()?.id;
-    const slots = isCurrent ? this.getCharacterSlots() : [];
-
-    return tokens.map((token, index) => ({
-      text: token.raw,
-      state: isCurrent ? (slots[index]?.state ?? null) : null,
-    }));
   }
 
   /**

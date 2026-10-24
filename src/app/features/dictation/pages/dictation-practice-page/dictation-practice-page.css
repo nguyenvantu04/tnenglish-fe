@@ -62,3 +62,22 @@
     animation: none;
   }
 }
+
+
+/* Nháy ĐỎ toàn bộ hàng chip khi nộp mà chưa đúng 100% (rồi tự khôi phục). */
+@keyframes wrong-flash-shake {
+  0%, 100% { transform: translateX(0); }
+  15% { transform: translateX(-6px); }
+  30% { transform: translateX(6px); }
+  45% { transform: translateX(-4px); }
+  60% { transform: translateX(4px); }
+  75% { transform: translateX(-2px); }
+}
+.wrong-flash {
+  animation: wrong-flash-shake 0.55s ease-in-out;
+}
+.wrong-flash > * {
+  border-color: color-mix(in srgb, #e11d48 55%, transparent) !important;
+  background-color: color-mix(in srgb, #e11d48 12%, transparent) !important;
+  color: #be123c !important;
+}

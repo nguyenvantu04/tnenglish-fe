@@ -4,13 +4,20 @@ import { Observable } from 'rxjs';
 import { ApiResponse } from '../../../core/dto/api-response.dto';
 import { PageResponse } from '../../../core/dto/page-response.dto';
 import { API_CONFIG } from '../../../core/config/api.config';
-import { DictationLessonResponse } from '../dto/dictation-lesson.dto';
+import { DictationLessonResponse, RelatedDictationLesson } from '../dto/dictation-lesson.dto';
 import { DictationSubmitRequest, DictationSubmitResponse } from '../dto/dictation-submit.dto';
 
 @Injectable({ providedIn: 'root' })
 export class DictationService {
   private readonly http = inject(HttpClient);
   private readonly base = `${API_CONFIG.baseUrl}/dictation-lessons`;
+
+  /** Các bài KHÁC cùng chủ đề (tab "Gợi ý bài học"). Trả rỗng nếu bài chưa gán chủ đề. */
+  getRelatedLessons(lessonId: number): Observable<ApiResponse<RelatedDictationLesson[]>> {
+    return this.http.get<ApiResponse<RelatedDictationLesson[]>>(`${this.base}/${lessonId}/related`, {
+      withCredentials: API_CONFIG.withCredentials,
+    });
+  }
 
   /** Lấy danh sách bài nghe (chỉ published). Hỗ trợ anonymous. */
   getAll(params: { page?: number; size?: number } = {}): Observable<ApiResponse<PageResponse<DictationLessonResponse>>> {

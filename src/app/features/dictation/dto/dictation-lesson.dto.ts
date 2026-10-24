@@ -36,6 +36,14 @@ export interface DictationSentenceResponse {
   createdAt: string;
 }
 
+/** Thẻ gợi ý bài học CÙNG CHỦ ĐỀ (tab "Gợi ý bài học"). */
+export interface RelatedDictationLesson {
+  id: number;
+  title: string;
+  level: DictationLevel;
+  thumbnailUrl: string | null;
+}
+
 export interface DictationLessonResponse {
   id: number;
   title: string;

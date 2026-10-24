@@ -14,6 +14,8 @@ export interface AdminDictationLessonUpdateRequest {
   description?: string;
   youtubeUrl?: string;
   level?: DictationLevel;
+  /** Chủ đề (bảng categories) — null/undefined = giữ nguyên chủ đề cũ. */
+  categoryId?: number | null;
   sentences?: DictationSentenceRequest[];
 }
 
@@ -21,6 +23,8 @@ export interface AdminDictationLessonAutoCreateRequest {
   youtubeUrl: string;
   title?: string;
   level?: DictationLevel;
+  /** Chủ đề (bảng categories). Có thể null. */
+  categoryId?: number | null;
 }
 
 // Reuse response shape from user feature for simplicity (admin gets full sentences)
