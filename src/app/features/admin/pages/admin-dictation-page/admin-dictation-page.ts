@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal } from '
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { TranslocoDirective } from '@jsverse/transloco';
+import { NgSelectComponent } from '@ng-select/ng-select';
 import { AdminDictationService } from '../../services/admin-dictation.service';
 import { AdminCategoryService } from '../../services/admin-category.service';
 import {
@@ -20,12 +21,12 @@ import {
 } from '../../../../core/services/video-notification-websocket.service';
 import { AdminI18nService } from '../../services/admin-i18n.service';
 
-const LEVEL_OPTIONS: readonly Exclude<DictationLevel, null>[] = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'];
+const LEVEL_OPTIONS: Exclude<DictationLevel, null>[] = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'];
 
 @Component({
   selector: 'app-admin-dictation-page',
   standalone: true,
-  imports: [FormsModule, TranslocoDirective, AdminConfirmDialogComponent, AdminPaginationComponent],
+  imports: [FormsModule, TranslocoDirective, NgSelectComponent, AdminConfirmDialogComponent, AdminPaginationComponent],
   templateUrl: './admin-dictation-page.html',
   styleUrl: '../../styles/admin-shells.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

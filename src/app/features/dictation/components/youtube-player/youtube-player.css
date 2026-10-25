@@ -79,22 +79,23 @@
   transform: translateY(-1px);
 }
 
-/* Segment Overlay */
+/* Segment Overlay: pill nhỏ gọn góc trên video (Câu #1/16) */
 .segment-overlay {
   position: absolute;
-  top: 12px;
-  left: 12px;
+  top: 8px;
+  left: 8px;
   background: color-mix(in srgb, var(--color-premium-dark) 80%, transparent);
   color: var(--color-surface-bright);
-  padding: 6px 14px;
+  padding: 3px 9px;
   border-radius: 9999px;
-  font-size: 0.75rem;
+  font-size: 0.68rem;
   font-weight: 600;
+  letter-spacing: 0.01em;
   z-index: 20;
   pointer-events: none;
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 5px;
   backdrop-filter: blur(4px);
 }
 
@@ -106,8 +107,8 @@
 
 .segment-badge::before {
   content: '';
-  width: 8px;
-  height: 8px;
+  width: 6px;
+  height: 6px;
   background: var(--color-brand-500);
   border-radius: 50%;
   animation: ytPulse 1.5s ease-in-out infinite;

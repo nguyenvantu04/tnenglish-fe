@@ -876,6 +876,8 @@
       "titleOptional": "Title (leave blank to auto-fetch from YouTube)",
       "levelLabel": "Level",
       "levelAuto": "Auto / Unspecified",
+      "categoryLabel": "Category",
+      "categoryNone": "None / Unspecified",
       "subtitleLangLabel": "Preferred subtitle language",
       "subtitleLangPlaceholder": "e.g. en, vi",
       "colThumbnail": "Image",

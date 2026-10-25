@@ -5,22 +5,21 @@
 >
   <!-- Taskbar (sidebar) dùng chung với trang danh sách ⇒ trang luyện cũng có nav -->
   <app-home-sidebar [mobileOpen]="drawerOpen()" (closeMobile)="closeDrawer()" id="home-sidebar-dictation-practice" />
-  <!-- overflow-y-auto: trên mobile KHÔNG có vùng cuộn riêng nên <main> phải cuộn được;
-       trên desktop (lg) thì flex-1 + min-h-0 giữ đúng chiều cao nên không sinh cuộn thừa. -->
-  <main class="flex min-w-0 flex-1 flex-col overflow-y-auto">
+  <!-- overflow-y-auto trên mobile/tablet; trên desktop (lg) cố định theo 100dvh để 2 cột tự cuộn độc lập -->
+  <main class="flex min-w-0 flex-1 flex-col overflow-y-auto lg:h-[100dvh] lg:overflow-hidden">
   <!-- Vùng thông báo cho trình đọc màn hình.
        KHÔNG announce theo từng phím gõ (anti-pattern WCAG) — chỉ set khi đổi câu
        hoặc khi có kết quả chấm điểm. -->
   <div class="sr-only" aria-live="polite" aria-atomic="true">{{ announcement() }}</div>
   <!-- ============================ TOP HEADER ============================ -->
   <header
-    class="sticky top-0 z-40 flex flex-wrap items-center justify-between gap-x-3 gap-y-2 border-b border-[var(--hairline)] bg-[var(--color-surface-bright)]/95 px-4 py-2.5 backdrop-blur-md"
+    class="sticky top-0 z-40 flex flex-wrap items-center justify-between gap-x-3 gap-y-2 border-b border-[var(--hairline)] bg-[var(--color-surface-bright)]/95 px-4 py-1 backdrop-blur-md"
   >
     <!-- Left: Navigation & Lesson Info -->
     <div class="flex min-w-0 items-center gap-2.5">
       <a
         routerLink="/home/dictation"
-        class="grid h-9 w-9 shrink-0 place-items-center rounded-lg border border-[var(--hairline)] bg-[var(--color-surface)] text-[var(--color-on-surface)] transition hover:border-[var(--color-brand-400)] hover:bg-[var(--color-brand-50)] hover:text-[var(--color-brand-600)]"
+        class="grid h-8 w-8 shrink-0 place-items-center rounded-lg border border-[var(--hairline)] bg-[var(--color-surface)] text-[var(--color-on-surface)] transition hover:border-[var(--color-brand-400)] hover:bg-[var(--color-brand-50)] hover:text-[var(--color-brand-600)]"
         [attr.aria-label]="t('dictation.backToList')"
         [title]="t('dictation.backToList')"
       >
@@ -37,7 +36,7 @@
         {{ lvl }}
       </span>
 
-      <h1 class="max-w-[200px] truncate font-display text-sm font-bold tracking-tight text-[var(--color-on-surface)] sm:max-w-xs md:max-w-md md:text-base" [title]="lesson()?.title || ''">
+      <h1 class="max-w-[200px] truncate font-display text-[0.8125rem] font-bold tracking-tight text-[var(--color-on-surface)] sm:max-w-xs md:max-w-md" [title]="lesson()?.title || ''">
         {{ lesson()?.title || t('common.loading') }}
       </h1>
     </div>
@@ -46,17 +45,17 @@
     <div class="flex items-center gap-2">
       <!-- Media Type Segmented Control -->
       <div
-        class="inline-flex items-center gap-0.5 rounded-lg border border-[var(--hairline)] bg-[var(--color-surface)] p-1"
+        class="inline-flex items-center gap-0.5 rounded-lg bg-[var(--color-surface-container)] p-0.5"
         role="group"
         [attr.aria-label]="t('dictation.mediaSourceLabel')"
       >
         <button
           type="button"
-          class="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-bold transition sm:px-3 sm:py-1.5"
+          class="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-bold transition sm:px-3 sm:py-1.5"
           [ngClass]="
             playbackMode() === 'video'
-              ? 'border border-[var(--hairline)] bg-[var(--color-surface-bright)] text-[var(--color-on-surface)] shadow-xs'
-              : 'border border-transparent text-[var(--color-on-surface-muted)] hover:text-[var(--color-on-surface)]'
+              ? 'bg-[var(--color-surface-bright)] text-[var(--color-on-surface)] shadow-xs'
+              : 'text-[var(--color-on-surface-muted)] hover:text-[var(--color-on-surface)]'
           "
           (click)="setPlaybackMode('video')"
         >
@@ -75,11 +74,11 @@
 
         <button
           type="button"
-          class="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-bold transition sm:px-3 sm:py-1.5"
+          class="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-bold transition sm:px-3 sm:py-1.5"
           [ngClass]="
             playbackMode() === 'audio'
-              ? 'border border-[var(--hairline)] bg-[var(--color-surface-bright)] text-[var(--color-on-surface)] shadow-xs'
-              : 'border border-transparent text-[var(--color-on-surface-muted)] hover:text-[var(--color-on-surface)]'
+              ? 'bg-[var(--color-surface-bright)] text-[var(--color-on-surface)] shadow-xs'
+              : 'text-[var(--color-on-surface-muted)] hover:text-[var(--color-on-surface)]'
           "
           (click)="setPlaybackMode('audio')"
         >
@@ -95,7 +94,7 @@
       <!-- Shortcuts Dialog Button -->
       <button
         type="button"
-        class="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[var(--hairline)] bg-[var(--color-surface)] px-2.5 text-xs font-bold text-[var(--color-on-surface-muted)] transition hover:border-[var(--color-brand-400)] hover:text-[var(--color-brand-600)]"
+        class="inline-flex h-8 items-center gap-1.5 rounded-lg border border-[var(--hairline)] bg-[var(--color-surface)] px-2.5 text-xs font-bold text-[var(--color-on-surface-muted)] transition hover:border-[var(--color-brand-400)] hover:text-[var(--color-brand-600)]"
         [attr.aria-label]="t('dictation.shortcutsLabel')"
         [title]="t('dictation.shortcutsLabel')"
         (click)="openShortcutsModal()"
@@ -135,30 +134,9 @@
     *ngIf="!isLoading() && !error() && currentSentence() as sentence"
   >
     <!-- Media Frame (strictly above-the-fold) -->
-    <div class="overflow-hidden rounded-xl border border-[var(--hairline)] bg-transparent p-2 shadow-[var(--shadow-card)] lg:col-start-1 lg:row-start-1 lg:rounded-none lg:border-0 lg:border-b lg:border-[var(--hairline)] lg:p-3 lg:shadow-none">
-      <!-- Header row: nút thu gọn media để dành chỗ cho ô nhập (quan trọng trên mobile) -->
-      <div class="flex items-center justify-between gap-2 px-1 pb-1.5">
-        <span class="text-[0.68rem] font-extrabold uppercase tracking-[0.08em] text-[var(--color-on-surface-muted)]">
-          {{ t('dictation.mediaLabel') }}
-        </span>
-        <button
-          type="button"
-          class="relative inline-flex h-7 items-center gap-1 rounded-lg border border-[var(--hairline)] bg-[var(--color-surface)] px-2 text-[0.68rem] font-bold text-[var(--color-on-surface-muted)] transition before:absolute before:-inset-2 before:content-[''] hover:border-[var(--color-brand-400)] hover:text-[var(--color-brand-600)]"
-          [attr.aria-expanded]="!isMediaCollapsed()"
-          [attr.aria-label]="isMediaCollapsed() ? t('dictation.showMedia') : t('dictation.hideMedia')"
-          (click)="toggleMediaCollapsed()"
-        >
-          <svg class="h-3 w-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" [class.rotate-180]="isMediaCollapsed()">
-            <polyline points="6 9 12 15 18 9" />
-          </svg>
-          <span>{{ isMediaCollapsed() ? t('dictation.showMedia') : t('dictation.hideMedia') }}</span>
-        </button>
-      </div>
-
-      <ng-container *ngIf="!isMediaCollapsed()">
-      <!-- Khung video: giữ đúng 16:9 nhưng GIỚI HẠN BỀ RỘNG cho vừa phải (không chiếm hết màn hình).
-           max-w = min(bề rộng cột, 720px, phần vừa chiều cao khả dụng) ⇒ ảnh 16:9 không bị cắt. -->
-      <div *ngIf="playbackMode() === 'video'" class="relative mx-auto aspect-video w-full max-w-[min(100%,560px,calc((100dvh-30rem)*16/9))] overflow-hidden rounded-xl bg-[var(--color-premium-dark)]">
+    <div class="overflow-hidden rounded-xl border border-[var(--hairline)] bg-transparent p-1.5 shadow-[var(--shadow-card)] lg:col-start-1 lg:row-start-1 lg:rounded-none lg:border-0 lg:border-b lg:border-[var(--hairline)] lg:p-2.5 lg:shadow-none">
+      <!-- Khung video: 16:9 nâng kích thước lên cân đối (max-w 620px, max-h-60 / max-h-64) để xem rõ video mà vẫn vừa vặn màn hình -->
+      <div *ngIf="playbackMode() === 'video'" class="relative mx-auto aspect-video w-full max-w-[min(100%,620px,calc((100dvh-28rem)*16/9))] max-h-60 lg:max-h-64 overflow-hidden rounded-xl bg-[var(--color-premium-dark)]">
         <app-youtube-player
           *ngIf="videoId()"
           class="block h-full w-full"
@@ -200,12 +178,11 @@
           {{ t('dictation.noAudio') }}
         </div>
       </div>
-      </ng-container>
     </div>
 
     <!-- Unified Audio Transport Console with Interactive Timeline Scrubber -->
     <div
-      class="flex flex-col gap-2 border-b border-[var(--hairline)] pb-3 lg:col-start-1 lg:row-start-2 lg:px-6 lg:pt-3 lg:pb-2"
+      class="flex flex-col gap-1 border-b border-[var(--hairline)] pb-2 lg:col-start-1 lg:row-start-2 lg:px-6 lg:pt-2 lg:pb-1.5"
     >
       
 
@@ -336,124 +313,99 @@
     </div>
 
     <!-- ==================== RIGHT COLUMN: PRACTICE ==================== -->
-    <section class="flex min-w-0 flex-col lg:col-start-1 lg:row-start-3 lg:h-full lg:overflow-y-auto lg:px-6 lg:py-4 studio-list-scroll">
-      <div class="mx-auto flex w-full max-w-4xl flex-col gap-3.5 lg:gap-4">
+    <section class="flex min-w-0 flex-col lg:col-start-1 lg:row-start-3 lg:h-full lg:overflow-y-auto lg:px-6 lg:py-2.5 studio-list-scroll">
+      <div class="mx-auto flex w-full max-w-4xl flex-col gap-2.5 lg:gap-3">
 
       <!-- ==================== HERO DICTATION WORKSPACE ==================== -->
       <div
-        class="flex flex-col gap-3.5 sm:gap-4"
+        class="flex flex-col gap-2.5 sm:gap-3"
       >
-        <!-- Workspace Header: sentence badge + behaviour toggles (trạng thái đã dời xuống strip ngay trên ô nhập) -->
-        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--hairline)] pb-2.5">
+        <!-- Header strip gộp gọn: số câu, tiến độ từ, tự nộp, tự tiếp và phím tắt — gom về 1 hàng duy nhất -->
+        <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded-lg border border-[var(--hairline)] bg-[var(--color-surface)] px-3 py-1.5 text-xs">
+          <!-- Trái: Số câu + số từ + phần trăm khớp -->
           <div class="flex items-center gap-2">
-            <span class="rounded-full bg-[var(--color-brand-100)] px-2.5 py-0.5 text-xs font-extrabold text-[var(--color-brand-700)]">
-              #{{ currentIndex() + 1 }}
+            <span class="rounded-md bg-[var(--color-brand-100)] px-2 py-0.5 font-display text-xs font-bold text-[var(--color-brand-700)]">
+              #{{ currentIndex() + 1 }}/{{ sentences().length }}
+            </span>
+
+            <span class="tabular-nums font-semibold text-[var(--color-on-surface-muted)]">
+              {{ typedWordCount() }}<ng-container *ngIf="expectedWordCount() as total">/{{ total }}</ng-container> {{ t('dictation.wordsUnit') }}
+            </span>
+
+            <span
+              *ngIf="isSentenceComplete()"
+              class="rounded-full bg-emerald-100 px-2 py-0.5 text-[0.68rem] font-bold text-emerald-700"
+            >{{ t('dictation.sentenceCompleted') }}</span>
+
+            <span
+              *ngIf="effectiveTranscript()"
+              class="tabular-nums font-semibold"
+              [ngClass]="wordMatchPercentage() >= 80 ? 'text-emerald-600' : 'text-[var(--color-on-surface-muted)]'"
+            >
+              {{ wordMatchPercentage() }}%
             </span>
 
             <span
               *ngIf="isCurrentAssisted()"
-              class="rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-extrabold text-amber-800"
+              class="rounded-md bg-amber-100 px-1.5 py-0.2 text-[0.65rem] font-bold text-amber-800"
               [title]="t('dictation.assistedBadgeHint')"
             >
               {{ t('dictation.assistedBadge') }}
             </span>
           </div>
 
-          <div class="flex flex-wrap items-center gap-x-3 gap-y-1.5">
-            <!-- Auto-Submit Toggle (tách khỏi auto-next, mặc định TẮT) -->
+          <!-- Phải: 2 nút toggle (Tự nộp, Tự tiếp) + gợi ý phím tắt nhỏ gọn -->
+          <div class="flex items-center gap-3">
             <button
               type="button"
-              class="inline-flex items-center gap-1.5 text-xs font-bold text-[var(--color-on-surface-muted)] transition hover:text-[var(--color-on-surface)]"
+              class="inline-flex items-center gap-1.5 font-semibold text-[var(--color-on-surface-muted)] transition hover:text-[var(--color-on-surface)]"
               role="switch"
               [attr.aria-checked]="autoSubmit()"
               (click)="toggleAutoSubmit()"
             >
               <span
-                class="relative inline-block h-4 w-7 rounded-full transition"
+                class="relative inline-block h-3.5 w-6 rounded-full transition"
                 [ngClass]="autoSubmit() ? 'bg-[var(--color-brand-500)]' : 'bg-[color-mix(in_srgb,var(--color-outline)_35%,transparent)]'"
               >
                 <span
-                  class="absolute top-0.5 left-0.5 h-3 w-3 rounded-full bg-[var(--color-surface-bright)] transition-transform"
-                  [ngClass]="autoSubmit() ? 'translate-x-3' : 'translate-x-0'"
+                  class="absolute top-0.5 left-0.5 h-2.5 w-2.5 rounded-full bg-[var(--color-surface-bright)] transition-transform"
+                  [ngClass]="autoSubmit() ? 'translate-x-2.5' : 'translate-x-0'"
                 ></span>
               </span>
-              <span>{{ t('dictation.autoSubmit') }}</span>
+              <span class="text-[0.72rem]">{{ t('dictation.autoSubmit') }}</span>
             </button>
 
-            <!-- Auto-Next Toggle -->
             <button
               type="button"
-              class="inline-flex items-center gap-1.5 text-xs font-bold text-[var(--color-on-surface-muted)] transition hover:text-[var(--color-on-surface)]"
+              class="inline-flex items-center gap-1.5 font-semibold text-[var(--color-on-surface-muted)] transition hover:text-[var(--color-on-surface)]"
               role="switch"
               [attr.aria-checked]="autoNext()"
               (click)="toggleAutoNext()"
             >
               <span
-                class="relative inline-block h-4 w-7 rounded-full transition"
+                class="relative inline-block h-3.5 w-6 rounded-full transition"
                 [ngClass]="autoNext() ? 'bg-[var(--color-brand-500)]' : 'bg-[color-mix(in_srgb,var(--color-outline)_35%,transparent)]'"
               >
                 <span
-                  class="absolute top-0.5 left-0.5 h-3 w-3 rounded-full bg-[var(--color-surface-bright)] transition-transform"
-                  [ngClass]="autoNext() ? 'translate-x-3' : 'translate-x-0'"
+                  class="absolute top-0.5 left-0.5 h-2.5 w-2.5 rounded-full bg-[var(--color-surface-bright)] transition-transform"
+                  [ngClass]="autoNext() ? 'translate-x-2.5' : 'translate-x-0'"
                 ></span>
               </span>
-              <span>{{ t('dictation.autoNext') }}</span>
+              <span class="text-[0.72rem]">{{ t('dictation.autoNext') }}</span>
             </button>
 
-            <!-- Show/Hide Translation / Transcript Toggle -->
+            <span class="hidden items-center gap-1 text-[0.68rem] text-[var(--color-on-surface-muted)] lg:flex">
+              <kbd class="rounded border border-[var(--hairline)] bg-[var(--color-surface-bright)] px-1 font-mono">↵</kbd>
+              <span>{{ t('dictation.enterSubmit') }}</span>
+            </span>
           </div>
-        </div>
-
-        <!-- STATUS STRIP — dải trạng thái gọn nằm NGAY TRÊN ô nhập.
-             Khi đang gõ, mắt người học dán ở vùng ô nhập chứ không phải header trên cùng,
-             nên thông tin "đang ở câu nào / còn bao nhiêu từ / khớp mấy %" phải nằm ở đây. -->
-        <div
-          class="flex flex-wrap items-center gap-x-3 gap-y-1.5 rounded-lg border border-[var(--hairline)] bg-[var(--color-surface)] px-3 py-2"
-        >
-          <span class="font-display text-xs font-extrabold tabular-nums text-[var(--color-on-surface)]">
-            #{{ currentIndex() + 1 }} / {{ sentences().length }}
-          </span>
-
-          <span class="tabular-nums text-xs font-bold text-[var(--color-on-surface-muted)]">
-            {{ typedWordCount() }}<ng-container *ngIf="expectedWordCount() as total">/{{ total }}</ng-container>
-            {{ t('dictation.wordsUnit') }}
-          </span>
-
-          <!-- Câu đã chép đúng hết ⇒ hiện badge "Hoàn thành" như S English -->
-          <span
-            *ngIf="isSentenceComplete()"
-            class="rounded-full bg-emerald-100 px-2.5 py-0.5 text-[0.68rem] font-extrabold text-emerald-700"
-          >{{ t('dictation.sentenceCompleted') }}</span>
-
-          <span
-            *ngIf="effectiveTranscript()"
-            class="tabular-nums text-xs font-bold"
-            [ngClass]="wordMatchPercentage() >= 80 ? 'text-emerald-600' : 'text-[var(--color-on-surface-muted)]'"
-          >
-            {{ t('dictation.matchLabel', { percent: wordMatchPercentage() }) }}
-          </span>
-
-          <span
-            *ngIf="!effectiveTranscript()"
-            class="text-xs font-medium text-[var(--color-on-surface-muted)]"
-          >
-            {{ t('dictation.listeningPrompt') }}
-          </span>
-
-          <!-- Nhắc phím tắt inline (chỉ desktop — trên mobile quá hẹp) -->
-          <span class="ml-auto hidden items-center gap-1.5 text-[0.68rem] font-semibold text-[var(--color-on-surface-muted)] md:flex">
-            <kbd class="rounded border border-[var(--hairline)] bg-[var(--color-surface-bright)] px-1.5 py-0.5 font-mono">↵</kbd>
-            <span>{{ t('dictation.enterSubmit') }}</span>
-            <kbd class="ml-1 rounded border border-[var(--hairline)] bg-[var(--color-surface-bright)] px-1.5 py-0.5 font-mono">Ctrl</kbd>
-            <span>{{ t('dictation.ctrlReplay') }}</span>
-          </span>
         </div>
 
         <div class="flex flex-col gap-3">
         <!-- HERO INPUT FIELD (Pattern A: wrapper .field sở hữu focus ring, con headless — R3 & R11)
              Dùng <textarea> thay <input> để câu dài không tràn ngang và người học
              review lại được toàn bộ câu mình vừa gõ trước khi nộp. -->
-        <div class="field order-2 flex min-h-12 items-start gap-2 rounded-xl border-2 px-5 py-2 transition lg:order-1">
+        <div class="field order-2 flex min-h-11 items-start gap-2 rounded-xl border-2 px-4 py-1.5 transition lg:order-1">
           <textarea
             #answerInput
             id="dictation-answer"
@@ -463,7 +415,7 @@
             (keydown)="onInputKeydown($event)"
             (keydown.enter)="onAnswerEnter($event)"
             [disabled]="isSubmitting()"
-            class="min-w-0 flex-1 resize-none overflow-hidden bg-transparent text-[1.25rem] leading-relaxed font-medium tracking-[0.01em] text-[var(--color-on-surface)] outline-none focus:outline-none focus:ring-0 focus-visible:outline-none border-none shadow-none placeholder:text-[var(--color-on-surface-muted)]"
+            class="min-w-0 flex-1 resize-none overflow-hidden bg-transparent text-[1.15rem] leading-relaxed font-medium tracking-[0.01em] text-[var(--color-on-surface)] outline-none focus:outline-none focus:ring-0 focus-visible:outline-none border-none shadow-none placeholder:text-[var(--color-on-surface-muted)]"
             [placeholder]="isSentenceComplete() ? t('dictation.allWordsShown') : t('dictation.inputPlaceholder')"
             autocomplete="off"
             spellcheck="false"
@@ -509,7 +461,7 @@
               <button
                 *ngFor="let slot of typingSlots()"
                 type="button"
-                class="inline-flex items-center gap-1.5 rounded-lg border px-3.5 py-2 text-sm font-medium transition-colors disabled:cursor-default"
+                class="inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-xs font-medium transition-colors disabled:cursor-default"
                 [ngClass]="{
                   'border-green-500/30 bg-green-500/10 text-green-600': slot.visual === 'correct',
                   'border-yellow-500/50 bg-yellow-500/10 text-yellow-700': slot.visual === 'partial',
@@ -640,13 +592,13 @@
           <!-- Hero Primary Action Button (Using token shadow) -->
           <button
             type="button"
-            class="inline-flex min-h-12 items-center gap-2 rounded-xl bg-[var(--color-brand-500)] px-6 py-2.5 font-display text-sm font-bold text-white shadow-[var(--shadow-glow)] transition hover:-translate-y-px hover:bg-[var(--color-brand-600)] disabled:cursor-not-allowed disabled:opacity-50 disabled:shadow-none"
+            class="inline-flex h-9 items-center gap-1.5 rounded-lg bg-[var(--color-brand-500)] px-4 py-1.5 font-display text-xs font-bold text-white shadow-sm transition hover:-translate-y-px hover:bg-[var(--color-brand-600)] disabled:cursor-not-allowed disabled:opacity-50 disabled:shadow-none"
             [disabled]="isSubmitting() || (!userTyped().trim() && !submitResult())"
             (click)="onPrimaryAction()"
           >
-            <span *ngIf="isSubmitting()" class="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent"></span>
+            <span *ngIf="isSubmitting()" class="h-3.5 w-3.5 animate-spin rounded-full border-2 border-white border-t-transparent"></span>
             <span>{{ submitResult() ? t('dictation.next') : t('dictation.checkAndSave') }}</span>
-            <kbd class="rounded border border-white/40 bg-white/15 px-1.5 py-0.2 font-mono text-[0.62rem]">↵</kbd>
+            <kbd class="rounded border border-white/40 bg-white/15 px-1 py-0.2 font-mono text-[0.6rem]">↵</kbd>
           </button>
         </div>
       </div>

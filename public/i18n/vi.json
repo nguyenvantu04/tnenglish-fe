@@ -876,6 +876,8 @@
       "titleOptional": "Tiêu đề (để trống sẽ tự lấy từ YouTube)",
       "levelLabel": "Trình độ",
       "levelAuto": "Tự động / Không xác định",
+      "categoryLabel": "Chủ đề",
+      "categoryNone": "Không / Không xác định",
       "subtitleLangLabel": "Ngôn ngữ phụ đề ưu tiên",
       "subtitleLangPlaceholder": "ví dụ: en, vi",
       "colThumbnail": "Ảnh",

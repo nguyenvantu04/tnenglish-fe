@@ -167,8 +167,7 @@ export class DictationPracticePageComponent {
   readonly isRevealConfirmOpen = signal(false);
   /** Chiều cao bàn phím mềm che mất viewport (px) — dùng để đẩy ô nhập lên trên. */
   readonly keyboardInset = signal(0);
-  /** Thu gọn khung media để tập trung gõ (mặc định thu gọn trên màn hình hẹp). */
-  readonly isMediaCollapsed = signal(this.readInitialMediaCollapsed());
+
   /** Nội dung thông báo cho trình đọc màn hình (aria-live). */
   readonly announcement = signal('');
 
@@ -588,19 +587,7 @@ export class DictationPracticePageComponent {
     player.playSegment(target, this.computeSegmentEnd(this.currentIndex()), this.currentIndex());
   }
 
-  toggleMediaCollapsed(): void {
-    this.isMediaCollapsed.update((v) => !v);
-  }
 
-  private readInitialMediaCollapsed(): boolean {
-    try {
-      // Trên màn hình hẹp, khung media chiếm gần hết không gian và đẩy ô nhập
-      // xuống dưới màn hình → thu gọn mặc định, người dùng tự mở lại khi cần.
-      return window.matchMedia('(max-width: 1023px)').matches;
-    } catch {
-      return false;
-    }
-  }
 
   /**
    * Cập nhật chiều cao bàn phím mềm đang che mất viewport.
@@ -973,16 +960,54 @@ export class DictationPracticePageComponent {
     this.showTranslation.update((v) => !v);
   }
 
-  /** "Đặt lại tiến độ": quay về câu đầu và xoá trạng thái gõ hiện tại. */
+  /** "Đặt lại tiến độ": gọi backend xóa kết quả đã nộp, sau đó reset sạch giao diện + taskbar. */
   resetProgress(): void {
-    this.currentIndex.set(0);
-    this.userTyped.set('');
-    this.submitResult.set(null);
-    this.initialPlaybackStarted = false;
-    if (this.sentences().length > 0) {
-      this.playSentenceAt(0);
+    const curLesson = this.lesson();
+    if (curLesson?.id) {
+      this.dictationService.resetProgress(curLesson.id).subscribe({
+        next: () => {
+          // Xóa transcript của tất cả các câu trong mảng local -> taskbar bên phải lập tức quay về trạng thái chưa làm
+          this.sentences.update((list) =>
+            list.map((s) => ({ ...s, transcript: null, wordTimings: [] }))
+          );
+          this.wordTimings.set(new Map());
+          this.revealedWordIndexes.set(new Set());
+          this.firstLetterWordIndexes.set(new Set());
+          this.currentIndex.set(0);
+          this.userTyped.set('');
+          this.submitResult.set(null);
+          this.initialPlaybackStarted = false;
+          if (this.sentences().length > 0) {
+            this.playSentenceAt(0);
+          }
+          this.focusAnswerInput();
+        },
+        error: () => {
+          // Dù lỗi mạng thì vẫn reset cục bộ trên giao diện
+          this.sentences.update((list) =>
+            list.map((s) => ({ ...s, transcript: null, wordTimings: [] }))
+          );
+          this.wordTimings.set(new Map());
+          this.currentIndex.set(0);
+          this.userTyped.set('');
+          this.submitResult.set(null);
+          this.initialPlaybackStarted = false;
+          if (this.sentences().length > 0) {
+            this.playSentenceAt(0);
+          }
+          this.focusAnswerInput();
+        },
+      });
+    } else {
+      this.currentIndex.set(0);
+      this.userTyped.set('');
+      this.submitResult.set(null);
+      this.initialPlaybackStarted = false;
+      if (this.sentences().length > 0) {
+        this.playSentenceAt(0);
+      }
+      this.focusAnswerInput();
     }
-    this.focusAnswerInput();
   }
 
   readonly segmentProgress = computed(() => {

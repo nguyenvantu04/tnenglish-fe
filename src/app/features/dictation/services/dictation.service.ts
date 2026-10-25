@@ -45,4 +45,13 @@ export class DictationService {
       { withCredentials: API_CONFIG.withCredentials }
     );
   }
+
+  /** Đặt lại tiến độ: xóa sạch kết quả dictation_results của bài nghe này trên server. */
+  resetProgress(lessonId: number): Observable<ApiResponse<void>> {
+    return this.http.post<ApiResponse<void>>(
+      `${this.base}/${lessonId}/reset`,
+      {},
+      { withCredentials: API_CONFIG.withCredentials }
+    );
+  }
 }

@@ -298,3 +298,96 @@ body {
   min-height: 44px;
   min-width: 44px;
 }
+
+/* ===== ng-select (thư viện combobox): theme theo brand TnEnglish ===== */
+.ng-select {
+  display: block;
+  width: 100%;
+}
+.ng-select.ng-select-single .ng-select-container,
+.ng-select.ng-select-multiple .ng-select-container {
+  min-height: 46px;
+  border: 1px solid var(--color-outline, #857377);
+  border-radius: var(--radius-token, 12px);
+  background: rgba(255, 255, 255, 0.85);
+  box-shadow: none;
+  font-size: 0.875rem;
+  align-items: center;
+  transition: border-color 0.18s ease, box-shadow 0.18s ease;
+}
+.ng-select.ng-select-single .ng-select-container {
+  height: 46px;
+}
+.ng-select .ng-select-container:hover {
+  border-color: var(--color-brand-400, #ff6ea0);
+  box-shadow: none;
+}
+/* Giữ bo góc kể cả khi đang mở (specificity đủ cao để thắng theme mặc định) */
+.ng-select.ng-select-opened.ng-select-bottom > .ng-select-container,
+.ng-select.ng-select-opened.ng-select-top > .ng-select-container,
+.ng-select.ng-select-opened.ng-select-left > .ng-select-container,
+.ng-select.ng-select-opened.ng-select-right > .ng-select-container {
+  border-radius: var(--radius-token, 12px);
+  background: #fff;
+}
+/* Focus: viền + glow theo brand */
+.ng-select.ng-select-focused:not(.ng-select-opened) > .ng-select-container,
+.ng-select.ng-select-focused.ng-select-opened > .ng-select-container {
+  border-color: var(--color-brand-500, #d92d7d);
+  box-shadow: 0 0 0 4px rgba(217, 45, 125, 0.15);
+  background: #fff;
+}
+.ng-select .ng-select-container .ng-value-container {
+  padding-left: 0.75rem;
+}
+/* Căn giữa ô input/label theo chiều dọc khớp container cao 46px (tránh lệch khi gõ) */
+.ng-select.ng-select-single .ng-select-container .ng-value-container .ng-input {
+  top: 50%;
+  transform: translateY(-50%);
+  padding-right: 0.75rem;
+}
+.ng-select .ng-placeholder {
+  color: var(--color-on-surface-muted, #6c5b5f);
+}
+.ng-select .ng-value {
+  color: var(--color-on-surface, #211a1c);
+}
+.ng-select .ng-arrow-wrapper .ng-arrow {
+  border-color: var(--color-on-surface-muted, #6c5b5f) transparent transparent;
+}
+.ng-select.ng-select-opened .ng-arrow-wrapper .ng-arrow {
+  border-color: transparent transparent var(--color-brand-500, #d92d7d);
+}
+.ng-select .ng-clear-wrapper {
+  color: var(--color-on-surface-muted, #6c5b5f);
+}
+.ng-select .ng-clear-wrapper:hover .ng-clear {
+  color: var(--color-brand-600, #b8205f);
+}
+
+/* Popup danh sách xổ ra */
+.ng-dropdown-panel,
+.ng-dropdown-panel.ng-select-top,
+.ng-dropdown-panel.ng-select-bottom,
+.ng-dropdown-panel.ng-select-left,
+.ng-dropdown-panel.ng-select-right {
+  border: 1px solid var(--color-outline, #857377);
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: 0 20px 44px -20px rgba(33, 26, 28, 0.28);
+  overflow: hidden;
+}
+.ng-dropdown-panel .ng-dropdown-panel-items .ng-option {
+  padding: 0.5rem 0.75rem;
+  color: var(--color-on-surface, #211a1c);
+}
+.ng-dropdown-panel .ng-dropdown-panel-items .ng-option.ng-option-marked {
+  background: var(--color-brand-50, #fff1f7);
+  color: var(--color-brand-700, #94174a);
+}
+.ng-dropdown-panel .ng-dropdown-panel-items .ng-option.ng-option-selected,
+.ng-dropdown-panel .ng-dropdown-panel-items .ng-option.ng-option-selected.ng-option-marked {
+  background: var(--color-brand-100, #ffe9f0);
+  color: var(--color-brand-700, #94174a);
+  font-weight: 600;
+}
