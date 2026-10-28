@@ -40,6 +40,8 @@ export class ShadowingRecorderComponent {
 	readonly disabled = input<boolean>(false);
 
 	readonly recordingReady = output<ShadowingRecording>();
+	/** Người dùng bấm "Thu lại" — bản ghi cũ phải bị hủy, không cho nộp nhầm. */
+	readonly cleared = output<void>();
 
 	readonly state = signal<RecorderState>('idle');
 	readonly level = signal(0);
@@ -148,6 +150,7 @@ export class ShadowingRecorderComponent {
 		this.elapsedMs.set(0);
 		this.level.set(0);
 		this.chunks = [];
+		this.cleared.emit();
 	}
 
 	private finishRecording(): void {

@@ -1045,7 +1045,7 @@
     "playSentence": "Phát câu",
     "prev": "Câu trước",
     "next": "Câu sau",
-    "shortcutHint": "Phím tắt: Space = phát câu, R = ghi âm/dừng, ←/→ = chuyển câu",
+    "shortcutHint": "Phím tắt: Space = phát/dừng, R = ghi âm/dừng, ←/→ = chuyển câu",
     "recordTitle": "2. Ghi âm giọng bạn",
     "submit": "Gửi chấm điểm",
     "submitting": "Đang gửi...",
@@ -1083,6 +1083,22 @@
       "title": "Lịch sử của câu này",
       "play": "Phát bản ghi",
       "delete": "Xóa bản ghi"
+    },
+    "practice": {
+      "mediaSourceLabel": "Nguồn phát",
+      "showTranscript": "Hiện câu",
+      "hideTranscript": "Ẩn câu",
+      "transcriptHidden": "Câu đang được ẩn — bấm “Hiện câu” để đối chiếu lại.",
+      "sentenceList": "Danh sách câu",
+      "wordsUnit": "từ",
+      "practicedBadge": "Đã luyện",
+      "practicedUnit": "câu đã luyện",
+      "sectionListen": "Nghe câu gốc",
+      "sectionRecord": "Ghi âm giọng bạn",
+      "sectionResult": "Kết quả chấm điểm",
+      "replayLast3s": "Nghe lại 3 giây cuối",
+      "replayRecording": "Nghe lại bản ghi của bạn",
+      "recordingCostHint": "Nghe lại bản ghi hoàn toàn miễn phí. Chỉ khi bấm “Gửi chấm điểm” mới dùng 1 lượt chấm trong ngày."
     }
   }
 }

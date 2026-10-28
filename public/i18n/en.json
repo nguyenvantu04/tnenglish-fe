@@ -1048,7 +1048,7 @@
     "playSentence": "Play sentence",
     "prev": "Previous",
     "next": "Next",
-    "shortcutHint": "Shortcuts: Space = play, R = record/stop, ←/→ = change sentence",
+    "shortcutHint": "Shortcuts: Space = play/pause, R = record/stop, ←/→ = navigate",
     "recordTitle": "2. Record your voice",
     "submit": "Submit for scoring",
     "submitting": "Submitting...",
@@ -1086,6 +1086,22 @@
       "title": "History for this sentence",
       "play": "Play recording",
       "delete": "Delete recording"
+    },
+    "practice": {
+      "mediaSourceLabel": "Playback source",
+      "showTranscript": "Show sentence",
+      "hideTranscript": "Hide sentence",
+      "transcriptHidden": "The sentence is hidden — press “Show sentence” to compare again.",
+      "sentenceList": "Sentence list",
+      "wordsUnit": "words",
+      "practicedBadge": "Practiced",
+      "practicedUnit": "practiced",
+      "sectionListen": "Listen to the sentence",
+      "sectionRecord": "Record your voice",
+      "sectionResult": "Your score",
+      "replayLast3s": "Replay last 3 seconds",
+      "replayRecording": "Listen to your recording",
+      "recordingCostHint": "Replaying your recording is completely free. Only “Submit for scoring” uses one of your daily scoring attempts."
     }
   }
 }

@@ -1,147 +1,523 @@
-<div class="flex h-[100dvh] w-full overflow-hidden bg-[var(--color-surface)]" *transloco="let t">
-	<app-home-sidebar [mobileOpen]="drawerOpen()" (closeMobile)="closeDrawer()" id="home-sidebar-shadowing" />
+<div
+	class="flex h-[100dvh] w-full overflow-hidden bg-[var(--color-surface)] text-[var(--color-on-surface)]"
+	*transloco="let t"
+>
+	<!-- Taskbar (sidebar) dùng chung ⇒ trang luyện cũng có nav -->
+	<app-home-sidebar [mobileOpen]="drawerOpen()" (closeMobile)="closeDrawer()" id="home-sidebar-shadowing-practice" />
 
-	<main class="flex-1 overflow-y-auto">
-		<div class="mx-auto max-w-[1200px] px-4 py-4 sm:px-5 sm:py-5 lg:px-8 lg:py-6">
-			<!-- Header -->
-			<header class="flex items-start gap-3">
-				<button type="button" (click)="openDrawer()"
-					class="mt-1 grid h-10 w-10 shrink-0 place-items-center rounded-[8px] border border-[color:rgba(133,115,119,0.18)] bg-[var(--color-surface-bright)] text-[var(--color-on-surface)] transition hover:bg-[var(--color-surface-container)] lg:hidden"
-					[attr.aria-expanded]="drawerOpen()" aria-controls="home-sidebar-shadowing">
-					<svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-						stroke-linecap="round" stroke-linejoin="round">
-						<line x1="3" y1="6" x2="21" y2="6" />
-						<line x1="3" y1="12" x2="21" y2="12" />
-						<line x1="3" y1="18" x2="21" y2="18" />
+	<!-- Mobile/tablet cuộn dọc; desktop (lg) cố định 100dvh để 2 cột cuộn độc lập -->
+	<main class="flex min-w-0 flex-1 flex-col overflow-y-auto lg:h-[100dvh] lg:overflow-hidden">
+
+		<!-- ============================ TOP HEADER ============================ -->
+		<header
+			class="sticky top-0 z-40 flex flex-wrap items-center justify-between gap-x-3 gap-y-2 border-b border-[var(--hairline)] bg-[var(--color-surface-bright)]/95 px-4 py-1.5 backdrop-blur-md"
+		>
+			<!-- Trái: quay lại + cấp độ + tên bài -->
+			<div class="flex min-w-0 items-center gap-2.5">
+				<button
+					type="button"
+					(click)="goBack()"
+					class="grid h-8 w-8 shrink-0 place-items-center rounded-lg border border-[var(--hairline)] bg-[var(--color-surface)] text-[var(--color-on-surface)] transition hover:border-[var(--color-brand-400)] hover:bg-[var(--color-brand-50)] hover:text-[var(--color-brand-600)]"
+					[attr.aria-label]="t('shadowing.backToList')"
+					[title]="t('shadowing.backToList')"
+				>
+					<svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+						<line x1="19" y1="12" x2="5" y2="12" />
+						<polyline points="12 19 5 12 12 5" />
 					</svg>
 				</button>
 
-				<div class="min-w-0 flex-1">
-					<button type="button" (click)="goBack()"
-						class="text-xs font-medium text-[var(--color-on-surface-muted)] transition hover:text-[var(--color-brand-600)]">
-						← {{ t('shadowing.backToList') }}
-					</button>
-					<h1
-						class="mt-1 truncate font-display text-[1.5rem] font-extrabold tracking-tight text-[var(--color-on-surface)] sm:text-[1.75rem]">
-						{{ lessonTitle() || t('shadowing.pageTitle') }}
-					</h1>
-					<p class="mt-0.5 text-sm text-[var(--color-on-surface-muted)]">
-						{{ t('shadowing.subtitle') }}
-					</p>
-				</div>
-			</header>
+				<span
+					*ngIf="lesson()?.level as lvl"
+					class="shrink-0 rounded-full border border-[var(--color-brand-200)] bg-[var(--color-brand-50)] px-2.5 py-0.5 text-xs font-extrabold tracking-[0.04em] text-[var(--color-brand-700)]"
+				>
+					{{ lvl }}
+				</span>
 
-			<!-- Loading -->
-			<div *ngIf="isLoading()" class="mt-8 flex items-center justify-center py-12">
-				<div class="flex flex-col items-center gap-3 text-[var(--color-on-surface-muted)]">
-					<div
-						class="h-8 w-8 animate-spin rounded-full border-4 border-[var(--color-brand-200)] border-t-[var(--color-brand-500)]">
+				<h1 class="max-w-[200px] truncate font-display text-[0.8125rem] font-bold tracking-tight text-[var(--color-on-surface)] sm:max-w-xs md:max-w-md" [title]="lesson()?.title || ''">
+					{{ lesson()?.title || t('common.loading') }}
+				</h1>
+			</div>
+
+			<!-- Phải: nguồn phát Video / Âm thanh -->
+			<div
+				class="inline-flex items-center gap-0.5 rounded-lg bg-[var(--color-surface-container)] p-0.5"
+				role="group"
+				[attr.aria-label]="t('shadowing.practice.mediaSourceLabel')"
+			>
+				<button
+					type="button"
+					class="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-bold transition sm:px-3"
+					[ngClass]="
+						playbackMode() === 'video'
+							? 'bg-[var(--color-surface-bright)] text-[var(--color-on-surface)] shadow-xs'
+							: 'text-[var(--color-on-surface-muted)] hover:text-[var(--color-on-surface)]'
+					"
+					[disabled]="!videoId()"
+					(click)="setPlaybackMode('video')"
+				>
+					<svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+						<rect x="2" y="2" width="20" height="20" rx="2.18" ry="2.18" />
+						<line x1="7" y1="2" x2="7" y2="22" />
+						<line x1="17" y1="2" x2="17" y2="22" />
+						<line x1="2" y1="12" x2="22" y2="12" />
+						<line x1="2" y1="7" x2="7" y2="7" />
+						<line x1="2" y1="17" x2="7" y2="17" />
+						<line x1="17" y1="17" x2="22" y2="17" />
+						<line x1="17" y1="7" x2="22" y2="7" />
+					</svg>
+					<span>{{ t('dictation.modeVideo') }}</span>
+				</button>
+
+				<button
+					type="button"
+					class="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-bold transition sm:px-3"
+					[ngClass]="
+						playbackMode() === 'audio'
+							? 'bg-[var(--color-surface-bright)] text-[var(--color-on-surface)] shadow-xs'
+							: 'text-[var(--color-on-surface-muted)] hover:text-[var(--color-on-surface)]'
+					"
+					[disabled]="!audioSrc()"
+					(click)="setPlaybackMode('audio')"
+				>
+					<svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+						<path d="M9 18V5l12-2v13" />
+						<circle cx="6" cy="18" r="3" />
+						<circle cx="18" cy="16" r="3" />
+					</svg>
+					<span>{{ t('dictation.modeAudio') }}</span>
+				</button>
+			</div>
+		</header>
+
+		<!-- ============================ LOADING ============================ -->
+		<div *ngIf="isLoading()" class="flex flex-col items-center justify-center gap-3 px-4 py-24 text-[var(--color-on-surface-muted)]">
+			<div class="h-10 w-10 animate-spin rounded-full border-4 border-[var(--color-brand-200)] border-t-[var(--color-brand-500)]"></div>
+			<span class="text-sm font-medium">{{ t('common.loading') }}</span>
+		</div>
+
+		<!-- ============================ ERROR ============================ -->
+		<div
+			*ngIf="loadError() && !isLoading()"
+			class="mx-auto my-8 flex max-w-xl items-center justify-between gap-4 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-semibold text-rose-700"
+			role="alert"
+		>
+			<span>{{ t(loadError() || 'shadowing.loadError') }}</span>
+			<button type="button" (click)="loadLesson()" class="font-bold text-[var(--color-brand-600)] underline">
+				{{ t('common.retry') }}
+			</button>
+		</div>
+
+		<!-- ============================ WORKSPACE ============================ -->
+		<div
+			class="mx-auto flex w-full max-w-[1400px] flex-col gap-3 p-3 sm:p-4 lg:grid lg:min-h-0 lg:flex-1 lg:grid-cols-[minmax(0,1fr)_360px] lg:grid-rows-[auto_auto_minmax(0,1fr)] lg:gap-0 lg:overflow-hidden lg:p-0"
+			*ngIf="!isLoading() && !loadError()"
+		>
+			<!-- ============ KHUNG MEDIA (video 16:9 hoặc audio player) ============ -->
+			<div class="overflow-hidden rounded-xl border border-[var(--hairline)] bg-transparent p-1.5 shadow-[var(--shadow-card)] lg:col-start-1 lg:row-start-1 lg:rounded-none lg:border-0 lg:border-b lg:border-[var(--hairline)] lg:p-2.5 lg:shadow-none">
+				<div *ngIf="playbackMode() === 'video'" class="relative mx-auto aspect-video w-full max-w-[min(100%,620px,calc((100dvh-28rem)*16/9))] max-h-60 overflow-hidden rounded-xl bg-[var(--color-premium-dark)] lg:max-h-64">
+					<app-youtube-player
+						*ngIf="videoId(); else noVideoTpl"
+						class="block h-full w-full"
+						[videoId]="videoId()"
+						[autoLoop]="autoLoop()"
+						[pauseDelay]="1.5"
+						[playbackRate]="playbackRate()"
+						[showOverlayControls]="false"
+						(isPlayingChange)="isPlaying.set($event)"
+						(currentTimeChange)="onTimeChange($event)"
+						(segmentEnded)="onSegmentEnded()"
+						(ready)="onPlayerReady()"
+					/>
+					<ng-template #noVideoTpl>
+						<div class="grid h-full min-h-48 place-items-center rounded-xl bg-[var(--color-surface)] text-sm font-semibold text-[var(--color-on-surface-muted)]">
+							{{ t('dictation.noVideo') }}
+						</div>
+					</ng-template>
+				</div>
+
+				<div *ngIf="playbackMode() === 'audio'" class="rounded-xl bg-[var(--color-surface)] p-2">
+					<app-dictation-audio-player
+						*ngIf="audioSrc(); else noAudioTpl"
+						[src]="audioSrc()"
+						[autoLoop]="autoLoop()"
+						[pauseDelay]="1.5"
+						[playbackRate]="playbackRate()"
+						[showControls]="false"
+						(isPlayingChange)="isPlaying.set($event)"
+						(currentTimeChange)="onTimeChange($event)"
+						(segmentEnded)="onSegmentEnded()"
+						(ready)="onPlayerReady()"
+					/>
+					<ng-template #noAudioTpl>
+						<div class="grid min-h-36 place-items-center text-sm font-semibold text-[var(--color-on-surface-muted)]">
+							{{ t('dictation.noAudio') }}
+						</div>
+					</ng-template>
+				</div>
+			</div>
+
+			<!-- ============ CONSOLE ĐIỀU KHIỂN PHÁT ============ -->
+			<div class="flex flex-col gap-1 border-b border-[var(--hairline)] pb-2 lg:col-start-1 lg:row-start-2 lg:px-6 lg:pb-1.5 lg:pt-2">
+				<div class="flex flex-wrap items-center justify-between gap-3 pt-1">
+					<!-- Trái: điều hướng câu -->
+					<div class="flex items-center gap-2">
+						<button
+							type="button"
+							class="grid h-8 w-8 place-items-center rounded-lg border border-[var(--hairline)] bg-[var(--color-surface)] text-[var(--color-on-surface-muted)] transition hover:border-[var(--color-brand-400)] hover:text-[var(--color-brand-600)] disabled:cursor-not-allowed disabled:opacity-40"
+							[disabled]="currentIndex() === 0"
+							[attr.aria-label]="t('shadowing.prev')"
+							[title]="t('shadowing.prev') + ' (←)'"
+							(click)="previousSentence()"
+						>
+							<svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+								<line x1="19" y1="12" x2="5" y2="12" />
+								<polyline points="12 19 5 12 12 5" />
+							</svg>
+						</button>
+
+						<span class="rounded-lg bg-[var(--color-brand-50)] px-2.5 py-1 font-display text-xs font-bold tabular-nums text-[var(--color-brand-700)]">
+							#{{ currentIndex() + 1 }} / {{ sentences().length }}
+						</span>
+
+						<button
+							type="button"
+							class="grid h-8 w-8 place-items-center rounded-lg border border-[var(--hairline)] bg-[var(--color-surface)] text-[var(--color-on-surface-muted)] transition hover:border-[var(--color-brand-400)] hover:text-[var(--color-brand-600)] disabled:cursor-not-allowed disabled:opacity-40"
+							[disabled]="currentIndex() >= sentences().length - 1"
+							[attr.aria-label]="t('shadowing.next')"
+							[title]="t('shadowing.next') + ' (→)'"
+							(click)="nextSentence()"
+						>
+							<svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+								<line x1="5" y1="12" x2="19" y2="12" />
+								<polyline points="12 5 19 12 12 19" />
+							</svg>
+						</button>
+
+						<span class="ml-1 hidden text-xs font-medium tabular-nums text-[var(--color-on-surface-muted)] sm:inline">
+							{{ formatTime(currentTime()) }} / {{ formatTime(duration()) }}
+						</span>
 					</div>
-					<span class="text-sm">{{ t('common.loading') }}</span>
+
+					<!-- Giữa: phát lại · phát/dừng · tự động lặp -->
+					<div class="flex items-center gap-2">
+						<button
+							type="button"
+							class="grid h-10 w-10 place-items-center rounded-full border border-[var(--hairline)] bg-[var(--color-surface)] text-[var(--color-on-surface-muted)] transition hover:border-[var(--color-brand-400)] hover:text-[var(--color-brand-600)]"
+							[attr.aria-label]="t('shadowing.playSentence')"
+							[title]="t('shadowing.playSentence') + ' (Space)'"
+							(click)="replayCurrent()"
+						>
+							<svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+								<polyline points="23 4 23 10 17 10" />
+								<path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10" />
+							</svg>
+						</button>
+
+						<button
+							type="button"
+							class="relative grid h-8 w-8 place-items-center rounded-full border border-[var(--hairline)] bg-[var(--color-surface)] text-[var(--color-on-surface-muted)] transition before:absolute before:-inset-2 before:content-[''] hover:border-[var(--color-brand-400)] hover:text-[var(--color-brand-600)]"
+							[attr.aria-label]="t('shadowing.practice.replayLast3s')"
+							[title]="t('shadowing.practice.replayLast3s')"
+							(click)="replayLastSeconds(3)"
+						>
+							<svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+								<polyline points="1 4 1 10 7 10" />
+								<path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10" />
+							</svg>
+							<span class="sr-only">3s</span>
+						</button>
+
+						<button
+							type="button"
+							class="grid h-12 w-12 place-items-center rounded-full bg-[var(--color-brand-500)] text-white shadow-[var(--shadow-glow)] transition hover:-translate-y-px hover:bg-[var(--color-brand-600)]"
+							[attr.aria-label]="isPlaying() ? t('dictation.pause') : t('dictation.play')"
+							(click)="togglePlay()"
+						>
+							<svg *ngIf="!isPlaying()" class="h-5 w-5" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z" /></svg>
+							<svg *ngIf="isPlaying()" class="h-5 w-5" viewBox="0 0 24 24" fill="currentColor"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z" /></svg>
+						</button>
+
+						<button
+							type="button"
+							class="inline-flex h-9 items-center gap-1.5 rounded-full border px-3 text-xs font-bold transition"
+							[ngClass]="
+								autoLoop()
+									? 'border-[var(--color-brand-400)] bg-[var(--color-brand-50)] text-[var(--color-brand-600)]'
+									: 'border-[var(--hairline)] bg-[var(--color-surface)] text-[var(--color-on-surface-muted)] hover:border-[var(--color-brand-400)] hover:text-[var(--color-brand-600)]'
+							"
+							[attr.aria-pressed]="autoLoop()"
+							[attr.aria-label]="t('dictation.autoLoop')"
+							[title]="t('dictation.autoLoop')"
+							(click)="toggleAutoLoop()"
+						>
+							<svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+								<path d="m17 2 4 4-4 4" />
+								<path d="M3 11v-1a4 4 0 0 1 4-4h14" />
+								<path d="m7 22-4-4 4-4" />
+								<path d="M21 13v1a4 4 0 0 1-4 4H3" />
+							</svg>
+							<span>{{ autoLoop() ? t('dictation.autoLoopOn') : t('dictation.autoLoop') }}</span>
+						</button>
+					</div>
+
+					<!-- Phải: tốc độ phát -->
+					<div class="flex items-center gap-1" role="group" [attr.aria-label]="t('dictation.speedLabel')">
+						<button
+							*ngFor="let spd of speedOptions"
+							type="button"
+							class="rounded-lg px-2 py-1 text-xs font-bold tabular-nums transition"
+							[ngClass]="
+								playbackRate() === spd
+									? 'bg-[var(--color-brand-500)] text-white shadow-xs'
+									: 'text-[var(--color-on-surface-muted)] hover:bg-[var(--color-brand-50)] hover:text-[var(--color-on-surface)]'
+							"
+							(click)="setPlaybackRate(spd)"
+						>
+							{{ spd }}x
+						</button>
+					</div>
 				</div>
 			</div>
 
-			<!-- Error -->
-			<div *ngIf="loadError() && !isLoading()"
-				class="mt-6 rounded-xl border border-red-200 bg-red-50 p-4 text-red-700">
-				{{ t(loadError()!) }}
-				<button (click)="loadLesson()" class="ml-3 underline">{{ t('common.retry') }}</button>
-			</div>
+			<!-- ============ PANEL LUYỆN TẬP (cột trái, hàng dưới) ============ -->
+			<section class="studio-list-scroll flex min-w-0 flex-col lg:col-start-1 lg:row-start-3 lg:h-full lg:overflow-y-auto lg:px-6 lg:py-3">
+				<div class="mx-auto flex w-full max-w-4xl flex-col gap-3">
 
-			<ng-container *ngIf="!isLoading() && !loadError()">
-				<!-- Sentence rail -->
-				<nav class="mt-5 flex items-center gap-2 overflow-x-auto pb-2" aria-label="Sentences">
-					<button *ngFor="let s of sentences(); let i = index" type="button" (click)="selectSentence(i)"
-						class="sentence-pill" [class.sentence-pill--active]="i === currentIndex()">
-						{{ i + 1 }}
-					</button>
-					<span class="ml-auto shrink-0 text-xs text-[var(--color-on-surface-muted)] tabular-nums">
-						{{ currentIndex() + 1 }}/{{ sentences().length }}
-					</span>
-				</nav>
-
-				<div class="mt-4 grid gap-4 lg:grid-cols-[1fr_380px]">
-					<!-- Cột trái: nghe câu gốc + transcript -->
-					<section class="practice-card">
-						<h2 class="card-title">{{ t('shadowing.listenTitle') }}</h2>
-
-						<div class="mt-3" *ngIf="lessonAudioUrl()">
-							<app-dictation-audio-player [src]="fullAudioUrl()" [showControls]="true"
-								(segmentEnded)="onSegmentEnded()" />
+					<!-- Dải thông tin câu: số câu · số từ · trạng thái · hiện/ẩn câu -->
+					<div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded-lg border border-[var(--hairline)] bg-[var(--color-surface-bright)] px-3 py-1.5 text-xs">
+						<div class="flex items-center gap-2">
+							<span class="rounded-md bg-[var(--color-brand-100)] px-2 py-0.5 font-display font-bold tabular-nums text-[var(--color-brand-700)]">
+								#{{ currentIndex() + 1 }}/{{ sentences().length }}
+							</span>
+							<span class="font-semibold tabular-nums text-[var(--color-on-surface-muted)]">
+								{{ currentWordCount() }} {{ t('shadowing.practice.wordsUnit') }}
+							</span>
+							<span
+								*ngIf="isCurrentPracticed()"
+								class="rounded-full bg-emerald-100 px-2 py-0.5 text-[0.68rem] font-bold text-emerald-700"
+							>
+								✓ {{ t('shadowing.practice.practicedBadge') }}
+							</span>
 						</div>
 
-						<p class="mt-4 text-sm text-[var(--color-on-surface-muted)]">{{ t('shadowing.transcriptLabel') }}</p>
-						<p class="transcript">{{ currentSentence()?.transcript }}</p>
+						<button
+							type="button"
+							class="inline-flex items-center gap-1.5 font-semibold text-[var(--color-on-surface-muted)] transition hover:text-[var(--color-on-surface)]"
+							role="switch"
+							[attr.aria-checked]="showTranscript()"
+							(click)="toggleTranscript()"
+						>
+							<span
+								class="relative inline-block h-3.5 w-6 rounded-full transition"
+								[ngClass]="showTranscript() ? 'bg-[var(--color-brand-500)]' : 'bg-[color-mix(in_srgb,var(--color-outline)_35%,transparent)]'"
+							>
+								<span
+									class="absolute top-0.5 left-0.5 h-2.5 w-2.5 rounded-full bg-[var(--color-surface-bright)] transition-transform"
+									[ngClass]="showTranscript() ? 'translate-x-2.5' : 'translate-x-0'"
+								></span>
+							</span>
+							<svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+								<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z" />
+								<circle cx="12" cy="12" r="3" />
+							</svg>
+							<span class="text-[0.72rem]">
+								{{ showTranscript() ? t('shadowing.practice.hideTranscript') : t('shadowing.practice.showTranscript') }}
+							</span>
+						</button>
+					</div>
 
-						<div class="mt-4 flex flex-wrap items-center gap-2">
-							<button type="button" (click)="playOriginalSegment()" class="btn-secondary">
-								▶ {{ t('shadowing.playSentence') }}
-							</button>
-							<button type="button" (click)="previousSentence()" [disabled]="currentIndex() === 0"
-								class="btn-ghost">
-								← {{ t('shadowing.prev') }}
-							</button>
-							<button type="button" (click)="nextSentence()"
-								[disabled]="currentIndex() >= sentences().length - 1" class="btn-ghost">
-								{{ t('shadowing.next') }} →
-							</button>
-						</div>
+					<!-- Câu gốc -->
+					<div class="rounded-xl border border-[var(--hairline)] bg-[var(--color-surface-bright)] p-4 shadow-[var(--shadow-card)]">
+						<h2 class="text-[0.8rem] font-bold uppercase tracking-[0.06em] text-[var(--color-on-surface-muted)]">
+							{{ t('shadowing.practice.sectionListen') }}
+						</h2>
+
+						<p *ngIf="showTranscript(); else transcriptHiddenTpl" class="transcript-text mt-2">
+							{{ currentSentence()?.transcript }}
+						</p>
+						<ng-template #transcriptHiddenTpl>
+							<div class="mt-2 flex items-center gap-2 rounded-lg border border-dashed border-[var(--hairline)] bg-[var(--color-surface)] px-4 py-6 text-sm text-[var(--color-on-surface-muted)]">
+								<svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+									<path d="M9.88 9.88a3 3 0 1 0 4.24 4.24" />
+									<path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68" />
+									<path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61" />
+									<line x1="2" y1="2" x2="22" y2="22" />
+								</svg>
+								<span>{{ t('shadowing.practice.transcriptHidden') }}</span>
+							</div>
+						</ng-template>
+
 						<p class="mt-2 text-[0.7rem] text-[var(--color-on-surface-muted)]">
 							{{ t('shadowing.shortcutHint') }}
 						</p>
-					</section>
+					</div>
 
-					<!-- Cột phải: ghi âm + điểm + lịch sử -->
-					<section class="practice-card">
-						<h2 class="card-title">{{ t('shadowing.recordTitle') }}</h2>
+					<!-- Ghi âm + nộp chấm -->
+					<div class="rounded-xl border border-[var(--hairline)] bg-[var(--color-surface-bright)] p-4 shadow-[var(--shadow-card)]">
+						<h2 class="text-[0.8rem] font-bold uppercase tracking-[0.06em] text-[var(--color-on-surface-muted)]">
+							{{ t('shadowing.practice.sectionRecord') }}
+						</h2>
+
 						<app-shadowing-recorder class="mt-3 block" [maxDurationSeconds]="120"
-							(recordingReady)="onRecordingReady($event)" />
+							(recordingReady)="onRecordingReady($event)" (cleared)="onRecorderCleared()" />
 
-						<button type="button" (click)="submitAttempt()" [disabled]="!canSubmit()"
-							class="btn-submit mt-4">
-							{{
-							isSubmitting()
-							? t('shadowing.submitting')
-							: t('shadowing.submit')
-							}}
+						<!-- Nghe lại bản ghi: phát trực tiếp từ bộ nhớ máy, 0 request, không lưu server -->
+						<button
+							*ngIf="hasRecording()"
+							type="button"
+							class="relative mt-3 inline-flex h-9 w-full items-center justify-center gap-1.5 rounded-lg border border-[var(--color-brand-200)] bg-[var(--color-brand-50)] px-3 text-sm font-semibold text-[var(--color-brand-700)] transition hover:border-[var(--color-brand-400)] hover:bg-[var(--color-brand-100)]"
+							[attr.aria-label]="t('shadowing.practice.replayRecording')"
+							(click)="replayUserRecording()"
+						>
+							<svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z" /></svg>
+							{{ t('shadowing.practice.replayRecording') }}
 						</button>
 
-						<div *ngIf="submitError()" class="mt-3 rounded-lg border border-red-200 bg-red-50 p-2.5 text-xs text-red-700"
-							role="alert">
+						<p class="mt-2 text-[0.7rem] leading-relaxed text-[var(--color-on-surface-muted)]">
+							{{ t('shadowing.practice.recordingCostHint') }}
+						</p>
+
+						<button type="button" (click)="submitAttempt()" [disabled]="!canSubmit()" class="btn-submit mt-3">
+							{{ isSubmitting() ? t('shadowing.submitting') : t('shadowing.submit') }}
+						</button>
+
+						<div
+							*ngIf="submitError()"
+							class="mt-3 rounded-lg border border-rose-200 bg-rose-50 p-2.5 text-xs font-semibold text-rose-700"
+							role="alert"
+						>
 							{{ t(submitError()!) }}
 						</div>
+					</div>
 
-						<!-- Kết quả chấm -->
-						<div class="mt-5 border-t border-[var(--hairline)] pt-4">
-							<h3 class="card-title">{{ t('shadowing.score.title') }}</h3>
-							<app-shadowing-score-panel class="mt-3 block" [attempt]="currentAttempt()"
-								[wordTimings]="currentWordTimings()" (wordClick)="onWordTimingClick($event)" />
-						</div>
+					<!-- Kết quả chấm -->
+					<div *ngIf="currentAttempt()" class="rounded-xl border border-[var(--hairline)] bg-[var(--color-surface-bright)] p-4 shadow-[var(--shadow-card)]">
+						<h2 class="text-[0.8rem] font-bold uppercase tracking-[0.06em] text-[var(--color-on-surface-muted)]">
+							{{ t('shadowing.practice.sectionResult') }}
+						</h2>
+						<app-shadowing-score-panel class="mt-3 block" [attempt]="currentAttempt()"
+							[wordTimings]="currentWordTimings()" (wordClick)="onWordTimingClick($event)" />
+					</div>
 
-						<!-- Lịch sử các lần ghi của câu này -->
-						<div class="mt-5 border-t border-[var(--hairline)] pt-4" *ngIf="history().length > 0">
-							<h3 class="card-title">{{ t('shadowing.history.title') }}</h3>
-							<ul class="mt-2 flex flex-col gap-2">
-								<li *ngFor="let a of history()" class="history-row">
-									<button type="button" class="history-play" (click)="playRecording(a)"
-										[attr.aria-label]="t('shadowing.history.play')">
-										▶
-									</button>
-									<span class="history-score tabular-nums"
-										[class.history-score--none]="a.accuracyScore == null">
-										{{ a.accuracyScore != null ? (a.accuracyScore | number:'1.0-0') : '…' }}
-									</span>
-									<span class="history-time">
-										{{ a.createdAt | date:'HH:mm dd/MM' }}
-									</span>
-									<button type="button" class="history-delete" (click)="deleteAttempt(a)"
-										[attr.aria-label]="t('shadowing.history.delete')">×</button>
-								</li>
-							</ul>
-						</div>
-					</section>
+					<!-- Lịch sử các lần ghi của câu này -->
+					<div *ngIf="history().length > 0" class="rounded-xl border border-[var(--hairline)] bg-[var(--color-surface-bright)] p-4 shadow-[var(--shadow-card)]">
+						<h2 class="text-[0.8rem] font-bold uppercase tracking-[0.06em] text-[var(--color-on-surface-muted)]">
+							{{ t('shadowing.history.title') }}
+						</h2>
+						<ul class="mt-2 flex flex-col gap-2">
+							<li *ngFor="let a of history()" class="history-row">
+								<!-- Chỉ attempt cũ (trước khi đổi chính sách không-lưu) còn file để phát -->
+								<button *ngIf="a.audioUrl" type="button" class="history-play" (click)="playRecording(a)"
+									[attr.aria-label]="t('shadowing.history.play')">
+									<svg class="h-3 w-3" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z" /></svg>
+								</button>
+								<span *ngIf="!a.audioUrl" class="history-play history-play--muted" aria-hidden="true">
+									<svg class="h-3 w-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M11 5 6 9H2v6h4l5 4V5Z" /><line x1="23" y1="9" x2="17" y2="15" /><line x1="17" y1="9" x2="23" y2="15" /></svg>
+								</span>
+								<span class="history-score tabular-nums"
+									[class.history-score--none]="a.accuracyScore == null">
+									{{ a.accuracyScore != null ? (a.accuracyScore | number:'1.0-0') : '…' }}
+								</span>
+								<span class="history-time">
+									{{ a.createdAt | date:'HH:mm dd/MM' }}
+								</span>
+								<button type="button" class="history-delete" (click)="deleteAttempt(a)"
+									[attr.aria-label]="t('shadowing.history.delete')">×</button>
+							</li>
+						</ul>
+					</div>
 				</div>
-			</ng-container>
+			</section>
+
+			<!-- ============ RAIL PHẢI: DANH SÁCH CÂU ============ -->
+			<aside
+				class="flex min-w-0 flex-col gap-3 rounded-xl border border-[var(--hairline)] bg-[var(--color-surface-bright)] p-4 shadow-[var(--shadow-card)] lg:col-start-2 lg:row-start-1 lg:row-span-3 lg:min-h-0 lg:rounded-none lg:border-0 lg:border-l lg:border-[var(--hairline)] lg:p-3 lg:shadow-none"
+			>
+				<!-- Tiến độ bài -->
+				<div class="flex flex-col gap-1.5">
+					<div class="flex items-center justify-between gap-2">
+						<span class="font-display text-sm font-extrabold tabular-nums text-[var(--color-on-surface)]">
+							{{ practicedCount() }}/{{ sentences().length }} {{ t('shadowing.practice.practicedUnit') }}
+						</span>
+						<span class="text-[0.7rem] font-extrabold tabular-nums text-[var(--color-on-surface-muted)]">
+							{{ overallProgress() }}%
+						</span>
+					</div>
+					<div
+						class="h-1.5 overflow-hidden rounded-full bg-[color-mix(in_srgb,var(--color-outline)_18%,transparent)]"
+						role="progressbar"
+						[attr.aria-label]="t('shadowing.practice.practicedUnit')"
+						[attr.aria-valuenow]="overallProgress()"
+						aria-valuemin="0"
+						aria-valuemax="100"
+					>
+						<div
+							class="h-full rounded-full bg-[var(--color-brand-500)] transition-[width] duration-300"
+							[style.width.%]="overallProgress()"
+						></div>
+					</div>
+				</div>
+
+				<!-- Danh sách câu (cuộn, tự nhảy tới câu hiện tại) -->
+				<div
+					#sentenceRail
+					class="studio-list-scroll -mr-1 flex max-h-80 min-h-0 flex-1 flex-col gap-2 overflow-y-auto pr-1 lg:max-h-none"
+					[attr.aria-label]="t('shadowing.practice.sentenceList')"
+				>
+					<div
+						*ngFor="let s of sentences(); let i = index"
+						role="button"
+						tabindex="0"
+						[attr.data-idx]="i"
+						[attr.aria-current]="i === currentIndex() ? 'true' : null"
+						class="group cursor-pointer rounded-xl border p-3 text-left transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-brand-500)]"
+						[ngClass]="
+							i === currentIndex()
+								? 'border-[var(--color-brand-300)] bg-[var(--color-brand-50)]'
+								: 'border-[var(--hairline)] bg-[var(--color-surface)] hover:border-[var(--color-brand-200)] hover:bg-[var(--color-brand-50)]'
+						"
+						(click)="selectSentence(i)"
+						(keydown.enter)="selectSentence(i)"
+						(keydown.space)="$event.preventDefault(); selectSentence(i)"
+					>
+						<div class="flex items-center gap-2">
+							<span
+								class="h-2 w-2 shrink-0 rounded-full"
+								[ngClass]="
+									isPracticed(s)
+										? 'bg-emerald-500'
+										: i === currentIndex()
+											? 'bg-[var(--color-brand-500)]'
+											: 'bg-[color-mix(in_srgb,var(--color-on-surface-muted)_35%,transparent)]'
+								"
+							></span>
+							<span
+								class="rounded-full px-2 py-0.5 text-xs font-extrabold"
+								[ngClass]="
+									i === currentIndex()
+										? 'bg-[var(--color-brand-100)] text-[var(--color-brand-700)]'
+										: 'bg-[var(--color-surface-container)] text-[var(--color-on-surface-muted)]'
+								"
+							>
+								#{{ i + 1 }}
+							</span>
+							<div class="flex-1"></div>
+							<button
+								type="button"
+								class="relative grid h-7 w-7 shrink-0 place-items-center rounded-full border border-[var(--color-brand-200)] bg-[var(--color-surface-bright)] text-[var(--color-on-surface-muted)] transition before:absolute before:-inset-2 before:content-[''] hover:border-[var(--color-brand-500)] hover:text-[var(--color-brand-600)]"
+								[attr.aria-label]="t('shadowing.playSentence')"
+								(click)="replaySentence(i, $event)"
+							>
+								<svg class="h-3 w-3" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z" /></svg>
+							</button>
+						</div>
+						<p class="mt-1.5 line-clamp-2 text-xs leading-relaxed text-[var(--color-on-surface-muted)]">
+							{{ s.transcript }}
+						</p>
+					</div>
+				</div>
+			</aside>
 		</div>
 	</main>
 </div>

@@ -1,122 +1,36 @@
-/* Thẻ luyện tập — theo mẫu .app-card của DESIGN.md (surface-bright + hairline). */
-.practice-card {
-	border-radius: 16px;
-	border: 1px solid var(--hairline);
-	background: var(--color-surface-bright);
-	padding: 18px;
-	box-shadow: var(--shadow-card);
+/* Trang luyện shadowing — bố cục "studio" (media trái + rail phải + panel luyện tập).
+   Màu/bo góc/elevation đi qua Tailwind token idiom (DESIGN.md R1/R2); file này chỉ
+   giữ những gì utility không làm được: scrollbar mảnh, typography transcript, history row. */
+
+/* Scrollbar mảnh cho các vùng cuộn dài (danh sách câu, panel luyện tập). */
+.studio-list-scroll {
+	scrollbar-width: thin;
+	scrollbar-color: color-mix(in srgb, var(--color-outline) 35%, transparent) transparent;
 }
 
-.card-title {
+.studio-list-scroll::-webkit-scrollbar {
+	width: 6px;
+}
+
+.studio-list-scroll::-webkit-scrollbar-thumb {
+	border-radius: 9999px;
+	background: color-mix(in srgb, var(--color-outline) 30%, transparent);
+}
+
+.studio-list-scroll::-webkit-scrollbar-track {
+	background: transparent;
+}
+
+/* Transcript câu hiện tại — chữ to, dễ đọc theo khi shadowing. */
+.transcript-text {
 	margin: 0;
-	font-size: 0.8rem;
-	font-weight: 700;
-	text-transform: uppercase;
-	letter-spacing: 0.06em;
-	color: var(--color-on-surface-muted);
-}
-
-/* --- Sentence rail --- */
-.sentence-pill {
-	position: relative;
-	min-width: 34px;
-	height: 32px;
-	padding: 0 8px;
-	border-radius: 999px;
-	border: 1px solid var(--hairline);
-	background: var(--color-surface-bright);
-	color: var(--color-on-surface-muted);
-	font-size: 0.82rem;
-	font-weight: 600;
-	cursor: pointer;
-	flex-shrink: 0;
-	transition: all var(--duration-micro) var(--ease-out-expo);
-}
-
-.sentence-pill::before {
-	content: '';
-	position: absolute;
-	inset: -6px;
-}
-
-.sentence-pill:hover {
-	border-color: var(--color-brand-300);
-	color: var(--color-brand-600);
-}
-
-.sentence-pill--active {
-	border-color: var(--color-brand-400);
-	background: var(--color-brand-50);
-	color: var(--color-brand-600);
-}
-
-/* --- Transcript --- */
-.transcript {
-	margin: 6px 0 0;
-	font-size: 1.05rem;
-	line-height: 1.65;
+	font-size: 1.15rem;
+	line-height: 1.7;
+	font-weight: 500;
 	color: var(--color-on-surface);
 }
 
-/* --- Buttons --- */
-.btn-secondary {
-	position: relative;
-	display: inline-flex;
-	align-items: center;
-	min-height: 36px;
-	padding: 0 16px;
-	border-radius: 10px;
-	background: var(--color-brand-500);
-	color: #fff;
-	font-size: 0.85rem;
-	font-weight: 600;
-	border: none;
-	cursor: pointer;
-	transition: background var(--duration-micro) var(--ease-out-expo),
-		transform var(--duration-micro) var(--ease-out-expo);
-}
-
-.btn-secondary::before {
-	content: '';
-	position: absolute;
-	inset: -8px;
-}
-
-.btn-secondary:hover {
-	background: var(--color-brand-600);
-	transform: translateY(-1px);
-}
-
-.btn-ghost {
-	position: relative;
-	display: inline-flex;
-	align-items: center;
-	min-height: 36px;
-	padding: 0 14px;
-	border-radius: 10px;
-	border: 1px solid var(--hairline);
-	background: var(--color-surface-bright);
-	color: var(--color-on-surface-muted);
-	font-size: 0.85rem;
-	cursor: pointer;
-}
-
-.btn-ghost::before {
-	content: '';
-	position: absolute;
-	inset: -8px;
-}
-
-.btn-ghost:hover:not(:disabled) {
-	color: var(--color-brand-600);
-	border-color: var(--color-brand-300);
-}
-
-.btn-ghost:disabled {
-	opacity: 0.45;
-	cursor: not-allowed;
-}
-
+/* Nút nộp chấm — primary action (44px, R4). */
 .btn-submit {
 	position: relative;
 	width: 100%;
@@ -127,6 +41,7 @@
 	color: #fff;
 	font-size: 0.9rem;
 	font-weight: 700;
+	font-family: var(--font-display);
 	cursor: pointer;
 	transition: background var(--duration-micro) var(--ease-out-expo),
 		transform var(--duration-micro) var(--ease-out-expo),
@@ -144,7 +59,7 @@
 	cursor: not-allowed;
 }
 
-/* --- History --- */
+/* --- Lịch sử bản ghi của câu --- */
 .history-row {
 	display: flex;
 	align-items: center;
@@ -164,8 +79,11 @@
 	background: var(--color-surface-bright);
 	color: var(--color-on-surface-muted);
 	cursor: pointer;
+	transition: color var(--duration-micro) var(--ease-out-expo),
+		border-color var(--duration-micro) var(--ease-out-expo);
 }
 
+/* Mở rộng vùng chạm vô hình cho control compact (R4). */
 .history-play::before,
 .history-delete::before {
 	content: '';
@@ -176,6 +94,12 @@
 .history-play:hover {
 	color: var(--color-brand-600);
 	border-color: var(--color-brand-300);
+}
+
+/* Attempt không còn file (chính sách không-lưu audio): icon trang trí, không bấm được. */
+.history-play--muted {
+	cursor: default;
+	color: color-mix(in srgb, var(--color-on-surface-muted) 55%, transparent);
 }
 
 .history-delete:hover {
@@ -201,10 +125,9 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-	.sentence-pill,
-	.btn-secondary,
 	.btn-submit,
-	.btn-ghost {
+	.history-play,
+	.history-delete {
 		transition: none;
 	}
 }
