@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { scoreTone, wordStatusChipClass } from './attempt-status';
+import { scoreTone, wordStatusChipClass, wordStatusIcon } from './attempt-status';
 import { ShadowingWordStatus } from '../dto/shadowing.dto';
 
 /** Chip màu phải dùng đúng bảng màu dictation (R1 token / bảng màu ngữ nghĩa). */
@@ -21,6 +21,16 @@ describe('wordStatusChipClass', () => {
 
   it('extra dùng màu trung tính (từ thừa không phải lỗi phát âm)', () => {
     expect(wordStatusChipClass('extra')).toContain('surface-container');
+  });
+});
+
+describe('wordStatusIcon', () => {
+  it('correct = ✓, lỗi = ✗, gần đúng/thiếu = ⚠', () => {
+    expect(wordStatusIcon('correct')).toBe('✓');
+    expect(wordStatusIcon('partial')).toBe('⚠');
+    expect(wordStatusIcon('missing')).toBe('⚠');
+    expect(wordStatusIcon('substituted')).toBe('✗');
+    expect(wordStatusIcon('extra')).toBe('✗');
   });
 });
 

@@ -15,9 +15,19 @@ export interface ShadowingWordDetail {
   phonemes?: ShadowingWordPhoneme[] | null;
 }
 
+export type ShadowingScorer = 'azure' | 'whisper';
+
+export interface ShadowingScoringOptions {
+  premium: boolean;
+  whisperAvailable: boolean;
+  azureAvailable: boolean;
+}
+
 export interface ShadowingWordDetails {
   scorer: 'azure' | 'whisper';
   words: ShadowingWordDetail[];
+  requestedScorer?: ShadowingScorer | null;
+  fallbackReason?: 'ENGINE_ERROR' | 'ENGINE_UNAVAILABLE' | null;
 }
 
 export interface ShadowingAttempt {

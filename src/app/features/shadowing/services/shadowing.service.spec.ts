@@ -22,9 +22,7 @@ describe('ShadowingService', () => {
   it('getShadowingContent gọi api endpoint chế độ shadowing', () => {
     service.getShadowingContent(3).subscribe();
 
-    const req = httpMock.expectOne(
-      `${API_CONFIG.baseUrl}/dictation-lessons/3/shadowing-content`,
-    );
+    const req = httpMock.expectOne(`${API_CONFIG.baseUrl}/dictation-lessons/3/shadowing-content`);
     expect(req.request.method).toBe('GET');
     req.flush({ message: 'ok', data: null, code: 200 });
   });
@@ -33,7 +31,7 @@ describe('ShadowingService', () => {
     const blob = new Blob([new Uint8Array([1, 2])], { type: 'audio/webm' });
 
     service
-      .submitAttempt({ sentenceId: 7, lessonId: 3, blob, durationMs: 2500 })
+      .submitAttempt({ sentenceId: 7, lessonId: 3, blob, durationMs: 2500, scorer: 'whisper' })
       .subscribe();
 
     const req = httpMock.expectOne(`${API_CONFIG.baseUrl}/shadowing/attempts`);
@@ -43,17 +41,42 @@ describe('ShadowingService', () => {
     expect(form.get('sentenceId')).toBe('7');
     expect(form.get('lessonId')).toBe('3');
     expect(form.get('durationMs')).toBe('2500');
+    expect(form.get('scorer')).toBe('whisper');
     expect((form.get('audio') as File).name).toBe('recording.webm');
 
     req.flush({ message: 'ok', data: null, code: 201 });
   });
 
+  it('loads scoring options from the server instead of trusting a client plan', () => {
+    service.getScoringOptions().subscribe((response) => {
+      expect(response.data?.premium).toBe(false);
+      expect(response.data?.azureAvailable).toBe(true);
+    });
+    const req = httpMock.expectOne(`${API_CONFIG.baseUrl}/shadowing/scoring-options`);
+    expect(req.request.method).toBe('GET');
+    req.flush({ data: { premium: false, whisperAvailable: true, azureAvailable: true } });
+  });
+
+  it('sends the explicit Premium Azure selection', () => {
+    service
+      .submitAttempt({
+        sentenceId: 7,
+        lessonId: 3,
+        blob: new Blob(['voice']),
+        durationMs: 2500,
+        scorer: 'azure',
+      })
+      .subscribe();
+    const req = httpMock.expectOne(`${API_CONFIG.baseUrl}/shadowing/attempts`);
+    expect((req.request.body as FormData).get('scorer')).toBe('azure');
+    expect((req.request.body as FormData).has('premium')).toBe(false);
+    req.flush({ data: null });
+  });
+
   it('getHistory gửi sentenceId + limit qua query params', () => {
     service.getHistory(7, 5).subscribe();
 
-    const req = httpMock.expectOne(
-      (r) => r.url === `${API_CONFIG.baseUrl}/shadowing/attempts`,
-    );
+    const req = httpMock.expectOne((r) => r.url === `${API_CONFIG.baseUrl}/shadowing/attempts`);
     expect(req.request.method).toBe('GET');
     expect(req.request.params.get('sentenceId')).toBe('7');
     expect(req.request.params.get('limit')).toBe('5');

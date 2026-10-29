@@ -3,7 +3,12 @@ import { inject, Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 import { ApiResponse } from '../../../core/dto/api-response.dto';
 import { API_CONFIG } from '../../../core/config/api.config';
-import { ShadowingAttempt, ShadowingLessonContent } from '../dto/shadowing.dto';
+import {
+  ShadowingAttempt,
+  ShadowingLessonContent,
+  ShadowingScorer,
+  ShadowingScoringOptions,
+} from '../dto/shadowing.dto';
 
 /**
  * Gọi microservice shadowing-service (qua gateway, route /shadowing/**)
@@ -23,19 +28,31 @@ export class ShadowingService {
     );
   }
 
+  getScoringOptions(): Observable<ApiResponse<ShadowingScoringOptions>> {
+    return this.http.get<ApiResponse<ShadowingScoringOptions>>(`${this.base}/scoring-options`, {
+      withCredentials: API_CONFIG.withCredentials,
+    });
+  }
+
   /** Upload bản ghi → trả attempt PENDING; kết quả về qua STOMP /user/queue/shadowing. */
   submitAttempt(params: {
     sentenceId: number;
     lessonId: number;
     blob: Blob;
     durationMs: number;
+    scorer: ShadowingScorer;
   }): Observable<ApiResponse<ShadowingAttempt>> {
     const mimeType = params.blob.type || 'audio/webm';
-    const ext = mimeType.startsWith('audio/mp4') ? 'm4a' : mimeType.startsWith('audio/webm') ? 'webm' : 'bin';
+    const ext = mimeType.startsWith('audio/mp4')
+      ? 'm4a'
+      : mimeType.startsWith('audio/webm')
+        ? 'webm'
+        : 'bin';
     const form = new FormData();
     form.append('sentenceId', String(params.sentenceId));
     form.append('lessonId', String(params.lessonId));
     form.append('durationMs', String(params.durationMs));
+    form.append('scorer', params.scorer);
     form.append('audio', params.blob, `recording.${ext}`);
 
     return this.http.post<ApiResponse<ShadowingAttempt>>(`${this.base}/attempts`, form, {

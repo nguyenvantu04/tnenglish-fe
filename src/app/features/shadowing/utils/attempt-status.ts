@@ -21,6 +21,22 @@ export function wordStatusChipClass(status: ShadowingWordStatus): string {
   }
 }
 
+/** Icon trạng thái từ hiển thị cạnh mỗi chip kết quả. */
+export function wordStatusIcon(status: ShadowingWordStatus): string {
+  switch (status) {
+    case 'correct':
+      return '✓';
+    case 'partial':
+    case 'missing':
+      return '⚠';
+    case 'substituted':
+    case 'extra':
+      return '✗';
+    default:
+      return '';
+  }
+}
+
 /** Màu vòng điểm accuracy theo ngưỡng. */
 export function scoreTone(score: number): 'good' | 'mid' | 'low' {
   if (score >= 80) return 'good';

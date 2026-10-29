@@ -1,69 +1,63 @@
 <div class="recorder-card" *transloco="let t">
-	<!-- Trạng thái: xin quyền bị từ chối -->
-	<div *ngIf="state() === 'denied'" class="denied-box" role="alert">
-		<span class="denied-icon" aria-hidden="true">🎤</span>
-		<p class="denied-title">{{ t('shadowing.recorder.denied') }}</p>
-		<p class="denied-help">{{ t('shadowing.recorder.deniedHelp') }}</p>
-	</div>
+  <!-- Trạng thái: xin quyền bị từ chối -->
+  <div *ngIf="state() === 'denied'" class="denied-box" role="alert">
+    <span class="denied-icon" aria-hidden="true">🎤</span>
+    <p class="denied-title">{{ t('shadowing.recorder.denied') }}</p>
+    <p class="denied-help">{{ t('shadowing.recorder.deniedHelp') }}</p>
+  </div>
 
-	<!-- Trạng thái: lỗi mic -->
-	<div *ngIf="state() === 'error' && errorMessage()" class="denied-box" role="alert">
-		<p class="denied-title">{{ t(errorMessage()!) }}</p>
-		<button type="button" (click)="reset()" class="btn-retry">{{ t('common.retry') }}</button>
-	</div>
+  <!-- Trạng thái: lỗi mic -->
+  <div *ngIf="state() === 'error' && errorMessage()" class="denied-box" role="alert">
+    <p class="denied-title">{{ t(errorMessage()!) }}</p>
+    <button type="button" (click)="reset()" class="btn-retry">{{ t('common.retry') }}</button>
+  </div>
 
-	<!-- Level meter + đồng hồ (hiện khi đang ghi hoặc đã ghi) -->
-	<div
-		*ngIf="state() === 'recording' || state() === 'recorded'"
-		class="meter"
-		role="progressbar"
-		[attr.aria-valuenow]="elapsedSeconds()"
-		[attr.aria-valuemin]="0"
-		[attr.aria-valuemax]="maxDurationSeconds()"
-		[attr.aria-valuetext]="elapsedSeconds() + 's'"
-	>
-		<div
-			class="meter-track"
-			[class.meter-track--live]="state() === 'recording'"
-			[style.--rec-level]="level()"
-		>
-			<div
-				*ngFor="let bar of meterBars"
-				class="meter-bar"
-				[class.meter-bar--live]="state() === 'recording'"
-				[style.height.%]="barHeight(bar)"
-			></div>
-		</div>
-		<div class="meter-meta">
-			<span class="meter-time tabular-nums">{{ elapsedSeconds() }}s</span>
-			<span *ngIf="state() === 'recording'" class="meter-remaining">
-				{{ t('shadowing.recorder.remaining', { s: remainingSeconds() }) }}
-			</span>
-		</div>
-	</div>
+  <!-- Level meter + đồng hồ (hiện khi đang ghi hoặc đã ghi) -->
+  <div
+    *ngIf="state() === 'recording' || state() === 'recorded'"
+    class="meter"
+    role="progressbar"
+    [attr.aria-valuenow]="elapsedSeconds()"
+    [attr.aria-valuemin]="0"
+    [attr.aria-valuemax]="maxDurationSeconds()"
+    [attr.aria-valuetext]="elapsedSeconds() + 's'"
+  >
+    <div
+      class="meter-track"
+      [class.meter-track--live]="state() === 'recording'"
+      [style.--rec-level]="level()"
+    >
+      <div
+        *ngFor="let bar of meterBars"
+        class="meter-bar"
+        [class.meter-bar--live]="state() === 'recording'"
+        [style.height.%]="barHeight(bar)"
+      ></div>
+    </div>
+    <div class="meter-meta">
+      <span class="meter-time tabular-nums">{{ elapsedSeconds() }}s</span>
+      <span *ngIf="state() === 'recording'" class="meter-remaining">
+        {{ t('shadowing.recorder.remaining', { s: remainingSeconds() }) }}
+      </span>
+    </div>
+  </div>
 
-	<!-- Nút điều khiển -->
-	<div class="controls">
-		<button
-			*ngIf="state() === 'idle' || state() === 'denied'"
-			type="button"
-			class="btn-record"
-			[disabled]="disabled()"
-			(click)="start()"
-		>
-			<span class="btn-record-dot" aria-hidden="true"></span>
-			{{ t('shadowing.recorder.start') }}
-		</button>
+  <!-- Nút điều khiển -->
+  <div class="controls">
+    <button
+      *ngIf="state() === 'idle' || state() === 'denied'"
+      type="button"
+      class="btn-record"
+      [disabled]="disabled()"
+      (click)="start()"
+    >
+      <span class="btn-record-dot" aria-hidden="true"></span>
+      {{ t('shadowing.recorder.start') }}
+    </button>
 
-		<button *ngIf="state() === 'recording'" type="button" class="btn-stop" (click)="stop()">
-			<span class="btn-stop-square" aria-hidden="true"></span>
-			{{ t('shadowing.recorder.stop') }}
-		</button>
-
-		<div *ngIf="state() === 'recorded'" class="recorded-actions">
-			<button type="button" class="btn-rerecord" (click)="reset()">
-				{{ t('shadowing.recorder.rerecord') }}
-			</button>
-		</div>
-	</div>
+    <button *ngIf="state() === 'recording'" type="button" class="btn-stop" (click)="stop()">
+      <span class="btn-stop-square" aria-hidden="true"></span>
+      {{ t('shadowing.recorder.stop') }}
+    </button>
+  </div>
 </div>
