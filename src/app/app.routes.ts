@@ -36,7 +36,8 @@ export const routes: Routes = [
   },
   {
     path: 'vocab',
-    loadChildren: () => import('./features/vocab/vocab.routes').then((m) => m.VOCAB_ROUTES),
+    loadChildren: () =>
+      import('./features/vocab-next/vocab-next.routes').then((m) => m.VOCAB_NEXT_ROUTES),
   },
   {
     path: 'auth',

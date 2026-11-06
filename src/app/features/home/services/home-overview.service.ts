@@ -7,14 +7,16 @@ import { WeeklyLeaderboardResponse } from '../dto/leaderboard.dto';
 import { DailyActivityService } from './daily-activity.service';
 import { HomeOverviewCacheService } from './home-overview-cache.service';
 import { LeaderboardService } from './leaderboard.service';
-import { VocabProgressService } from '../../vocab/services/vocab-progress.service';
-import { VocabProgressStatsResponse } from '../../vocab/dto/vocab-progress-stats.dto';
+import {
+  VocabularyProgressSummary,
+  VocabularyProgressSummaryService,
+} from '../../vocab-next/services/vocabulary-progress-summary.service';
 
 export interface HomeOverviewResponse {
   today: DailyActivityResponse;
   streak: StreakResponse;
   history: DailyActivityResponse[];
-  progress: VocabProgressStatsResponse;
+  progress: VocabularyProgressSummary;
   leaderboard: WeeklyLeaderboardResponse;
 }
 
@@ -23,7 +25,7 @@ export class HomeOverviewService {
   private readonly dailyActivityService = inject(DailyActivityService);
   private readonly leaderboardService = inject(LeaderboardService);
   private readonly overviewCache = inject(HomeOverviewCacheService);
-  private readonly vocabProgressService = inject(VocabProgressService);
+  private readonly vocabProgressService = inject(VocabularyProgressSummaryService);
   private overviewRequest$: Observable<HomeOverviewResponse> | null = null;
   private requestVersion = -1;
   private cachedToDate = '';
@@ -40,32 +42,33 @@ export class HomeOverviewService {
       this.requestVersion = currentVersion;
       this.cachedToDate = range.to;
       this.overviewRequest$ = forkJoin({
-        today: this.dailyActivityService.getToday().pipe(
-          map((res) => res.data ?? this.createEmptyToday(range.to)),
-        ),
-        streak: this.dailyActivityService.getStreak().pipe(
-          map((res) => res.data ?? { currentStreak: 0 }),
-        ),
-        history: this.dailyActivityService.getHistory(range.from, range.to).pipe(
-          map((res) => res.data ?? []),
-        ),
-        progress: this.vocabProgressService.getStats().pipe(
-          map((res) => res.data ?? { wordsLearned: 0, dueToday: 0, mastered: 0 }),
-        ),
+        today: this.dailyActivityService
+          .getToday()
+          .pipe(map((res) => res.data ?? this.createEmptyToday(range.to))),
+        streak: this.dailyActivityService
+          .getStreak()
+          .pipe(map((res) => res.data ?? { currentStreak: 0 })),
+        history: this.dailyActivityService
+          .getHistory(range.from, range.to)
+          .pipe(map((res) => res.data ?? [])),
+        progress: this.vocabProgressService.getStats(),
         leaderboard: this.leaderboardService.getWeekly(5).pipe(
-          map((res) => res.data ?? {
-            from: range.from,
-            to: range.to,
-            topUsers: [],
-            currentUser: {
-              rank: null,
-              userId: '',
-              userName: '',
-              avatarUrl: null,
-              totalStudyMinutes: 0,
-              currentUser: true,
-            },
-          }),
+          map(
+            (res) =>
+              res.data ?? {
+                from: range.from,
+                to: range.to,
+                topUsers: [],
+                currentUser: {
+                  rank: null,
+                  userId: '',
+                  userName: '',
+                  avatarUrl: null,
+                  totalStudyMinutes: 0,
+                  currentUser: true,
+                },
+              },
+          ),
         ),
       }).pipe(shareReplay(1));
     }

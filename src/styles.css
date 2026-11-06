@@ -26,16 +26,21 @@
   --color-on-surface: #211a1c;
   --color-on-surface-muted: #6c5b5f;
   --color-outline: #857377;
+  --color-scrim: rgba(33, 26, 28, 0.4);
 
   --radius-token: 12px;
-
+  --hairline: rgba(133, 115, 119, 0.18);
+  --hairline-strong: rgba(133, 115, 119, 0.24);
 }
 
 :root {
   color-scheme: light;
   --shadow-glow: 0 18px 60px -20px rgba(217, 45, 125, 0.45);
   --shadow-card: 0 30px 80px -30px rgba(33, 26, 28, 0.18);
+  --shadow-card-hover: 0 20px 40px -20px rgba(33, 26, 28, 0.12);
   --shadow-toast: 0 4px 24px -4px rgba(0, 0, 0, 0.08), 0 1px 3px rgba(0, 0, 0, 0.06);
+  --duration-micro: 180ms;
+  --duration-base: 200ms;
 }
 
 html,
@@ -46,7 +51,17 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
-:where(button, a, [role='button'], [role='tab'], [role='slider'], summary, input, select, textarea):focus-visible {
+:where(
+  button,
+  a,
+  [role='button'],
+  [role='tab'],
+  [role='slider'],
+  summary,
+  input,
+  select,
+  textarea
+):not(.field input):not(.field textarea):not(.field select):focus-visible {
   outline: 2px solid var(--color-brand-500);
   outline-offset: 2px;
   box-shadow: 0 0 0 4px rgba(217, 45, 125, 0.14);
@@ -113,7 +128,6 @@ body {
 }
 
 @keyframes ctaShift {
-
   0%,
   100% {
     background-position: 0% 50%;
@@ -126,7 +140,6 @@ body {
 
 /* Floating orbs that drift slowly behind the card */
 @keyframes drift {
-
   0%,
   100% {
     transform: translate3d(0, 0, 0) scale(1);
@@ -199,6 +212,65 @@ body {
     isolation: isolate;
   }
 
+  .field-control {
+    min-height: 44px;
+    width: 100%;
+    border: 1px solid var(--color-outline);
+    border-radius: var(--radius-token);
+    background: var(--color-surface-bright);
+    color: var(--color-on-surface);
+    padding: 0.625rem 1rem;
+    transition:
+      border-color var(--duration-micro, 180ms) ease,
+      box-shadow var(--duration-micro, 180ms) ease;
+  }
+
+  .field-control:focus-visible {
+    border-color: var(--color-brand-500);
+  }
+
+  .app-card {
+    border: 1px solid var(--hairline);
+    background: var(--color-surface-bright);
+    box-shadow: var(--shadow-card-hover, 0 20px 40px -20px rgba(33, 26, 28, 0.12));
+    transition:
+      transform var(--duration-base, 200ms) ease,
+      box-shadow var(--duration-base, 200ms) ease;
+  }
+
+  .app-card:hover {
+    transform: translateY(-3px);
+    box-shadow: var(--shadow-card-hover, 0 20px 40px -20px rgba(33, 26, 28, 0.12));
+  }
+
+  .btn-primary {
+    display: inline-flex;
+    min-height: 44px;
+    align-items: center;
+    justify-content: center;
+    border-radius: var(--radius-token);
+    background: var(--color-brand-500);
+    color: var(--color-surface-bright);
+    padding: 0.625rem 1.25rem;
+    font-family: var(--font-display);
+    font-weight: 600;
+    transition:
+      background-color var(--duration-micro, 180ms) ease,
+      box-shadow var(--duration-micro, 180ms) ease,
+      transform var(--duration-micro, 180ms) ease;
+  }
+
+  .btn-primary:hover:not(:disabled) {
+    transform: translateY(-1px);
+    background: var(--color-brand-600);
+    box-shadow: var(--shadow-glow);
+  }
+
+  .btn-primary:disabled {
+    cursor: not-allowed;
+    opacity: 0.55;
+  }
+
   /* Reusable dashboard shells */
   .dashboard-card-shell {
     border: 1px solid rgba(133, 115, 119, 0.12);
@@ -225,37 +297,31 @@ body {
   }
 }
 
-/*
- * Single focus ring contract:
- * - `.field` is the only focus indicator (border + glow) for grouped controls.
- * - Inputs nested inside `.field` must never paint their own border, outline or ring.
- * - Controls that are themselves `.field` keep the container border/glow but drop the
- *   global `:focus-visible` outline.
- * These rules live outside `@layer components` so they also win over the unlayered
- * global `:focus-visible` reset and Tailwind utilities.
- */
-.field input,
-.field textarea,
-.field select,
-.field input:focus,
-.field input:focus-visible,
-.field textarea:focus,
-.field textarea:focus-visible,
-.field select:focus,
-.field select:focus-visible {
-  outline: none !important;
-  outline-offset: 0 !important;
-  box-shadow: none !important;
-  border: none !important;
-  background-color: transparent !important;
-}
+@layer components {
+  /* Single focus ring contract for controls grouped inside `.field`. */
+  .field input,
+  .field textarea,
+  .field select,
+  .field input:focus,
+  .field input:focus-visible,
+  .field textarea:focus,
+  .field textarea:focus-visible,
+  .field select:focus,
+  .field select:focus-visible {
+    outline: none;
+    outline-offset: 0;
+    box-shadow: none;
+    border: none;
+    background-color: transparent;
+  }
 
-:is(input, textarea, select).field:focus,
-:is(input, textarea, select).field:focus-visible,
-.field:focus,
-.field:focus-visible {
-  outline: none !important;
-  outline-offset: 0 !important;
+  :is(input, textarea, select).field:focus,
+  :is(input, textarea, select).field:focus-visible,
+  .field:focus,
+  .field:focus-visible {
+    outline: none;
+    outline-offset: 0;
+  }
 }
 
 /* Tab indicator */
@@ -263,13 +329,87 @@ body {
   transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
+@layer components {
+  .dictation-rail {
+    overflow-x: clip;
+  }
+
+  .dictation-rail-collapsed {
+    overflow: hidden;
+  }
+
+  .dictation-rail-content {
+    opacity: 1;
+    visibility: visible;
+    transition:
+      opacity 180ms ease,
+      visibility 0s;
+  }
+
+  .dictation-rail-collapsed .dictation-rail-content {
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transition:
+      opacity 120ms ease,
+      visibility 0s 120ms;
+  }
+
+  @media (min-width: 1024px) {
+    .dictation-workspace {
+      transition: grid-template-columns 200ms ease;
+    }
+
+    .dictation-rail {
+      padding: 8px;
+    }
+
+    /* Giữ nguyên chiều rộng chữ khi panel co lại, tránh xuống dòng mỗi frame. */
+    .dictation-rail-content {
+      width: 303px;
+    }
+  }
+
+  @media (min-width: 1280px) {
+    .dictation-rail-content {
+      width: 343px;
+    }
+  }
+
+  @media (max-width: 1023px) {
+    .dictation-rail-collapsed .dictation-rail-content {
+      display: none;
+    }
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
+  @layer components {
+    .dictation-workspace,
+    .dictation-rail-content,
+    .dictation-rail-collapsed .dictation-rail-content {
+      transition: none;
+    }
+  }
 
   .orb,
   .cta-glow,
   .rise,
   .animate-pulse {
     animation: none !important;
+  }
+
+  .app-card,
+  .app-card:hover,
+  .btn-primary,
+  .btn-primary:hover:not(:disabled),
+  .field-control,
+  :where(.transition, [class*='transition-']) {
+    transition: none !important;
+  }
+
+  :where(.app-card:hover, [class~='hover:scale-102'], [class~='active:scale-98']) {
+    transform: none !important;
   }
 }
 
@@ -313,7 +453,9 @@ body {
   box-shadow: none;
   font-size: 0.875rem;
   align-items: center;
-  transition: border-color 0.18s ease, box-shadow 0.18s ease;
+  transition:
+    border-color 0.18s ease,
+    box-shadow 0.18s ease;
 }
 .ng-select.ng-select-single .ng-select-container {
   height: 46px;

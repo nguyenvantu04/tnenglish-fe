@@ -16,19 +16,19 @@ const isAuthHeaderExcludedRequest = (url: string): boolean =>
   url.includes('/auth/refresh');
 
 const isRefreshExcludedRequest = (url: string): boolean =>
-  isAuthHeaderExcludedRequest(url) ||
-  url.includes('/auth/logout');
+  isAuthHeaderExcludedRequest(url) || url.includes('/auth/logout');
 
 export const authInterceptor: HttpInterceptorFn = (req, next) => {
   const authService = inject(AuthService);
   const tokenStorage = inject(TokenStorageService);
   const shouldSkipAuthHeader = isAuthHeaderExcludedRequest(req.url);
   const token = tokenStorage.getAccessToken();
+  const usableToken = token && !tokenStorage.isAccessTokenExpired(token) ? token : null;
 
   let authReq = req;
-  if (token && !shouldSkipAuthHeader) {
+  if (usableToken && !shouldSkipAuthHeader) {
     authReq = req.clone({
-      setHeaders: { Authorization: `Bearer ${token}` },
+      setHeaders: { Authorization: `Bearer ${usableToken}` },
     });
   }
 

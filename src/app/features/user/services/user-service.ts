@@ -13,6 +13,7 @@ export class UserService {
   private readonly http = inject(HttpClient);
   private cachedMe: ApiResponse<UserResponse> | null = null;
   private meRequest$: Observable<ApiResponse<UserResponse>> | null = null;
+  private epoch = 0;
 
   getMe(forceRefresh = false): Observable<ApiResponse<UserResponse>> {
     if (forceRefresh) {
@@ -27,43 +28,48 @@ export class UserService {
       return this.meRequest$;
     }
 
-    this.meRequest$ = this.http.get<ApiResponse<UserResponse>>(
-      `${API_CONFIG.baseUrl}/users/me`,
-      { withCredentials: API_CONFIG.withCredentials },
-    ).pipe(
-      tap((response) => {
-        this.cachedMe = response;
-      }),
-      finalize(() => {
-        this.meRequest$ = null;
-      }),
-      shareReplay(1),
-    );
+    const epoch = this.epoch;
+    this.meRequest$ = this.http
+      .get<
+        ApiResponse<UserResponse>
+      >(`${API_CONFIG.baseUrl}/users/me`, { withCredentials: API_CONFIG.withCredentials })
+      .pipe(
+        tap((response) => {
+          if (this.epoch === epoch) {
+            this.cachedMe = response;
+          }
+        }),
+        finalize(() => {
+          if (this.epoch === epoch && this.meRequest$) {
+            this.meRequest$ = null;
+          }
+        }),
+        shareReplay({ bufferSize: 1, refCount: true }),
+      );
 
     return this.meRequest$;
   }
 
   UpdateMe(payload: UserUpdateRequest): Observable<ApiResponse<UserResponse>> {
-    return this.http.put<ApiResponse<UserResponse>>(
-      `${API_CONFIG.baseUrl}/users/me`,
-      payload,
-      { withCredentials: API_CONFIG.withCredentials },
-    ).pipe(
-      tap((response) => {
-        this.cachedMe = response;
-      }),
-    );
+    return this.http
+      .put<
+        ApiResponse<UserResponse>
+      >(`${API_CONFIG.baseUrl}/users/me`, payload, { withCredentials: API_CONFIG.withCredentials })
+      .pipe(
+        tap((response) => {
+          this.cachedMe = response;
+        }),
+      );
   }
 
   changePassword(payload: ChangePasswordRequest): Observable<ApiResponse<void>> {
-    return this.http.put<ApiResponse<void>>(
-      `${API_CONFIG.baseUrl}/users/me/password`,
-      payload,
-      { withCredentials: API_CONFIG.withCredentials },
-    );
+    return this.http.put<ApiResponse<void>>(`${API_CONFIG.baseUrl}/users/me/password`, payload, {
+      withCredentials: API_CONFIG.withCredentials,
+    });
   }
 
   clearMeCache(): void {
+    this.epoch += 1;
     this.cachedMe = null;
     this.meRequest$ = null;
   }

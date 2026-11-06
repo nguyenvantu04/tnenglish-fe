@@ -12,17 +12,21 @@
         @if (lastRefreshedAt(); as refreshed) {
           <p class="admin-dash-meta">
             <span class="admin-dash-live-dot" aria-hidden="true"></span>
-            {{ t('admin.dashboard.lastUpdated', { time: (refreshed | date:'HH:mm') }) }}
+            {{ t('admin.dashboard.lastUpdated', { time: (refreshed | date: 'HH:mm') }) }}
           </p>
         }
-        <button
-          type="button"
-          (click)="reload()"
-          [disabled]="loading()"
-          class="admin-dash-btn"
-        >
-          <svg class="h-4 w-4" [class.animate-spin]="loading()" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
-            <path d="M21 12a9 9 0 11-6.219-8.56"/><polyline points="21 3 21 9 15 9"/>
+        <button type="button" (click)="reload()" [disabled]="loading()" class="admin-dash-btn">
+          <svg
+            class="h-4 w-4"
+            [class.animate-spin]="loading()"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+          >
+            <path d="M21 12a9 9 0 11-6.219-8.56" />
+            <polyline points="21 3 21 9 15 9" />
           </svg>
           {{ t('admin.dashboard.refresh') }}
         </button>
@@ -44,13 +48,28 @@
     @if (error()) {
       <div class="admin-dash-panel admin-dash-error">
         <div class="admin-dash-error-icon" aria-hidden="true">
-          <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
-            <circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>
+          <svg
+            class="h-5 w-5"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.8"
+            stroke-linecap="round"
+          >
+            <circle cx="12" cy="12" r="10" />
+            <line x1="12" y1="8" x2="12" y2="12" />
+            <line x1="12" y1="16" x2="12.01" y2="16" />
           </svg>
         </div>
         <div>
-          <p class="font-semibold text-[var(--color-on-surface)]">{{ t('admin.dashboard.loadError') }}</p>
-          <button type="button" (click)="reload()" class="admin-dash-btn admin-dash-btn--primary mt-3">
+          <p class="font-semibold text-[var(--color-on-surface)]">
+            {{ t('admin.dashboard.loadError') }}
+          </p>
+          <button
+            type="button"
+            (click)="reload()"
+            class="admin-dash-btn admin-dash-btn--primary mt-3"
+          >
             {{ t('admin.dashboard.retry') }}
           </button>
         </div>
@@ -62,7 +81,10 @@
       <div class="admin-dash-kpi-grid">
         @for (kpi of kpiCards; track kpi.labelKey) {
           @if (kpi.route) {
-            <a [routerLink]="kpi.route" class="admin-dash-kpi admin-dash-kpi--link admin-dash-kpi--{{ kpi.tone }}">
+            <a
+              [routerLink]="kpi.route"
+              class="admin-dash-kpi admin-dash-kpi--link admin-dash-kpi--{{ kpi.tone }}"
+            >
               <ng-container *ngTemplateOutlet="kpiBody; context: { $implicit: kpi }" />
             </a>
           } @else {
@@ -78,23 +100,54 @@
           <div class="admin-dash-kpi-icon admin-dash-kpi-icon--{{ kpi.tone }}" aria-hidden="true">
             @switch (kpi.icon) {
               @case ('users') {
-                <svg class="h-[18px] w-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                  <path d="M16 21v-2a4 4 0 00-4-4H6a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/>
+                <svg
+                  class="h-[18px] w-[18px]"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.8"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                >
+                  <path d="M16 21v-2a4 4 0 00-4-4H6a4 4 0 00-4 4v2" />
+                  <circle cx="9" cy="7" r="4" />
                 </svg>
               }
               @case ('activity') {
-                <svg class="h-[18px] w-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
-                  <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/>
+                <svg
+                  class="h-[18px] w-[18px]"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.8"
+                  stroke-linecap="round"
+                >
+                  <polyline points="22 12 18 12 15 21 9 3 6 12 2 12" />
                 </svg>
               }
               @case ('revenue') {
-                <svg class="h-[18px] w-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
-                  <rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/>
+                <svg
+                  class="h-[18px] w-[18px]"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.8"
+                  stroke-linecap="round"
+                >
+                  <rect x="2" y="6" width="20" height="12" rx="2" />
+                  <circle cx="12" cy="12" r="2.5" />
                 </svg>
               }
               @case ('premium') {
-                <svg class="h-[18px] w-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
-                  <path d="M2 6l4.5 4.5L12 4l5.5 6.5L22 6l-2 13H4z"/>
+                <svg
+                  class="h-[18px] w-[18px]"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.8"
+                  stroke-linecap="round"
+                >
+                  <path d="M2 6l4.5 4.5L12 4l5.5 6.5L22 6l-2 13H4z" />
                 </svg>
               }
             }
@@ -103,9 +156,14 @@
         </div>
         <p class="admin-dash-label mt-4">{{ t(kpi.labelKey) }}</p>
         <p class="admin-dash-value mt-1">{{ kpi.value(s) }}</p>
-        <p class="admin-dash-kpi-meta mt-1">{{ t(kpi.metaKey, { count: kpiMetaCount(s, kpi.metaKey) }) }}</p>
+        <p class="admin-dash-kpi-meta mt-1">
+          {{ t(kpi.metaKey, { count: kpiMetaCount(s, kpi.metaKey) }) }}
+        </p>
         <div class="admin-dash-kpi-track mt-4">
-          <span class="admin-dash-kpi-track-fill admin-dash-kpi-track-fill--{{ kpi.tone }}" [style.width.%]="kpi.ratio(s)"></span>
+          <span
+            class="admin-dash-kpi-track-fill admin-dash-kpi-track-fill--{{ kpi.tone }}"
+            [style.width.%]="kpi.ratio(s)"
+          ></span>
         </div>
       </ng-template>
 
@@ -126,7 +184,9 @@
           >
             <div class="admin-dash-column-chart-axis" aria-hidden="true">
               @for (line of chartGridLines; track line) {
-                <span class="admin-dash-column-chart-tick">{{ chartTick(chartMaxValue(s), line) }}</span>
+                <span class="admin-dash-column-chart-tick">{{
+                  chartTick(chartMaxValue(s), line)
+                }}</span>
               }
             </div>
 
@@ -142,24 +202,15 @@
                   <div class="admin-dash-column">
                     <div class="admin-dash-column-track">
                       <div class="admin-dash-column-bar" [style.height.%]="col.pct">
-                        @if (col.stack) {
-                          <div class="admin-dash-column-stack">
-                            <span
-                              class="admin-dash-column-segment admin-dash-column-segment--draft"
-                              [style.height.%]="col.stack.secondaryPct"
-                            ></span>
-                            <span
-                              class="admin-dash-column-segment admin-dash-column-segment--published"
-                              [style.height.%]="col.stack.primaryPct"
-                            ></span>
-                          </div>
-                        } @else {
-                          <span class="admin-dash-column-fill admin-dash-column-fill--{{ col.tone }}"></span>
-                        }
+                        <span
+                          class="admin-dash-column-fill admin-dash-column-fill--{{ col.tone }}"
+                        ></span>
                       </div>
                     </div>
                     <div class="admin-dash-column-meta">
-                      <span class="admin-dash-column-label">{{ t('admin.dashboard.content.bars.' + col.key) }}</span>
+                      <span class="admin-dash-column-label">{{
+                        t('admin.dashboard.content.bars.' + col.key)
+                      }}</span>
                       <span class="admin-dash-column-value">{{ col.value.toLocaleString() }}</span>
                     </div>
                   </div>
@@ -168,32 +219,10 @@
             </div>
           </div>
 
-          <p class="admin-dash-chart-legend mt-3">
-            <span class="admin-dash-chart-legend-item">
-              <span class="admin-dash-chart-legend-swatch admin-dash-chart-legend-swatch--published"></span>
-              {{ t('admin.dashboard.content.publishedLegend') }} {{ s.publishedVocabularySets }}
-            </span>
-            <span class="admin-dash-chart-legend-sep">·</span>
-            <span class="admin-dash-chart-legend-item">
-              <span class="admin-dash-chart-legend-swatch admin-dash-chart-legend-swatch--draft"></span>
-              {{ t('admin.dashboard.content.draftLegend') }} {{ s.totalVocabularySets - s.publishedVocabularySets }}
-            </span>
-            <span class="admin-dash-chart-legend-sep">·</span>
-            <span>{{ publishedRatio(s) }}% {{ t('admin.dashboard.content.published') }}</span>
-          </p>
-
-          <div class="admin-dash-stat-strip admin-dash-stat-strip--3 mt-6">
+          <div class="admin-dash-stat-strip mt-6">
             <div class="admin-dash-stat-cell">
               <p class="admin-dash-value text-xl">{{ s.totalCategories }}</p>
               <p class="admin-dash-label mt-1">{{ t('admin.dashboard.stats.categories') }}</p>
-            </div>
-            <div class="admin-dash-stat-cell">
-              <p class="admin-dash-value text-xl">{{ s.totalVocabularySets }}</p>
-              <p class="admin-dash-label mt-1">{{ t('admin.dashboard.stats.vocabularySets') }}</p>
-            </div>
-            <div class="admin-dash-stat-cell">
-              <p class="admin-dash-value text-xl">{{ s.totalWordSets }}</p>
-              <p class="admin-dash-label mt-1">{{ t('admin.dashboard.stats.wordSets') }}</p>
             </div>
           </div>
         </section>
@@ -219,14 +248,18 @@
                 <p class="admin-dash-label">{{ t('admin.dashboard.users.newWeek') }}</p>
                 <p class="admin-dash-value mt-1 text-xl">+{{ s.newUsersThisWeek }}</p>
               </div>
-              <span class="admin-dash-delta admin-dash-delta--emerald">+{{ s.newUsersThisWeek }}</span>
+              <span class="admin-dash-delta admin-dash-delta--emerald"
+                >+{{ s.newUsersThisWeek }}</span
+              >
             </div>
             <div class="admin-dash-row">
               <div>
                 <p class="admin-dash-label">{{ t('admin.dashboard.users.newMonth') }}</p>
                 <p class="admin-dash-value mt-1 text-xl">+{{ s.newUsersThisMonth }}</p>
               </div>
-              <span class="admin-dash-delta admin-dash-delta--amber">+{{ s.newUsersThisMonth }}</span>
+              <span class="admin-dash-delta admin-dash-delta--amber"
+                >+{{ s.newUsersThisMonth }}</span
+              >
             </div>
           </div>
         </section>
@@ -247,33 +280,80 @@
               <div class="admin-dash-action-icon" aria-hidden="true">
                 @switch (action.icon) {
                   @case ('users') {
-                    <svg class="h-[18px] w-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                      <path d="M16 21v-2a4 4 0 00-4-4H6a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/>
+                    <svg
+                      class="h-[18px] w-[18px]"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="1.8"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                    >
+                      <path d="M16 21v-2a4 4 0 00-4-4H6a4 4 0 00-4 4v2" />
+                      <circle cx="9" cy="7" r="4" />
                     </svg>
                   }
                   @case ('categories') {
-                    <svg class="h-[18px] w-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                      <path d="M22 19a2 2 0 01-2 2H4a2 2 0 01-2-2V5a2 2 0 012-2h5l2 3h9a2 2 0 012 2z"/>
+                    <svg
+                      class="h-[18px] w-[18px]"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="1.8"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                    >
+                      <path
+                        d="M22 19a2 2 0 01-2 2H4a2 2 0 01-2-2V5a2 2 0 012-2h5l2 3h9a2 2 0 012 2z"
+                      />
                     </svg>
                   }
                   @case ('vocabSets') {
-                    <svg class="h-[18px] w-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                      <path d="M4 19.5A2.5 2.5 0 016.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 014 19.5v-15A2.5 2.5 0 016.5 2z"/>
+                    <svg
+                      class="h-[18px] w-[18px]"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="1.8"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                    >
+                      <path d="M4 19.5A2.5 2.5 0 016.5 17H20" />
+                      <path d="M6.5 2H20v20H6.5A2.5 2.5 0 014 19.5v-15A2.5 2.5 0 016.5 2z" />
                     </svg>
                   }
                   @case ('dictation') {
-                    <svg class="h-[18px] w-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
-                      <path d="M12 1a3 3 0 00-3 3v8a3 3 0 006 0V4a3 3 0 00-3-3z"/><path d="M19 10v2a7 7 0 01-14 0v-2"/>
+                    <svg
+                      class="h-[18px] w-[18px]"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="1.8"
+                      stroke-linecap="round"
+                    >
+                      <path d="M12 1a3 3 0 00-3 3v8a3 3 0 006 0V4a3 3 0 00-3-3z" />
+                      <path d="M19 10v2a7 7 0 01-14 0v-2" />
                     </svg>
                   }
                 }
               </div>
               <div class="min-w-0 flex-1">
-                <p class="text-sm font-semibold text-[var(--color-on-surface)]">{{ t(action.labelKey) }}</p>
-                <p class="mt-0.5 text-xs leading-5 text-[var(--color-on-surface-muted)]">{{ t(action.descKey) }}</p>
+                <p class="text-sm font-semibold text-[var(--color-on-surface)]">
+                  {{ t(action.labelKey) }}
+                </p>
+                <p class="mt-0.5 text-xs leading-5 text-[var(--color-on-surface-muted)]">
+                  {{ t(action.descKey) }}
+                </p>
               </div>
-              <svg class="h-4 w-4 shrink-0 text-[var(--color-on-surface-muted)]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
-                <polyline points="9 18 15 12 9 6"/>
+              <svg
+                class="h-4 w-4 shrink-0 text-[var(--color-on-surface-muted)]"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+              >
+                <polyline points="9 18 15 12 9 6" />
               </svg>
             </a>
           }
@@ -314,7 +394,9 @@
             [value]="s.premiumRevenueTotalVnd"
             [valueText]="formatVnd(s.premiumRevenueTotalVnd)"
             icon="revenue"
-            [subtitle]="t('admin.dashboard.premium.revenueTotalSubtitle', { count: s.premiumPayments })"
+            [subtitle]="
+              t('admin.dashboard.premium.revenueTotalSubtitle', { count: s.premiumPayments })
+            "
             accentClass="bg-emerald-50 text-emerald-700"
           />
           <app-admin-stat-card
@@ -323,7 +405,11 @@
             [value]="s.premiumRevenueThisMonthVnd"
             [valueText]="formatVnd(s.premiumRevenueThisMonthVnd)"
             icon="revenue"
-            [subtitle]="t('admin.dashboard.premium.revenueMonthSubtitle', { count: s.premiumPaymentsThisMonth })"
+            [subtitle]="
+              t('admin.dashboard.premium.revenueMonthSubtitle', {
+                count: s.premiumPaymentsThisMonth,
+              })
+            "
             accentClass="bg-amber-50 text-amber-700"
           />
           <app-admin-stat-card
@@ -332,7 +418,9 @@
             [value]="s.activePremiumUsers"
             icon="premium"
             route="/admin/users"
-            [subtitle]="t('admin.dashboard.premium.activeUsersSubtitle', { count: s.expiredPremiumUsers })"
+            [subtitle]="
+              t('admin.dashboard.premium.activeUsersSubtitle', { count: s.expiredPremiumUsers })
+            "
             accentClass="bg-violet-50 text-violet-700"
           />
         </div>

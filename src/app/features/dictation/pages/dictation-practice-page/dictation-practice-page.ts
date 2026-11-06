@@ -24,6 +24,7 @@ import { API_CONFIG } from '../../../../core/config/api.config';
 import { HomeSidebarComponent } from '../../../home/components/home-sidebar/home-sidebar';
 import { tokenizeForDisplay } from '../../utils/word-normalization';
 import { paddedSegmentBounds } from '../../utils/segment-padding';
+import { ToastService } from '../../../../shared/services/toast.service';
 
 export type WordSlotState = 'correct' | 'partial' | 'wrong' | 'pending';
 export type SidebarTab = 'transcript' | 'tips';
@@ -81,6 +82,7 @@ export class DictationPracticePageComponent {
   private readonly title = inject(Title);
   private readonly transloco = inject(TranslocoService);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly toast = inject(ToastService);
 
   @ViewChild(YoutubePlayerComponent) youtubePlayer?: YoutubePlayerComponent;
   @ViewChild(DictationAudioPlayerComponent) audioPlayer?: DictationAudioPlayerComponent;
@@ -106,6 +108,17 @@ export class DictationPracticePageComponent {
   /** Tab đang chọn trong sidebar phải. */
   readonly activeTab = signal<SidebarTab>('transcript');
 
+  readonly railCollapsed = signal(this.readStoredBoolean('dictation_rail_collapsed', false));
+
+  toggleRail(): void {
+    this.railCollapsed.update((collapsed) => !collapsed);
+    try {
+      localStorage.setItem('dictation_rail_collapsed', String(this.railCollapsed()));
+    } catch {
+      // Thu gọn vẫn hoạt động khi trình duyệt chặn lưu trữ.
+    }
+  }
+
   readonly lesson = signal<DictationLessonResponse | null>(null);
   readonly sentences = signal<DictationSentenceResponse[]>([]);
 
@@ -126,6 +139,7 @@ export class DictationPracticePageComponent {
   // Dialogs & Modals
   readonly isShortcutsModalOpen = signal(false);
   readonly isResetConfirmOpen = signal(false);
+  readonly isResettingProgress = signal(false);
 
   // Player options & Loop controls (persisted in localStorage)
   /**
@@ -319,9 +333,7 @@ export class DictationPracticePageComponent {
     if (words && words.length > 0) return words;
     // Fallback: transcript đã mở khoá nhưng backend cũ chưa gửi answerWords.
     const transcript = this.effectiveTranscript();
-    return transcript
-      ? tokenizeForDisplay(transcript).map((token) => token.normalized)
-      : [];
+    return transcript ? tokenizeForDisplay(transcript).map((token) => token.normalized) : [];
   });
 
   /** Độ dài từng từ của câu hiện tại (có cả khi transcript còn bị ẩn). */
@@ -351,8 +363,7 @@ export class DictationPracticePageComponent {
     const revealed = this.revealedWordIndexes();
     const firstLetters = this.firstLetterWordIndexes();
     // Khi vừa gõ dấu cách, con trỏ đã sang từ kế tiếp; ngược lại vẫn đang ở từ cuối.
-    const activeIndex =
-      typed.length === 0 ? 0 : /\s$/.test(raw) ? typed.length : typed.length - 1;
+    const activeIndex = typed.length === 0 ? 0 : /\s$/.test(raw) ? typed.length : typed.length - 1;
 
     return lengths.map((length, index) => {
       const typedWord = typed[index] ?? '';
@@ -365,11 +376,7 @@ export class DictationPracticePageComponent {
       if (typedWord) {
         if (target) {
           state =
-            typedWord === target
-              ? 'correct'
-              : target.startsWith(typedWord)
-                ? 'partial'
-                : 'wrong';
+            typedWord === target ? 'correct' : target.startsWith(typedWord) ? 'partial' : 'wrong';
         }
       }
 
@@ -501,7 +508,11 @@ export class DictationPracticePageComponent {
 
     this.initialPlaybackStarted = true;
     const start = this.computeSegmentStart(this.currentIndex());
-    player.playFromBeginning(start, this.computeSegmentEnd(this.currentIndex()), this.currentIndex());
+    player.playFromBeginning(
+      start,
+      this.computeSegmentEnd(this.currentIndex()),
+      this.currentIndex(),
+    );
   }
 
   // ==========================================================================
@@ -537,8 +548,9 @@ export class DictationPracticePageComponent {
   }
 
   confirmResetProgress(): void {
-    this.resetProgress();
+    if (this.isResettingProgress()) return;
     this.closeResetConfirm();
+    this.resetProgress();
   }
 
   retryCurrentSentence(): void {
@@ -586,8 +598,6 @@ export class DictationPracticePageComponent {
     const target = Math.max(segmentStart, this.currentTime() - seconds);
     player.playSegment(target, this.computeSegmentEnd(this.currentIndex()), this.currentIndex());
   }
-
-
 
   /**
    * Cập nhật chiều cao bàn phím mềm đang che mất viewport.
@@ -960,54 +970,41 @@ export class DictationPracticePageComponent {
     this.showTranslation.update((v) => !v);
   }
 
-  /** "Đặt lại tiến độ": gọi backend xóa kết quả đã nộp, sau đó reset sạch giao diện + taskbar. */
+  /** "Đặt lại tiến độ": chỉ reset cục bộ sau khi backend xác nhận thành công. */
   resetProgress(): void {
     const curLesson = this.lesson();
-    if (curLesson?.id) {
-      this.dictationService.resetProgress(curLesson.id).subscribe({
-        next: () => {
-          // Xóa transcript của tất cả các câu trong mảng local -> taskbar bên phải lập tức quay về trạng thái chưa làm
-          this.sentences.update((list) =>
-            list.map((s) => ({ ...s, transcript: null, wordTimings: [] }))
-          );
-          this.wordTimings.set(new Map());
-          this.revealedWordIndexes.set(new Set());
-          this.firstLetterWordIndexes.set(new Set());
-          this.currentIndex.set(0);
-          this.userTyped.set('');
-          this.submitResult.set(null);
-          this.initialPlaybackStarted = false;
-          if (this.sentences().length > 0) {
-            this.playSentenceAt(0);
-          }
-          this.focusAnswerInput();
-        },
-        error: () => {
-          // Dù lỗi mạng thì vẫn reset cục bộ trên giao diện
-          this.sentences.update((list) =>
-            list.map((s) => ({ ...s, transcript: null, wordTimings: [] }))
-          );
-          this.wordTimings.set(new Map());
-          this.currentIndex.set(0);
-          this.userTyped.set('');
-          this.submitResult.set(null);
-          this.initialPlaybackStarted = false;
-          if (this.sentences().length > 0) {
-            this.playSentenceAt(0);
-          }
-          this.focusAnswerInput();
-        },
-      });
-    } else {
-      this.currentIndex.set(0);
-      this.userTyped.set('');
-      this.submitResult.set(null);
-      this.initialPlaybackStarted = false;
-      if (this.sentences().length > 0) {
-        this.playSentenceAt(0);
-      }
-      this.focusAnswerInput();
-    }
+    if (!curLesson?.id || this.isResettingProgress()) return;
+
+    this.isResettingProgress.set(true);
+    this.dictationService.resetProgress(curLesson.id).subscribe({
+      next: () => {
+        this.sentences.update((list) =>
+          list.map((s) => ({ ...s, transcript: null, wordTimings: [] })),
+        );
+        this.wordTimings.set(new Map());
+        this.revealedWordIndexes.set(new Set());
+        this.firstLetterWordIndexes.set(new Set());
+        this.assistedSentenceIds.set(new Set());
+        this.cancelCountdown();
+        this.currentIndex.set(0);
+        this.userTyped.set('');
+        this.submitResult.set(null);
+        this.submitError.set(null);
+        this.initialPlaybackStarted = false;
+        this.isResettingProgress.set(false);
+        this.toast.success(this.transloco.translate('dictation.resetSuccess'));
+        this.announce(this.transloco.translate('dictation.resetSuccess'));
+        if (this.sentences().length > 0) {
+          this.playSentenceAt(0);
+        }
+        this.focusAnswerInput();
+      },
+      error: () => {
+        this.isResettingProgress.set(false);
+        this.toast.error(this.transloco.translate('dictation.resetError'));
+        this.announce(this.transloco.translate('dictation.resetError'));
+      },
+    });
   }
 
   readonly segmentProgress = computed(() => {
@@ -1037,7 +1034,6 @@ export class DictationPracticePageComponent {
 
   @HostListener('window:keydown', ['$event'])
   handleGlobalKeydown(event: KeyboardEvent): void {
-
     // Khi modal đang mở, chỉ nhận Escape để đóng modal, không kích hoạt shortcut học bài
     if (this.isShortcutsModalOpen() || this.isResetConfirmOpen()) {
       if (event.key === 'Escape') {
@@ -1597,19 +1593,9 @@ export class DictationPracticePageComponent {
     if (timing) {
       // Cap CẢ HAI đầu vào cửa sổ của CÂU: mốc từ của Whisper có thể lệch vài trăm ms,
       // nếu không cap thì có thể phát lấn sang câu trước/sau hoặc tạo cửa sổ rỗng.
-      const wordFrom = Math.max(
-        timing.start,
-        this.computeSegmentStart(this.currentIndex()),
-      );
-      const wordTo = Math.min(
-        timing.end,
-        this.computeSegmentEnd(this.currentIndex()),
-      );
-      player.playSegment(
-        wordFrom,
-        Math.max(wordTo, wordFrom + 0.05),
-        this.currentIndex(),
-      );
+      const wordFrom = Math.max(timing.start, this.computeSegmentStart(this.currentIndex()));
+      const wordTo = Math.min(timing.end, this.computeSegmentEnd(this.currentIndex()));
+      player.playSegment(wordFrom, Math.max(wordTo, wordFrom + 0.05), this.currentIndex());
     } else {
       this.replayCurrent();
     }
@@ -1630,9 +1616,7 @@ export class DictationPracticePageComponent {
       return this.transloco.translate('dictation.wordHint');
     }
     const sentence = this.currentSentence();
-    const hasTiming = sentence
-      ? this.wordTimingFor(sentence.id, wordIndex) !== null
-      : false;
+    const hasTiming = sentence ? this.wordTimingFor(sentence.id, wordIndex) !== null : false;
     return hasTiming
       ? this.transloco.translate('dictation.replayThisWord')
       : this.transloco.translate('dictation.clickToReplayWord');
@@ -1641,14 +1625,15 @@ export class DictationPracticePageComponent {
   /** Tải danh sách bài cùng chủ đề; lỗi/không có thì để rỗng (tab hiện thông báo). */
   private loadRelatedLessons(lessonId: number): void {
     this.dictationService.getRelatedLessons(lessonId).subscribe({
-      next: (res) => this.relatedLessons.set(
-        (res.data ?? []).map((item) => ({
-          id: item.id,
-          title: item.title,
-          level: item.level ?? null,
-          thumbnail: this.fullUrl(item.thumbnailUrl),
-        })),
-      ),
+      next: (res) =>
+        this.relatedLessons.set(
+          (res.data ?? []).map((item) => ({
+            id: item.id,
+            title: item.title,
+            level: item.level ?? null,
+            thumbnail: this.fullUrl(item.thumbnailUrl),
+          })),
+        ),
       error: () => this.relatedLessons.set([]),
     });
   }

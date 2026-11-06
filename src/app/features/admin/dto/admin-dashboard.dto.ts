@@ -7,12 +7,6 @@ export interface DashboardStatsResponse {
   newUsersThisMonth: number;
   activeUsersToday: number;
   totalCategories: number;
-  totalVocabularySets: number;
-  publishedVocabularySets: number;
-  totalWordSets: number;
-  totalVocabularies: number;
-  totalWordsLearned: number;
-  totalWordsMastered: number;
   // Premium & revenue (amounts in VND, status = PAID only)
   activePremiumUsers: number;
   expiredPremiumUsers: number;

@@ -4,12 +4,7 @@ import { Observable, catchError, finalize, map, of, shareReplay, tap, throwError
 
 import { API_CONFIG } from '../config/api.config';
 import { ApiResponse } from '../dto/api-response.dto';
-import {
-  LoginRequest,
-  RegisterRequest,
-  RegisterResponse,
-  TokenResponse,
-} from '../dto/auth.dto';
+import { LoginRequest, RegisterRequest, RegisterResponse, TokenResponse } from '../dto/auth.dto';
 import { TokenStorageService } from './token-storage.service';
 import { UserService } from '../../features/user/services/user-service';
 
@@ -21,6 +16,8 @@ export class AuthService {
   private refreshRequest$: Observable<string | null> | null = null;
 
   readonly isAuthenticated = signal<boolean>(!!this.tokenStorage.getAccessToken());
+  /** Tăng khi login, đổi tài khoản hoặc logout. Refresh token cùng phiên không tăng. */
+  readonly authRevision = signal(0);
 
   register(payload: RegisterRequest): Observable<ApiResponse<RegisterResponse>> {
     return this.http.post<ApiResponse<RegisterResponse>>(
@@ -54,7 +51,7 @@ export class AuthService {
       })
       .pipe(
         map((response) => response.data?.accessToken ?? null),
-        tap((accessToken) => this.applyAccessToken(accessToken)),
+        tap((accessToken) => this.applyAccessToken(accessToken, 'rotation')),
         catchError((error) => {
           this.applyAccessToken(null);
           return throwError(() => error);
@@ -68,21 +65,26 @@ export class AuthService {
     return this.refreshRequest$;
   }
 
-  applyAccessToken(accessToken: string | null): void {
+  applyAccessToken(accessToken: string | null, source: 'session' | 'rotation' = 'session'): void {
     if (!accessToken) {
       this.tokenStorage.clear();
       this.userService.clearMeCache();
       this.isAuthenticated.set(false);
+      this.authRevision.update((value) => value + 1);
       return;
     }
 
     const previousToken = this.tokenStorage.getAccessToken();
-    if (previousToken !== accessToken) {
+    const replaced = previousToken !== accessToken;
+    if (replaced) {
       this.userService.clearMeCache();
     }
 
     this.tokenStorage.setAccessToken(accessToken);
     this.isAuthenticated.set(true);
+    if (source !== 'rotation' || !previousToken) {
+      this.authRevision.update((value) => value + 1);
+    }
   }
 
   logout(): Observable<ApiResponse<void>> {
@@ -91,14 +93,12 @@ export class AuthService {
     this.tokenStorage.clear();
     this.userService.clearMeCache();
     this.isAuthenticated.set(false);
+    this.authRevision.update((value) => value + 1);
 
     return this.http
       .post<ApiResponse<void>>(`${API_CONFIG.baseUrl}/auth/logout`, null, {
         withCredentials: API_CONFIG.withCredentials,
       })
-      .pipe(
-        catchError(() => of({} as ApiResponse<void>)),
-      );
+      .pipe(catchError(() => of({} as ApiResponse<void>)));
   }
-
 }

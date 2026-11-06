@@ -227,6 +227,7 @@
     "loggedOutSuccess": "You have been logged out successfully."
   },
   "sidebar": {
+    "navigation": "Main navigation",
     "practice": "PRACTICE",
     "dictation": "Dictation",
     "shadowing": "Shadowing",
@@ -239,7 +240,11 @@
     "premium": "Premium",
     "progress": "PROGRESS",
     "leaderboard": "Leaderboard",
-    "stats": "Stats"
+    "stats": "Stats",
+    "expand": "Expand sidebar",
+    "collapse": "Collapse sidebar",
+    "closeMenu": "Close menu",
+    "openMenu": "Open menu"
   },
   "practiceChart": {
     "dictation": "Dictation",
@@ -947,6 +952,9 @@
     "shortcutChangeSentence": "Change sentence",
     "shortcutSpeed": "Speed",
     "sentenceCompleted": "Completed",
+    "collapsePanel": "Collapse subtitle panel",
+    "expandPanel": "Expand subtitle panel",
+    "completedCount": "Completed {{count}}/{{total}} sentences",
     "overallProgress": "Progress",
     "clickToReplayWord": "Replay the sentence to compare this word",
     "modeVideo": "Video",
@@ -998,6 +1006,8 @@
     "resetConfirmTitle": "Confirm Progress Reset",
     "resetConfirmMessage": "Are you sure you want to reset all progress for this lesson? All completed sentences will revert to unfinished.",
     "confirmReset": "Reset Progress",
+    "resetSuccess": "Lesson progress was reset.",
+    "resetError": "Could not reset lesson progress. Your current progress was kept.",
     "cancel": "Cancel",
     "listeningPrompt": "Listen carefully and type everything you hear...",
     "nextSentenceAction": "Next sentence",
@@ -1138,6 +1148,261 @@
       "replayLast3s": "Replay last 3 seconds",
       "replayRecording": "Listen to your recording",
       "recordingCostHint": "Replaying your recording is completely free. Only “Submit for scoring” uses one of your daily scoring attempts."
+    }
+  },
+  "vocabNext": {
+    "routeTitles": {
+      "hub": "Vocabulary — TN English",
+      "collection": "Collection — TN English",
+      "wordset": "Word set — TN English",
+      "learned": "Learned words — TN English",
+      "review": "Review today — TN English",
+      "games": "Games — TN English",
+      "reading": "Reading — TN English",
+      "setup": "Study setup — TN English",
+      "session": "Vocabulary session — TN English"
+    },
+    "hub": {
+      "eyebrow": "Vocabulary practice",
+      "title": "Study vocabulary",
+      "subtitle": "Master vocabulary with spaced repetition, multiple study modes, and quick games.",
+      "search": "Search collections",
+      "all": "All",
+      "dueCta": "Review due today",
+      "statsUnavailable": "Personal progress stats have no API in this slice. Counts are not invented.",
+      "more": "More",
+      "learned": "Learned",
+      "gamesDisabled": "Games not open",
+      "readingDisabled": "Reading not open",
+      "unavailableNote": "Games and Reading do not navigate to a fake success page. Learned waits for a later checkpoint.",
+      "empty": "No matching collections.",
+      "viewAll": "View all",
+      "searchPlaceholder": "Search collections...",
+      "categoryLabel": "Filter collections by category",
+      "emptyTitle": "No collections yet",
+      "unitCount": "{{count}} word sets",
+      "wordCount": "{{count}} words",
+      "progress": "{{percent}}% mastered",
+      "pagination": "Collection pagination"
+    },
+    "collection": {
+      "empty": "This collection has no word sets.",
+      "missingGroup": "Ungrouped",
+      "pageNote": "This page is not the whole collection when another page exists.",
+      "premium": "Premium collection",
+      "backToList": "Back to collections",
+      "progress": "{{percent}}% mastered",
+      "mastered": "mastered",
+      "learning": "learning",
+      "newWords": "new",
+      "wordSets": "Word sets",
+      "groupFilter": "Filter by unit",
+      "groupSummary": "{{sets}} sets · {{words}} words",
+      "openSet": "Open word set"
+    },
+    "wordset": {
+      "progressUnavailable": "Per-word progress is not in the current catalog payload.",
+      "setup": "Choose mode",
+      "audioAvailable": "Audio is available after reveal in a session.",
+      "empty": "This word set has no words.",
+      "cards": "Cards",
+      "table": "Table",
+      "viewLabel": "Word list view",
+      "word": "Word",
+      "meaning": "Meaning",
+      "ipa": "IPA",
+      "backToCollection": "Back to collection",
+      "startPractice": "Start practice"
+    },
+    "setup": {
+      "title": "Choose a study mode",
+      "mode": "Mode",
+      "intent": "Intent",
+      "start": "Start",
+      "modeLater": "No gameplay yet. This does not open a fake session.",
+      "limitNote": "CRAM shuffles at most 500 source ids. AGAIN max 3 is still provisional and unaudited.",
+      "cramCap": "CRAM does not update the SRS schedule and has no rating preview.",
+      "srs": "Spaced review",
+      "cram": "Cram"
+    },
+    "modes": {
+      "FLASHCARD": "Flashcard",
+      "REVERSE": "Reverse",
+      "TYPING": "Typing",
+      "CLOZE": "Fill in the blank",
+      "LISTENING": "Listening",
+      "MIXED": "Mixed"
+    },
+    "player": {
+      "reveal": "Reveal",
+      "check": "Check",
+      "checkCorrect": "Correct!",
+      "checkIncorrect": "Incorrect.",
+      "checkRevealed": "Answer revealed.",
+      "yourAnswer": "Your answer: ",
+      "correctAnswer": "Correct answer: ",
+      "typePlaceholder": "Type the English word from memory...",
+      "clozePlaceholder": "Type the missing word...",
+      "listenPrompt": "Listen to the word and type it:",
+      "clozeHint": "Meaning hint:",
+      "play": "Play",
+      "complete": "Complete",
+      "completed": "Session completed.",
+      "leave": "Leave session",
+      "leaveConfirm": "Leave this session? Unfinished work will be marked abandoned.",
+      "leaveYes": "Leave",
+      "leaveNo": "Stay",
+      "conflict": "The session changed. Reload before writing again. A new event id will not bypass the conflict.",
+      "reload": "Reload session",
+      "retry": "Retry the same event",
+      "expired": "Session expired. The prompt is hidden.",
+      "summary": "{{completed}}/{{total}}, reinforcement {{reinforcement}}",
+      "phase": {
+        "IDLE": "Ready",
+        "QUESTION": "Question",
+        "REVEALED": "Revealed",
+        "READY_TO_COMPLETE": "Ready to complete",
+        "SUBMITTING": "Sending",
+        "ERROR": "Error",
+        "CONFLICT": "Conflict",
+        "EXPIRED": "Expired",
+        "UNAUTHORIZED": "Sign in required",
+        "PAYWALL": "Access required",
+        "MAINTENANCE": "Maintenance",
+        "COMPLETED": "Done",
+        "ABANDONED": "Left"
+      },
+      "ratings": {
+        "AGAIN": "1 Again",
+        "HARD": "2 Hard",
+        "GOOD": "3 Good",
+        "EASY": "4 Easy"
+      }
+    },
+    "reading": {
+      "title": "Reading",
+      "subtitle": "AI-generated context reading from your word set",
+      "introTitle": "Context Reading Passage",
+      "introDesc": "AI writes a short passage using your word set, with blanks to fill in.",
+      "step1": "Read the passage end-to-end first - context helps you guess.",
+      "step2": "Fill each blank. Use the word bank, hints, or reveal when stuck.",
+      "step3": "Click Check to grade your answers, then generate a new passage if you like.",
+      "start": "Generate passage",
+      "cancel": "Cancel",
+      "generating": "Preparing your reading passage...",
+      "hints": "Hints",
+      "hideHints": "Hide hints",
+      "wordBank": "Word bank",
+      "hideWordBank": "Hide word bank",
+      "regenerate": "New passage",
+      "answered": "answered",
+      "cefr": "CEFR",
+      "check": "Check",
+      "completeTitle": "Reading Complete!",
+      "accuracy": "Accuracy",
+      "score": "Score",
+      "tryAgain": "Try again",
+      "reveal": "Reveal",
+      "revealed": "Revealed",
+      "correct": "Correct",
+      "incorrect": "Incorrect",
+      "notEnoughWords": "At least 4 words with meanings are required to generate a passage.",
+      "retryGrade": "Try checking again",
+      "gradeError": "We couldn't check your answers. Your answers are still here; try again.",
+      "revealError": "We couldn't reveal this answer. Try again."
+    },
+    "games": {
+      "title": "Games",
+      "subtitle": "Quick arcade games — no review schedule, just play",
+      "wordCount": "Words per game",
+      "direction": "Question direction",
+      "directionRandom": "Random",
+      "directionEnVi": "Word → Meaning",
+      "directionViEn": "Meaning → Word",
+      "shooter": {
+        "title": "Word Shooter",
+        "desc": "Shoot the asteroid with the correct meaning before time runs out"
+      },
+      "quiz": {
+        "title": "Speed Quiz",
+        "desc": "Pick the right answer before time runs out"
+      },
+      "matching": {
+        "title": "Matching Pairs",
+        "desc": "Match each word with its meaning as fast as you can"
+      },
+      "dragDrop": {
+        "title": "Drag & Drop",
+        "desc": "Drag each word to its meaning or sentence blank"
+      },
+      "score": "Score",
+      "combo": "Combo",
+      "time": "Time",
+      "lives": "Lives",
+      "playAgain": "Play again",
+      "changeGame": "Change game",
+      "gameComplete": "Game complete!",
+      "yourScore": "Your score: ",
+      "accuracy": "Accuracy: ",
+      "notEnoughWords": "At least 4 words are required to play this game.",
+      "exit": "Exit"
+    },
+    "review": {
+      "title": "Review Today",
+      "subtitle": "Review your due words to strengthen memory",
+      "dueCount": "{{count}} words due today",
+      "allCaughtUp": "All caught up!",
+      "allCaughtUpSubtitle": "No words are due for review today. Keep up the great work!",
+      "exploreBtn": "Explore collections",
+      "startBtn": "Start review"
+    },
+    "learned": {
+      "title": "Learned Words",
+      "subtitle": "You have learned {{count}} words",
+      "statusLabel": "Filter learned words by status",
+      "status": {
+        "ALL": "All",
+        "LEARNING": "Learning",
+        "REVIEWING": "Reviewing",
+        "MASTERED": "Mastered"
+      },
+      "sort": {
+        "label": "Sort by",
+        "recent": "Recently reviewed",
+        "alphabetical": "A → Z"
+      },
+      "empty": {
+        "title": "No words learned yet",
+        "description": "Start practicing a word set to see your learned words here.",
+        "cta": "Explore collections"
+      }
+    },
+    "scope": {
+      "learnedTitle": "Learned",
+      "learnedBody": "The learned page is a later checkpoint. This slice does not invent counts.",
+      "reviewTitle": "Review",
+      "reviewBody": "A separate review queue is not open. Use due review when DAILY_DUE is available.",
+      "gamesTitle": "Games",
+      "gamesBody": "The four games are not implemented. This is not a successful game page."
+    },
+    "errors": {
+      "login": "Sign in to study.",
+      "premium": "This content needs Premium or the account cannot access it.",
+      "generic": "Could not load. You can retry.",
+      "writesDisabled": "Vocabulary writes are off. This is maintenance, not a fake session.",
+      "account": "This account cannot continue. This is not a Premium upgrade.",
+      "dependency": "The service is temporarily unavailable. You can retry.",
+      "validation": "Not enough eligible words or the request is invalid.",
+      "notFound": "Session not found.",
+      "rateLimit": "Too many requests. Try again later."
+    },
+    "common": {
+      "back": "Back",
+      "loading": "Loading",
+      "prev": "Previous",
+      "next": "Next",
+      "emptySlot": "Choose a word",
+      "secondsShort": "s"
     }
   }
 }

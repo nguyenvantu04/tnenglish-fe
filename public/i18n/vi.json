@@ -227,6 +227,7 @@
     "loggedOutSuccess": "Bạn đã đăng xuất thành công."
   },
   "sidebar": {
+    "navigation": "Điều hướng chính",
     "practice": "LUYỆN TẬP",
     "dictation": "Chính tả",
     "shadowing": "Shadowing",
@@ -239,7 +240,11 @@
     "premium": "Premium",
     "progress": "TIẾN TRÌNH",
     "leaderboard": "Bảng xếp hạng",
-    "stats": "Thống kê"
+    "stats": "Thống kê",
+    "expand": "Mở rộng thanh bên",
+    "collapse": "Thu gọn thanh bên",
+    "closeMenu": "Đóng menu",
+    "openMenu": "Mở menu"
   },
   "practiceChart": {
     "dictation": "Chính tả",
@@ -947,6 +952,9 @@
     "shortcutChangeSentence": "Đổi câu",
     "shortcutSpeed": "Tốc độ",
     "sentenceCompleted": "Hoàn thành",
+    "collapsePanel": "Thu gọn bảng phụ đề",
+    "expandPanel": "Mở rộng bảng phụ đề",
+    "completedCount": "Đã hoàn thành {{count}}/{{total}} câu",
     "overallProgress": "Tiến trình",
     "modeVideo": "Video",
     "modeAudio": "Audio",
@@ -996,6 +1004,8 @@
     "resetConfirmTitle": "Xác nhận đặt lại tiến độ",
     "resetConfirmMessage": "Bạn có chắc chắn muốn đặt lại toàn bộ tiến độ của bài học này? Tất cả các câu đã hoàn thành sẽ trở về trạng thái chưa làm.",
     "confirmReset": "Đặt lại tiến độ",
+    "resetSuccess": "Đã đặt lại tiến độ bài học.",
+    "resetError": "Không thể đặt lại tiến độ. Tiến độ hiện tại của bạn vẫn được giữ nguyên.",
     "cancel": "Hủy",
     "listeningPrompt": "Lắng nghe thật kỹ và gõ lại toàn bộ nội dung bạn nghe được...",
     "nextSentenceAction": "Sang câu tiếp theo",
@@ -1135,6 +1145,261 @@
       "replayLast3s": "Nghe lại 3 giây cuối",
       "replayRecording": "Nghe lại bản ghi của bạn",
       "recordingCostHint": "Nghe lại bản ghi hoàn toàn miễn phí. Chỉ khi bấm “Gửi chấm điểm” mới dùng 1 lượt chấm trong ngày."
+    }
+  },
+  "vocabNext": {
+    "routeTitles": {
+      "hub": "Từ vựng — TN English",
+      "collection": "Bộ sưu tập — TN English",
+      "wordset": "Nhóm từ — TN English",
+      "learned": "Từ đã học — TN English",
+      "review": "Ôn tập hôm nay — TN English",
+      "games": "Trò chơi — TN English",
+      "reading": "Bài đọc — TN English",
+      "setup": "Thiết lập học — TN English",
+      "session": "Phiên học từ vựng — TN English"
+    },
+    "hub": {
+      "eyebrow": "Luyện từ vựng",
+      "title": "Học từ vựng",
+      "subtitle": "Chinh phục từ vựng với lặp lại ngắt quãng, bài luyện đa chế độ và trò chơi ngắn.",
+      "search": "Tìm bộ từ",
+      "all": "Tất cả",
+      "dueCta": "Ôn due hôm nay",
+      "statsUnavailable": "Thống kê tiến độ cá nhân chưa có API ở lát cắt này. Không hiện số giả.",
+      "more": "Phần khác",
+      "learned": "Đã học",
+      "gamesDisabled": "Trò chơi chưa mở",
+      "readingDisabled": "Đọc hiểu chưa mở",
+      "unavailableNote": "Games và Reading không điều hướng tới trang thành công giả. Learned chờ checkpoint sau.",
+      "empty": "Không có bộ từ phù hợp.",
+      "viewAll": "Xem tất cả",
+      "searchPlaceholder": "Nhập tên bộ từ...",
+      "categoryLabel": "Lọc bộ từ theo danh mục",
+      "emptyTitle": "Chưa có bộ từ",
+      "unitCount": "{{count}} bộ từ",
+      "wordCount": "{{count}} từ",
+      "progress": "{{percent}}% đã thuộc",
+      "pagination": "Phân trang bộ từ"
+    },
+    "collection": {
+      "empty": "Bộ này chưa có nhóm từ.",
+      "missingGroup": "Chưa nhóm",
+      "pageNote": "Số liệu trang này không phải toàn bộ nếu còn trang sau.",
+      "premium": "Bộ Premium",
+      "backToList": "Quay lại danh sách",
+      "progress": "{{percent}}% đã thuộc",
+      "mastered": "đã thuộc",
+      "learning": "đang học",
+      "newWords": "mới",
+      "wordSets": "Bộ từ vựng",
+      "groupFilter": "Lọc theo unit",
+      "groupSummary": "{{sets}} nhóm · {{words}} từ",
+      "openSet": "Mở bộ từ"
+    },
+    "wordset": {
+      "progressUnavailable": "Tiến độ từng từ không nằm trong payload catalog hiện tại.",
+      "setup": "Chọn chế độ",
+      "audioAvailable": "Có audio sau khi mở đáp án trong phiên.",
+      "empty": "Nhóm từ chưa có từ.",
+      "cards": "Thẻ",
+      "table": "Bảng",
+      "viewLabel": "Cách xem danh sách từ",
+      "word": "Từ",
+      "meaning": "Nghĩa",
+      "ipa": "IPA",
+      "backToCollection": "Quay lại bộ từ",
+      "startPractice": "Bắt đầu luyện tập"
+    },
+    "setup": {
+      "title": "Chọn chế độ học",
+      "mode": "Chế độ",
+      "intent": "Mục đích",
+      "start": "Bắt đầu",
+      "modeLater": "Chưa có gameplay. Không mở phiên giả.",
+      "limitNote": "CRAM chỉ xáo tối đa 500 từ nguồn. AGAIN tối đa 3 lần vẫn là provisional, chưa audit parity.",
+      "cramCap": "CRAM không cập nhật lịch SRS và không có preview điểm.",
+      "srs": "Học theo lịch",
+      "cram": "Học nhanh"
+    },
+    "modes": {
+      "FLASHCARD": "Thẻ flashcard",
+      "REVERSE": "Đảo ngược",
+      "TYPING": "Gõ từ",
+      "CLOZE": "Điền vào chỗ trống",
+      "LISTENING": "Nghe",
+      "MIXED": "Hỗn hợp"
+    },
+    "player": {
+      "reveal": "Mở đáp án",
+      "check": "Kiểm tra",
+      "checkCorrect": "Chính xác!",
+      "checkIncorrect": "Chưa chính xác.",
+      "checkRevealed": "Đã xem đáp án.",
+      "yourAnswer": "Bạn nhập: ",
+      "correctAnswer": "Đáp án đúng: ",
+      "typePlaceholder": "Gõ từ tiếng Anh từ trí nhớ...",
+      "clozePlaceholder": "Điền từ còn thiếu vào chỗ trống...",
+      "listenPrompt": "Nghe phát âm và gõ lại từ:",
+      "clozeHint": "Gợi ý nghĩa:",
+      "play": "Nghe",
+      "complete": "Hoàn thành",
+      "completed": "Phiên đã hoàn thành.",
+      "leave": "Rời phiên",
+      "leaveConfirm": "Rời phiên này? Phần chưa xong sẽ được đánh dấu abandon.",
+      "leaveYes": "Rời",
+      "leaveNo": "Ở lại",
+      "conflict": "Phiên đã thay đổi. Tải lại trước khi ghi tiếp. Không tạo event mới để vượt conflict.",
+      "reload": "Tải lại phiên",
+      "retry": "Thử lại cùng sự kiện",
+      "expired": "Phiên hết hạn. Không còn prompt.",
+      "summary": "{{completed}}/{{total}}, reinforcement {{reinforcement}}",
+      "phase": {
+        "IDLE": "Sẵn sàng",
+        "QUESTION": "Câu hỏi",
+        "REVEALED": "Đã mở",
+        "READY_TO_COMPLETE": "Sẵn sàng kết thúc",
+        "SUBMITTING": "Đang gửi",
+        "ERROR": "Lỗi",
+        "CONFLICT": "Xung đột",
+        "EXPIRED": "Hết hạn",
+        "UNAUTHORIZED": "Cần đăng nhập",
+        "PAYWALL": "Cần quyền",
+        "MAINTENANCE": "Bảo trì",
+        "COMPLETED": "Xong",
+        "ABANDONED": "Đã rời"
+      },
+      "ratings": {
+        "AGAIN": "1 Quên",
+        "HARD": "2 Khó",
+        "GOOD": "3 Tốt",
+        "EASY": "4 Dễ"
+      }
+    },
+    "reading": {
+      "title": "Bài đọc",
+      "subtitle": "AI tạo bài đọc ngữ cảnh từ bộ từ của bạn",
+      "introTitle": "Bài đọc ngữ cảnh",
+      "introDesc": "AI sẽ viết một bài đọc ngắn dùng từ trong bộ của bạn, có chỗ trống để điền.",
+      "step1": "Đọc hết bài trước một lượt - ngữ cảnh sẽ giúp bạn đoán.",
+      "step2": "Điền vào từng chỗ trống. Dùng kho từ, gợi ý, hoặc hiện đáp án khi cần.",
+      "step3": "Bấm Kiểm tra để chấm điểm, rồi tạo bài đọc mới nếu muốn.",
+      "start": "Tạo bài đọc",
+      "cancel": "Huỷ",
+      "generating": "Đang chuẩn bị bài đọc cho bạn...",
+      "hints": "Gợi ý",
+      "hideHints": "Ẩn gợi ý",
+      "wordBank": "Kho từ",
+      "hideWordBank": "Ẩn kho từ",
+      "regenerate": "Bài đọc mới",
+      "answered": "đã trả lời",
+      "cefr": "CEFR",
+      "check": "Kiểm tra",
+      "completeTitle": "Hoàn thành bài đọc!",
+      "accuracy": "Độ chính xác",
+      "score": "Điểm đúng",
+      "tryAgain": "Thử lại",
+      "reveal": "Hiện đáp án",
+      "revealed": "Đã xem",
+      "correct": "Đúng",
+      "incorrect": "Chưa đúng",
+      "notEnoughWords": "Cần ít nhất 4 từ có nghĩa để tạo bài đọc.",
+      "retryGrade": "Thử kiểm tra lại",
+      "gradeError": "Không thể kiểm tra câu trả lời. Câu trả lời của bạn vẫn được giữ lại; hãy thử lại.",
+      "revealError": "Không thể hiện đáp án này. Hãy thử lại."
+    },
+    "games": {
+      "title": "Trò chơi",
+      "subtitle": "Ván chơi nhanh kiểu arcade — không lịch ôn, chỉ chơi",
+      "wordCount": "Số từ mỗi ván",
+      "direction": "Chiều hỏi",
+      "directionRandom": "Ngẫu nhiên",
+      "directionEnVi": "Từ → Nghĩa",
+      "directionViEn": "Nghĩa → Từ",
+      "shooter": {
+        "title": "Bắn từ",
+        "desc": "Bắn thiên thạch mang nghĩa đúng trước khi hết giờ"
+      },
+      "quiz": {
+        "title": "Trắc nghiệm",
+        "desc": "Chọn đáp án đúng trước khi hết giờ"
+      },
+      "matching": {
+        "title": "Nối từ",
+        "desc": "Nối từ với nghĩa nhanh nhất có thể"
+      },
+      "dragDrop": {
+        "title": "Kéo & Thả",
+        "desc": "Kéo từng từ vào nghĩa hoặc chỗ trống trong câu"
+      },
+      "score": "Điểm",
+      "combo": "Combo",
+      "time": "Thời gian",
+      "lives": "Mạng",
+      "playAgain": "Chơi lại",
+      "changeGame": "Đổi trò chơi",
+      "gameComplete": "Hoàn thành ván chơi!",
+      "yourScore": "Điểm số của bạn: ",
+      "accuracy": "Độ chính xác: ",
+      "notEnoughWords": "Cần ít nhất 4 từ để chơi trò này.",
+      "exit": "Thoát"
+    },
+    "review": {
+      "title": "Ôn tập hôm nay",
+      "subtitle": "Ôn lại các từ đến hạn để củng cố trí nhớ",
+      "dueCount": "{{count}} từ cần ôn hôm nay",
+      "allCaughtUp": "Bạn đã ôn hết rồi!",
+      "allCaughtUpSubtitle": "Không có từ nào cần ôn hôm nay. Tiếp tục phát huy nhé!",
+      "exploreBtn": "Khám phá bộ từ",
+      "startBtn": "Bắt đầu ôn tập"
+    },
+    "learned": {
+      "title": "Từ đã học",
+      "subtitle": "Bạn đã học được {{count}} từ",
+      "statusLabel": "Lọc từ đã học theo trạng thái",
+      "status": {
+        "ALL": "Tất cả",
+        "LEARNING": "Đang học",
+        "REVIEWING": "Ôn tập",
+        "MASTERED": "Thành thạo"
+      },
+      "sort": {
+        "label": "Sắp xếp theo",
+        "recent": "Ôn gần nhất",
+        "alphabetical": "A → Z"
+      },
+      "empty": {
+        "title": "Chưa có từ nào được học",
+        "description": "Hãy bắt đầu luyện tập một bộ từ để xem các từ đã học ở đây.",
+        "cta": "Khám phá bộ sưu tập"
+      }
+    },
+    "scope": {
+      "learnedTitle": "Đã học",
+      "learnedBody": "Trang đã học nằm ở checkpoint sau. Lát cắt này không giả lập số liệu.",
+      "reviewTitle": "Ôn tập",
+      "reviewBody": "Hàng đợi ôn tập riêng chưa mở. Dùng Ôn due nếu backend cho phép DAILY_DUE.",
+      "gamesTitle": "Trò chơi",
+      "gamesBody": "Bốn trò chơi chưa được triển khai. Đây không phải trang chơi thành công."
+    },
+    "errors": {
+      "login": "Cần đăng nhập để học.",
+      "premium": "Nội dung này cần Premium hoặc tài khoản không được phép.",
+      "generic": "Không tải được. Bạn có thể thử lại.",
+      "writesDisabled": "Ghi từ vựng đang tắt. Đây là bảo trì, không phải phiên học giả.",
+      "account": "Tài khoản không còn quyền. Đây không phải lỗi nâng cấp Premium.",
+      "dependency": "Dịch vụ tạm thời không sẵn sàng. Bạn có thể thử lại.",
+      "validation": "Không đủ từ hợp lệ hoặc yêu cầu không hợp lệ.",
+      "notFound": "Không tìm thấy phiên.",
+      "rateLimit": "Quá nhiều yêu cầu. Hãy thử lại sau."
+    },
+    "common": {
+      "back": "Quay lại",
+      "loading": "Đang tải",
+      "prev": "Trước",
+      "next": "Sau",
+      "emptySlot": "Chọn một từ",
+      "secondsShort": "giây"
     }
   }
 }

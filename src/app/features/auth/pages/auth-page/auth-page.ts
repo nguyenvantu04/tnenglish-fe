@@ -5,13 +5,13 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
 import { map } from 'rxjs/operators';
 
-
 import { API_CONFIG } from '../../../../core/config/api.config';
 import { AuthService } from '../../../../core/services/auth.service';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { ToastService } from '../../../../shared/services/toast.service';
 
 import { AuthShellComponent } from '../../components/auth-shell/auth-shell';
+import { safeInternalNext } from '../../../../core/navigation/safe-internal-next';
 
 export type AuthMode = 'login' | 'register';
 
@@ -43,7 +43,7 @@ export class AuthPageComponent {
         relativeTo: this.route,
         queryParams: { logout: null },
         queryParamsHandling: 'merge',
-        replaceUrl: true
+        replaceUrl: true,
       });
     }
   }
@@ -69,7 +69,13 @@ export class AuthPageComponent {
   readonly strengthLabel = computed(() => {
     const t = this.transloco;
     if (!this.passwordSignal()) return t.translate('auth.passwordHint');
-    const keys = ['auth.strengthVeryWeak', 'auth.strengthWeak', 'auth.strengthFair', 'auth.strengthStrong', 'auth.strengthVeryStrong'];
+    const keys = [
+      'auth.strengthVeryWeak',
+      'auth.strengthWeak',
+      'auth.strengthFair',
+      'auth.strengthStrong',
+      'auth.strengthVeryStrong',
+    ];
     return t.translate(keys[this.strength()]) ?? '';
   });
   readonly strengthColor = computed(() => {
@@ -101,12 +107,9 @@ export class AuthPageComponent {
     userNameCtrl.updateValueAndValidity({ emitEvent: false });
   }
 
-
   togglePassword(): void {
     this.showPassword.update((value) => !value);
   }
-
-
 
   showError(field: 'email' | 'password' | 'userName'): boolean {
     const control = this.form.controls[field];
@@ -139,9 +142,10 @@ export class AuthPageComponent {
           this.loading.set(false);
           this.toast.success(
             this.transloco.translate('auth.loginSuccess'),
-            this.transloco.translate('auth.welcome')
+            this.transloco.translate('auth.welcome'),
           );
-          this.router.navigateByUrl('/home');
+          const next = safeInternalNext(this.route.snapshot.queryParamMap.get('next'));
+          void this.router.navigateByUrl(next ?? '/home');
         },
         error: (err: HttpErrorResponse) => {
           this.loading.set(false);
@@ -159,7 +163,7 @@ export class AuthPageComponent {
         this.success.set(true);
         this.toast.success(
           this.transloco.translate('auth.registerSuccess'),
-          this.transloco.translate('auth.accountCreated')
+          this.transloco.translate('auth.accountCreated'),
         );
         this.setMode('login');
         this.form.controls.password.reset('');

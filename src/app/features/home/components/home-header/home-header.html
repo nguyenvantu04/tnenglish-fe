@@ -2,8 +2,8 @@
     <div class="flex items-start gap-3">
         <!-- Hamburger menu - chỉ hiển thị trên mobile/tablet -->
         <button type="button" (click)="menuClick.emit()"
-            class="mt-1 grid h-10 w-10 shrink-0 place-items-center rounded-[8px] border border-[color:rgba(133,115,119,0.18)] bg-[var(--color-surface-bright)] text-[var(--color-on-surface)] transition hover:bg-[var(--color-surface-container)] lg:hidden"
-            aria-label="Open menu">
+            class="mt-1 grid h-10 w-10 shrink-0 place-items-center rounded-[8px] border border-[var(--hairline)] bg-[var(--color-surface-bright)] text-[var(--color-on-surface)] transition hover:bg-[var(--color-surface-container)] lg:hidden"
+            [attr.aria-label]="t('sidebar.openMenu')">
             <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
                 stroke-linecap="round" stroke-linejoin="round">
                 <line x1="3" y1="6" x2="21" y2="6" />
@@ -14,7 +14,7 @@
         <div class="min-w-0">
             <h1
                 class="font-display flex items-center gap-2 text-[1.35rem] font-bold tracking-tight text-[var(--color-on-surface)] sm:text-[1.5rem] lg:text-[1.75rem]">
-                <span class="truncate">{{ t('home.greeting', { name: userName() }) }}</span>
+                <span class="truncate">{{ t('home.greeting', { name: userName() || t('home.free') }) }}</span>
                 <span class="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-[var(--color-brand-100)] text-[var(--color-brand-600)]"
                     aria-hidden="true">
                     <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"

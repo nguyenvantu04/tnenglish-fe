@@ -32,30 +32,6 @@ export const ADMIN_ROUTES: Routes = [
         title: 'Categories — TN English Admin',
       },
       {
-        path: 'vocabulary-sets',
-        loadComponent: () =>
-          import('./pages/admin-vocabulary-sets-page/admin-vocabulary-sets-page').then(
-            (m) => m.AdminVocabularySetsPageComponent,
-          ),
-        title: 'Vocabulary Sets — TN English Admin',
-      },
-      {
-        path: 'word-sets',
-        loadComponent: () =>
-          import('./pages/admin-word-sets-page/admin-word-sets-page').then(
-            (m) => m.AdminWordSetsPageComponent,
-          ),
-        title: 'Word Sets — TN English Admin',
-      },
-      {
-        path: 'vocabularies',
-        loadComponent: () =>
-          import('./pages/admin-vocabularies-page/admin-vocabularies-page').then(
-            (m) => m.AdminVocabulariesPageComponent,
-          ),
-        title: 'Vocabularies — TN English Admin',
-      },
-      {
         path: 'dictation',
         loadComponent: () =>
           import('./pages/admin-dictation-page/admin-dictation-page').then(

@@ -22,7 +22,7 @@ export class HomeHeaderComponent implements OnInit {
         this.userService.getMe().subscribe(
             {
                 next: (res) => {
-                    this.userName.set(res.data?.userName ?? "Bạn")
+                    this.userName.set(res.data?.userName)
                 }
             }
         )

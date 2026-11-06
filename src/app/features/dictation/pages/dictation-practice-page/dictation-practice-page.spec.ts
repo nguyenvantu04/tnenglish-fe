@@ -61,6 +61,43 @@ describe('DictationPracticePageComponent', () => {
     component = TestBed.createComponent(DictationPracticePageComponent).componentInstance;
   });
 
+  it('toggles the subtitle rail without changing the selected tab and restores its preference', () => {
+    component.activeTab.set('tips');
+    component.toggleRail();
+    expect(component.railCollapsed()).toBe(true);
+    expect(component.activeTab()).toBe('tips');
+    expect(localStorage.getItem('dictation_rail_collapsed')).toBe('true');
+    const restored = TestBed.createComponent(DictationPracticePageComponent).componentInstance;
+    expect(restored.railCollapsed()).toBe(true);
+    component.toggleRail();
+    expect(component.railCollapsed()).toBe(false);
+    expect(localStorage.getItem('dictation_rail_collapsed')).toBe('false');
+  });
+
+  it('can toggle the subtitle rail when storage is blocked', () => {
+    const storage = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new Error('Storage blocked');
+    });
+    try {
+      expect(() => component.toggleRail()).not.toThrow();
+      expect(component.railCollapsed()).toBe(true);
+    } finally {
+      storage.mockRestore();
+    }
+  });
+
+  it('counts completed sentences independently of the current sentence position', () => {
+    component.sentences.set(
+      Array.from({ length: 13 }, (_, index) =>
+        sentence({ id: index + 1, transcript: index === 0 ? 'Completed sentence' : null }),
+      ),
+    );
+    component.currentIndex.set(12);
+    expect(component.progress()).toBe('13/13');
+    expect(component.completedCount()).toBe(1);
+    expect(component.overallProgressPercentage()).toBe(8);
+  });
+
   describe('tách từ khớp backend', () => {
     it('tách "U.S." thành 2 từ như backend (dấu chấm thành khoảng trắng)', () => {
       component.sentences.set([sentence({ transcript: 'The U.S. economy grows' })]);
@@ -80,11 +117,7 @@ describe('DictationPracticePageComponent', () => {
       component.sentences.set([sentence({ transcript: "I don't know" })]);
 
       expect(component.targetWordTokens().length).toBe(3);
-      expect(component.targetWordTokens().map((t) => t.normalized)).toEqual([
-        'i',
-        'dont',
-        'know',
-      ]);
+      expect(component.targetWordTokens().map((t) => t.normalized)).toEqual(['i', 'dont', 'know']);
     });
 
     it('tách "e-mail" thành 2 từ như backend', () => {
@@ -134,9 +167,7 @@ describe('DictationPracticePageComponent', () => {
     });
 
     it('hiện chữ đã gõ, giữ chấm còn lại và chạy sang từ kế tiếp khi gõ dấu cách', () => {
-      component.sentences.set([
-        sentence({ transcript: null, wordCount: 2, wordLengths: [3, 5] }),
-      ]);
+      component.sentences.set([sentence({ transcript: null, wordCount: 2, wordLengths: [3, 5] })]);
 
       component.userTyped.set('ca');
       expect(component.typingSlots()[0].typedChars).toEqual(['c', 'a']);
@@ -173,29 +204,29 @@ describe('DictationPracticePageComponent', () => {
       ]);
     });
 
-      it('hàng chip (typingSlots): câu đã qua vẫn CHE •••, bấm mới hiện từng từ', () => {
-        component.sentences.set([
-          sentence({
-            transcript: 'We can sit here on the grass.',
-            wordCount: 7,
-            wordLengths: [2, 3, 3, 4, 2, 3, 5],
-            answerWords: ['we', 'can', 'sit', 'here', 'on', 'the', 'grass'],
-          }),
-        ]);
-        component.currentIndex.set(0);
-        component.userTyped.set('');
+    it('hàng chip (typingSlots): câu đã qua vẫn CHE •••, bấm mới hiện từng từ', () => {
+      component.sentences.set([
+        sentence({
+          transcript: 'We can sit here on the grass.',
+          wordCount: 7,
+          wordLengths: [2, 3, 3, 4, 2, 3, 5],
+          answerWords: ['we', 'can', 'sit', 'here', 'on', 'the', 'grass'],
+        }),
+      ]);
+      component.currentIndex.set(0);
+      component.userTyped.set('');
 
-        // Chưa bấm → mọi ô vẫn che ••• (đúng như chip người dùng thấy)
-        const before = component.typingSlots().map((slot) => slot.display);
-        expect(before.every((text) => /^•+$/.test(text))).toBe(true);
+      // Chưa bấm → mọi ô vẫn che ••• (đúng như chip người dùng thấy)
+      const before = component.typingSlots().map((slot) => slot.display);
+      expect(before.every((text) => /^•+$/.test(text))).toBe(true);
 
-        // Bấm từ thứ 4 → chỉ từ đó hiện ra, các từ khác giữ nguyên
-        component.revealWordAt(3);
-        const after = component.typingSlots().map((slot) => slot.display);
-        expect(after[3].toLowerCase()).toContain('here');
-        expect(after[0]).toBe(before[0]);
-      });
+      // Bấm từ thứ 4 → chỉ từ đó hiện ra, các từ khác giữ nguyên
+      component.revealWordAt(3);
+      const after = component.typingSlots().map((slot) => slot.display);
+      expect(after[3].toLowerCase()).toContain('here');
+      expect(after[0]).toBe(before[0]);
     });
+  });
 
   describe('gợi ý khi transcript còn bị ẩn', () => {
     beforeEach(() => {
@@ -294,5 +325,4 @@ describe('DictationPracticePageComponent', () => {
       expect(component.userTyped()).toBe('');
     });
   });
-
 });

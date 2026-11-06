@@ -7,19 +7,11 @@ import { AdminReportService, ReportFormat } from '../../services/admin-report.se
 import { DashboardStatsResponse } from '../../dto/admin-dashboard.dto';
 import { AdminStatCardComponent } from '../../components/admin-stat-card/admin-stat-card';
 
-interface ContentColumnStack {
-  readonly primary: number;
-  readonly secondary: number;
-  readonly primaryPct: number;
-  readonly secondaryPct: number;
-}
-
 interface ContentColumn {
   readonly key: string;
   readonly value: number;
   readonly pct: number;
   readonly tone: 'brand' | 'slate' | 'emerald';
-  readonly stack?: ContentColumnStack;
 }
 
 interface QuickAction {
@@ -109,12 +101,6 @@ export class AdminDashboardPageComponent {
       icon: 'categories',
     },
     {
-      labelKey: 'admin.dashboard.quickActions.vocabularySets',
-      descKey: 'admin.dashboard.quickActions.vocabularySetsDesc',
-      route: '/admin/vocabulary-sets',
-      icon: 'vocabSets',
-    },
-    {
       labelKey: 'admin.dashboard.quickActions.dictation',
       descKey: 'admin.dashboard.quickActions.dictationDesc',
       route: '/admin/dictation',
@@ -150,10 +136,6 @@ export class AdminDashboardPageComponent {
     return Math.min(100, Math.round((part / total) * 100));
   }
 
-  publishedRatio(s: DashboardStatsResponse): number {
-    return this.pct(s.publishedVocabularySets, s.totalVocabularySets);
-  }
-
   premiumActiveRatio(s: DashboardStatsResponse): number {
     const total = s.activePremiumUsers + s.expiredPremiumUsers;
     return this.pct(s.activePremiumUsers, total);
@@ -170,38 +152,18 @@ export class AdminDashboardPageComponent {
   readonly chartGridLines = [100, 75, 50, 25, 0] as const;
 
   contentColumns(s: DashboardStatsResponse): ContentColumn[] {
-    const publishedSets = s.publishedVocabularySets;
-    const draftSets = Math.max(0, s.totalVocabularySets - publishedSets);
-    const publishedShare = this.pct(publishedSets, s.totalVocabularySets);
-
-    const items = [
-      { key: 'categories', value: s.totalCategories, tone: 'slate' as const },
+    return [
       {
-        key: 'vocabularySets',
-        value: s.totalVocabularySets,
-        tone: 'brand' as const,
-        stack: {
-          primary: publishedSets,
-          secondary: draftSets,
-          primaryPct: publishedShare,
-          secondaryPct: Math.max(0, 100 - publishedShare),
-        },
+        key: 'categories',
+        value: s.totalCategories,
+        tone: 'slate',
+        pct: s.totalCategories === 0 ? 0 : 100,
       },
-      { key: 'wordSets', value: s.totalWordSets, tone: 'emerald' as const },
     ];
-    const max = Math.max(...items.map((item) => item.value), 1);
-
-    return items.map((item) => ({
-      key: item.key,
-      value: item.value,
-      tone: item.tone,
-      stack: item.stack,
-      pct: item.value === 0 ? 0 : Math.round((item.value / max) * 100),
-    }));
   }
 
   chartMaxValue(s: DashboardStatsResponse): number {
-    return Math.max(s.totalCategories, s.totalVocabularySets, s.totalWordSets, 1);
+    return Math.max(s.totalCategories, 1);
   }
 
   chartTick(max: number, linePct: number): string {
