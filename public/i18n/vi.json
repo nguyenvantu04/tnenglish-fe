@@ -1348,10 +1348,24 @@
         "featured": "Nổi bật",
         "new": "Mới"
       },
+      "sections": {
+        "spaceTitle": "Chiến Dịch Không Gian",
+        "spaceLead": "Hai trò chơi phản xạ & nhớ từ có cấu hình độ khó riêng khi vào trận",
+        "drillTitle": "Luyện Phản Xạ & Ngữ Cảnh Nhanh",
+        "drillLead": "Vào ván ngay với cấu hình nhanh bên dưới",
+        "quickConfigLabel": "Cấu hình nhanh cho 3 trò chơi bên dưới"
+      },
+      "skills": {
+        "recognition": "Nhận diện nghĩa",
+        "recall": "Gõ nhớ chính tả",
+        "context": "Điền từ ngữ cảnh",
+        "pairing": "Phản xạ ghép cặp",
+        "spelling": "Ghép chữ cái"
+      },
       "maxCombo": "Combo cao nhất",
       "wordsReviewed": "Từ vựng trong ván chơi",
       "listenWord": "Nghe phát âm",
-      "keyboardHint": "Cloze và tên lửa: phím 1–4. Ghép cặp: từ 1–5, nghĩa 6–9 và 0.",
+      "keyboardHint": "Phím tắt: Quiz (1–4) · Ghép cặp (1–5 & 6–0) · Giải mã (gõ chữ).",
       "keyboardHintGames": "Giải mã: gõ chữ cái, Backspace để xóa. Thiên thạch: gõ đúng từ đang rơi, hoặc phím 1–4.",
       "comboHint": "Hệ số chuỗi đúng, từ x1 đến x5. Trả lời sai sẽ về x1.",
       "playAgainNamed": "Chơi lại {{game}}",

@@ -5,90 +5,142 @@
   focusable="false"
 >
   <defs>
-    <radialGradient [id]="gradientId()" cx="33%" cy="24%" r="82%">
-      <stop offset="0" stop-color="var(--color-surface-bright)" stop-opacity=".84" />
-      <stop offset=".22" stop-color="var(--color-premium-muted)" />
-      <stop offset=".62" stop-color="var(--color-on-surface-muted)" />
-      <stop offset="1" stop-color="var(--color-premium-surface)" />
-    </radialGradient>
-    <radialGradient [id]="craterId()" cx="38%" cy="30%" r="70%">
-      <stop offset="0" stop-color="var(--color-premium-dark)" stop-opacity=".7" />
-      <stop offset=".62" stop-color="var(--color-on-surface-muted)" stop-opacity=".52" />
-      <stop offset="1" stop-color="var(--color-surface-bright)" stop-opacity=".08" />
-    </radialGradient>
-    <filter [id]="glowId()" x="-30%" y="-30%" width="160%" height="160%">
-      <feGaussianBlur stdDeviation="2.4" result="blur" />
-      <feMerge>
-        <feMergeNode in="blur" />
-        <feMergeNode in="SourceGraphic" />
-      </feMerge>
+    <linearGradient [id]="gradientId()" x1="18%" y1="12%" x2="84%" y2="88%">
+      <stop
+        offset="0%"
+        stop-color="color-mix(in srgb, var(--color-surface-bright) 34%, var(--color-on-surface-muted))"
+      />
+      <stop offset="52%" stop-color="var(--color-on-surface-muted)" />
+      <stop
+        offset="100%"
+        stop-color="color-mix(in srgb, var(--color-premium-surface) 78%, var(--color-on-surface))"
+      />
+    </linearGradient>
+    <linearGradient [id]="craterId()" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop
+        offset="0%"
+        stop-color="color-mix(in srgb, var(--color-premium-dark) 58%, var(--color-on-surface-muted))"
+      />
+      <stop
+        offset="100%"
+        stop-color="color-mix(in srgb, var(--color-surface-bright) 14%, var(--color-on-surface-muted))"
+      />
+    </linearGradient>
+    <filter [id]="glowId()" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow
+        dx="0"
+        dy="4"
+        stdDeviation="3"
+        flood-color="var(--color-premium-dark)"
+        flood-opacity=".45"
+      />
     </filter>
   </defs>
 
-  <g [attr.filter]="'url(#' + glowId() + ')'">
+  <g [attr.filter]="'url(#' + glowId() + ')'" stroke-linejoin="round" stroke-linecap="round">
     @switch (variant()) {
       @case (1) {
-        <path
-          d="M59 5C77 4 96 17 108 34c11 16 8 39-4 55-12 17-34 28-54 25-20-2-39-17-45-36-6-20 3-43 19-56C35 13 47 6 59 5Z"
+        <!-- Variant 1: Wide faceted octagonal asteroid (Kenney-inspired stepped rock) -->
+        <polygon
+          points="38,10 78,8 106,28 112,62 94,96 58,110 22,98 8,66 14,30"
           [attr.fill]="'url(#' + gradientId() + ')'"
           stroke="var(--color-brand-300)"
-          stroke-opacity=".58"
-          stroke-width="2"
+          stroke-opacity=".65"
+          stroke-width="2.2"
+        />
+        <!-- Inner recessed rock plateau -->
+        <polygon
+          points="42,20 74,18 96,35 100,60 85,86 56,98 28,88 18,62 24,36"
+          [attr.fill]="'url(#' + craterId() + ')'"
+          opacity=".68"
+        />
+        <!-- Top-left sunlit bevel facet -->
+        <polygon
+          points="38,10 78,8 74,18 42,20 24,36 14,30"
+          fill="var(--color-surface-bright)"
+          opacity=".2"
+        />
+        <!-- Chiseled angular mineral facets -->
+        <polygon
+          points="30,36 46,32 52,44 38,52 26,45"
+          fill="var(--color-premium-dark)"
+          opacity=".26"
+          stroke="var(--color-brand-200)"
+          stroke-opacity=".22"
+          stroke-width="1"
+        />
+        <polygon
+          points="72,66 86,62 92,74 80,82 68,75"
+          fill="var(--color-premium-dark)"
+          opacity=".28"
         />
       }
       @case (2) {
-        <path
-          d="M44 8C63 2 83 9 99 23c15 13 21 34 14 52-8 20-26 37-47 39-21 2-45-10-55-29-10-18-7-43 6-59C24 17 34 11 44 8Z"
+        <!-- Variant 2: Asymmetric crystalline boulder -->
+        <polygon
+          points="52,8 88,14 110,40 106,76 82,106 42,110 14,88 8,52 24,20"
           [attr.fill]="'url(#' + gradientId() + ')'"
           stroke="var(--color-brand-300)"
-          stroke-opacity=".58"
-          stroke-width="2"
+          stroke-opacity=".65"
+          stroke-width="2.2"
+        />
+        <polygon
+          points="54,18 82,24 98,44 95,72 76,95 44,98 24,80 19,52 32,28"
+          [attr.fill]="'url(#' + craterId() + ')'"
+          opacity=".68"
+        />
+        <polygon
+          points="52,8 88,14 82,24 54,18 32,28 24,20"
+          fill="var(--color-surface-bright)"
+          opacity=".2"
+        />
+        <polygon
+          points="66,34 82,38 84,50 70,54 62,44"
+          fill="var(--color-premium-dark)"
+          opacity=".26"
+          stroke="var(--color-brand-200)"
+          stroke-opacity=".22"
+          stroke-width="1"
+        />
+        <polygon
+          points="32,68 46,64 52,76 40,84 28,77"
+          fill="var(--color-premium-dark)"
+          opacity=".28"
         />
       }
       @default {
-        <path
-          d="M55 4C74 2 96 14 107 31c12 18 8 42-4 59-12 17-34 27-54 23C29 110 10 95 5 75 1 56 9 35 23 20 32 11 44 5 55 4Z"
+        <!-- Variant 0: Classic 9-sided chiseled space meteor -->
+        <polygon
+          points="46,8 84,12 108,34 110,70 88,102 50,112 18,94 8,58 20,24"
           [attr.fill]="'url(#' + gradientId() + ')'"
           stroke="var(--color-brand-300)"
-          stroke-opacity=".58"
-          stroke-width="2"
+          stroke-opacity=".65"
+          stroke-width="2.2"
+        />
+        <polygon
+          points="48,18 78,22 97,40 98,68 80,92 50,100 26,85 18,56 29,30"
+          [attr.fill]="'url(#' + craterId() + ')'"
+          opacity=".68"
+        />
+        <polygon
+          points="46,8 84,12 78,22 48,18 29,30 20,24"
+          fill="var(--color-surface-bright)"
+          opacity=".2"
+        />
+        <polygon
+          points="32,40 48,36 54,48 42,56 28,49"
+          fill="var(--color-premium-dark)"
+          opacity=".26"
+          stroke="var(--color-brand-200)"
+          stroke-opacity=".22"
+          stroke-width="1"
+        />
+        <polygon
+          points="68,68 84,64 88,76 76,84 64,77"
+          fill="var(--color-premium-dark)"
+          opacity=".28"
         />
       }
     }
-    <ellipse
-      cx="36"
-      cy="38"
-      rx="10"
-      ry="7"
-      [attr.fill]="'url(#' + craterId() + ')'"
-      transform="rotate(-18 36 38)"
-    />
-    <ellipse
-      cx="78"
-      cy="34"
-      rx="7"
-      ry="5"
-      [attr.fill]="'url(#' + craterId() + ')'"
-      transform="rotate(22 78 34)"
-    />
-    <ellipse
-      cx="76"
-      cy="75"
-      rx="11"
-      ry="7"
-      [attr.fill]="'url(#' + craterId() + ')'"
-      transform="rotate(-8 76 75)"
-    />
-    <path d="M23 65 38 58 47 67 37 77Z" fill="var(--color-premium-dark)" opacity=".2" />
-    <path d="M61 13 75 20 67 29 53 24Z" fill="var(--color-surface-bright)" opacity=".12" />
-    <ellipse
-      cx="42"
-      cy="25"
-      rx="16"
-      ry="8"
-      fill="var(--color-surface-bright)"
-      opacity=".16"
-      transform="rotate(-26 42 25)"
-    />
   </g>
 </svg>

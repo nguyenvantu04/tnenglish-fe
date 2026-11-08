@@ -1,6 +1,6 @@
 <section class="w-full" *transloco="let t">
   @if (screen() === 'CONFIG') {
-    <article class="app-card relative mx-auto max-w-2xl rounded-[16px] p-6 text-center sm:p-8">
+    <article class="app-card relative mx-auto max-w-2xl rounded-[16px] p-5 text-center sm:p-6">
       <button
         type="button"
         class="absolute right-5 top-5 grid h-8 w-8 place-items-center rounded-full text-[var(--color-on-surface-muted)] hover:bg-[var(--color-brand-50)]"
@@ -11,24 +11,26 @@
       </button>
 
       <div
-        class="mx-auto grid h-24 w-24 place-items-center rounded-full bg-[var(--color-brand-50)] text-[var(--color-brand-700)]"
+        class="mx-auto grid h-16 w-16 place-items-center rounded-full bg-[var(--color-brand-50)] text-[var(--color-brand-700)]"
       >
-        <app-stroke-icon name="pen" iconClass="h-12 w-12" />
+        <app-stroke-icon name="keyboard" iconClass="h-8 w-8" />
       </div>
-      <h1 class="mt-5 font-display text-3xl font-extrabold text-[var(--color-on-surface)]">
+      <h1
+        class="mt-3 font-display text-2xl font-extrabold text-[var(--color-on-surface)] sm:text-3xl"
+      >
         {{ t('vocabNext.games.typingDefense.title') }}
       </h1>
-      <p class="mx-auto mt-2 max-w-md text-sm leading-6 text-[var(--color-on-surface-muted)]">
+      <p class="mx-auto mt-1.5 max-w-md text-sm leading-6 text-[var(--color-on-surface-muted)]">
         {{ t('vocabNext.games.typingDefense.recallLead') }}
       </p>
       <span
-        class="mt-3 inline-flex rounded-full bg-[var(--color-surface-container)] px-3 py-1 text-xs font-bold text-[var(--color-brand-700)]"
+        class="mt-2.5 inline-flex rounded-full bg-[var(--color-surface-container)] px-3 py-1 text-xs font-bold text-[var(--color-brand-700)]"
       >
         {{ t('vocabNext.games.typingDefense.desktopOnly') }}
       </span>
 
       <div
-        class="mt-6 grid grid-cols-2 gap-1 rounded-[12px] bg-[var(--color-surface-container)] p-1"
+        class="mt-4 grid grid-cols-2 gap-1 rounded-[12px] bg-[var(--color-surface-container)] p-1"
         role="radiogroup"
         [attr.aria-label]="t('vocabNext.games.typingDefense.modeLabel')"
       >
@@ -65,60 +67,188 @@
         }}
       </p>
 
-      <div class="mt-5 grid gap-4 text-left sm:grid-cols-2">
-        <label class="text-sm font-semibold text-[var(--color-on-surface)]">
-          {{ t('vocabNext.games.wordCount') }}
-          <select
-            class="field-control mt-1.5 w-full"
-            [value]="wordCount()"
-            (change)="setWordCount($any($event.target).value)"
+      <div class="mt-4 grid gap-4 text-left sm:grid-cols-2">
+        <div>
+          <label
+            class="block text-sm font-semibold text-[var(--color-on-surface)]"
+            for="typing-word-count"
           >
-            <option value="10">10</option>
-            <option value="20">20</option>
-            <option value="30">30</option>
-          </select>
-        </label>
-        <label class="text-sm font-semibold text-[var(--color-on-surface)]">
-          {{ t('vocabNext.games.shooter.meaning.speed') }}
-          <select
-            class="field-control mt-1.5 w-full"
-            [value]="pace()"
-            (change)="setPace($any($event.target).value)"
+            {{ t('vocabNext.games.wordCount') }}
+          </label>
+          <ng-select
+            id="typing-word-count"
+            class="mt-1.5 font-semibold tabular-nums"
+            dropdownPosition="bottom"
+            [items]="wordCountOptions"
+            bindLabel="label"
+            bindValue="value"
+            [ngModel]="wordCount()"
+            (ngModelChange)="setWordCount($event)"
+            [clearable]="false"
+            [searchable]="false"
+          ></ng-select>
+        </div>
+        <div>
+          <label
+            class="block text-sm font-semibold text-[var(--color-on-surface)]"
+            for="typing-pace"
           >
-            <option value="SLOW">{{ t('vocabNext.games.shooter.meaning.slow') }}</option>
-            <option value="MEDIUM">{{ t('vocabNext.games.shooter.meaning.medium') }}</option>
-            <option value="FAST">{{ t('vocabNext.games.shooter.meaning.fast') }}</option>
-          </select>
-        </label>
+            {{ t('vocabNext.games.shooter.meaning.speed') }}
+          </label>
+          <ng-select
+            id="typing-pace"
+            class="mt-1.5 font-semibold"
+            dropdownPosition="bottom"
+            [items]="paceOptions()"
+            bindLabel="label"
+            bindValue="value"
+            [ngModel]="pace()"
+            (ngModelChange)="setPace($event)"
+            [clearable]="false"
+            [searchable]="false"
+          ></ng-select>
+        </div>
       </div>
 
-      <ol class="mt-6 grid gap-3 text-left sm:grid-cols-3 [@media(max-height:760px)]:hidden">
-        @for (step of [1, 2, 3]; track step) {
-          <li
-            class="rounded-[12px] border border-[var(--hairline-strong)] bg-[var(--color-surface)] p-4 text-sm leading-6"
-          >
-            <span
-              class="mb-2 grid h-7 w-7 place-items-center rounded-full bg-[var(--color-brand-100)] font-bold tabular-nums text-[var(--color-brand-700)]"
-              >{{ step }}</span
-            >
-            {{ t('vocabNext.games.typingDefense.recallSteps.' + step) }}
-          </li>
-        }
-      </ol>
-      <p
-        class="mt-4 hidden text-sm leading-6 text-[var(--color-on-surface-muted)] [@media(max-height:760px)]:block"
-      >
-        {{ t('vocabNext.games.typingDefense.compactHowTo') }}
-      </p>
+      <div class="mt-5 flex flex-wrap items-center justify-center gap-3">
+        <button type="button" class="btn-primary min-h-12 min-w-48 px-8" (click)="start()">
+          <app-stroke-icon name="play" iconClass="h-4 w-4" />
+          {{ t('vocabNext.games.playNow') }}
+        </button>
+        <button
+          type="button"
+          class="relative min-h-12 rounded-[12px] border border-[var(--color-outline)] px-5 text-sm font-semibold text-[var(--color-brand-700)] hover:bg-[var(--color-brand-50)]"
+          (click)="openHowTo()"
+        >
+          {{ t('vocabNext.games.howToPlay') }}
+        </button>
+      </div>
 
-      <button
-        type="button"
-        class="btn-primary mt-6 min-h-12 min-w-48 px-8 [@media(max-height:760px)]:mt-4"
-        (click)="start()"
-      >
-        <app-stroke-icon name="play" iconClass="h-4 w-4" />
-        {{ t('vocabNext.games.playNow') }}
-      </button>
+      @if (howToOpen()) {
+        <div
+          class="fixed inset-0 z-50 grid place-items-center bg-[color-mix(in_srgb,var(--color-on-surface)_38%,transparent)] p-4 text-left"
+          role="dialog"
+          aria-modal="true"
+          [attr.aria-label]="t('vocabNext.games.howToPlay')"
+          (click)="closeHowTo()"
+        >
+          <div
+            class="w-full max-w-2xl rounded-[16px] border border-[var(--hairline-strong)] bg-[var(--color-surface-bright)] p-5 shadow-[var(--shadow-card)] sm:p-6"
+            (click)="$event.stopPropagation()"
+          >
+            <div class="flex items-center justify-between gap-3">
+              <h2 class="font-display text-xl font-extrabold text-[var(--color-on-surface)]">
+                {{ t('vocabNext.games.howToPlay') }} —
+                {{ t('vocabNext.games.typingDefense.title') }}
+              </h2>
+              <button
+                type="button"
+                class="grid h-8 w-8 place-items-center rounded-full text-[var(--color-on-surface-muted)] hover:bg-[var(--color-brand-50)]"
+                [attr.aria-label]="t('vocabNext.games.closeGuide')"
+                (click)="closeHowTo()"
+              >
+                <app-stroke-icon name="x" iconClass="h-5 w-5" />
+              </button>
+            </div>
+
+            <div
+              class="mt-4 overflow-hidden rounded-[14px] border border-[var(--color-outline)] bg-[var(--color-premium-dark)] select-none"
+              aria-hidden="true"
+            >
+              <div class="relative h-40 overflow-hidden">
+                <div
+                  class="guide-typing-meteor absolute left-[38%] grid h-18 w-18 place-items-center rounded-full ring-2 ring-[var(--color-brand-300)]"
+                >
+                  <app-arcade-meteor
+                    class="absolute inset-0 h-full w-full"
+                    [seed]="17"
+                    [variant]="1"
+                  />
+                  <span
+                    class="relative z-10 whitespace-nowrap rounded-[8px] bg-[color-mix(in_srgb,var(--color-premium-dark)_86%,transparent)] px-2 py-0.5 text-[11px] font-bold text-[var(--color-surface-bright)]"
+                  >
+                    bình tĩnh
+                  </span>
+                  <span
+                    class="absolute -bottom-6 whitespace-nowrap rounded-full bg-[color-mix(in_srgb,var(--color-premium-dark)_90%,transparent)] px-2.5 py-0.5 font-display text-[11px] font-bold tracking-widest text-[var(--color-surface-bright)]"
+                  >
+                    <span class="guide-typing-c1 text-[var(--color-brand-200)]">c</span
+                    ><span class="guide-typing-m1 text-[var(--color-premium-muted)]">_ </span
+                    ><span class="guide-typing-c2 text-[var(--color-brand-200)]">a</span
+                    ><span class="guide-typing-m2 text-[var(--color-premium-muted)]">_ </span
+                    ><span class="guide-typing-c3 text-[var(--color-brand-200)]">l</span
+                    ><span class="guide-typing-m3 text-[var(--color-premium-muted)]">_ </span
+                    ><span class="guide-typing-c4 text-[var(--color-brand-200)]">m</span
+                    ><span class="guide-typing-m4 text-[var(--color-premium-muted)]">_</span>
+                  </span>
+                </div>
+
+                <div
+                  class="guide-shooter-float absolute left-[72%] top-[34%] grid h-15 w-15 place-items-center opacity-75"
+                >
+                  <app-arcade-meteor
+                    class="absolute inset-0 h-full w-full"
+                    [seed]="29"
+                    [variant]="0"
+                  />
+                  <span
+                    class="relative z-10 whitespace-nowrap rounded-[8px] bg-[color-mix(in_srgb,var(--color-premium-dark)_84%,transparent)] px-2 py-0.5 text-[10px] font-bold text-[var(--color-surface-bright)]"
+                  >
+                    sống động
+                  </span>
+                </div>
+
+                <span
+                  class="guide-typing-beam absolute z-20 h-2.5 w-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[var(--color-brand-300)] shadow-[var(--shadow-glow)]"
+                ></span>
+                <span
+                  class="guide-typing-shockwave absolute left-[38%] top-[44%] z-20 h-14 w-14 rounded-full border-2 border-[var(--color-brand-300)]"
+                ></span>
+
+                <div
+                  class="guide-typing-ship absolute bottom-1 left-1/2 z-20 h-14 w-14 origin-[50%_70%]"
+                >
+                  <app-arcade-ship class="block h-full w-full" [active]="true" [firing]="false" />
+                </div>
+              </div>
+              <div
+                class="flex items-center justify-between gap-2 border-t border-[var(--hairline-strong)] bg-[var(--color-surface-bright)] px-3 py-2 text-xs"
+              >
+                <span class="font-semibold text-[var(--color-on-surface)]">
+                  {{ t('vocabNext.games.typingDefense.clueLabel') }}: <strong>bình tĩnh</strong>
+                  <span class="text-[var(--color-on-surface-muted)]">· adj · /kɑːm/</span>
+                </span>
+                <span
+                  class="min-w-20 rounded-[8px] border border-[var(--color-brand-400)] bg-[var(--color-brand-50)] px-2.5 py-1 text-center font-display font-bold tracking-widest text-[var(--color-brand-700)]"
+                >
+                  <span class="guide-typing-c1">c</span><span class="guide-typing-c2">a</span
+                  ><span class="guide-typing-c3">l</span><span class="guide-typing-c4">m</span>|
+                </span>
+              </div>
+            </div>
+
+            <ol class="mt-4 grid gap-3 sm:grid-cols-3">
+              @for (step of [1, 2, 3]; track step) {
+                <li
+                  class="rounded-[12px] border border-[var(--hairline-strong)] bg-[var(--color-surface)] p-3.5 text-sm leading-6 text-[var(--color-on-surface)]"
+                >
+                  <span
+                    class="mb-2 grid h-7 w-7 place-items-center rounded-full bg-[var(--color-brand-100)] font-bold tabular-nums text-[var(--color-brand-700)]"
+                    >{{ step }}</span
+                  >
+                  {{ t('vocabNext.games.typingDefense.recallSteps.' + step) }}
+                </li>
+              }
+            </ol>
+
+            <div class="mt-5 flex justify-end">
+              <button type="button" class="btn-primary min-h-11 px-6" (click)="closeHowTo()">
+                {{ t('vocabNext.games.shooter.understood') }}
+              </button>
+            </div>
+          </div>
+        </div>
+      }
     </article>
   } @else if (screen() === 'COUNTDOWN') {
     <div class="grid min-h-[60vh] place-items-center text-center">
@@ -244,31 +374,51 @@
     </article>
   } @else {
     <header
-      class="mb-2 flex flex-wrap items-center justify-between gap-2 rounded-[12px] border border-[var(--hairline-strong)] bg-[var(--color-surface-bright)] px-3 py-2"
+      class="mb-2 flex flex-wrap items-center justify-between gap-2 rounded-[12px] border border-[var(--hairline-strong)] bg-[var(--color-surface-bright)] px-3 py-1.5 shadow-[var(--shadow-admin-surface)]"
     >
       <div class="flex items-center gap-2">
         <button
           type="button"
-          class="grid h-8 w-8 place-items-center rounded-full"
+          class="relative grid h-8 w-8 place-items-center rounded-full text-[var(--color-on-surface-muted)] before:absolute before:-inset-2 before:content-[''] hover:bg-[var(--color-brand-50)] hover:text-[var(--color-brand-700)]"
           [attr.aria-label]="t('vocabNext.games.exit')"
           (click)="requestLeave()"
         >
           <app-stroke-icon name="arrow-left" iconClass="h-4 w-4" />
         </button>
-        <strong class="font-display text-sm">{{ t('vocabNext.games.typingDefense.title') }}</strong>
+        <strong class="font-display text-sm font-extrabold text-[var(--color-on-surface)]">{{
+          t('vocabNext.games.typingDefense.title')
+        }}</strong>
       </div>
-      <div class="flex items-center gap-3 text-xs font-semibold tabular-nums sm:text-sm">
-        <span>{{ t('vocabNext.games.score') }}: {{ score() }}</span>
-        <span>x{{ combo() }}</span>
+      <div
+        class="flex flex-wrap items-center gap-2.5 text-xs font-semibold tabular-nums sm:text-sm"
+      >
+        <span
+          class="rounded-full bg-[var(--color-brand-50)] px-2.5 py-1 text-[var(--color-brand-700)]"
+        >
+          {{ t('vocabNext.games.score') }}: {{ score() }}
+        </span>
+        <span class="inline-flex items-center gap-1 text-[var(--color-gold-600)]">
+          <app-stroke-icon name="award" iconClass="h-4 w-4" />
+          x{{ combo() }}
+        </span>
         @if (mode() === 'SURVIVAL') {
-          <span>{{ t('vocabNext.games.lives') }}: {{ lives() }}</span>
+          <span
+            class="inline-flex items-center gap-1 rounded-full bg-rose-500/10 px-2.5 py-1 text-rose-700"
+          >
+            <app-stroke-icon name="heart" iconClass="h-3.5 w-3.5" />
+            {{ lives() }}
+          </span>
         } @else {
-          <span>{{ t('vocabNext.games.typingDefense.practiceMode') }}</span>
+          <span
+            class="rounded-full bg-[var(--color-surface-container)] px-2.5 py-1 text-[var(--color-on-surface-muted)]"
+          >
+            {{ t('vocabNext.games.typingDefense.practiceMode') }}
+          </span>
         }
         @if (screen() === 'PLAYING') {
           <button
             type="button"
-            class="relative h-8 rounded-full border border-[var(--color-outline)] px-3 before:absolute before:-inset-2 before:content-['']"
+            class="relative inline-flex h-8 items-center rounded-full border border-[var(--color-outline)] px-3 text-xs font-semibold transition hover:bg-[var(--color-brand-50)] before:absolute before:-inset-2 before:content-['']"
             (click)="pause()"
           >
             {{ t('vocabNext.games.shooter.pause') }}
@@ -280,17 +430,15 @@
     <article
       class="overflow-hidden rounded-[16px] border border-[var(--color-outline)] bg-[var(--color-premium-dark)] shadow-[var(--shadow-card)]"
     >
-      <div
-        class="relative h-[min(62dvh,560px)] min-h-[360px] overflow-hidden [@media(max-height:760px)]:h-[390px] [@media(min-height:900px)]:h-[620px]"
-      >
+      <div class="relative h-[calc(100dvh-238px)] min-h-[340px] max-h-[580px] overflow-hidden">
         @if (tutorialActive()) {
           <div
-            class="absolute inset-x-4 top-4 z-30 mx-auto max-w-lg rounded-[12px] border border-[var(--color-brand-300)] bg-[color-mix(in_srgb,var(--color-premium-dark)_82%,transparent)] p-4 text-center text-sm text-[var(--color-surface-bright)] backdrop-blur-sm"
+            class="absolute inset-x-4 top-3 z-30 mx-auto max-w-lg rounded-[12px] border border-[var(--color-brand-300)] bg-[color-mix(in_srgb,var(--color-premium-dark)_84%,transparent)] px-4 py-2.5 text-center text-xs text-[var(--color-surface-bright)] backdrop-blur-sm sm:text-sm"
           >
-            <strong class="font-display text-base">{{
+            <strong class="font-display text-sm sm:text-base">{{
               t('vocabNext.games.typingDefense.tutorialTitle')
             }}</strong>
-            <p class="mt-1 text-[var(--color-premium-muted)]">
+            <p class="mt-0.5 text-[var(--color-premium-muted)]">
               {{
                 lockedId()
                   ? t('vocabNext.games.typingDefense.tutorialType')
@@ -301,17 +449,17 @@
         }
         <div class="pointer-events-none absolute inset-0 opacity-40" aria-hidden="true">
           <span
-            class="absolute left-[8%] top-[14%] h-52 w-52 rounded-full border border-[var(--color-premium-muted)] opacity-20"
+            class="absolute left-[8%] top-[14%] h-48 w-48 rounded-full border border-[var(--color-premium-muted)] opacity-20"
           ></span>
           <span
-            class="absolute right-[7%] bottom-[12%] h-40 w-40 rounded-full border border-[var(--color-premium-muted)] opacity-20"
+            class="absolute right-[7%] bottom-[12%] h-36 w-36 rounded-full border border-[var(--color-premium-muted)] opacity-20"
           ></span>
         </div>
 
         @for (meteor of meteors(); track meteor.id) {
           <button
             type="button"
-            class="absolute grid h-24 w-24 min-h-12 min-w-12 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full border-2 border-transparent p-2 text-center transition motion-reduce:transition-none sm:h-28 sm:w-28 [@media(max-height:760px)]:h-[88px] [@media(max-height:760px)]:w-[88px]"
+            class="absolute grid h-24 w-24 min-h-12 min-w-12 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full border-2 border-transparent p-1.5 text-center transition motion-reduce:transition-none sm:h-[104px] sm:w-[104px] [@media(max-height:760px)]:h-[88px] [@media(max-height:760px)]:w-[88px]"
             [class.ring-4]="lockedId() === meteor.id"
             [class.ring-[var(--color-brand-300)]]="lockedId() === meteor.id"
             [class.shadow-[var(--shadow-glow)]]="lockedId() === meteor.id"
@@ -330,13 +478,13 @@
               [variant]="meteorVariant(meteor.id)"
             />
             <span
-              class="relative z-10 max-w-[72%] rounded-full bg-[color-mix(in_srgb,var(--color-premium-dark)_68%,transparent)] px-2.5 py-1.5 text-xs font-semibold leading-tight text-[var(--color-surface-bright)] backdrop-blur-sm"
+              class="relative z-10 max-w-[126px] rounded-[10px] border border-[color-mix(in_srgb,var(--color-brand-200)_28%,transparent)] bg-[color-mix(in_srgb,var(--color-premium-dark)_84%,transparent)] px-2.5 py-1 text-xs font-bold leading-snug text-[var(--color-surface-bright)] shadow-xs backdrop-blur-xs"
             >
               {{ meteor.word.meaning }}
             </span>
             @if (lockedId() === meteor.id) {
               <span
-                class="absolute -bottom-8 whitespace-nowrap font-display text-sm font-bold tracking-widest text-[var(--color-surface-bright)]"
+                class="absolute -bottom-7 whitespace-nowrap rounded-full bg-[color-mix(in_srgb,var(--color-premium-dark)_86%,transparent)] px-2.5 py-0.5 font-display text-xs font-bold tracking-widest text-[var(--color-surface-bright)] sm:text-sm"
               >
                 <span class="sr-only">{{ t('vocabNext.games.typingDefense.answerProgress') }}</span>
                 {{ meteor.word.word.slice(0, meteor.progress)
@@ -354,10 +502,28 @@
             [style.--shot-x.%]="currentShot.x"
             [style.--shot-y.%]="currentShot.y"
           ></span>
+          <div
+            class="pointer-events-none absolute z-20 -translate-x-1/2 -translate-y-1/2"
+            [style.left.%]="currentShot.x"
+            [style.top.%]="currentShot.y"
+            aria-hidden="true"
+          >
+            @if (currentShot.hit) {
+              <span
+                class="meaning-shockwave absolute -inset-6 rounded-full border-2 border-[var(--color-brand-300)]"
+              ></span>
+            } @else {
+              <span
+                class="meaning-wrong-ring absolute -inset-6 rounded-full border-2 border-rose-400"
+              ></span>
+            }
+          </div>
         }
 
         <div
-          class="pointer-events-none absolute bottom-1 left-1/2 h-20 w-20 -translate-x-1/2 sm:h-24 sm:w-24"
+          class="pointer-events-none absolute bottom-1 left-1/2 z-20 h-20 w-20 origin-[50%_70%] -translate-x-1/2 transition-transform duration-150 motion-reduce:transition-none sm:h-24 sm:w-24"
+          [class.meaning-ship-recoil]="shot() !== null"
+          [style.transform]="'translateX(-50%) rotate(' + shipAngle() + 'deg)'"
           aria-hidden="true"
         >
           <app-arcade-ship
@@ -463,34 +629,61 @@
       </div>
 
       <div
-        class="border-t border-[var(--hairline-strong)] bg-[var(--color-surface-bright)] p-3 sm:p-4"
+        class="border-t border-[var(--hairline-strong)] bg-[var(--color-surface-bright)] px-3 py-2.5 sm:px-4"
       >
-        <div class="flex flex-wrap items-end justify-between gap-3">
-          <div>
-            <p class="text-xs font-bold uppercase tracking-wider text-[var(--color-brand-700)]">
-              {{ t('vocabNext.games.typingDefense.clueLabel') }}
-            </p>
-            <p class="mt-1 font-display text-xl font-extrabold text-[var(--color-on-surface)]">
-              {{ lockedMeteor()?.word?.meaning ?? t('vocabNext.games.typingDefense.lockHint') }}
-            </p>
-            @if (lockedMeteor(); as meteor) {
-              <p class="mt-1 text-sm text-[var(--color-on-surface-muted)]">
-                {{ meteor.word.partOfSpeech }}
-                @if (meteor.word.pronunciation) {
-                  · {{ meteor.word.pronunciation }}
-                }
-              </p>
-              @if (hintText()) {
-                <p
-                  class="mt-2 font-display text-sm font-bold tracking-[0.18em] text-[var(--color-brand-700)]"
-                >
-                  {{ hintText() }}
-                </p>
+        <div
+          class="grid gap-2.5 lg:grid-cols-[minmax(0,1fr)_minmax(240px,1.1fr)_auto] lg:items-center"
+        >
+          <div class="min-w-0">
+            <div class="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+              <span
+                class="text-[11px] font-bold uppercase tracking-wider text-[var(--color-brand-700)]"
+              >
+                {{ t('vocabNext.games.typingDefense.clueLabel') }}:
+              </span>
+              <strong
+                class="truncate font-display text-base font-extrabold text-[var(--color-on-surface)]"
+              >
+                {{ lockedMeteor()?.word?.meaning ?? t('vocabNext.games.typingDefense.lockHint') }}
+              </strong>
+              @if (lockedMeteor(); as meteor) {
+                <span class="text-xs text-[var(--color-on-surface-muted)]">
+                  @if (meteor.word.partOfSpeech) {
+                    {{ meteor.word.partOfSpeech }}
+                  }
+                  @if (meteor.word.pronunciation) {
+                    · <span class="font-ipa">{{ meteor.word.pronunciation }}</span>
+                  }
+                </span>
               }
+            </div>
+            @if (hintText()) {
+              <p
+                class="mt-0.5 font-display text-xs font-bold tracking-[0.18em] text-[var(--color-brand-700)] sm:text-sm"
+              >
+                {{ hintText() }}
+              </p>
             }
           </div>
+
+          <div class="field flex min-h-11 items-center px-3.5">
+            <input
+              #typingInput
+              class="w-full border-none bg-transparent font-display text-base font-bold tracking-widest shadow-none outline-none"
+              type="text"
+              inputmode="text"
+              [value]="typedAnswer()"
+              [placeholder]="t('vocabNext.games.typingDefense.inputPlaceholder')"
+              [attr.aria-label]="t('vocabNext.games.typingDefense.inputAria')"
+              autocomplete="off"
+              autocapitalize="off"
+              spellcheck="false"
+              (keydown)="onInputKeydown($event)"
+            />
+          </div>
+
           <div
-            class="flex flex-wrap justify-end gap-2 text-xs font-semibold text-[var(--color-on-surface-muted)]"
+            class="flex flex-wrap items-center justify-end gap-1.5 text-xs font-semibold text-[var(--color-on-surface-muted)]"
           >
             <button
               type="button"
@@ -500,28 +693,15 @@
             >
               {{ t('vocabNext.games.typingDefense.hint') }} {{ hintLevel() + 1 }}/3
             </button>
-            <span class="rounded-full bg-[var(--color-surface-container)] px-2.5 py-1"
+            <span
+              class="hidden rounded-full bg-[var(--color-surface-container)] px-2.5 py-1 xl:inline-block"
               >Esc · {{ t('vocabNext.games.typingDefense.cancelTarget') }}</span
             >
-            <span class="rounded-full bg-[var(--color-surface-container)] px-2.5 py-1"
+            <span
+              class="hidden rounded-full bg-[var(--color-surface-container)] px-2.5 py-1 xl:inline-block"
               >Backspace · {{ t('vocabNext.games.typingDefense.correctLetter') }}</span
             >
           </div>
-        </div>
-        <div class="field mt-3 flex min-h-12 items-center px-4">
-          <input
-            #typingInput
-            class="w-full border-none bg-transparent font-display text-lg font-bold tracking-widest shadow-none outline-none"
-            type="text"
-            inputmode="text"
-            [value]="typedAnswer()"
-            [placeholder]="t('vocabNext.games.typingDefense.inputPlaceholder')"
-            [attr.aria-label]="t('vocabNext.games.typingDefense.inputAria')"
-            autocomplete="off"
-            autocapitalize="off"
-            spellcheck="false"
-            (keydown)="onInputKeydown($event)"
-          />
         </div>
       </div>
     </article>

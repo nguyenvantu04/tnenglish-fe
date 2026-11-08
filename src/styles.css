@@ -74,14 +74,14 @@ body {
       ):not([type='reset']),
     select,
     textarea
-  ):not(.field input):not(.field textarea):not(.field select):focus,
+  ):not(.field input):not(.field textarea):not(.field select):not(.ng-select input):focus,
 :where(
     input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='button']):not(
         [type='submit']
       ):not([type='reset']),
     select,
     textarea
-  ):not(.field input):not(.field textarea):not(.field select):focus-visible {
+  ):not(.field input):not(.field textarea):not(.field select):not(.ng-select input):focus-visible {
   outline: none;
   outline-offset: 0;
   border-color: var(--color-brand-500);
@@ -258,13 +258,10 @@ body {
     border: 1px solid var(--hairline);
     background: var(--color-surface-bright);
     box-shadow: var(--shadow-card-hover, 0 20px 40px -20px rgba(33, 26, 28, 0.12));
-    transition:
-      transform var(--duration-base, 200ms) ease,
-      box-shadow var(--duration-base, 200ms) ease;
+    transition: box-shadow var(--duration-base, 200ms) ease;
   }
 
   .app-card:hover {
-    transform: translateY(-3px);
     box-shadow: var(--shadow-card-hover, 0 20px 40px -20px rgba(33, 26, 28, 0.12));
   }
 
@@ -671,6 +668,510 @@ body {
   .meaning-ship-recoil {
     animation: meaningShipRecoil 0.3s ease-out both;
   }
+
+  /* ===== How-to-Play Interactive Live Demos (5s continuous loop) ===== */
+  @keyframes guideShooterMeteorFloat {
+    0%,
+    100% {
+      transform: translate(-50%, -50%) translateY(0px);
+    }
+    50% {
+      transform: translate(-50%, -50%) translateY(-7px);
+    }
+  }
+
+  @keyframes guideShooterMeteorBlast {
+    0%,
+    42% {
+      opacity: 1;
+      transform: translate(-50%, -50%) scale(1);
+    }
+    52% {
+      opacity: 1;
+      transform: translate(-50%, -50%) scale(1.18);
+    }
+    60%,
+    84% {
+      opacity: 0;
+      transform: translate(-50%, -50%) scale(0);
+    }
+    92%,
+    100% {
+      opacity: 1;
+      transform: translate(-50%, -50%) scale(1);
+    }
+  }
+
+  @keyframes guideShooterShipAim {
+    0%,
+    14% {
+      transform: translateX(-50%) rotate(-18deg);
+    }
+    24%,
+    72% {
+      transform: translateX(-50%) rotate(38deg);
+    }
+    86%,
+    100% {
+      transform: translateX(-50%) rotate(0deg);
+    }
+  }
+
+  @keyframes guideShooterLaser {
+    0%,
+    32% {
+      left: 50%;
+      top: 78%;
+      opacity: 0;
+      transform: translate(-50%, -50%) scale(0.7);
+    }
+    34% {
+      opacity: 1;
+    }
+    46% {
+      left: 70%;
+      top: 48%;
+      opacity: 1;
+      transform: translate(-50%, -50%) scale(1.15);
+    }
+    48%,
+    100% {
+      left: 70%;
+      top: 48%;
+      opacity: 0;
+    }
+  }
+
+  @keyframes guideShooterShockwave {
+    0%,
+    44% {
+      opacity: 0;
+      transform: translate(-50%, -50%) scale(0.3);
+    }
+    50% {
+      opacity: 0.95;
+    }
+    68%,
+    100% {
+      opacity: 0;
+      transform: translate(-50%, -50%) scale(1.9);
+    }
+  }
+
+  @keyframes guideShooterPoints {
+    0%,
+    46% {
+      opacity: 0;
+      transform: translate(-50%, 0px);
+    }
+    54%,
+    76% {
+      opacity: 1;
+      transform: translate(-50%, -18px);
+    }
+    88%,
+    100% {
+      opacity: 0;
+      transform: translate(-50%, -32px);
+    }
+  }
+
+  @keyframes guideTypingMeteorDrop {
+    0%,
+    10% {
+      top: 28%;
+      opacity: 1;
+      transform: translate(-50%, -50%) scale(1);
+    }
+    66% {
+      top: 44%;
+      opacity: 1;
+      transform: translate(-50%, -50%) scale(1);
+    }
+    72% {
+      top: 44%;
+      opacity: 1;
+      transform: translate(-50%, -50%) scale(1.16);
+    }
+    80%,
+    92% {
+      top: 44%;
+      opacity: 0;
+      transform: translate(-50%, -50%) scale(0);
+    }
+    100% {
+      top: 28%;
+      opacity: 1;
+      transform: translate(-50%, -50%) scale(1);
+    }
+  }
+
+  @keyframes guideTypingChar1 {
+    0%,
+    18%,
+    92%,
+    100% {
+      opacity: 0;
+      max-width: 0;
+    }
+    20%,
+    88% {
+      opacity: 1;
+      max-width: 1.5ch;
+    }
+  }
+  @keyframes guideTypingMask1 {
+    0%,
+    18%,
+    92%,
+    100% {
+      opacity: 1;
+      max-width: 2ch;
+    }
+    20%,
+    88% {
+      opacity: 0;
+      max-width: 0;
+    }
+  }
+  @keyframes guideTypingChar2 {
+    0%,
+    32%,
+    92%,
+    100% {
+      opacity: 0;
+      max-width: 0;
+    }
+    34%,
+    88% {
+      opacity: 1;
+      max-width: 1.5ch;
+    }
+  }
+  @keyframes guideTypingMask2 {
+    0%,
+    32%,
+    92%,
+    100% {
+      opacity: 1;
+      max-width: 2ch;
+    }
+    34%,
+    88% {
+      opacity: 0;
+      max-width: 0;
+    }
+  }
+  @keyframes guideTypingChar3 {
+    0%,
+    46%,
+    92%,
+    100% {
+      opacity: 0;
+      max-width: 0;
+    }
+    48%,
+    88% {
+      opacity: 1;
+      max-width: 1.5ch;
+    }
+  }
+  @keyframes guideTypingMask3 {
+    0%,
+    46%,
+    92%,
+    100% {
+      opacity: 1;
+      max-width: 2ch;
+    }
+    48%,
+    88% {
+      opacity: 0;
+      max-width: 0;
+    }
+  }
+  @keyframes guideTypingChar4 {
+    0%,
+    60%,
+    92%,
+    100% {
+      opacity: 0;
+      max-width: 0;
+    }
+    62%,
+    88% {
+      opacity: 1;
+      max-width: 1.5ch;
+    }
+  }
+  @keyframes guideTypingMask4 {
+    0%,
+    60%,
+    92%,
+    100% {
+      opacity: 1;
+      max-width: 2ch;
+    }
+    62%,
+    88% {
+      opacity: 0;
+      max-width: 0;
+    }
+  }
+
+  @keyframes guideTypingShipAim {
+    0%,
+    12% {
+      transform: translateX(-50%) rotate(0deg);
+    }
+    18%,
+    82% {
+      transform: translateX(-50%) rotate(-34deg);
+    }
+    90%,
+    100% {
+      transform: translateX(-50%) rotate(0deg);
+    }
+  }
+
+  @keyframes guideTypingLaser {
+    0%,
+    18% {
+      left: 50%;
+      top: 78%;
+      opacity: 0;
+    }
+    20% {
+      left: 50%;
+      top: 78%;
+      opacity: 1;
+    }
+    27% {
+      left: 38%;
+      top: 32%;
+      opacity: 1;
+    }
+    29%,
+    33% {
+      left: 50%;
+      top: 78%;
+      opacity: 0;
+    }
+    34% {
+      left: 50%;
+      top: 78%;
+      opacity: 1;
+    }
+    41% {
+      left: 38%;
+      top: 37%;
+      opacity: 1;
+    }
+    43%,
+    47% {
+      left: 50%;
+      top: 78%;
+      opacity: 0;
+    }
+    48% {
+      left: 50%;
+      top: 78%;
+      opacity: 1;
+    }
+    55% {
+      left: 38%;
+      top: 41%;
+      opacity: 1;
+    }
+    57%,
+    61% {
+      left: 50%;
+      top: 78%;
+      opacity: 0;
+    }
+    62% {
+      left: 50%;
+      top: 78%;
+      opacity: 1;
+    }
+    69% {
+      left: 38%;
+      top: 44%;
+      opacity: 1;
+    }
+    71%,
+    100% {
+      left: 38%;
+      top: 44%;
+      opacity: 0;
+    }
+  }
+
+  @keyframes guideTypingShockwave {
+    0%,
+    68% {
+      opacity: 0;
+      transform: translate(-50%, -50%) scale(0.3);
+    }
+    74% {
+      opacity: 0.95;
+    }
+    88%,
+    100% {
+      opacity: 0;
+      transform: translate(-50%, -50%) scale(1.85);
+    }
+  }
+
+  @keyframes guideQuizPick {
+    0%,
+    34% {
+      background-color: var(--color-surface);
+      border-color: var(--hairline-strong);
+      color: var(--color-on-surface);
+      transform: scale(1);
+    }
+    44%,
+    84% {
+      background-color: var(--color-brand-50);
+      border-color: var(--color-brand-500);
+      color: var(--color-brand-700);
+      transform: scale(1.02);
+    }
+    92%,
+    100% {
+      background-color: var(--color-surface);
+      border-color: var(--hairline-strong);
+      color: var(--color-on-surface);
+      transform: scale(1);
+    }
+  }
+
+  @keyframes guideMatchPair {
+    0%,
+    22% {
+      background-color: var(--color-surface);
+      border-color: var(--hairline-strong);
+      opacity: 1;
+      transform: scale(1);
+    }
+    32%,
+    54% {
+      background-color: var(--color-brand-50);
+      border-color: var(--color-brand-500);
+      opacity: 1;
+      transform: scale(1.02);
+    }
+    64%,
+    84% {
+      background-color: color-mix(in srgb, var(--color-brand-100) 75%, var(--color-surface-bright));
+      border-color: var(--color-brand-600);
+      opacity: 0.48;
+      transform: scale(0.97);
+    }
+    94%,
+    100% {
+      background-color: var(--color-surface);
+      border-color: var(--hairline-strong);
+      opacity: 1;
+      transform: scale(1);
+    }
+  }
+
+  @keyframes guideScrambleStep {
+    0%,
+    20% {
+      opacity: 0.28;
+      transform: translateY(4px);
+    }
+    35%,
+    84% {
+      opacity: 1;
+      transform: translateY(0px);
+    }
+    94%,
+    100% {
+      opacity: 0.28;
+      transform: translateY(4px);
+    }
+  }
+
+  .guide-shooter-float {
+    animation: guideShooterMeteorFloat 3.2s ease-in-out infinite;
+  }
+  .guide-shooter-target {
+    animation: guideShooterMeteorBlast 4.8s ease-in-out infinite;
+  }
+  .guide-shooter-ship {
+    animation: guideShooterShipAim 4.8s ease-in-out infinite;
+  }
+  .guide-shooter-laser {
+    animation: guideShooterLaser 4.8s linear infinite;
+  }
+  .guide-shooter-shockwave {
+    animation: guideShooterShockwave 4.8s ease-out infinite;
+  }
+  .guide-shooter-points {
+    animation: guideShooterPoints 4.8s ease-out infinite;
+  }
+  .guide-typing-meteor {
+    animation: guideTypingMeteorDrop 5s ease-in-out infinite;
+  }
+  .guide-typing-c1,
+  .guide-typing-m1,
+  .guide-typing-c2,
+  .guide-typing-m2,
+  .guide-typing-c3,
+  .guide-typing-m3,
+  .guide-typing-c4,
+  .guide-typing-m4 {
+    display: inline-block;
+    overflow: hidden;
+    white-space: pre;
+    vertical-align: bottom;
+  }
+  .guide-typing-c1 {
+    animation: guideTypingChar1 5s steps(1, end) infinite;
+  }
+  .guide-typing-m1 {
+    animation: guideTypingMask1 5s steps(1, end) infinite;
+  }
+  .guide-typing-c2 {
+    animation: guideTypingChar2 5s steps(1, end) infinite;
+  }
+  .guide-typing-m2 {
+    animation: guideTypingMask2 5s steps(1, end) infinite;
+  }
+  .guide-typing-c3 {
+    animation: guideTypingChar3 5s steps(1, end) infinite;
+  }
+  .guide-typing-m3 {
+    animation: guideTypingMask3 5s steps(1, end) infinite;
+  }
+  .guide-typing-c4 {
+    animation: guideTypingChar4 5s steps(1, end) infinite;
+  }
+  .guide-typing-m4 {
+    animation: guideTypingMask4 5s steps(1, end) infinite;
+  }
+  .guide-typing-ship {
+    animation: guideTypingShipAim 5s ease-in-out infinite;
+  }
+  .guide-typing-beam {
+    animation: guideTypingLaser 5s linear infinite;
+  }
+  .guide-typing-shockwave {
+    animation: guideTypingShockwave 5s ease-out infinite;
+  }
+  .guide-quiz-pick {
+    animation: guideQuizPick 4.4s ease-in-out infinite;
+  }
+  .guide-match-pair {
+    animation: guideMatchPair 4.6s ease-in-out infinite;
+  }
+  .guide-scramble-slot {
+    animation: guideScrambleStep 4.4s ease-in-out infinite;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -698,6 +1199,27 @@ body {
     .meaning-wrong-ring,
     .meaning-meteor-hit,
     .meaning-ship-recoil,
+    .guide-shooter-float,
+    .guide-shooter-target,
+    .guide-shooter-ship,
+    .guide-shooter-laser,
+    .guide-shooter-shockwave,
+    .guide-shooter-points,
+    .guide-typing-meteor,
+    .guide-typing-c1,
+    .guide-typing-m1,
+    .guide-typing-c2,
+    .guide-typing-m2,
+    .guide-typing-c3,
+    .guide-typing-m3,
+    .guide-typing-c4,
+    .guide-typing-m4,
+    .guide-typing-ship,
+    .guide-typing-beam,
+    .guide-typing-shockwave,
+    .guide-quiz-pick,
+    .guide-match-pair,
+    .guide-scramble-slot,
     .animate-pulse {
       animation: none;
     }
@@ -709,6 +1231,8 @@ body {
     .btn-table,
     .field-control,
     .select-styled,
+    .ng-select .ng-select-container,
+    .ng-select .ng-arrow-wrapper .ng-arrow,
     :where(.transition, [class*='transition-']) {
       transition: none !important;
     }
@@ -719,30 +1243,32 @@ body {
   }
 }
 
-/* Typography hierarchy helpers. Do not target raw h1/h2/h3 here; page-level Tailwind classes own heading scale. */
-.text-display {
-  font-size: clamp(1.75rem, 4vw, 2.5rem);
-  line-height: 1.1;
-  font-weight: 800;
-  letter-spacing: -0.02em;
-}
+@layer components {
+  /* Typography hierarchy helpers. Do not target raw h1/h2/h3 here; page-level Tailwind classes own heading scale. */
+  .text-display {
+    font-size: clamp(1.75rem, 4vw, 2.5rem);
+    line-height: 1.1;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+  }
 
-.text-title {
-  font-size: clamp(1.25rem, 3vw, 1.75rem);
-  line-height: 1.2;
-  font-weight: 700;
-}
+  .text-title {
+    font-size: clamp(1.25rem, 3vw, 1.75rem);
+    line-height: 1.2;
+    font-weight: 700;
+  }
 
-.text-subtitle {
-  font-size: 1.125rem;
-  line-height: 1.4;
-  font-weight: 600;
-}
+  .text-subtitle {
+    font-size: 1.125rem;
+    line-height: 1.4;
+    font-weight: 600;
+  }
 
-/* Touch targets utility for standard buttons (do not blanket-apply to all button elements) */
-.btn {
-  min-height: 44px;
-  min-width: 44px;
+  /* Touch targets utility for standard buttons (do not blanket-apply to all button elements) */
+  .btn {
+    min-height: 44px;
+    min-width: 44px;
+  }
 }
 
 /* ===== Custom styled native <select> — triệt tiêu mũi tên OS, thêm chevron SVG ===== */
@@ -796,97 +1322,176 @@ body {
   }
 }
 
-/* ===== ng-select (thư viện combobox): theme theo brand TnEnglish ===== */
-.ng-select {
-  display: block;
-  width: 100%;
+@layer base {
+  .ng-select {
+    display: block;
+    width: 100%;
+  }
 }
-.ng-select.ng-select-single .ng-select-container,
-.ng-select.ng-select-multiple .ng-select-container {
-  min-height: 46px;
-  border: 1px solid var(--color-outline, #857377);
+
+/* ===== ng-select (thư viện combobox): đặt unlayered để thắng default.theme.css (unlayered trong angular.json) ===== */
+.ng-select.ng-select .ng-input input,
+.ng-select.ng-select .ng-input input:focus,
+.ng-select.ng-select .ng-input input:focus-visible {
+  outline: none;
+  box-shadow: none;
+  border: none;
+  background: transparent;
+}
+.ng-select.ng-select.ng-select-single .ng-select-container,
+.ng-select.ng-select.ng-select-multiple .ng-select-container {
+  min-height: 44px;
+  border: 1px solid var(--color-outline);
   border-radius: var(--radius-token, 12px);
-  background: rgba(255, 255, 255, 0.85);
+  background-color: var(--color-surface-bright);
   box-shadow: none;
   font-size: 0.875rem;
   align-items: center;
+  cursor: pointer;
   transition:
-    border-color 0.18s ease,
-    box-shadow 0.18s ease;
+    border-color var(--duration-micro, 180ms) ease,
+    box-shadow var(--duration-micro, 180ms) ease;
 }
-.ng-select.ng-select-single .ng-select-container {
-  height: 46px;
+.ng-select.ng-select.ng-select-single .ng-select-container {
+  height: 44px;
 }
-.ng-select .ng-select-container:hover {
-  border-color: var(--color-brand-400, #ff6ea0);
+.ng-select.ng-select .ng-select-container:hover {
+  border-color: var(--color-brand-400);
   box-shadow: none;
 }
-/* Giữ bo góc kể cả khi đang mở (specificity đủ cao để thắng theme mặc định) */
-.ng-select.ng-select-opened.ng-select-bottom > .ng-select-container,
-.ng-select.ng-select-opened.ng-select-top > .ng-select-container,
-.ng-select.ng-select-opened.ng-select-left > .ng-select-container,
-.ng-select.ng-select-opened.ng-select-right > .ng-select-container {
+/* Giữ bo góc 12px kể cả khi đang mở (thắng rule cắt góc vuông 4px 4px 0 0 của default.theme.css) */
+.ng-select.ng-select.ng-select-opened.ng-select-bottom > .ng-select-container,
+.ng-select.ng-select.ng-select-opened.ng-select-top > .ng-select-container,
+.ng-select.ng-select.ng-select-opened.ng-select-left > .ng-select-container,
+.ng-select.ng-select.ng-select-opened.ng-select-right > .ng-select-container {
   border-radius: var(--radius-token, 12px);
-  background: #fff;
+  border-color: var(--color-brand-500);
+  background-color: var(--color-surface-bright);
 }
-/* Focus: viền + glow theo brand */
-.ng-select.ng-select-focused:not(.ng-select-opened) > .ng-select-container,
-.ng-select.ng-select-focused.ng-select-opened > .ng-select-container {
-  border-color: var(--color-brand-500, #d92d7d);
-  box-shadow: 0 0 0 4px rgba(217, 45, 125, 0.15);
-  background: #fff;
+/* Focus: viền đơn + glow hồng chuẩn R3/R11 */
+.ng-select.ng-select.ng-select-focused:not(.ng-select-opened) > .ng-select-container,
+.ng-select.ng-select.ng-select-focused.ng-select-opened > .ng-select-container {
+  border-color: var(--color-brand-500);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--color-brand-500) 15%, transparent);
+  background-color: var(--color-surface-bright);
 }
-.ng-select .ng-select-container .ng-value-container {
+.ng-select.ng-select .ng-select-container .ng-value-container {
   padding-left: 0.75rem;
+  padding-right: 0.25rem;
 }
-/* Căn giữa ô input/label theo chiều dọc khớp container cao 46px (tránh lệch khi gõ) */
-.ng-select.ng-select-single .ng-select-container .ng-value-container .ng-input {
+/* Căn giữa ô input/label theo chiều dọc khớp container cao 44px */
+.ng-select.ng-select.ng-select-single .ng-select-container .ng-value-container .ng-input {
   top: 50%;
   transform: translateY(-50%);
   padding-right: 0.75rem;
 }
-.ng-select .ng-placeholder {
-  color: var(--color-on-surface-muted, #6c5b5f);
+.ng-select.ng-select .ng-placeholder {
+  color: var(--color-on-surface-muted);
 }
-.ng-select .ng-value {
-  color: var(--color-on-surface, #211a1c);
-}
-.ng-select .ng-arrow-wrapper .ng-arrow {
-  border-color: var(--color-on-surface-muted, #6c5b5f) transparent transparent;
-}
-.ng-select.ng-select-opened .ng-arrow-wrapper .ng-arrow {
-  border-color: transparent transparent var(--color-brand-500, #d92d7d);
-}
-.ng-select .ng-clear-wrapper {
-  color: var(--color-on-surface-muted, #6c5b5f);
-}
-.ng-select .ng-clear-wrapper:hover .ng-clear {
-  color: var(--color-brand-600, #b8205f);
+.ng-select.ng-select .ng-value {
+  color: var(--color-on-surface);
 }
 
-/* Popup danh sách xổ ra */
-.ng-dropdown-panel,
-.ng-dropdown-panel.ng-select-top,
-.ng-dropdown-panel.ng-select-bottom,
-.ng-dropdown-panel.ng-select-left,
-.ng-dropdown-panel.ng-select-right {
-  border: 1px solid var(--color-outline, #857377);
+/* Triệt tiêu hoàn toàn tam giác border mặc định (specificity 0,4,0 thắng runtime style 0,3,0 của ng-select) */
+.ng-select.ng-select .ng-arrow-wrapper {
+  width: 30px;
+  padding-right: 0.5rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.ng-select.ng-select .ng-arrow-wrapper .ng-arrow,
+.ng-select.ng-select.ng-select-opened > .ng-select-container .ng-arrow {
+  top: 0;
+  border: 0;
+  border-width: 0;
+  border-style: none;
+  border-color: transparent;
+  width: 16px;
+  height: 16px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%236c5b5f' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: center;
+  background-size: 16px 16px;
+  transition: transform var(--duration-micro, 180ms) ease;
+}
+.ng-select.ng-select.ng-select-opened > .ng-select-container .ng-arrow {
+  transform: rotate(180deg);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23d92d7d' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
+}
+.ng-select.ng-select .ng-clear-wrapper {
+  color: var(--color-on-surface-muted);
+}
+.ng-select.ng-select .ng-clear-wrapper:hover .ng-clear {
+  color: var(--color-brand-600);
+}
+
+/* Popup danh sách xổ ra: tách khoảng thở 6px khỏi vòng glow focus + phân biệt rõ Selected (hồng + dấu tích) và Hover (xám ấm nhẹ) */
+.ng-dropdown-panel.ng-dropdown-panel,
+.ng-dropdown-panel.ng-dropdown-panel.ng-select-top,
+.ng-dropdown-panel.ng-dropdown-panel.ng-select-bottom,
+.ng-dropdown-panel.ng-dropdown-panel.ng-select-left,
+.ng-dropdown-panel.ng-dropdown-panel.ng-select-right {
+  min-width: 100%;
+  width: max-content;
+  border: 1px solid var(--hairline-strong);
   border-radius: 14px;
-  background: #fff;
-  box-shadow: 0 20px 44px -20px rgba(33, 26, 28, 0.28);
+  background-color: var(--color-surface-bright);
+  box-shadow: var(--shadow-card-hover);
   overflow: hidden;
 }
-.ng-dropdown-panel .ng-dropdown-panel-items .ng-option {
-  padding: 0.5rem 0.75rem;
-  color: var(--color-on-surface, #211a1c);
+.ng-dropdown-panel.ng-dropdown-panel.ng-select-bottom {
+  top: calc(100% + 6px);
+  margin-top: 0;
+  border-top-color: var(--hairline-strong);
+  border-bottom-right-radius: 14px;
+  border-bottom-left-radius: 14px;
 }
-.ng-dropdown-panel .ng-dropdown-panel-items .ng-option.ng-option-marked {
-  background: var(--color-brand-50, #fff1f7);
-  color: var(--color-brand-700, #94174a);
+body > .ng-dropdown-panel.ng-dropdown-panel.ng-select-bottom {
+  margin-top: 6px;
 }
-.ng-dropdown-panel .ng-dropdown-panel-items .ng-option.ng-option-selected,
-.ng-dropdown-panel .ng-dropdown-panel-items .ng-option.ng-option-selected.ng-option-marked {
-  background: var(--color-brand-100, #ffe9f0);
-  color: var(--color-brand-700, #94174a);
-  font-weight: 600;
+.ng-dropdown-panel.ng-dropdown-panel.ng-select-top {
+  bottom: calc(100% + 6px);
+  margin-bottom: 0;
+  border-bottom-color: var(--hairline-strong);
+  border-top-right-radius: 14px;
+  border-top-left-radius: 14px;
+}
+body > .ng-dropdown-panel.ng-dropdown-panel.ng-select-top {
+  margin-bottom: 6px;
+}
+.ng-dropdown-panel.ng-dropdown-panel .ng-dropdown-panel-items {
+  padding: 0.25rem;
+}
+.ng-dropdown-panel.ng-dropdown-panel .ng-dropdown-panel-items .ng-option {
+  margin: 2px 0;
+  padding: 0.5rem 2rem 0.5rem 0.75rem;
+  border-radius: 9px;
+  white-space: nowrap;
+  font-size: 0.875rem;
+  color: var(--color-on-surface);
+  background-color: transparent;
+  transition:
+    background-color var(--duration-micro, 180ms) ease,
+    color var(--duration-micro, 180ms) ease;
+}
+/* Hover trên mục chưa chọn: nền xám ấm dịu để KHÔNG bị nhầm là đang chọn 2 mục cùng lúc */
+.ng-dropdown-panel.ng-dropdown-panel
+  .ng-dropdown-panel-items
+  .ng-option.ng-option-marked:not(.ng-option-selected) {
+  background-color: color-mix(in srgb, var(--color-on-surface) 6%, var(--color-surface-bright));
+  color: var(--color-on-surface);
+}
+/* Mục đang chọn: nền hồng thương hiệu + chữ đậm + icon dấu tích ✓ bên phải */
+.ng-dropdown-panel.ng-dropdown-panel .ng-dropdown-panel-items .ng-option.ng-option-selected,
+.ng-dropdown-panel.ng-dropdown-panel
+  .ng-dropdown-panel-items
+  .ng-option.ng-option-selected.ng-option-marked {
+  background-color: var(--color-brand-100);
+  color: var(--color-brand-700);
+  font-weight: 700;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='15' height='15' viewBox='0 0 24 24' fill='none' stroke='%2394174a' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='20 6 9 17 4 12'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 0.625rem center;
+  background-size: 15px 15px;
 }

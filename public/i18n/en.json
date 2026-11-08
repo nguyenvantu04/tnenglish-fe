@@ -1351,10 +1351,24 @@
         "featured": "Featured",
         "new": "New"
       },
+      "sections": {
+        "spaceTitle": "Space Arcade Missions",
+        "spaceLead": "Two reflex & recall games with dedicated pre-round setup",
+        "drillTitle": "Quick Context & Pattern Drills",
+        "drillLead": "Jump right in using the quick settings bar below",
+        "quickConfigLabel": "Quick settings for the 3 drill games below"
+      },
+      "skills": {
+        "recognition": "Meaning recognition",
+        "recall": "Spelling recall",
+        "context": "Sentence context",
+        "pairing": "Rapid pair matching",
+        "spelling": "Letter assembly"
+      },
       "maxCombo": "Max combo",
       "wordsReviewed": "Words in this round",
       "listenWord": "Listen",
-      "keyboardHint": "Cloze and missiles: keys 1–4. Match: words 1–5, meanings 6–9 and 0.",
+      "keyboardHint": "Shortcuts: Quiz (1–4) · Match (1–5 & 6–0) · Scramble (type letters).",
       "keyboardHintGames": "Scramble: type letters, Backspace undoes. Shooter: type the falling word, or keys 1–4.",
       "comboHint": "Streak multiplier, from x1 up to x5. A miss resets it to x1.",
       "playAgainNamed": "Play {{game}} again",

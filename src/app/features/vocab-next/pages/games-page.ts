@@ -7,6 +7,7 @@ import {
   OnDestroy,
   OnInit,
   computed,
+  effect,
   inject,
   signal,
   viewChild,
@@ -229,11 +230,23 @@ export class GamesPage implements OnInit, OnDestroy {
   /** Challenge 8s is the default so existing quiz behavior stays unchanged. */
   quizPace: QuizPace = 'challenge8';
   readonly gameCatalog = GAME_CATALOG;
+  readonly spaceGames = GAME_CATALOG.filter((game) => game.tier === 'space');
+  readonly drillGames = GAME_CATALOG.filter((game) => game.tier === 'drill');
   readonly guideGame = signal<(typeof GAME_CATALOG)[number] | null>(null);
   private readonly howToDialog = viewChild<ElementRef<HTMLDialogElement>>('howToDialog');
   readonly shooterHowToOpen = signal(false);
   readonly shooterSettingsOpen = signal(false);
   private howToReturnFocus: HTMLElement | null = null;
+
+  constructor() {
+    effect(() => {
+      const dialog = this.howToDialog()?.nativeElement;
+      if (!dialog) return;
+      if (!dialog.open && typeof dialog.showModal === 'function') {
+        dialog.showModal();
+      }
+    });
+  }
 
   readonly wordCountOptions = [
     { value: 10, label: '10' },
@@ -241,8 +254,37 @@ export class GamesPage implements OnInit, OnDestroy {
     { value: 30, label: '30' },
   ];
 
+  readonly meaningAnswerCountOptions = [3, 4, 5, 6, 7].map((value) => ({
+    value,
+    label: String(value),
+  }));
+
+  readonly meaningDurationOptions = [
+    { value: 30 as const, label: '30s' },
+    { value: 60 as const, label: '60s' },
+    { value: 90 as const, label: '90s' },
+  ];
+
   readonly activeLang = toSignal(this.transloco.langChanges$, {
     initialValue: this.transloco.getActiveLang(),
+  });
+
+  readonly meaningSpeedOptions = computed(() => {
+    this.activeLang();
+    return [
+      {
+        value: 'SLOW' as const,
+        label: this.transloco.translate('vocabNext.games.shooter.meaning.slow'),
+      },
+      {
+        value: 'MEDIUM' as const,
+        label: this.transloco.translate('vocabNext.games.shooter.meaning.medium'),
+      },
+      {
+        value: 'FAST' as const,
+        label: this.transloco.translate('vocabNext.games.shooter.meaning.fast'),
+      },
+    ];
   });
 
   readonly directionOptions = computed(() => {
@@ -717,22 +759,24 @@ export class GamesPage implements OnInit, OnDestroy {
   openHowTo(kind: ActiveGameKind): void {
     const entry = this.gameCatalog.find((game) => game.kind === kind) ?? null;
     if (!entry) return;
+    if (kind === 'SHOOTER') this.setShooterMode('MEANING_BLAST');
     this.howToReturnFocus =
       document.activeElement instanceof HTMLElement ? document.activeElement : null;
     this.guideGame.set(entry);
-    queueMicrotask(() => {
-      const dialog = this.howToDialog()?.nativeElement;
-      if (dialog && !dialog.open && typeof dialog.showModal === 'function') dialog.showModal();
-    });
+    const dialog = this.howToDialog()?.nativeElement;
+    if (dialog && !dialog.open && typeof dialog.showModal === 'function') {
+      dialog.showModal();
+    }
   }
 
   closeHowTo(): void {
     const dialog = this.howToDialog()?.nativeElement;
     if (dialog?.open && typeof dialog.close === 'function') dialog.close();
-    else this.onHowToClosed();
+    this.onHowToClosed();
   }
 
   onHowToClosed(): void {
+    if (!this.guideGame()) return;
     this.guideGame.set(null);
     const returnFocus = this.howToReturnFocus;
     this.howToReturnFocus = null;
@@ -1749,9 +1793,17 @@ export class GamesPage implements OnInit, OnDestroy {
   }
 
   lobbyBest(kind: ActiveGameKind): number {
-    if (kind === 'SHOOTER') return this.bestScores().SHOOTER_MEANING_BLAST ?? 0;
+    if (kind === 'SHOOTER') {
+      if (this.shooterMode() === 'TYPING_DEFENSE') {
+        return this.bestScores().SHOOTER_TYPING_DEFENSE ?? this.bestScores().SHOOTER ?? 0;
+      }
+      return this.bestScores().SHOOTER_MEANING_BLAST ?? 0;
+    }
     if (kind === 'TYPING') {
-      return this.bestScores().SHOOTER_TYPING_DEFENSE ?? this.bestScores().SHOOTER ?? 0;
+      return Math.max(
+        this.bestScores().TYPING ?? 0,
+        this.bestScores().SHOOTER_TYPING_DEFENSE ?? this.bestScores().SHOOTER ?? 0,
+      );
     }
     return this.bestScores()[kind] ?? 0;
   }
@@ -2181,10 +2233,10 @@ export class GamesPage implements OnInit, OnDestroy {
           const motion = current[choice.id];
           if (!motion) continue;
           const half = motion.size / 2;
-          const minX = half + 8;
-          const maxX = Math.max(minX, width - half - 8);
-          const minY = half + 10;
-          const maxY = Math.max(minY, height - half - 70);
+          const minX = half + 12;
+          const maxX = Math.max(minX, width - half - 12);
+          const minY = half + 74;
+          const maxY = Math.max(minY, height - half - 84);
           let x = motion.x + motion.vx * deltaSeconds;
           let y = motion.y + motion.vy * deltaSeconds;
           let vx = motion.vx;
@@ -2232,11 +2284,12 @@ export class GamesPage implements OnInit, OnDestroy {
     const levelFactor = 1 + 0.1 * Math.max(0, run.level - 1);
     const next: Record<string, MeaningMeteorMotion> = {};
     target.choices.forEach((choice, index) => {
-      const size = 96 + ((index * 17 + target.id.length) % 33);
+      const size = height <= 440 ? 92 : 104 + ((index * 9 + target.id.length) % 12);
       const lane = width / count;
-      const x = Math.min(width - size / 2 - 8, Math.max(size / 2 + 8, lane * (index + 0.5)));
-      const playableTop = 70;
-      const usableHeight = Math.max(100, height - size - playableTop - 70);
+      const x = Math.min(width - size / 2 - 12, Math.max(size / 2 + 12, lane * (index + 0.5)));
+      const playableTop = 76;
+      const playableBottom = 86;
+      const usableHeight = Math.max(80, height - size - playableTop - playableBottom);
       const y = playableTop + size / 2 + ((index * 83 + target.id.length * 19) % usableHeight);
       const angleDegrees = 20 + (index % 4) * 90 + ((target.id.length + index * 13) % 41);
       const angle = (angleDegrees * Math.PI) / 180;

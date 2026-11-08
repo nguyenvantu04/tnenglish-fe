@@ -11,7 +11,10 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
-import { TranslocoDirective } from '@jsverse/transloco';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { FormsModule } from '@angular/forms';
+import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
+import { NgSelectComponent } from '@ng-select/ng-select';
 import { StrokeIcon } from '../../../../shared/components/stroke-icon/stroke-icon';
 import { ArcadeMeteor } from '../space-assets/arcade-meteor';
 import { ArcadeShip } from '../space-assets/arcade-ship';
@@ -44,7 +47,14 @@ type RecallMode = 'PRACTICE' | 'SURVIVAL';
 @Component({
   selector: 'app-typing-defense-game',
   standalone: true,
-  imports: [TranslocoDirective, StrokeIcon, ArcadeMeteor, ArcadeShip],
+  imports: [
+    FormsModule,
+    TranslocoDirective,
+    NgSelectComponent,
+    StrokeIcon,
+    ArcadeMeteor,
+    ArcadeShip,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './typing-defense-game.html',
 })
@@ -54,7 +64,35 @@ export class TypingDefenseGame implements OnDestroy {
   readonly finished = output<number>();
 
   private readonly audio = inject(StudyAudio);
+  private readonly transloco = inject(TranslocoService);
   private readonly typingInput = viewChild<ElementRef<HTMLInputElement>>('typingInput');
+  private readonly activeLang = toSignal(this.transloco.langChanges$, {
+    initialValue: this.transloco.getActiveLang(),
+  });
+
+  readonly wordCountOptions = [
+    { value: 10, label: '10' },
+    { value: 20, label: '20' },
+    { value: 30, label: '30' },
+  ];
+
+  readonly paceOptions = computed(() => {
+    this.activeLang();
+    return [
+      {
+        value: 'SLOW' as Pace,
+        label: this.transloco.translate('vocabNext.games.shooter.meaning.slow'),
+      },
+      {
+        value: 'MEDIUM' as Pace,
+        label: this.transloco.translate('vocabNext.games.shooter.meaning.medium'),
+      },
+      {
+        value: 'FAST' as Pace,
+        label: this.transloco.translate('vocabNext.games.shooter.meaning.fast'),
+      },
+    ];
+  });
 
   readonly screen = signal<Screen>('CONFIG');
   readonly exitReturnScreen = signal<'PLAYING' | 'PAUSED'>('PLAYING');
@@ -84,6 +122,7 @@ export class TypingDefenseGame implements OnDestroy {
   readonly impactCountdown = signal(0);
   readonly hintLevel = signal(0);
   readonly lockAssistUntil = signal(0);
+  readonly howToOpen = signal(false);
 
   readonly lockedMeteor = computed(
     () =>
@@ -91,6 +130,15 @@ export class TypingDefenseGame implements OnDestroy {
         (meteor) => meteor.id === this.lockedId() && meteor.status === 'ACTIVE',
       ) ?? null,
   );
+  readonly shipAngle = computed(() => {
+    const active = this.meteors().filter((meteor) => meteor.status === 'ACTIVE');
+    const nearest = [...active].sort((a, b) => b.y - a.y)[0] ?? null;
+    const target = this.lockedMeteor() ?? this.shot() ?? nearest;
+    if (!target) return 0;
+    const dx = (target.x - 50) * 1.65;
+    const dy = Math.max(8, 90 - target.y);
+    return Math.round(Math.max(-58, Math.min(58, (Math.atan2(dx, dy) * 180) / Math.PI)));
+  });
   readonly typedAnswer = computed(() => {
     const meteor = this.lockedMeteor();
     return meteor ? meteor.word.word.slice(0, meteor.progress) : '';
@@ -152,7 +200,7 @@ export class TypingDefenseGame implements OnDestroy {
   private revealTimer: number | null = null;
   private countdownTimer: number | null = null;
 
-  setWordCount(value: string): void {
+  setWordCount(value: string | number): void {
     this.wordCount.set(Number(value));
   }
 
@@ -162,6 +210,14 @@ export class TypingDefenseGame implements OnDestroy {
 
   setMode(value: RecallMode): void {
     this.mode.set(value);
+  }
+
+  openHowTo(): void {
+    this.howToOpen.set(true);
+  }
+
+  closeHowTo(): void {
+    this.howToOpen.set(false);
   }
 
   start(): void {
@@ -282,6 +338,7 @@ export class TypingDefenseGame implements OnDestroy {
       this.feedbackWord.set(meteor.word.word);
       this.meteors.update((items) => items.filter((item) => item.id !== meteor.id));
       this.lockedId.set(null);
+      this.hintLevel.set(0);
       if (this.tutorialActive()) {
         this.tutorialActive.set(false);
         this.tutorialCompleted.set(true);
@@ -343,6 +400,10 @@ export class TypingDefenseGame implements OnDestroy {
     if (event.repeat || event.ctrlKey || event.metaKey || event.altKey) return;
     if (event.key === 'Escape') {
       event.preventDefault();
+      if (this.howToOpen()) {
+        this.closeHowTo();
+        return;
+      }
       if (this.lockedId()) this.cancelLock();
       else if (this.screen() === 'PLAYING') this.pause();
       else if (this.screen() === 'PAUSED') this.resume();
@@ -473,7 +534,10 @@ export class TypingDefenseGame implements OnDestroy {
   private fireAt(target: TypingMeteor | null, hit: boolean): void {
     if (!target) return;
     this.shot.set({ id: ++this.uid, x: target.x, y: target.y, hit });
-    setTimeout(() => this.shot.set(null), 180);
+    const shotId = this.uid;
+    setTimeout(() => {
+      if (this.shot()?.id === shotId) this.shot.set(null);
+    }, 180);
   }
 
   private runCountdown(): void {

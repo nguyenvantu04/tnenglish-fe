@@ -5,122 +5,148 @@
   focusable="false"
 >
   <defs>
-    <linearGradient id="ship-hull" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="var(--color-surface-bright)" />
-      <stop offset=".32" stop-color="var(--color-premium-muted)" />
-      <stop offset="1" stop-color="var(--color-premium-surface)" />
+    <linearGradient id="ship-fuselage" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="var(--color-surface-bright)" />
+      <stop
+        offset="58%"
+        stop-color="color-mix(in srgb, var(--color-surface-bright) 72%, var(--color-on-surface-muted))"
+      />
+      <stop offset="100%" stop-color="var(--color-on-surface-muted)" />
     </linearGradient>
-    <linearGradient id="ship-panel" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="var(--color-brand-300)" />
-      <stop offset="1" stop-color="var(--color-brand-600)" />
+    <linearGradient id="ship-wing" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="var(--color-brand-400)" />
+      <stop offset="100%" stop-color="var(--color-brand-700)" />
     </linearGradient>
-    <radialGradient id="ship-core" cx="38%" cy="30%" r="70%">
-      <stop offset="0" stop-color="var(--color-surface-bright)" />
-      <stop offset="0.42" stop-color="var(--color-brand-200)" />
-      <stop offset="1" stop-color="var(--color-brand-500)" />
-    </radialGradient>
-    <linearGradient id="ship-flame" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="var(--color-surface-bright)" />
-      <stop offset="0.38" stop-color="var(--color-gold-400)" />
-      <stop offset="1" stop-color="var(--color-brand-500)" stop-opacity="0" />
+    <linearGradient id="ship-canopy" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="var(--color-brand-200)" />
+      <stop offset="45%" stop-color="var(--color-brand-600)" />
+      <stop offset="100%" stop-color="var(--color-premium-dark)" />
     </linearGradient>
-    <filter id="ship-glow" x="-60%" y="-60%" width="220%" height="220%">
-      <feGaussianBlur stdDeviation="5" result="blur" />
-      <feMerge>
-        <feMergeNode in="blur" />
-        <feMergeNode in="SourceGraphic" />
-      </feMerge>
+    <linearGradient id="ship-flame" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="var(--color-surface-bright)" />
+      <stop offset="42%" stop-color="var(--color-gold-400)" />
+      <stop offset="100%" stop-color="var(--color-brand-500)" stop-opacity="0" />
+    </linearGradient>
+    <filter id="ship-shadow" x="-30%" y="-30%" width="160%" height="160%">
+      <feDropShadow
+        dx="0"
+        dy="4"
+        stdDeviation="3"
+        flood-color="var(--color-premium-dark)"
+        flood-opacity=".5"
+      />
     </filter>
   </defs>
 
-  <ellipse cx="60" cy="108" rx="34" ry="7" fill="var(--color-brand-400)" opacity=".14" />
-  <g [class.arcade-engine-active]="active()">
-    <path d="M43 94 49 118 55 94Z" fill="url(#ship-flame)" />
-    <path d="M65 94 71 118 77 94Z" fill="url(#ship-flame)" />
-  </g>
+  <g filter="url(#ship-shadow)" stroke-linejoin="round" stroke-linecap="round">
+    <!-- Subtle shield aura -->
+    <path
+      d="M22 68 A40 40 0 0 1 98 68"
+      fill="none"
+      stroke="var(--color-brand-300)"
+      stroke-opacity=".22"
+      stroke-width="2"
+    />
 
-  <path
-    d="M12 94 38 58 43 100 23 106Z"
-    fill="url(#ship-hull)"
-    stroke="var(--color-brand-300)"
-    stroke-width="2"
-  />
-  <path
-    d="M108 94 82 58 77 100 97 106Z"
-    fill="url(#ship-hull)"
-    stroke="var(--color-brand-300)"
-    stroke-width="2"
-  />
-  <path
-    d="M18 94 36 68"
-    stroke="var(--color-brand-400)"
-    stroke-width="2.5"
-    stroke-linecap="round"
-  />
-  <path
-    d="M102 94 84 68"
-    stroke="var(--color-brand-400)"
-    stroke-width="2.5"
-    stroke-linecap="round"
-  />
-
-  <path
-    d="M37 45 83 45 94 85 78 104 42 104 26 85Z"
-    fill="url(#ship-hull)"
-    stroke="var(--color-brand-200)"
-    stroke-width="2.5"
-  />
-  <path
-    d="M43 53 77 53 84 82 74 96 46 96 36 82Z"
-    fill="none"
-    stroke="var(--color-brand-300)"
-    opacity=".45"
-  />
-  <path d="M30 84 44 99" stroke="url(#ship-panel)" stroke-width="4" stroke-linecap="round" />
-  <path d="M90 84 76 99" stroke="url(#ship-panel)" stroke-width="4" stroke-linecap="round" />
-
-  <rect
-    x="48"
-    y="9"
-    width="24"
-    height="49"
-    rx="7"
-    fill="url(#ship-hull)"
-    stroke="var(--color-brand-200)"
-    stroke-width="2"
-  />
-  <rect
-    x="44"
-    y="5"
-    width="32"
-    height="11"
-    rx="5"
-    fill="var(--color-on-surface-muted)"
-    stroke="var(--color-brand-100)"
-    stroke-width="2"
-  />
-  <path
-    d="M46 27h28M46 39h28"
-    stroke="var(--color-brand-400)"
-    stroke-width="4"
-    stroke-linecap="round"
-  />
-
-  <circle
-    cx="60"
-    cy="76"
-    r="19"
-    fill="var(--color-premium-dark)"
-    stroke="var(--color-brand-300)"
-    stroke-width="2"
-  />
-  <circle cx="60" cy="76" r="14" fill="url(#ship-core)" filter="url(#ship-glow)" />
-  <ellipse cx="55" cy="70" rx="5" ry="3" fill="var(--color-surface-bright)" opacity=".65" />
-
-  @if (firing()) {
-    <g class="arcade-muzzle-flash" filter="url(#ship-glow)">
-      <circle cx="60" cy="5" r="11" fill="var(--color-brand-200)" opacity=".8" />
-      <path d="M60-13 65-1 78 5 65 10 60 23 55 10 42 5 55-1Z" fill="var(--color-gold-400)" />
+    <!-- Twin thruster flames -->
+    <g [class.arcade-engine-active]="active()">
+      <polygon points="43,92 49,115 55,92" fill="url(#ship-flame)" />
+      <polygon points="65,92 71,115 77,92" fill="url(#ship-flame)" />
     </g>
-  }
+
+    <!-- Dual wingtip laser cannons -->
+    <rect
+      x="22"
+      y="44"
+      width="6"
+      height="24"
+      rx="3"
+      fill="var(--color-surface-bright)"
+      stroke="var(--color-brand-600)"
+      stroke-width="1.5"
+    />
+    <rect
+      x="92"
+      y="44"
+      width="6"
+      height="24"
+      rx="3"
+      fill="var(--color-surface-bright)"
+      stroke="var(--color-brand-600)"
+      stroke-width="1.5"
+    />
+
+    <!-- Swept delta wings (Kenney Space Shooter Redux silhouette) -->
+    <polygon
+      points="46,42 12,74 18,92 44,86"
+      fill="url(#ship-wing)"
+      stroke="var(--color-surface-bright)"
+      stroke-opacity=".82"
+      stroke-width="2"
+    />
+    <polygon
+      points="74,42 108,74 102,92 76,86"
+      fill="url(#ship-wing)"
+      stroke="var(--color-surface-bright)"
+      stroke-opacity=".82"
+      stroke-width="2"
+    />
+
+    <!-- Gold wingtip stripes -->
+    <polygon points="18,73 25,67 28,87 21,89" fill="var(--color-gold-400)" />
+    <polygon points="102,73 95,67 92,87 99,89" fill="var(--color-gold-400)" />
+
+    <!-- Thruster housings -->
+    <rect
+      x="42"
+      y="86"
+      width="13"
+      height="8"
+      rx="2"
+      fill="var(--color-premium-surface)"
+      stroke="var(--color-brand-300)"
+      stroke-width="1.5"
+    />
+    <rect
+      x="65"
+      y="86"
+      width="13"
+      height="8"
+      rx="2"
+      fill="var(--color-premium-surface)"
+      stroke="var(--color-brand-300)"
+      stroke-width="1.5"
+    />
+
+    <!-- Central tapered starfighter fuselage -->
+    <polygon
+      points="60,12 78,48 73,90 47,90 42,48"
+      fill="url(#ship-fuselage)"
+      stroke="var(--color-brand-500)"
+      stroke-width="2"
+    />
+    <!-- Left fuselage light bevel -->
+    <polygon points="60,14 60,88 48,88 44,48" fill="var(--color-surface-bright)" opacity=".42" />
+
+    <!-- Angular cockpit canopy -->
+    <polygon
+      points="60,28 70,48 65,68 55,68 50,48"
+      fill="url(#ship-canopy)"
+      stroke="var(--color-surface-bright)"
+      stroke-opacity=".75"
+      stroke-width="1.5"
+    />
+    <!-- Canopy highlight -->
+    <polygon points="58,34 62,34 59,54 54,50" fill="var(--color-surface-bright)" opacity=".55" />
+
+    @if (firing()) {
+      <g class="arcade-muzzle-flash">
+        <circle cx="60" cy="8" r="9" fill="var(--color-brand-200)" opacity=".85" />
+        <polygon
+          points="60,-6 64,4 74,8 64,12 60,22 56,12 46,8 56,4"
+          fill="var(--color-gold-400)"
+        />
+      </g>
+    }
+  </g>
 </svg>
