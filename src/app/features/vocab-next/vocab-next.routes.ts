@@ -59,6 +59,11 @@ export const VOCAB_NEXT_ROUTES: Routes = [
         data: { titleKey: 'vocabNext.routeTitles.wordset' },
       },
       {
+        path: 'games',
+        loadComponent: () => import('./pages/game-hub-page').then((m) => m.GameHubPage),
+        data: { titleKey: 'vocabNext.routeTitles.gameHub' },
+      },
+      {
         path: ':slug/games',
         loadComponent: () => import('./pages/games-page').then((m) => m.GamesPage),
         data: { titleKey: 'vocabNext.routeTitles.games' },

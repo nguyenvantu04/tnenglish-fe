@@ -1,0 +1,529 @@
+<section class="w-full" *transloco="let t">
+  @if (screen() === 'CONFIG') {
+    <article class="app-card relative mx-auto max-w-2xl rounded-[16px] p-6 text-center sm:p-8">
+      <button
+        type="button"
+        class="absolute right-5 top-5 grid h-8 w-8 place-items-center rounded-full text-[var(--color-on-surface-muted)] hover:bg-[var(--color-brand-50)]"
+        [attr.aria-label]="t('vocabNext.games.exit')"
+        (click)="requestLeave()"
+      >
+        <app-stroke-icon name="x" iconClass="h-5 w-5" />
+      </button>
+
+      <div
+        class="mx-auto grid h-24 w-24 place-items-center rounded-full bg-[var(--color-brand-50)] text-[var(--color-brand-700)]"
+      >
+        <app-stroke-icon name="pen" iconClass="h-12 w-12" />
+      </div>
+      <h1 class="mt-5 font-display text-3xl font-extrabold text-[var(--color-on-surface)]">
+        {{ t('vocabNext.games.typingDefense.title') }}
+      </h1>
+      <p class="mx-auto mt-2 max-w-md text-sm leading-6 text-[var(--color-on-surface-muted)]">
+        {{ t('vocabNext.games.typingDefense.recallLead') }}
+      </p>
+      <span
+        class="mt-3 inline-flex rounded-full bg-[var(--color-surface-container)] px-3 py-1 text-xs font-bold text-[var(--color-brand-700)]"
+      >
+        {{ t('vocabNext.games.typingDefense.desktopOnly') }}
+      </span>
+
+      <div
+        class="mt-6 grid grid-cols-2 gap-1 rounded-[12px] bg-[var(--color-surface-container)] p-1"
+        role="radiogroup"
+        [attr.aria-label]="t('vocabNext.games.typingDefense.modeLabel')"
+      >
+        <button
+          type="button"
+          role="radio"
+          class="min-h-11 rounded-[10px] px-3 text-sm font-bold"
+          [attr.aria-checked]="mode() === 'PRACTICE'"
+          [class.bg-[var(--color-surface-bright)]]="mode() === 'PRACTICE'"
+          [class.text-[var(--color-brand-700)]]="mode() === 'PRACTICE'"
+          [class.text-[var(--color-on-surface-muted)]]="mode() !== 'PRACTICE'"
+          (click)="setMode('PRACTICE')"
+        >
+          {{ t('vocabNext.games.typingDefense.practiceMode') }}
+        </button>
+        <button
+          type="button"
+          role="radio"
+          class="min-h-11 rounded-[10px] px-3 text-sm font-bold"
+          [attr.aria-checked]="mode() === 'SURVIVAL'"
+          [class.bg-[var(--color-surface-bright)]]="mode() === 'SURVIVAL'"
+          [class.text-[var(--color-brand-700)]]="mode() === 'SURVIVAL'"
+          [class.text-[var(--color-on-surface-muted)]]="mode() !== 'SURVIVAL'"
+          (click)="setMode('SURVIVAL')"
+        >
+          {{ t('vocabNext.games.typingDefense.survivalMode') }}
+        </button>
+      </div>
+      <p class="mt-2 text-sm text-[var(--color-on-surface-muted)]">
+        {{
+          mode() === 'PRACTICE'
+            ? t('vocabNext.games.typingDefense.practiceDescription')
+            : t('vocabNext.games.typingDefense.survivalDescription')
+        }}
+      </p>
+
+      <div class="mt-5 grid gap-4 text-left sm:grid-cols-2">
+        <label class="text-sm font-semibold text-[var(--color-on-surface)]">
+          {{ t('vocabNext.games.wordCount') }}
+          <select
+            class="field-control mt-1.5 w-full"
+            [value]="wordCount()"
+            (change)="setWordCount($any($event.target).value)"
+          >
+            <option value="10">10</option>
+            <option value="20">20</option>
+            <option value="30">30</option>
+          </select>
+        </label>
+        <label class="text-sm font-semibold text-[var(--color-on-surface)]">
+          {{ t('vocabNext.games.shooter.meaning.speed') }}
+          <select
+            class="field-control mt-1.5 w-full"
+            [value]="pace()"
+            (change)="setPace($any($event.target).value)"
+          >
+            <option value="SLOW">{{ t('vocabNext.games.shooter.meaning.slow') }}</option>
+            <option value="MEDIUM">{{ t('vocabNext.games.shooter.meaning.medium') }}</option>
+            <option value="FAST">{{ t('vocabNext.games.shooter.meaning.fast') }}</option>
+          </select>
+        </label>
+      </div>
+
+      <ol class="mt-6 grid gap-3 text-left sm:grid-cols-3 [@media(max-height:760px)]:hidden">
+        @for (step of [1, 2, 3]; track step) {
+          <li
+            class="rounded-[12px] border border-[var(--hairline-strong)] bg-[var(--color-surface)] p-4 text-sm leading-6"
+          >
+            <span
+              class="mb-2 grid h-7 w-7 place-items-center rounded-full bg-[var(--color-brand-100)] font-bold tabular-nums text-[var(--color-brand-700)]"
+              >{{ step }}</span
+            >
+            {{ t('vocabNext.games.typingDefense.recallSteps.' + step) }}
+          </li>
+        }
+      </ol>
+      <p
+        class="mt-4 hidden text-sm leading-6 text-[var(--color-on-surface-muted)] [@media(max-height:760px)]:block"
+      >
+        {{ t('vocabNext.games.typingDefense.compactHowTo') }}
+      </p>
+
+      <button
+        type="button"
+        class="btn-primary mt-6 min-h-12 min-w-48 px-8 [@media(max-height:760px)]:mt-4"
+        (click)="start()"
+      >
+        <app-stroke-icon name="play" iconClass="h-4 w-4" />
+        {{ t('vocabNext.games.playNow') }}
+      </button>
+    </article>
+  } @else if (screen() === 'COUNTDOWN') {
+    <div class="grid min-h-[60vh] place-items-center text-center">
+      <div>
+        <p class="text-sm font-semibold text-[var(--color-on-surface-muted)]">
+          {{ t('vocabNext.games.shooter.go') }}
+        </p>
+        <strong
+          class="mt-2 block font-display text-7xl font-extrabold tabular-nums text-[var(--color-brand-700)]"
+          >{{ countdown() }}</strong
+        >
+      </div>
+    </div>
+  } @else if (screen() === 'RESULT') {
+    <article class="app-card mx-auto max-w-3xl rounded-[16px] p-6 sm:p-8">
+      <div class="text-center">
+        <h1 class="font-display text-3xl font-extrabold text-[var(--color-on-surface)]">
+          {{ t('vocabNext.games.gameComplete') }}
+        </h1>
+        <p class="mt-2 text-sm text-[var(--color-on-surface-muted)]">
+          {{ t('vocabNext.games.typingDefense.resultLead') }}
+        </p>
+      </div>
+      <div class="mt-6 grid grid-cols-2 gap-3 tabular-nums sm:grid-cols-5">
+        <div class="rounded-[12px] bg-[var(--color-surface)] p-3 text-center">
+          <span class="text-xs text-[var(--color-on-surface-muted)]">{{
+            t('vocabNext.games.score')
+          }}</span>
+          <strong class="mt-1 block font-display text-xl">{{ score() }}</strong>
+        </div>
+        <div class="rounded-[12px] bg-[var(--color-surface)] p-3 text-center">
+          <span class="text-xs text-[var(--color-on-surface-muted)]">{{
+            t('vocabNext.games.typingDefense.recallAccuracy')
+          }}</span>
+          <strong class="mt-1 block font-display text-xl">
+            {{
+              recallAccuracy() === null
+                ? t('vocabNext.games.typingDefense.notEnoughData')
+                : recallAccuracy() + '%'
+            }}
+          </strong>
+        </div>
+        <div class="rounded-[12px] bg-[var(--color-surface)] p-3 text-center">
+          <span class="text-xs text-[var(--color-on-surface-muted)]">{{
+            t('vocabNext.games.typingDefense.characterAccuracy')
+          }}</span>
+          <strong class="mt-1 block font-display text-xl">
+            {{
+              characterAccuracy() === null
+                ? t('vocabNext.games.typingDefense.notEnoughData')
+                : characterAccuracy() + '%'
+            }}
+          </strong>
+        </div>
+        <div class="rounded-[12px] bg-[var(--color-surface)] p-3 text-center">
+          <span class="text-xs text-[var(--color-on-surface-muted)]">WPM</span>
+          <strong class="mt-1 block font-display text-xl">
+            {{ wpm() === null ? t('vocabNext.games.typingDefense.notEnoughData') : wpm() }}
+          </strong>
+        </div>
+        <div
+          class="col-span-2 rounded-[12px] bg-[var(--color-surface)] p-3 text-center sm:col-span-1"
+        >
+          <span class="text-xs text-[var(--color-on-surface-muted)]">{{
+            t('vocabNext.games.typingDefense.perfectWords')
+          }}</span>
+          <strong class="mt-1 block font-display text-xl">{{ perfectWords() }}</strong>
+        </div>
+      </div>
+      <div class="mt-4 grid grid-cols-3 gap-2 text-center tabular-nums">
+        <p
+          class="rounded-[10px] bg-[var(--color-brand-50)] px-3 py-2 text-xs text-[var(--color-on-surface-muted)]"
+        >
+          {{ t('vocabNext.games.typingDefense.independentRecall') }}
+          <strong class="mt-1 block font-display text-base text-[var(--color-brand-700)]">{{
+            independentRecallCount()
+          }}</strong>
+        </p>
+        <p
+          class="rounded-[10px] bg-[var(--color-brand-50)] px-3 py-2 text-xs text-[var(--color-on-surface-muted)]"
+        >
+          {{ t('vocabNext.games.typingDefense.needsReviewCount') }}
+          <strong class="mt-1 block font-display text-base text-[var(--color-brand-700)]">{{
+            reviewWords().length
+          }}</strong>
+        </p>
+        <p
+          class="rounded-[10px] bg-[var(--color-brand-50)] px-3 py-2 text-xs text-[var(--color-on-surface-muted)]"
+        >
+          {{ t('vocabNext.games.typingDefense.hintsUsed') }}
+          <strong class="mt-1 block font-display text-base text-[var(--color-brand-700)]">{{
+            hintsUsed()
+          }}</strong>
+        </p>
+      </div>
+      @if (reviewWords().length !== 0) {
+        <div class="mt-6 rounded-[12px] border border-rose-300 bg-rose-500/10 p-4">
+          <h2 class="font-display font-bold text-rose-700">
+            {{ t('vocabNext.games.summary.needsReviewTitle') }}
+          </h2>
+          <div class="mt-3 divide-y divide-rose-300/50">
+            @for (item of reviewWords(); track item.word.id) {
+              <div class="flex items-center justify-between gap-3 py-2 text-sm">
+                <span class="font-bold text-[var(--color-on-surface)]">{{ item.word.word }}</span>
+                <span class="text-[var(--color-on-surface-muted)]">{{ item.word.meaning }}</span>
+              </div>
+            }
+          </div>
+        </div>
+      }
+      <div class="mt-6 flex flex-wrap justify-center gap-3">
+        <button type="button" class="btn-primary min-h-11 px-6" (click)="start()">
+          {{ t('vocabNext.games.playAgain') }}
+        </button>
+        <button
+          type="button"
+          class="min-h-11 rounded-[12px] border border-[var(--color-outline)] px-5 font-semibold"
+          (click)="requestLeave()"
+        >
+          {{ t('vocabNext.games.changeGame') }}
+        </button>
+      </div>
+    </article>
+  } @else {
+    <header
+      class="mb-2 flex flex-wrap items-center justify-between gap-2 rounded-[12px] border border-[var(--hairline-strong)] bg-[var(--color-surface-bright)] px-3 py-2"
+    >
+      <div class="flex items-center gap-2">
+        <button
+          type="button"
+          class="grid h-8 w-8 place-items-center rounded-full"
+          [attr.aria-label]="t('vocabNext.games.exit')"
+          (click)="requestLeave()"
+        >
+          <app-stroke-icon name="arrow-left" iconClass="h-4 w-4" />
+        </button>
+        <strong class="font-display text-sm">{{ t('vocabNext.games.typingDefense.title') }}</strong>
+      </div>
+      <div class="flex items-center gap-3 text-xs font-semibold tabular-nums sm:text-sm">
+        <span>{{ t('vocabNext.games.score') }}: {{ score() }}</span>
+        <span>x{{ combo() }}</span>
+        @if (mode() === 'SURVIVAL') {
+          <span>{{ t('vocabNext.games.lives') }}: {{ lives() }}</span>
+        } @else {
+          <span>{{ t('vocabNext.games.typingDefense.practiceMode') }}</span>
+        }
+        @if (screen() === 'PLAYING') {
+          <button
+            type="button"
+            class="relative h-8 rounded-full border border-[var(--color-outline)] px-3 before:absolute before:-inset-2 before:content-['']"
+            (click)="pause()"
+          >
+            {{ t('vocabNext.games.shooter.pause') }}
+          </button>
+        }
+      </div>
+    </header>
+
+    <article
+      class="overflow-hidden rounded-[16px] border border-[var(--color-outline)] bg-[var(--color-premium-dark)] shadow-[var(--shadow-card)]"
+    >
+      <div
+        class="relative h-[min(62dvh,560px)] min-h-[360px] overflow-hidden [@media(max-height:760px)]:h-[390px] [@media(min-height:900px)]:h-[620px]"
+      >
+        @if (tutorialActive()) {
+          <div
+            class="absolute inset-x-4 top-4 z-30 mx-auto max-w-lg rounded-[12px] border border-[var(--color-brand-300)] bg-[color-mix(in_srgb,var(--color-premium-dark)_82%,transparent)] p-4 text-center text-sm text-[var(--color-surface-bright)] backdrop-blur-sm"
+          >
+            <strong class="font-display text-base">{{
+              t('vocabNext.games.typingDefense.tutorialTitle')
+            }}</strong>
+            <p class="mt-1 text-[var(--color-premium-muted)]">
+              {{
+                lockedId()
+                  ? t('vocabNext.games.typingDefense.tutorialType')
+                  : t('vocabNext.games.typingDefense.tutorialLock')
+              }}
+            </p>
+          </div>
+        }
+        <div class="pointer-events-none absolute inset-0 opacity-40" aria-hidden="true">
+          <span
+            class="absolute left-[8%] top-[14%] h-52 w-52 rounded-full border border-[var(--color-premium-muted)] opacity-20"
+          ></span>
+          <span
+            class="absolute right-[7%] bottom-[12%] h-40 w-40 rounded-full border border-[var(--color-premium-muted)] opacity-20"
+          ></span>
+        </div>
+
+        @for (meteor of meteors(); track meteor.id) {
+          <button
+            type="button"
+            class="absolute grid h-24 w-24 min-h-12 min-w-12 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full border-2 border-transparent p-2 text-center transition motion-reduce:transition-none sm:h-28 sm:w-28 [@media(max-height:760px)]:h-[88px] [@media(max-height:760px)]:w-[88px]"
+            [class.ring-4]="lockedId() === meteor.id"
+            [class.ring-[var(--color-brand-300)]]="lockedId() === meteor.id"
+            [class.shadow-[var(--shadow-glow)]]="lockedId() === meteor.id"
+            [class.meaning-meteor-hit]="meteor.status === 'EXPLODING'"
+            [style.left.%]="meteor.x"
+            [style.top.%]="meteor.y"
+            [attr.aria-label]="
+              t('vocabNext.games.typingDefense.meteorLabel', { meaning: meteor.word.meaning })
+            "
+            [attr.aria-pressed]="lockedId() === meteor.id"
+            (click)="lockMeteor(meteor.id)"
+          >
+            <app-arcade-meteor
+              class="absolute inset-0 h-full w-full"
+              [seed]="meteorSeed(meteor.id)"
+              [variant]="meteorVariant(meteor.id)"
+            />
+            <span
+              class="relative z-10 max-w-[72%] rounded-full bg-[color-mix(in_srgb,var(--color-premium-dark)_68%,transparent)] px-2.5 py-1.5 text-xs font-semibold leading-tight text-[var(--color-surface-bright)] backdrop-blur-sm"
+            >
+              {{ meteor.word.meaning }}
+            </span>
+            @if (lockedId() === meteor.id) {
+              <span
+                class="absolute -bottom-8 whitespace-nowrap font-display text-sm font-bold tracking-widest text-[var(--color-surface-bright)]"
+              >
+                <span class="sr-only">{{ t('vocabNext.games.typingDefense.answerProgress') }}</span>
+                {{ meteor.word.word.slice(0, meteor.progress)
+                }}<span class="text-[var(--color-premium-muted)]">{{ meteorMask(meteor) }}</span>
+              </span>
+            }
+          </button>
+        }
+
+        @if (shot(); as currentShot) {
+          <span
+            class="meaning-projectile pointer-events-none absolute z-20 h-3 w-3 rounded-full"
+            [class.bg-[var(--color-brand-300)]]="currentShot.hit"
+            [class.bg-rose-400]="!currentShot.hit"
+            [style.--shot-x.%]="currentShot.x"
+            [style.--shot-y.%]="currentShot.y"
+          ></span>
+        }
+
+        <div
+          class="pointer-events-none absolute bottom-1 left-1/2 h-20 w-20 -translate-x-1/2 sm:h-24 sm:w-24"
+          aria-hidden="true"
+        >
+          <app-arcade-ship
+            class="block h-full w-full"
+            [active]="screen() === 'PLAYING'"
+            [firing]="shot() !== null"
+          />
+        </div>
+
+        @if (screen() === 'REVEAL' && impactReveal(); as revealedWord) {
+          <div
+            class="absolute inset-0 z-40 grid place-items-center bg-[color-mix(in_srgb,var(--color-premium-dark)_68%,transparent)] p-4"
+          >
+            <div
+              class="w-full max-w-md rounded-[16px] bg-[var(--color-surface-bright)] p-6 text-center text-[var(--color-on-surface)] shadow-[var(--shadow-card)]"
+            >
+              <p class="text-xs font-bold uppercase tracking-wider text-[var(--color-brand-700)]">
+                {{ t('vocabNext.games.typingDefense.answerReveal') }}
+              </p>
+              <h2 class="mt-2 font-display text-3xl font-extrabold text-[var(--color-on-surface)]">
+                {{ revealedWord.word }}
+              </h2>
+              @if (revealedWord.pronunciation) {
+                <p class="mt-1 font-ipa text-sm text-[var(--color-on-surface-muted)]">
+                  {{ revealedWord.pronunciation }}
+                </p>
+              }
+              <p class="mt-3 text-base text-[var(--color-on-surface-muted)]">
+                {{ revealedWord.meaning }}
+              </p>
+              <p class="mt-4 text-xs font-semibold tabular-nums text-[var(--color-brand-600)]">
+                {{ t('vocabNext.games.typingDefense.continueIn', { count: impactCountdown() }) }}
+              </p>
+            </div>
+          </div>
+        }
+
+        @if (feedback()) {
+          <p
+            class="absolute inset-x-4 top-4 z-30 mx-auto max-w-md rounded-full bg-[color-mix(in_srgb,var(--color-premium-dark)_78%,transparent)] px-4 py-2 text-center text-sm font-bold text-[var(--color-surface-bright)]"
+            role="status"
+          >
+            @if (feedback() === 'MISS') {
+              <app-stroke-icon name="x" iconClass="mr-1 inline h-4 w-4" />
+              {{ t('vocabNext.games.typingDefense.softMiss') }}
+            } @else if (feedback() === 'IMPACT') {
+              {{ t('vocabNext.games.typingDefense.impactFeedback', { word: feedbackWord() }) }}
+            } @else {
+              <app-stroke-icon name="check" iconClass="mr-1 inline h-4 w-4" />
+              {{ t('vocabNext.games.typingDefense.correctFeedback', { word: feedbackWord() }) }}
+            }
+          </p>
+        }
+
+        @if (screen() === 'EXIT_CONFIRM') {
+          <div
+            class="absolute inset-0 z-50 grid place-items-center bg-[color-mix(in_srgb,var(--color-premium-dark)_76%,transparent)] p-4"
+            role="dialog"
+            aria-modal="true"
+            [attr.aria-label]="t('vocabNext.games.shooter.exitTitle')"
+          >
+            <div
+              class="w-full max-w-sm rounded-[16px] bg-[var(--color-surface-bright)] p-6 text-[var(--color-on-surface)] shadow-[var(--shadow-card)]"
+            >
+              <h2 class="font-display text-xl font-extrabold">
+                {{ t('vocabNext.games.shooter.exitTitle') }}
+              </h2>
+              <p class="mt-2 text-sm text-[var(--color-on-surface-muted)]">
+                {{ t('vocabNext.games.shooter.exitBody') }}
+              </p>
+              <div class="mt-5 flex flex-wrap gap-2">
+                <button type="button" class="btn-primary min-h-11 px-5" (click)="cancelLeave()">
+                  {{ t('vocabNext.games.shooter.keepPlaying') }}
+                </button>
+                <button
+                  type="button"
+                  class="min-h-11 rounded-[12px] border border-[var(--color-outline)] px-5 font-semibold"
+                  (click)="confirmLeave()"
+                >
+                  {{ t('vocabNext.games.shooter.confirmExit') }}
+                </button>
+              </div>
+            </div>
+          </div>
+        }
+
+        @if (screen() === 'PAUSED') {
+          <div
+            class="absolute inset-0 z-40 grid place-items-center bg-[color-mix(in_srgb,var(--color-premium-dark)_72%,transparent)] p-4"
+          >
+            <div
+              class="rounded-[16px] bg-[var(--color-surface-bright)] p-6 text-center text-[var(--color-on-surface)] shadow-[var(--shadow-card)]"
+            >
+              <h2 class="font-display text-xl font-extrabold">
+                {{ t('vocabNext.games.shooter.paused') }}
+              </h2>
+              <button type="button" class="btn-primary mt-4 min-h-11 px-6" (click)="resume()">
+                {{ t('vocabNext.games.shooter.resume') }}
+              </button>
+            </div>
+          </div>
+        }
+      </div>
+
+      <div
+        class="border-t border-[var(--hairline-strong)] bg-[var(--color-surface-bright)] p-3 sm:p-4"
+      >
+        <div class="flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <p class="text-xs font-bold uppercase tracking-wider text-[var(--color-brand-700)]">
+              {{ t('vocabNext.games.typingDefense.clueLabel') }}
+            </p>
+            <p class="mt-1 font-display text-xl font-extrabold text-[var(--color-on-surface)]">
+              {{ lockedMeteor()?.word?.meaning ?? t('vocabNext.games.typingDefense.lockHint') }}
+            </p>
+            @if (lockedMeteor(); as meteor) {
+              <p class="mt-1 text-sm text-[var(--color-on-surface-muted)]">
+                {{ meteor.word.partOfSpeech }}
+                @if (meteor.word.pronunciation) {
+                  · {{ meteor.word.pronunciation }}
+                }
+              </p>
+              @if (hintText()) {
+                <p
+                  class="mt-2 font-display text-sm font-bold tracking-[0.18em] text-[var(--color-brand-700)]"
+                >
+                  {{ hintText() }}
+                </p>
+              }
+            }
+          </div>
+          <div
+            class="flex flex-wrap justify-end gap-2 text-xs font-semibold text-[var(--color-on-surface-muted)]"
+          >
+            <button
+              type="button"
+              class="relative h-8 rounded-full border border-[var(--color-brand-300)] px-3 text-[var(--color-brand-700)] before:absolute before:-inset-2 before:content-[''] disabled:opacity-40"
+              [disabled]="!lockedId() || hintLevel() >= 3"
+              (click)="useHint()"
+            >
+              {{ t('vocabNext.games.typingDefense.hint') }} {{ hintLevel() + 1 }}/3
+            </button>
+            <span class="rounded-full bg-[var(--color-surface-container)] px-2.5 py-1"
+              >Esc · {{ t('vocabNext.games.typingDefense.cancelTarget') }}</span
+            >
+            <span class="rounded-full bg-[var(--color-surface-container)] px-2.5 py-1"
+              >Backspace · {{ t('vocabNext.games.typingDefense.correctLetter') }}</span
+            >
+          </div>
+        </div>
+        <div class="field mt-3 flex min-h-12 items-center px-4">
+          <input
+            #typingInput
+            class="w-full border-none bg-transparent font-display text-lg font-bold tracking-widest shadow-none outline-none"
+            type="text"
+            inputmode="text"
+            [value]="typedAnswer()"
+            [placeholder]="t('vocabNext.games.typingDefense.inputPlaceholder')"
+            [attr.aria-label]="t('vocabNext.games.typingDefense.inputAria')"
+            autocomplete="off"
+            autocapitalize="off"
+            spellcheck="false"
+            (keydown)="onInputKeydown($event)"
+          />
+        </div>
+      </div>
+    </article>
+  }
+</section>

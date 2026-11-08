@@ -1,167 +1,175 @@
 :host {
-    display: block;
+  display: block;
 }
 
 /* Chart Container - Modern styling */
 .chart-container {
-    border-radius: var(--radius-token);
-    border: 1px solid rgba(133, 115, 119, 0.18);
-    background: var(--color-surface-bright);
-    padding: 1.25rem;
-    box-shadow: 0 4px 16px -8px rgba(33, 26, 28, 0.1);
+  border-radius: var(--radius-token);
+  border: 1px solid var(--hairline);
+  background: var(--color-surface-bright);
+  padding: 1.25rem;
+  box-shadow: var(--shadow-card-hover);
 }
 
 /* Header */
 .chart-header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0.75rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
 }
 
 .chart-title {
-    font-size: 1rem;
-    font-weight: 700;
-    color: var(--color-on-surface);
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--color-on-surface);
 }
 
 .chart-subtitle {
-    margin-top: 0.25rem;
-    font-size: 0.75rem;
-    font-weight: 600;
-    color: var(--color-on-surface-muted);
+  margin-top: 0.25rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--color-on-surface-muted);
 }
 
 .chart-badge {
-    display: inline-flex;
-    align-items: center;
-    padding: 0.25rem 0.75rem;
-    border-radius: 9999px;
-    background: var(--color-surface);
-    font-size: 0.75rem;
-    font-weight: 600;
-    color: var(--color-on-surface-muted);
+  display: inline-flex;
+  align-items: center;
+  padding: 0.25rem 0.75rem;
+  border-radius: 9999px;
+  background: var(--color-surface);
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--color-on-surface-muted);
 }
 
 /* SVG Chart Improvements */
 .chart-svg {
-    width: 100%;
-    height: 220px;
-    display: block;
+  width: 100%;
+  height: 220px;
+  display: block;
 }
 
 /* Grid Lines - Softer */
 .grid-line {
-    stroke: var(--color-outline, #e6d8db);
-    stroke-width: 1;
-    stroke-dasharray: 2 3;
-    opacity: 0.6;
+  stroke: var(--color-outline);
+  stroke-width: 1;
+  stroke-dasharray: 2 3;
+  opacity: 0.6;
 }
 
 /* Y-axis labels */
 .y-axis-label {
-    font-size: 11px;
-    fill: var(--color-on-surface-muted, #857377);
-    font-family: var(--font-sans, system-ui);
-    font-weight: 500;
+  font-size: 11px;
+  fill: var(--color-on-surface-muted);
+  font-family: var(--font-sans, system-ui);
+  font-weight: 500;
 }
 
 /* Area under curve - Enhanced gradient */
 .area-gradient stop:first-child {
-    stop-color: var(--color-brand-500, #d92d7d);
-    stop-opacity: 0.15;
+  stop-color: var(--color-brand-500);
+  stop-opacity: 0.15;
 }
 
 .area-gradient stop:last-child {
-    stop-color: var(--color-brand-500, #d92d7d);
-    stop-opacity: 0.02;
+  stop-color: var(--color-brand-500);
+  stop-opacity: 0.02;
 }
 
 /* Line stroke - Thicker, smoother */
 .chart-line {
-    fill: none;
-    stroke: var(--color-brand-500, #d92d7d);
-    stroke-width: 2.5;
-    stroke-linecap: round;
-    stroke-linejoin: round;
+  fill: none;
+  stroke: var(--color-brand-500);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
 /* Data points */
 .data-point {
-    fill: var(--color-brand-500, #d92d7d);
-    stroke: white;
-    stroke-width: 2.5;
-    transition: all 0.2s ease;
+  fill: var(--color-brand-500);
+  stroke: white;
+  stroke-width: 2.5;
+  transition: all 0.2s ease;
 }
 
 .data-point:hover {
-    r: 5;
-    stroke-width: 3;
+  r: 5;
+  stroke-width: 3;
 }
 
 /* X-axis labels (dates) */
 .x-axis-label {
-    font-size: 11px;
-    fill: var(--color-on-surface-muted, #857377);
-    font-family: var(--font-sans, system-ui);
-    font-weight: 500;
-    text-anchor: middle;
+  font-size: 11px;
+  fill: var(--color-on-surface-muted);
+  font-family: var(--font-sans, system-ui);
+  font-weight: 500;
+  text-anchor: middle;
 }
 
 /* Zero state - when no data */
 .zero-state {
-    text-align: center;
-    padding: 2rem 1rem;
-    color: var(--color-on-surface-muted);
+  display: flex;
+  min-height: 220px;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  border: 1px dashed var(--hairline-strong);
+  border-radius: var(--radius-token);
+  background: var(--color-surface);
+  text-align: center;
+  padding: 2rem 1rem;
+  color: var(--color-on-surface-muted);
 }
 
 .zero-state-text {
-    font-size: 0.875rem;
-    font-weight: 500;
+  font-size: 0.875rem;
+  font-weight: 500;
 }
 
 /* Hover tooltip area */
 .tooltip-trigger {
-    fill: transparent;
-    cursor: pointer;
+  fill: transparent;
+  cursor: pointer;
 }
 
 .tooltip-trigger:hover + .data-point {
-    r: 5;
+  r: 5;
 }
 
 /* Responsive */
 @media (max-width: 640px) {
-    .chart-container {
-        padding: 1rem;
-    }
+  .chart-container {
+    padding: 1rem;
+  }
 
-    .chart-svg {
-        height: 180px;
-    }
+  .chart-svg {
+    height: 180px;
+  }
 
-    .chart-title {
-        font-size: 0.925rem;
-    }
+  .chart-title {
+    font-size: 0.925rem;
+  }
 
-    .y-axis-label,
-    .x-axis-label {
-        font-size: 10px;
-    }
+  .y-axis-label,
+  .x-axis-label {
+    font-size: 10px;
+  }
 }
 
 /* Animation for chart load */
 @keyframes chartFadeIn {
-    from {
-        opacity: 0;
-        transform: translateY(10px);
-    }
-    to {
-        opacity: 1;
-        transform: translateY(0);
-    }
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 .chart-svg {
-    animation: chartFadeIn 0.4s ease-out;
+  animation: chartFadeIn 0.4s ease-out;
 }

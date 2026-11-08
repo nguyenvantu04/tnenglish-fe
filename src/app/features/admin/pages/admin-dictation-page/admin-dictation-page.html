@@ -2,84 +2,206 @@
   <section class="space-y-6">
     <div class="rise flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
       <div class="min-w-0">
-        <h1 class="text-3xl font-semibold text-[var(--color-on-surface)]">{{ t('admin.dictation.title') }}</h1>
-        <p class="mt-2 max-w-3xl text-sm leading-6 text-[var(--color-on-surface-muted)]">{{ t('admin.dictation.description') }}</p>
+        <h1 class="text-3xl font-semibold text-[var(--color-on-surface)]">
+          {{ t('admin.dictation.title') }}
+        </h1>
+        <p class="mt-2 max-w-3xl text-sm leading-6 text-[var(--color-on-surface-muted)]">
+          {{ t('admin.dictation.description') }}
+        </p>
       </div>
       <div class="flex shrink-0 items-center gap-2">
-        <button (click)="refresh()" class="rounded-xl border border-[var(--color-outline)]/12 bg-white px-4 py-3 text-sm font-semibold text-[var(--color-on-surface)] transition-colors hover:bg-[var(--color-surface)]">
+        <button
+          type="button"
+          (click)="refresh()"
+          class="min-h-11 rounded-xl border border-[var(--color-outline)]/12 bg-white px-5 py-2.5 text-sm font-semibold text-[var(--color-on-surface)] transition-colors hover:bg-[var(--color-surface)]"
+        >
           {{ t('admin.dictation.refresh') }}
         </button>
-        <button (click)="openCreateForm()" class="rounded-xl bg-[var(--color-brand-500)] px-4 py-3 text-sm font-semibold text-white transition-colors hover:bg-[var(--color-brand-600)]">
+        <button
+          type="button"
+          (click)="openCreateForm()"
+          class="min-h-11 rounded-xl bg-[var(--color-brand-500)] px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[var(--color-brand-600)]"
+        >
           {{ t('admin.dictation.createAuto') }}
         </button>
       </div>
     </div>
 
     <div class="admin-toolbar-card">
-      <p class="text-sm text-[var(--color-on-surface-muted)]">{{ t('admin.dictation.refreshHint') }}</p>
+      <p class="text-sm text-[var(--color-on-surface-muted)]">
+        {{ t('admin.dictation.refreshHint') }}
+      </p>
     </div>
 
     <div class="admin-table-shell overflow-hidden">
       @if (loading()) {
         <div class="flex items-center justify-center py-20">
-          <span class="text-sm text-[var(--color-on-surface-muted)]">{{ t('admin.categories.loading') }}</span>
+          <span class="text-sm text-[var(--color-on-surface-muted)]">{{
+            t('admin.categories.loading')
+          }}</span>
         </div>
       } @else if (!page()?.items?.length) {
-        <div class="admin-empty-state m-4 flex flex-col items-center justify-center py-16 text-center">
-          <svg class="h-12 w-12 text-[var(--color-outline)]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2" ry="2"/></svg>
-          <p class="mt-4 text-sm font-medium text-[var(--color-on-surface-muted)]">{{ t('admin.dictation.empty') }}</p>
+        <div
+          class="admin-empty-state m-4 flex flex-col items-center justify-center py-16 text-center"
+        >
+          <svg
+            class="h-12 w-12 text-[var(--color-outline)]"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.5"
+            stroke-linecap="round"
+          >
+            <polygon points="23 7 16 12 23 17 23 7" />
+            <rect x="1" y="5" width="15" height="14" rx="2" ry="2" />
+          </svg>
+          <p class="mt-4 text-sm font-medium text-[var(--color-on-surface-muted)]">
+            {{ t('admin.dictation.empty') }}
+          </p>
         </div>
       } @else {
         <div class="overflow-x-auto">
           <table class="w-full min-w-[900px] text-left text-sm">
             <thead class="border-b border-[var(--color-outline)]/10 bg-[var(--color-surface)]/60">
               <tr>
-                <th class="px-4 py-3 text-xs font-semibold uppercase tracking-wider text-[var(--color-on-surface-muted)]">{{ t('admin.dictation.colThumbnail') }}</th>
-                <th class="px-4 py-3 text-xs font-semibold uppercase tracking-wider text-[var(--color-on-surface-muted)]">{{ t('admin.dictation.colTitle') }}</th>
-                <th class="px-4 py-3 text-xs font-semibold uppercase tracking-wider text-[var(--color-on-surface-muted)]">{{ t('admin.dictation.colLevel') }}</th>
-                <th class="px-4 py-3 text-xs font-semibold uppercase tracking-wider text-[var(--color-on-surface-muted)]">{{ t('admin.dictation.colSentences') }}</th>
-                <th class="px-4 py-3 text-xs font-semibold uppercase tracking-wider text-[var(--color-on-surface-muted)]">{{ t('admin.dictation.colStatus') }}</th>
-                <th class="px-4 py-3 text-right text-xs font-semibold uppercase tracking-wider text-[var(--color-on-surface-muted)]">{{ t('admin.common.actions') }}</th>
+                <th
+                  class="px-4 py-3 text-xs font-semibold uppercase tracking-wider text-[var(--color-on-surface-muted)]"
+                >
+                  {{ t('admin.dictation.colThumbnail') }}
+                </th>
+                <th
+                  class="px-4 py-3 text-xs font-semibold uppercase tracking-wider text-[var(--color-on-surface-muted)]"
+                >
+                  {{ t('admin.dictation.colTitle') }}
+                </th>
+                <th
+                  class="px-4 py-3 text-xs font-semibold uppercase tracking-wider text-[var(--color-on-surface-muted)]"
+                >
+                  {{ t('admin.dictation.colLevel') }}
+                </th>
+                <th
+                  class="px-4 py-3 text-xs font-semibold uppercase tracking-wider text-[var(--color-on-surface-muted)]"
+                >
+                  {{ t('admin.dictation.colSentences') }}
+                </th>
+                <th
+                  class="px-4 py-3 text-xs font-semibold uppercase tracking-wider text-[var(--color-on-surface-muted)]"
+                >
+                  {{ t('admin.dictation.colStatus') }}
+                </th>
+                <th
+                  class="px-4 py-3 text-right text-xs font-semibold uppercase tracking-wider text-[var(--color-on-surface-muted)]"
+                >
+                  {{ t('admin.common.actions') }}
+                </th>
               </tr>
             </thead>
             <tbody>
               @for (item of page()!.items; track item.id) {
-                <tr class="border-b border-[var(--color-outline)]/6 align-middle transition-colors hover:bg-[var(--color-surface)]/70">
+                <tr
+                  class="border-b border-[var(--color-outline)]/6 align-middle transition-colors hover:bg-[var(--color-surface)]/70"
+                >
                   <td class="px-4 py-4">
                     @if (item.thumbnailUrl) {
-                      <img [src]="getFullAssetUrl(item.thumbnailUrl)" alt="" class="h-10 w-16 rounded-lg object-cover" />
+                      <img
+                        [src]="getFullAssetUrl(item.thumbnailUrl)"
+                        alt=""
+                        class="h-10 w-16 rounded-lg object-cover"
+                      />
                     } @else {
-                      <div class="flex h-10 w-16 items-center justify-center rounded-lg bg-[var(--color-surface)] text-[var(--color-on-surface-muted)]">
-                        <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2" ry="2"/></svg>
+                      <div
+                        class="flex h-10 w-16 items-center justify-center rounded-lg bg-[var(--color-surface)] text-[var(--color-on-surface-muted)]"
+                      >
+                        <svg
+                          class="h-4 w-4"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          stroke-width="1.8"
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                        >
+                          <polygon points="23 7 16 12 23 17 23 7" />
+                          <rect x="1" y="5" width="15" height="14" rx="2" ry="2" />
+                        </svg>
                       </div>
                     }
                   </td>
                   <td class="max-w-[320px] px-4 py-4">
-                    <p class="truncate font-semibold text-[var(--color-on-surface)]" [title]="item.title">{{ item.title }}</p>
-                    <a [href]="item.youtubeUrl" target="_blank" rel="noopener" [title]="item.youtubeUrl" class="mt-0.5 inline-flex max-w-full items-center gap-1 truncate text-xs text-[var(--color-brand-600)] hover:underline">
-                      <svg class="h-3 w-3 shrink-0 opacity-70" viewBox="0 0 24 24" fill="currentColor"><path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/></svg>
+                    <p
+                      class="truncate font-semibold text-[var(--color-on-surface)]"
+                      [title]="item.title"
+                    >
+                      {{ item.title }}
+                    </p>
+                    <a
+                      [href]="item.youtubeUrl"
+                      target="_blank"
+                      rel="noopener"
+                      [title]="item.youtubeUrl"
+                      class="mt-0.5 inline-flex max-w-full items-center gap-1 truncate text-xs text-[var(--color-brand-600)] hover:underline"
+                    >
+                      <svg
+                        class="h-3 w-3 shrink-0 opacity-70"
+                        viewBox="0 0 24 24"
+                        fill="currentColor"
+                      >
+                        <path
+                          d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"
+                        />
+                      </svg>
                       <span class="truncate">Mở video</span>
                     </a>
                   </td>
-                  <td class="px-4 py-4 text-[var(--color-on-surface-muted)]">{{ item.level || t('admin.common.notAvailable') }}</td>
-                  <td class="px-4 py-4 text-[var(--color-on-surface-muted)]">{{ item.sentenceCount }}</td>
+                  <td class="px-4 py-4 text-[var(--color-on-surface-muted)]">
+                    {{ item.level || t('admin.common.notAvailable') }}
+                  </td>
+                  <td class="px-4 py-4 text-[var(--color-on-surface-muted)]">
+                    {{ item.sentenceCount }}
+                  </td>
                   <td class="px-4 py-4">
-                    <span class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold" [class]="statusBadgeClass(item.status)">
+                    <span
+                      class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold"
+                      [class]="statusBadgeClass(item.status)"
+                    >
                       @if (item.status === 'PROCESSING') {
-                        <span class="h-3 w-3 shrink-0 animate-spin rounded-full border-2 border-current border-t-transparent" aria-hidden="true"></span>
+                        <span
+                          class="h-3 w-3 shrink-0 animate-spin rounded-full border-2 border-current border-t-transparent"
+                          aria-hidden="true"
+                        ></span>
                       }
                       {{ formatStatus(item.status) }}
                     </span>
                   </td>
                   <td class="px-4 py-4 text-right">
-                    <div class="flex items-center justify-end gap-2">
-                      <button (click)="openDetail(item)" class="rounded-xl px-3 py-2 text-xs font-medium text-[var(--color-on-surface-muted)] transition-colors hover:bg-[var(--color-surface)] hover:text-[var(--color-on-surface)]">{{ t('admin.dictation.viewDetail') }}</button>
+                    <div class="flex items-center justify-end gap-1.5">
+                      <button type="button" (click)="openDetail(item)" class="btn-table">
+                        {{ t('admin.dictation.viewDetail') }}
+                      </button>
                       @if (item.status === 'DRAFT') {
-                        <button (click)="publish(item)" class="rounded-xl px-3 py-2 text-xs font-medium text-emerald-600 transition-colors hover:bg-emerald-50">{{ t('admin.dictation.publish') }}</button>
+                        <button
+                          type="button"
+                          (click)="publish(item)"
+                          class="btn-table btn-table-success"
+                        >
+                          {{ t('admin.dictation.publish') }}
+                        </button>
                       } @else if (item.status === 'PUBLISHED') {
-                        <button (click)="unpublish(item)" class="rounded-xl px-3 py-2 text-xs font-medium text-amber-600 transition-colors hover:bg-amber-50">{{ t('admin.dictation.unpublish') }}</button>
+                        <button
+                          type="button"
+                          (click)="unpublish(item)"
+                          class="btn-table btn-table-warning"
+                        >
+                          {{ t('admin.dictation.unpublish') }}
+                        </button>
                       }
-                      <button (click)="confirmDelete(item)" class="rounded-xl px-3 py-2 text-xs font-medium text-red-500 transition-colors hover:bg-red-50">{{ t('admin.common.delete') }}</button>
+                      <button
+                        type="button"
+                        (click)="confirmDelete(item)"
+                        class="btn-table btn-table-danger"
+                      >
+                        {{ t('admin.common.delete') }}
+                      </button>
                     </div>
                   </td>
                 </tr>
@@ -88,24 +210,48 @@
           </table>
         </div>
         <div class="px-4 pb-4 pt-3">
-          <app-admin-pagination [currentPage]="currentPage()" [totalPages]="page()!.totalPages" [totalElements]="page()!.totalElements" (pageChange)="onPageChange($event)" />
+          <app-admin-pagination
+            [currentPage]="currentPage()"
+            [totalPages]="page()!.totalPages"
+            [totalElements]="page()!.totalElements"
+            (pageChange)="onPageChange($event)"
+          />
         </div>
       }
     </div>
 
     @if (showForm()) {
-      <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/35 p-4" (click)="showForm.set(false)">
-        <div class="admin-surface-card max-h-[90vh] w-full max-w-md overflow-y-auto p-6" (click)="$event.stopPropagation()">
-          <h3 class="text-lg font-semibold text-[var(--color-on-surface)]">{{ t('admin.dictation.createTitle') }}</h3>
-          <p class="mt-2 text-xs leading-5 text-[var(--color-on-surface-muted)]">{{ t('admin.dictation.processingHint') }}</p>
+      <div
+        class="fixed inset-0 z-50 flex items-center justify-center bg-black/35 p-4"
+        (click)="showForm.set(false)"
+      >
+        <div
+          class="admin-surface-card max-h-[90vh] w-full max-w-md overflow-y-auto p-6"
+          (click)="$event.stopPropagation()"
+        >
+          <h3 class="text-lg font-semibold text-[var(--color-on-surface)]">
+            {{ t('admin.dictation.createTitle') }}
+          </h3>
+          <p class="mt-2 text-xs leading-5 text-[var(--color-on-surface-muted)]">
+            {{ t('admin.dictation.processingHint') }}
+          </p>
           <div class="mt-4 space-y-4">
             <label class="block text-sm font-medium text-[var(--color-on-surface)]">
               {{ t('admin.dictation.youtubeLabel') }} {{ t('admin.common.requiredMark') }}
-              <input class="field mt-1 block w-full rounded-xl px-3 py-3 text-sm" placeholder="https://youtube.com/watch?v=..." [ngModel]="formYoutubeUrl()" (ngModelChange)="formYoutubeUrl.set($event)" />
+              <input
+                class="field-control mt-1 block w-full rounded-xl px-3 py-3 text-sm"
+                placeholder="https://youtube.com/watch?v=..."
+                [ngModel]="formYoutubeUrl()"
+                (ngModelChange)="formYoutubeUrl.set($event)"
+              />
             </label>
             <label class="block text-sm font-medium text-[var(--color-on-surface)]">
               {{ t('admin.dictation.titleOptional') }}
-              <input class="field mt-1 block w-full rounded-xl px-3 py-3 text-sm" [ngModel]="formTitle()" (ngModelChange)="formTitle.set($event)" />
+              <input
+                class="field-control mt-1 block w-full rounded-xl px-3 py-3 text-sm"
+                [ngModel]="formTitle()"
+                (ngModelChange)="formTitle.set($event)"
+              />
             </label>
             <div class="block text-sm font-medium text-[var(--color-on-surface)]">
               {{ t('admin.dictation.levelLabel') }}
@@ -138,10 +284,24 @@
             </div>
           </div>
           <div class="mt-6 flex justify-end gap-3">
-            <button (click)="showForm.set(false)" class="rounded-xl border border-[var(--color-outline)]/12 bg-white px-4 py-2.5 text-sm font-medium text-[var(--color-on-surface-muted)] hover:bg-[var(--color-surface)]">{{ t('admin.common.cancel') }}</button>
-            <button (click)="submitCreateAuto()" [disabled]="!formYoutubeUrl().trim() || submitting()" class="inline-flex items-center gap-2 rounded-xl bg-[var(--color-brand-500)] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[var(--color-brand-600)] disabled:opacity-50">
+            <button
+              type="button"
+              (click)="showForm.set(false)"
+              class="min-h-11 rounded-xl border border-[var(--color-outline)]/12 bg-white px-5 py-2.5 text-sm font-medium text-[var(--color-on-surface-muted)] hover:bg-[var(--color-surface)]"
+            >
+              {{ t('admin.common.cancel') }}
+            </button>
+            <button
+              type="button"
+              (click)="submitCreateAuto()"
+              [disabled]="!formYoutubeUrl().trim() || submitting()"
+              class="inline-flex min-h-11 items-center gap-2 rounded-xl bg-[var(--color-brand-500)] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[var(--color-brand-600)] disabled:opacity-50"
+            >
               @if (submitting()) {
-                <span class="h-4 w-4 shrink-0 animate-spin rounded-full border-2 border-white border-t-transparent" aria-hidden="true"></span>
+                <span
+                  class="h-4 w-4 shrink-0 animate-spin rounded-full border-2 border-white border-t-transparent"
+                  aria-hidden="true"
+                ></span>
                 <span>{{ t('admin.dictation.creating') }}</span>
               } @else {
                 <span>{{ t('admin.common.save') }}</span>
@@ -153,38 +313,83 @@
     }
 
     @if (detailItem(); as detail) {
-      <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/35 p-4" (click)="detailItem.set(null)">
-        <div class="admin-surface-card max-h-[90vh] w-full max-w-2xl overflow-y-auto p-6" (click)="$event.stopPropagation()">
+      <div
+        class="fixed inset-0 z-50 flex items-center justify-center bg-black/35 p-4"
+        (click)="detailItem.set(null)"
+      >
+        <div
+          class="admin-surface-card max-h-[90vh] w-full max-w-2xl overflow-y-auto p-6"
+          (click)="$event.stopPropagation()"
+        >
           <div class="flex items-start justify-between gap-4">
             <div class="min-w-0">
-              <h3 class="text-lg font-semibold text-[var(--color-on-surface)]">{{ detail.title }}</h3>
-              <span class="mt-1 inline-block rounded-full px-2.5 py-1 text-xs font-semibold" [class]="statusBadgeClass(detail.status)">{{ formatStatus(detail.status) }}</span>
+              <h3 class="text-lg font-semibold text-[var(--color-on-surface)]">
+                {{ detail.title }}
+              </h3>
+              <span
+                class="mt-1 inline-block rounded-full px-2.5 py-1 text-xs font-semibold"
+                [class]="statusBadgeClass(detail.status)"
+                >{{ formatStatus(detail.status) }}</span
+              >
             </div>
-            <button (click)="detailItem.set(null)" class="shrink-0 rounded-lg p-2 text-[var(--color-on-surface-muted)] hover:bg-[var(--color-surface)]">
-              <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+            <button
+              (click)="detailItem.set(null)"
+              class="shrink-0 rounded-lg p-2 text-[var(--color-on-surface-muted)] hover:bg-[var(--color-surface)]"
+            >
+              <svg
+                class="h-4 w-4"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              >
+                <line x1="18" y1="6" x2="6" y2="18" />
+                <line x1="6" y1="6" x2="18" y2="18" />
+              </svg>
             </button>
           </div>
 
           @if (detail.status === 'PROCESSING') {
-            <p class="mt-4 flex items-center gap-2 rounded-xl bg-blue-50 px-4 py-3 text-sm text-blue-700">
-              <span class="h-4 w-4 shrink-0 animate-spin rounded-full border-2 border-current border-t-transparent" aria-hidden="true"></span>
+            <p
+              class="mt-4 flex items-center gap-2 rounded-xl bg-blue-50 px-4 py-3 text-sm text-blue-700"
+            >
+              <span
+                class="h-4 w-4 shrink-0 animate-spin rounded-full border-2 border-current border-t-transparent"
+                aria-hidden="true"
+              ></span>
               {{ t('admin.dictation.processingNote') }}
             </p>
           } @else if (detail.status === 'FAILED') {
-            <p class="mt-4 rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700">{{ t('admin.dictation.failedNote') }}</p>
+            <p class="mt-4 rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700">
+              {{ t('admin.dictation.failedNote') }}
+            </p>
           }
 
           <div class="mt-5">
-            <h4 class="text-sm font-semibold text-[var(--color-on-surface)]">{{ t('admin.dictation.detailTitle') }}</h4>
+            <h4 class="text-sm font-semibold text-[var(--color-on-surface)]">
+              {{ t('admin.dictation.detailTitle') }}
+            </h4>
             @if (!detail.sentences?.length) {
-              <p class="mt-2 text-sm text-[var(--color-on-surface-muted)]">{{ t('admin.dictation.noSentences') }}</p>
+              <p class="mt-2 text-sm text-[var(--color-on-surface-muted)]">
+                {{ t('admin.dictation.noSentences') }}
+              </p>
             } @else {
               <ol class="mt-3 space-y-2">
                 @for (s of detail.sentences; track s.id) {
-                  <li class="rounded-xl border border-[var(--color-outline)]/10 bg-white px-4 py-3 text-sm">
-                    <span class="mr-2 font-semibold text-[var(--color-brand-600)]">{{ s.orderIndex + 1 }}.</span>
-                    <span class="text-[var(--color-on-surface)]">{{ s.transcript || t('admin.common.notAvailable') }}</span>
-                    <span class="ml-2 text-xs text-[var(--color-on-surface-muted)]">[{{ s.startTime }}s – {{ s.endTime }}s]</span>
+                  <li
+                    class="rounded-xl border border-[var(--color-outline)]/10 bg-white px-4 py-3 text-sm"
+                  >
+                    <span class="mr-2 font-semibold text-[var(--color-brand-600)]"
+                      >{{ s.orderIndex + 1 }}.</span
+                    >
+                    <span class="text-[var(--color-on-surface)]">{{
+                      s.transcript || t('admin.common.notAvailable')
+                    }}</span>
+                    <span class="ml-2 text-xs text-[var(--color-on-surface-muted)]"
+                      >[{{ s.startTime }}s – {{ s.endTime }}s]</span
+                    >
                   </li>
                 }
               </ol>
@@ -195,7 +400,15 @@
     }
 
     @if (deleteTarget(); as target) {
-      <app-admin-confirm-dialog [title]="t('admin.dictation.deleteTitle')" [message]="t('admin.dictation.deleteMessage')" [warning]="t('admin.common.deletePermanentWarning')" [confirmLabel]="t('admin.common.deletePermanently')" [danger]="true" (confirmed)="doDelete()" (cancelled)="deleteTarget.set(null)" />
+      <app-admin-confirm-dialog
+        [title]="t('admin.dictation.deleteTitle')"
+        [message]="t('admin.dictation.deleteMessage')"
+        [warning]="t('admin.common.deletePermanentWarning')"
+        [confirmLabel]="t('admin.common.deletePermanently')"
+        [danger]="true"
+        (confirmed)="doDelete()"
+        (cancelled)="deleteTarget.set(null)"
+      />
     }
   </section>
 </ng-container>

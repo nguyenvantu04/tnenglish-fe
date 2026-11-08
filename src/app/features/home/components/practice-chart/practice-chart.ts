@@ -1,4 +1,11 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  computed,
+  inject,
+  signal,
+} from '@angular/core';
 import { TranslocoDirective } from '@jsverse/transloco';
 
 import { HomeOverviewService } from '../../services/home-overview.service';
@@ -13,6 +20,7 @@ interface PracticeDayPoint extends DayPoint {
   standalone: true,
   imports: [TranslocoDirective],
   templateUrl: './practice-chart.html',
+  styleUrl: './practice-chart.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class PracticeChartComponent {
@@ -50,9 +58,10 @@ export class PracticeChartComponent {
       return { x, y };
     });
 
-    const linePath = coords.map((c, i) => (i === 0 ? `M ${c.x} ${c.y}` : `L ${c.x} ${c.y}`)).join(' ');
-    const areaPath =
-      `${linePath} L ${coords[coords.length - 1].x} ${padY + innerH} L ${coords[0].x} ${padY + innerH} Z`;
+    const linePath = coords
+      .map((c, i) => (i === 0 ? `M ${c.x} ${c.y}` : `L ${c.x} ${c.y}`))
+      .join(' ');
+    const areaPath = `${linePath} L ${coords[coords.length - 1].x} ${padY + innerH} L ${coords[0].x} ${padY + innerH} Z`;
 
     return { coords, linePath, areaPath, width: w, height: h, padX, padY, innerH, maxValue };
   });
@@ -63,10 +72,12 @@ export class PracticeChartComponent {
         const historyMap = new Map(
           overview.history.map((item) => [item.activityDate, item.studyMinutes || 0]),
         );
-        this.data.set(this.buildEmptyWeek().map((day) => ({
-          ...day,
-          minutes: historyMap.get(day.isoDate) ?? 0,
-        })));
+        this.data.set(
+          this.buildEmptyWeek().map((day) => ({
+            ...day,
+            minutes: historyMap.get(day.isoDate) ?? 0,
+          })),
+        );
       },
     });
 

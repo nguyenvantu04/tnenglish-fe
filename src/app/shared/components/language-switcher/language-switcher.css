@@ -6,18 +6,18 @@
   padding: 0.5rem 0.8rem;
   font-size: 0.875rem;
   font-weight: 600;
-  color: var(--color-on-surface, #374151);
+  color: var(--color-on-surface);
   cursor: pointer;
   transition:
     background-color 0.15s ease,
     color 0.15s ease;
-  border: none;
+  border: 1px solid var(--hairline);
   background: rgba(255, 255, 255, 0.68);
 }
 
 .lang-switcher-btn:hover {
-  background-color: var(--color-surface-hover, #f3f4f6);
-  color: var(--color-brand-600, #b8205f);
+  background-color: var(--color-surface-container);
+  color: var(--color-brand-600);
 }
 
 .lang-icon {

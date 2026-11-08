@@ -10,6 +10,7 @@ import {
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
+import { StrokeIcon } from '../../../shared/components/stroke-icon/stroke-icon';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { VocabularyNextApi } from '../api/vocabulary-next.api';
 import { ProgressStatsDto, VocabularyApiError } from '../api/vocabulary-next.models';
@@ -21,7 +22,7 @@ const REVIEW_MODES = ['FLASHCARD', 'REVERSE'] as const;
 @Component({
   selector: 'app-vocab-review',
   standalone: true,
-  imports: [RouterLink, FormsModule, TranslocoDirective],
+  imports: [RouterLink, FormsModule, StrokeIcon, TranslocoDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="mx-auto max-w-3xl px-4 py-8" *transloco="let t">
@@ -44,7 +45,7 @@ const REVIEW_MODES = ['FLASHCARD', 'REVERSE'] as const;
       } @else if (stats(); as st) {
         @if (st.dueToday > 0) {
           <article class="app-card rounded-[12px] p-6 text-center">
-            <span class="text-4xl">⏰</span>
+            <app-stroke-icon name="clock" iconClass="h-10 w-10 text-amber-700" />
             <h2 class="mt-3 font-display text-2xl font-bold text-amber-700">
               {{ t('vocabNext.review.dueCount', { count: st.dueToday }) }}
             </h2>

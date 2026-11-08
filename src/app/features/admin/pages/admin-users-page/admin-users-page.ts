@@ -1,4 +1,11 @@
-import { ChangeDetectionStrategy, Component, computed, inject, OnInit, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  inject,
+  OnInit,
+  signal,
+} from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { finalize } from 'rxjs';
@@ -6,6 +13,7 @@ import { TranslocoDirective } from '@jsverse/transloco';
 
 import { PageResponse } from '../../../../core/dto/page-response.dto';
 import { ToastService } from '../../../../shared/services/toast.service';
+import { NgSelectComponent } from '@ng-select/ng-select';
 import { AdminConfirmDialogComponent } from '../../components/admin-confirm-dialog/admin-confirm-dialog';
 import { AdminPaginationComponent } from '../../components/admin-pagination/admin-pagination';
 import { AdminI18nService } from '../../services/admin-i18n.service';
@@ -25,6 +33,7 @@ import {
     TranslocoDirective,
     FormsModule,
     DatePipe,
+    NgSelectComponent,
     AdminConfirmDialogComponent,
     AdminPaginationComponent,
   ],
@@ -61,7 +70,36 @@ export class AdminUsersPageComponent implements OnInit {
   readonly confirmLabel = signal('');
   private confirmAction: (() => void) | null = null;
 
-  readonly premiumPackages: readonly AdminPremiumPackage[] = ['ONE_MONTH', 'THREE_MONTHS', 'ONE_YEAR'];
+  readonly premiumPackages: readonly AdminPremiumPackage[] = [
+    'ONE_MONTH',
+    'THREE_MONTHS',
+    'ONE_YEAR',
+  ];
+
+  readonly roleOptions = computed(() => [
+    { value: '' as const, label: this.i18n.t('admin.users.filters.allRoles') },
+    { value: 'USER' as const, label: this.roleLabel('USER') },
+    { value: 'ADMIN' as const, label: this.roleLabel('ADMIN') },
+  ]);
+
+  readonly planOptions = computed(() => [
+    { value: '' as const, label: this.i18n.t('admin.users.filters.allPlans') },
+    { value: 'FREE' as const, label: this.planLabel('FREE') },
+    { value: 'PREMIUM' as const, label: this.planLabel('PREMIUM') },
+  ]);
+
+  readonly statusOptions = computed(() => [
+    { value: '' as const, label: this.i18n.t('admin.users.filters.allStatuses') },
+    { value: 'active' as const, label: this.i18n.t('admin.common.active') },
+    { value: 'inactive' as const, label: this.i18n.t('admin.common.deactivated') },
+  ]);
+
+  readonly packageOptions = computed(() =>
+    this.premiumPackages.map((pkg) => ({
+      value: pkg,
+      label: this.premiumPackageLabel(pkg),
+    })),
+  );
 
   ngOnInit(): void {
     this.loadUsers();
@@ -105,14 +143,16 @@ export class AdminUsersPageComponent implements OnInit {
       this.i18n.t('admin.users.roleChangeConfirm'),
       () => {
         this.actionBusy.set(true);
-        this.userService.updateRole(user.id, { role: newRole })
+        this.userService
+          .updateRole(user.id, { role: newRole })
           .pipe(finalize(() => this.actionBusy.set(false)))
           .subscribe({
             next: () => {
               this.toast.success(this.i18n.t('admin.users.roleUpdated'));
               this.loadUsers();
             },
-            error: (err) => this.toast.error(err?.error?.message ?? this.i18n.t('admin.common.actionError')),
+            error: (err) =>
+              this.toast.error(err?.error?.message ?? this.i18n.t('admin.common.actionError')),
           });
       },
     );
@@ -128,14 +168,16 @@ export class AdminUsersPageComponent implements OnInit {
       this.i18n.t('admin.common.deactivate'),
       () => {
         this.actionBusy.set(true);
-        this.userService.deactivate(user.id)
+        this.userService
+          .deactivate(user.id)
           .pipe(finalize(() => this.actionBusy.set(false)))
           .subscribe({
             next: () => {
               this.toast.success(this.i18n.t('admin.users.deactivated'));
               this.loadUsers();
             },
-            error: (err) => this.toast.error(err?.error?.message ?? this.i18n.t('admin.common.actionError')),
+            error: (err) =>
+              this.toast.error(err?.error?.message ?? this.i18n.t('admin.common.actionError')),
           });
       },
     );
@@ -151,14 +193,16 @@ export class AdminUsersPageComponent implements OnInit {
       this.i18n.t('admin.common.reactivate'),
       () => {
         this.actionBusy.set(true);
-        this.userService.reactivate(user.id)
+        this.userService
+          .reactivate(user.id)
           .pipe(finalize(() => this.actionBusy.set(false)))
           .subscribe({
             next: () => {
               this.toast.success(this.i18n.t('admin.users.reactivated'));
               this.loadUsers();
             },
-            error: (err) => this.toast.error(err?.error?.message ?? this.i18n.t('admin.common.actionError')),
+            error: (err) =>
+              this.toast.error(err?.error?.message ?? this.i18n.t('admin.common.actionError')),
           });
       },
     );
@@ -182,7 +226,8 @@ export class AdminUsersPageComponent implements OnInit {
     if (!user || this.actionBusy()) return;
 
     this.actionBusy.set(true);
-    this.userService.updatePremium(user.id, { packageType: this.selectedPackage() })
+    this.userService
+      .updatePremium(user.id, { packageType: this.selectedPackage() })
       .pipe(finalize(() => this.actionBusy.set(false)))
       .subscribe({
         next: () => {
@@ -190,10 +235,10 @@ export class AdminUsersPageComponent implements OnInit {
           this.premiumUser.set(null);
           this.loadUsers();
         },
-        error: (err) => this.toast.error(err?.error?.message ?? this.i18n.t('admin.common.actionError')),
+        error: (err) =>
+          this.toast.error(err?.error?.message ?? this.i18n.t('admin.common.actionError')),
       });
   }
-
 
   onConfirmed(): void {
     if (this.actionBusy()) return;
@@ -207,7 +252,6 @@ export class AdminUsersPageComponent implements OnInit {
       this.confirmOpen.set(false);
     }
   }
-
 
   getInitials(name: string): string {
     return (name || '?')
@@ -261,12 +305,18 @@ export class AdminUsersPageComponent implements OnInit {
         next: (res) => {
           this.pageData.set(res.data ?? null);
         },
-        error: (err) => this.toast.error(err?.error?.message ?? this.i18n.t('admin.users.loadError')),
+        error: (err) =>
+          this.toast.error(err?.error?.message ?? this.i18n.t('admin.users.loadError')),
       });
   }
 
-
-  private openConfirm(title: string, message: string, danger: boolean, confirmLabel: string, action: () => void): void {
+  private openConfirm(
+    title: string,
+    message: string,
+    danger: boolean,
+    confirmLabel: string,
+    action: () => void,
+  ): void {
     if (this.actionBusy()) return;
 
     this.confirmTitle.set(title);
@@ -276,5 +326,4 @@ export class AdminUsersPageComponent implements OnInit {
     this.confirmAction = action;
     this.confirmOpen.set(true);
   }
-
 }

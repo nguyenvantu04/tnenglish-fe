@@ -1,0 +1,26 @@
+{
+  "id": "b491b7347",
+  "name": "FE test and build",
+  "command": "cd /d C:\\tnenglish\\fe-tnenglish && npm test -- --watch=false > .pi\\test-out.txt 2>&1 & npm run build > .pi\\build-out.txt 2>&1 & type .pi\\test-out.txt | findstr /i \"Test Files Tests failed FAIL error\" & type .pi\\build-out.txt | findstr /i \"error warning complete bundle\"",
+  "status": "completed",
+  "outputPath": ".pi\\tasks\\01a1b24c-d7e7-72c4-bf0e-8120bb43f716-29916\\b491b7347.output",
+  "cwd": "C:\\tnenglish\\fe-tnenglish",
+  "startTime": 1793994349990,
+  "endTime": 1793994375183,
+  "exitCode": 0,
+  "signal": null,
+  "pid": 16064,
+  "bytesWritten": 1577,
+  "isAgent": false,
+  "surviveReload": false,
+  "notified": true,
+  "notifyOnCompletion": true,
+  "triggerOnCompletion": true,
+  "timeoutSeconds": 900,
+  "shellPolicy": {
+    "policy": "cmd",
+    "executable": "C:\\WINDOWS\\system32\\cmd.exe",
+    "argvPrefix": ["/d", "/s", "/c"],
+    "dialect": "cmd"
+  }
+}

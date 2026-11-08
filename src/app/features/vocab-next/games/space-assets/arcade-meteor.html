@@ -1,0 +1,94 @@
+<svg
+  viewBox="0 0 120 120"
+  class="h-full w-full overflow-visible"
+  aria-hidden="true"
+  focusable="false"
+>
+  <defs>
+    <radialGradient [id]="gradientId()" cx="33%" cy="24%" r="82%">
+      <stop offset="0" stop-color="var(--color-surface-bright)" stop-opacity=".84" />
+      <stop offset=".22" stop-color="var(--color-premium-muted)" />
+      <stop offset=".62" stop-color="var(--color-on-surface-muted)" />
+      <stop offset="1" stop-color="var(--color-premium-surface)" />
+    </radialGradient>
+    <radialGradient [id]="craterId()" cx="38%" cy="30%" r="70%">
+      <stop offset="0" stop-color="var(--color-premium-dark)" stop-opacity=".7" />
+      <stop offset=".62" stop-color="var(--color-on-surface-muted)" stop-opacity=".52" />
+      <stop offset="1" stop-color="var(--color-surface-bright)" stop-opacity=".08" />
+    </radialGradient>
+    <filter [id]="glowId()" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="2.4" result="blur" />
+      <feMerge>
+        <feMergeNode in="blur" />
+        <feMergeNode in="SourceGraphic" />
+      </feMerge>
+    </filter>
+  </defs>
+
+  <g [attr.filter]="'url(#' + glowId() + ')'">
+    @switch (variant()) {
+      @case (1) {
+        <path
+          d="M59 5C77 4 96 17 108 34c11 16 8 39-4 55-12 17-34 28-54 25-20-2-39-17-45-36-6-20 3-43 19-56C35 13 47 6 59 5Z"
+          [attr.fill]="'url(#' + gradientId() + ')'"
+          stroke="var(--color-brand-300)"
+          stroke-opacity=".58"
+          stroke-width="2"
+        />
+      }
+      @case (2) {
+        <path
+          d="M44 8C63 2 83 9 99 23c15 13 21 34 14 52-8 20-26 37-47 39-21 2-45-10-55-29-10-18-7-43 6-59C24 17 34 11 44 8Z"
+          [attr.fill]="'url(#' + gradientId() + ')'"
+          stroke="var(--color-brand-300)"
+          stroke-opacity=".58"
+          stroke-width="2"
+        />
+      }
+      @default {
+        <path
+          d="M55 4C74 2 96 14 107 31c12 18 8 42-4 59-12 17-34 27-54 23C29 110 10 95 5 75 1 56 9 35 23 20 32 11 44 5 55 4Z"
+          [attr.fill]="'url(#' + gradientId() + ')'"
+          stroke="var(--color-brand-300)"
+          stroke-opacity=".58"
+          stroke-width="2"
+        />
+      }
+    }
+    <ellipse
+      cx="36"
+      cy="38"
+      rx="10"
+      ry="7"
+      [attr.fill]="'url(#' + craterId() + ')'"
+      transform="rotate(-18 36 38)"
+    />
+    <ellipse
+      cx="78"
+      cy="34"
+      rx="7"
+      ry="5"
+      [attr.fill]="'url(#' + craterId() + ')'"
+      transform="rotate(22 78 34)"
+    />
+    <ellipse
+      cx="76"
+      cy="75"
+      rx="11"
+      ry="7"
+      [attr.fill]="'url(#' + craterId() + ')'"
+      transform="rotate(-8 76 75)"
+    />
+    <path d="M23 65 38 58 47 67 37 77Z" fill="var(--color-premium-dark)" opacity=".2" />
+    <path d="M61 13 75 20 67 29 53 24Z" fill="var(--color-surface-bright)" opacity=".12" />
+    <ellipse
+      cx="42"
+      cy="25"
+      rx="16"
+      ry="8"
+      fill="var(--color-surface-bright)"
+      opacity=".16"
+      transform="rotate(-26 42 25)"
+    />
+  </g>
+</svg>

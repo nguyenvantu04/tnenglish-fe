@@ -1,7 +1,15 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  OnInit,
+  inject,
+  signal,
+} from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
+import { StrokeIcon } from '../../../shared/components/stroke-icon/stroke-icon';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { VocabularyNextApi } from '../api/vocabulary-next.api';
 import {
@@ -22,7 +30,7 @@ interface PassageSegment {
 @Component({
   selector: 'app-vocab-reading',
   standalone: true,
-  imports: [RouterLink, FormsModule, TranslocoDirective],
+  imports: [RouterLink, FormsModule, StrokeIcon, TranslocoDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="mx-auto max-w-4xl px-4 py-8" *transloco="let t">
@@ -32,8 +40,10 @@ interface PassageSegment {
         }}</a>
 
         <article class="app-card mx-auto mt-6 max-w-lg rounded-[12px] p-6 text-center">
-          <div class="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-[var(--color-brand-50)] text-[var(--color-brand-600)]">
-            <span class="text-2xl">📖</span>
+          <div
+            class="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-[var(--color-brand-50)] text-[var(--color-brand-600)]"
+          >
+            <app-stroke-icon name="book" iconClass="h-7 w-7" />
           </div>
           <h1 class="font-display text-2xl font-bold">{{ t('vocabNext.reading.introTitle') }}</h1>
           <p class="mt-2 text-sm text-[var(--color-on-surface-muted)]">
@@ -42,15 +52,24 @@ interface PassageSegment {
 
           <ol class="my-6 space-y-3 text-left text-sm text-[var(--color-on-surface)]">
             <li class="flex items-start gap-3">
-              <span class="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[var(--color-brand-50)] text-xs font-bold text-[var(--color-brand-600)]">1</span>
+              <span
+                class="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[var(--color-brand-50)] text-xs font-bold text-[var(--color-brand-600)]"
+                >1</span
+              >
               <span>{{ t('vocabNext.reading.step1') }}</span>
             </li>
             <li class="flex items-start gap-3">
-              <span class="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[var(--color-brand-50)] text-xs font-bold text-[var(--color-brand-600)]">2</span>
+              <span
+                class="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[var(--color-brand-50)] text-xs font-bold text-[var(--color-brand-600)]"
+                >2</span
+              >
               <span>{{ t('vocabNext.reading.step2') }}</span>
             </li>
             <li class="flex items-start gap-3">
-              <span class="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[var(--color-brand-50)] text-xs font-bold text-[var(--color-brand-600)]">3</span>
+              <span
+                class="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[var(--color-brand-50)] text-xs font-bold text-[var(--color-brand-600)]"
+                >3</span
+              >
               <span>{{ t('vocabNext.reading.step3') }}</span>
             </li>
           </ol>
@@ -93,7 +112,9 @@ interface PassageSegment {
             }}</a>
 
             <div class="flex items-center gap-3 text-sm tabular-nums">
-              <span class="rounded-full bg-[var(--color-brand-50)] px-3 py-1 font-semibold text-[var(--color-brand-600)]">
+              <span
+                class="rounded-full bg-[var(--color-brand-50)] px-3 py-1 font-semibold text-[var(--color-brand-600)]"
+              >
                 {{ answeredCount() }} / {{ ex.blanks.length }} {{ t('vocabNext.reading.answered') }}
               </span>
               <span class="rounded-full border px-3 py-1 text-xs font-bold uppercase">
@@ -109,7 +130,8 @@ interface PassageSegment {
                 [class.border-[var(--color-brand-500)]]="showHints()"
                 (click)="showHints.update((v) => !v)"
               >
-                💡 {{ showHints() ? t('vocabNext.reading.hideHints') : t('vocabNext.reading.hints') }}
+                💡
+                {{ showHints() ? t('vocabNext.reading.hideHints') : t('vocabNext.reading.hints') }}
               </button>
 
               <button
@@ -119,7 +141,12 @@ interface PassageSegment {
                 [class.border-[var(--color-brand-500)]]="showWordBank()"
                 (click)="showWordBank.update((v) => !v)"
               >
-                📖 {{ showWordBank() ? t('vocabNext.reading.hideWordBank') : t('vocabNext.reading.wordBank') }}
+                <app-stroke-icon name="book" />
+                {{
+                  showWordBank()
+                    ? t('vocabNext.reading.hideWordBank')
+                    : t('vocabNext.reading.wordBank')
+                }}
               </button>
 
               <button
@@ -127,7 +154,7 @@ interface PassageSegment {
                 class="relative h-8 rounded-full border px-3 text-xs font-semibold before:absolute before:-inset-2 before:content-['']"
                 (click)="generatePassage()"
               >
-                ↺ {{ t('vocabNext.reading.regenerate') }}
+                <app-stroke-icon name="refresh" /> {{ t('vocabNext.reading.regenerate') }}
               </button>
             </div>
           </header>
@@ -143,11 +170,17 @@ interface PassageSegment {
 
           <!-- WORD BANK DRAWER -->
           @if (showWordBank()) {
-            <div class="mb-6 rounded-[12px] border border-[var(--color-outline)] bg-[var(--color-surface-bright)] p-4">
-              <p class="mb-2 text-xs font-bold uppercase text-[var(--color-on-surface-muted)]">{{ t('vocabNext.reading.wordBank') }}</p>
+            <div
+              class="mb-6 rounded-[12px] border border-[var(--color-outline)] bg-[var(--color-surface-bright)] p-4"
+            >
+              <p class="mb-2 text-xs font-bold uppercase text-[var(--color-on-surface-muted)]">
+                {{ t('vocabNext.reading.wordBank') }}
+              </p>
               <div class="flex flex-wrap gap-2">
                 @for (w of ex.wordBank; track w) {
-                  <span class="rounded-full border border-[var(--color-brand-200)] bg-[var(--color-brand-50)] px-3 py-1 text-sm font-semibold text-[var(--color-brand-600)]">
+                  <span
+                    class="rounded-full border border-[var(--color-brand-200)] bg-[var(--color-brand-50)] px-3 py-1 text-sm font-semibold text-[var(--color-brand-600)]"
+                  >
                     {{ w }}
                   </span>
                 }
@@ -157,20 +190,31 @@ interface PassageSegment {
 
           <!-- GRADED SUMMARY BANNER -->
           @if (phase() === 'GRADED' && gradeResult(); as res) {
-            <article class="mb-6 rounded-[12px] border border-emerald-500/30 bg-emerald-500/10 p-5 text-center">
+            <article
+              class="mb-6 rounded-[12px] border border-emerald-500/30 bg-emerald-500/10 p-5 text-center"
+            >
               <h2 class="font-display text-2xl font-bold text-emerald-700 ">
                 🎉 {{ t('vocabNext.reading.completeTitle') }}
               </h2>
               <div class="mt-2 flex justify-center gap-6 text-sm font-medium tabular-nums">
-                <span>{{ t('vocabNext.reading.score') }}: <strong>{{ res.score }} / {{ res.total }}</strong></span>
-                <span>{{ t('vocabNext.reading.accuracy') }}: <strong>{{ res.accuracy }}%</strong></span>
+                <span
+                  >{{ t('vocabNext.reading.score') }}:
+                  <strong>{{ res.score }} / {{ res.total }}</strong></span
+                >
+                <span
+                  >{{ t('vocabNext.reading.accuracy') }}: <strong>{{ res.accuracy }}%</strong></span
+                >
               </div>
 
               <div class="mt-4 flex justify-center gap-3">
                 <button type="button" class="btn-primary min-h-11 text-sm" (click)="resetAttempt()">
                   {{ t('vocabNext.reading.tryAgain') }}
                 </button>
-                <button type="button" class="inline-flex min-h-11 items-center rounded-[12px] border border-[var(--color-outline)] bg-[var(--color-surface-bright)] px-4 text-sm font-medium" (click)="generatePassage()">
+                <button
+                  type="button"
+                  class="inline-flex min-h-11 items-center rounded-[12px] border border-[var(--color-outline)] bg-[var(--color-surface-bright)] px-4 text-sm font-medium"
+                  (click)="generatePassage()"
+                >
                   {{ t('vocabNext.reading.regenerate') }}
                 </button>
               </div>
@@ -179,7 +223,9 @@ interface PassageSegment {
 
           <!-- PASSAGE CONTENT -->
           <article class="app-card rounded-[12px] p-6 sm:p-8">
-            <p class="text-xs font-bold uppercase tracking-wider text-[var(--color-brand-600)]">{{ ex.topic }}</p>
+            <p class="text-xs font-bold uppercase tracking-wider text-[var(--color-brand-600)]">
+              {{ ex.topic }}
+            </p>
             <h1 class="mb-6 mt-1 font-display text-2xl font-bold">{{ ex.title }}</h1>
 
             <div class="space-y-4 text-base leading-relaxed text-[var(--color-on-surface)]">
@@ -210,23 +256,34 @@ interface PassageSegment {
                         👁
                       </button>
                       @if (showHints()) {
-                        <span class="text-xs text-[var(--color-on-surface-muted)] italic">({{ b.hint }})</span>
+                        <span class="text-xs text-[var(--color-on-surface-muted)] italic"
+                          >({{ b.hint }})</span
+                        >
                       }
                       @if (isRevealed(b.id)) {
-                        <span class="text-xs font-semibold text-amber-600">({{ t('vocabNext.reading.revealed') }})</span>
+                        <span class="text-xs font-semibold text-amber-600"
+                          >({{ t('vocabNext.reading.revealed') }})</span
+                        >
                       }
                     } @else if (phase() === 'GRADED') {
                       @if (getResultFor(b.id); as r) {
                         @if (r.correct) {
-                          <span class="inline-flex items-center rounded-md bg-emerald-500/15 px-2 py-0.5 text-sm font-bold text-emerald-700 ">
-                            {{ r.expectedWord }} ✓
+                          <span
+                            class="inline-flex items-center rounded-md bg-emerald-500/15 px-2 py-0.5 text-sm font-bold text-emerald-700 "
+                          >
+                            {{ r.expectedWord }}
+                            <app-stroke-icon name="check" iconClass="ml-1 h-3.5 w-3.5" />
                           </span>
                         } @else if (r.revealed) {
-                          <span class="inline-flex items-center rounded-md bg-amber-500/15 px-2 py-0.5 text-sm font-semibold text-amber-700 ">
+                          <span
+                            class="inline-flex items-center rounded-md bg-amber-500/15 px-2 py-0.5 text-sm font-semibold text-amber-700 "
+                          >
                             {{ r.expectedWord }} ({{ t('vocabNext.reading.revealed') }})
                           </span>
                         } @else {
-                          <span class="inline-flex flex-col items-center rounded-md bg-rose-500/15 px-2 py-0.5 text-xs font-semibold text-rose-700 ">
+                          <span
+                            class="inline-flex flex-col items-center rounded-md bg-rose-500/15 px-2 py-0.5 text-xs font-semibold text-rose-700 "
+                          >
                             <span>{{ r.expectedWord }}</span>
                             @if (r.userAnswer) {
                               <span class="line-through text-rose-500">{{ r.userAnswer }}</span>

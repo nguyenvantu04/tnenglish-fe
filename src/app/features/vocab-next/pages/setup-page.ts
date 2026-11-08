@@ -14,7 +14,7 @@ const MODES = ['FLASHCARD', 'TYPING', 'LISTENING', 'REVERSE', 'CLOZE', 'MIXED'] 
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="mx-auto max-w-3xl px-4 py-8" *transloco="let t">
-      <a class="text-sm text-[var(--color-brand-600)]" routerLink="/vocab">{{
+      <a class="text-sm text-[var(--color-brand-600)]" [routerLink]="backLink()">{{
         t('vocabNext.common.back')
       }}</a>
       <h1 class="mt-3 font-display text-3xl">{{ t('vocabNext.setup.title') }}</h1>
@@ -86,6 +86,15 @@ const MODES = ['FLASHCARD', 'TYPING', 'LISTENING', 'REVERSE', 'CLOZE', 'MIXED'] 
       @if (store.state().phase === 'PAYWALL') {
         <p class="banner-error mt-4" role="alert">{{ t('vocabNext.errors.premium') }}</p>
       }
+      @if (store.state().phase === 'ACCOUNT_BLOCKED') {
+        <p class="banner-error mt-4" role="alert">{{ t('vocabNext.errors.account') }}</p>
+        <a
+          class="mt-3 inline-flex text-[var(--color-brand-600)]"
+          routerLink="/auth"
+          [queryParams]="{ next: '/vocab' }"
+          >{{ t('vocabNext.errors.login') }}</a
+        >
+      }
       @if (
         store.state().phase === 'VALIDATION' ||
         store.state().phase === 'DEPENDENCY' ||
@@ -119,6 +128,11 @@ export class SetupPage {
 
   available(mode: string): boolean {
     return mode === 'FLASHCARD' || mode === 'REVERSE';
+  }
+
+  backLink(): string[] {
+    const slug = this.route.snapshot.paramMap.get('slug');
+    return slug ? ['/vocab', slug] : ['/vocab'];
   }
 
   start(): void {

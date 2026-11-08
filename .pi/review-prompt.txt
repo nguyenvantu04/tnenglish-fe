@@ -1,0 +1,10 @@
+Đánh giá lại http://localhost:4200/vocab/senglish-oxford-5000 sau khi FE đã sửa. Không sửa code. Reload trang và đối chiếu các lỗi bạn đã nêu.
+
+Kiểm tra:
+1. Không còn 9 tab "Chưa nhóm". Oxford A1 là danh sách phẳng, badge 1-9 theo displayOrder, không còn mọi unit là số 1.
+2. Không còn card 0% giả. Có breadcrumb Từ vựng / Oxford 5000, nút primary "Bắt đầu với bài 1", trò chơi là nút phụ.
+3. Header lời chào dashboard ẩn trên trang này.
+4. Desktop 3 cột. Thống kê trong card có dấu ·.
+5. Mô tả "5309 từ" không còn hiện nếu lệch 167 từ. SQL 031 có thể chưa chạy; FE phải tự ẩn mô tả mâu thuẫn.
+
+Báo lại lỗi nào hết, lỗi nào còn, và có hồi quy nào không.

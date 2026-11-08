@@ -1,0 +1,2309 @@
+<section class="mx-auto max-w-5xl px-4 py-8" *transloco="let t">
+  @if (gameKind() === 'MENU') {
+    <!-- ================= ARCADE LOBBY HEADER ================= -->
+    <header class="mb-6 flex flex-wrap items-start justify-between gap-4">
+      <div>
+        <a
+          class="inline-flex items-center gap-1.5 text-sm font-medium text-[var(--color-brand-600)] transition hover:text-[var(--color-brand-700)]"
+          [routerLink]="backUrl()"
+        >
+          <app-stroke-icon name="arrow-left" iconClass="h-4 w-4" />
+          <span>{{ t('vocabNext.common.back') }}</span>
+        </a>
+        <div class="mt-3 flex flex-wrap items-center gap-2.5">
+          <span
+            class="rounded-full bg-[var(--color-brand-50)] px-3 py-1 text-xs font-bold tracking-wider uppercase text-[var(--color-brand-600)]"
+          >
+            🎮 {{ t('vocabNext.games.arcadeBadge') }}
+          </span>
+          @if (!loading() && isPositive(pool().length)) {
+            <span
+              class="rounded-full border border-[var(--hairline-strong)] bg-[var(--color-surface-bright)] px-3 py-1 text-xs font-semibold tabular-nums text-[var(--color-on-surface-muted)]"
+            >
+              {{ t('vocabNext.games.availablePool', { count: pool().length }) }}
+            </span>
+          }
+        </div>
+        <h1
+          class="mt-2 font-display text-3xl font-extrabold tracking-tight text-[var(--color-on-surface)] sm:text-4xl"
+        >
+          {{ t('vocabNext.games.title') }}
+        </h1>
+        <p class="mt-1 text-sm text-[var(--color-on-surface-muted)]">
+          {{ t('vocabNext.games.subtitle') }}
+        </p>
+      </div>
+
+      <!-- Audio & Auto-Pronounce Quick Controls -->
+      <div class="flex flex-wrap items-center gap-2">
+        <button
+          type="button"
+          class="relative inline-flex h-8 items-center gap-1.5 rounded-full border px-3.5 text-xs font-semibold transition before:absolute before:-inset-2 before:content-['']"
+          [class.border-[var(--color-brand-500)]]="soundEnabled()"
+          [class.bg-[var(--color-brand-50)]]="soundEnabled()"
+          [class.text-[var(--color-brand-700)]]="soundEnabled()"
+          [class.border-[var(--color-outline)]]="!soundEnabled()"
+          [class.bg-[var(--color-surface-bright)]]="!soundEnabled()"
+          [class.text-[var(--color-on-surface-muted)]]="!soundEnabled()"
+          (click)="toggleSound()"
+        >
+          <span>{{ soundEnabled() ? '🔊' : '🔇' }}</span>
+          <span>{{
+            soundEnabled() ? t('vocabNext.games.soundOn') : t('vocabNext.games.soundOff')
+          }}</span>
+        </button>
+
+        <button
+          type="button"
+          class="relative inline-flex h-8 items-center gap-1.5 rounded-full border px-3.5 text-xs font-semibold transition before:absolute before:-inset-2 before:content-['']"
+          [class.border-[var(--color-brand-500)]]="autoSpeak()"
+          [class.bg-[var(--color-brand-50)]]="autoSpeak()"
+          [class.text-[var(--color-brand-700)]]="autoSpeak()"
+          [class.border-[var(--color-outline)]]="!autoSpeak()"
+          [class.bg-[var(--color-surface-bright)]]="!autoSpeak()"
+          [class.text-[var(--color-on-surface-muted)]]="!autoSpeak()"
+          (click)="toggleAutoSpeak()"
+        >
+          <span>🗣️</span>
+          <span>{{
+            autoSpeak() ? t('vocabNext.games.autoSpeakOn') : t('vocabNext.games.autoSpeakOff')
+          }}</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- ================= GAME CONFIGURATION BAR ================= -->
+    <div
+      class="mb-6 flex flex-wrap items-center justify-between gap-4 rounded-[12px] border border-[var(--hairline-strong)] bg-[var(--color-surface-bright)] p-4 shadow-xs"
+    >
+      <div class="flex flex-wrap items-center gap-5">
+        <div class="flex items-center gap-2.5">
+          <label class="text-sm font-semibold text-[var(--color-on-surface)]" for="word-count">
+            {{ t('vocabNext.games.wordCount') }}:
+          </label>
+          <ng-select
+            id="word-count"
+            class="w-24 font-semibold tabular-nums"
+            appendTo="body"
+            [items]="wordCountOptions"
+            bindLabel="label"
+            bindValue="value"
+            [(ngModel)]="wordsPerGame"
+            [clearable]="false"
+            [searchable]="false"
+          ></ng-select>
+        </div>
+
+        <div class="flex items-center gap-2.5">
+          <label class="text-sm font-semibold text-[var(--color-on-surface)]" for="direction">
+            {{ t('vocabNext.games.direction') }}:
+          </label>
+          <ng-select
+            id="direction"
+            class="w-48 font-semibold"
+            appendTo="body"
+            [items]="directionOptions()"
+            bindLabel="label"
+            bindValue="value"
+            [(ngModel)]="direction"
+            [clearable]="false"
+            [searchable]="false"
+          ></ng-select>
+        </div>
+
+        <div class="flex items-center gap-2.5">
+          <label class="text-sm font-semibold text-[var(--color-on-surface)]" for="quiz-pace">
+            {{ t('vocabNext.games.quiz.paceLabel') }}:
+          </label>
+          <ng-select
+            id="quiz-pace"
+            class="w-44 font-semibold"
+            appendTo="body"
+            [items]="quizPaceOptions()"
+            bindLabel="label"
+            bindValue="value"
+            [(ngModel)]="quizPace"
+            [clearable]="false"
+            [searchable]="false"
+            [attr.aria-label]="t('vocabNext.games.quiz.paceLabel')"
+          ></ng-select>
+        </div>
+      </div>
+
+      <p class="text-xs font-medium text-[var(--color-on-surface-muted)]">
+        ⌨️ {{ t('vocabNext.games.keyboardHint') }}
+        <span class="mt-1 block">{{ t('vocabNext.games.keyboardHintGames') }}</span>
+      </p>
+    </div>
+
+    @if (loading()) {
+      <div class="grid gap-4 sm:grid-cols-2">
+        @for (item of [1, 2, 3, 4]; track item) {
+          <div class="app-card rounded-[12px] p-6">
+            <div class="skeleton mb-4 h-12 w-12 rounded-xl"></div>
+            <div class="skeleton mb-2 h-6 w-2/5 rounded-md"></div>
+            <div class="skeleton h-4 w-4/5 rounded-md"></div>
+          </div>
+        }
+      </div>
+    } @else if (error(); as apiError) {
+      <div class="banner-error" role="alert">
+        <p>{{ t(errorMessageKey(apiError)) }}</p>
+        <button type="button" class="btn-primary mt-3 min-h-11" (click)="loadPool()">
+          {{ t('vocabNext.player.retry') }}
+        </button>
+      </div>
+    } @else if (!isAtLeast(pool().length, 4)) {
+      <p class="banner-error" role="alert">{{ t('vocabNext.games.notEnoughWords') }}</p>
+    } @else {
+      <ul class="grid gap-4 sm:grid-cols-2 xl:grid-cols-2">
+        @for (game of gameCatalog; track game.kind) {
+          <li
+            class="app-card flex h-full flex-col rounded-[12px] p-5 transition duration-200 motion-reduce:transition-none hover:-translate-y-0.5 hover:shadow-[var(--shadow-card-hover)] motion-reduce:hover:translate-y-0"
+          >
+            <div class="flex items-start gap-3">
+              <span
+                class="grid h-11 w-11 shrink-0 place-items-center rounded-[12px] bg-[var(--color-brand-100)] text-[var(--color-brand-700)]"
+                aria-hidden="true"
+              >
+                <app-stroke-icon [name]="game.icon" iconClass="h-5 w-5" />
+              </span>
+              <div class="min-w-0 flex-1">
+                <div class="flex flex-wrap items-center gap-2">
+                  <h2
+                    class="font-display text-lg font-bold leading-6 text-[var(--color-on-surface)]"
+                    [id]="'game-title-' + game.kind"
+                  >
+                    {{ t(game.titleKey) }}
+                  </h2>
+                  @if (game.badge === 'featured') {
+                    <span
+                      class="rounded-full bg-[var(--color-brand-50)] px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wide text-[var(--color-brand-700)]"
+                    >
+                      {{ t('vocabNext.games.badges.featured') }}
+                    </span>
+                  } @else if (game.badge === 'new') {
+                    <span
+                      class="rounded-full bg-[color-mix(in_srgb,var(--color-gold-500)_18%,white)] px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wide text-[var(--color-gold-600)]"
+                    >
+                      {{ t('vocabNext.games.badges.new') }}
+                    </span>
+                  }
+                </div>
+                <p class="mt-1 text-sm leading-5 text-[var(--color-on-surface-muted)]">
+                  {{ t(game.blurbKey) }}
+                </p>
+              </div>
+            </div>
+
+            <p class="mt-4 text-xs font-semibold text-[var(--color-on-surface-muted)]">
+              {{ t(game.metaKey) }}
+              <span class="mx-1.5" aria-hidden="true">·</span>
+              <span class="tabular-nums text-[var(--color-gold-600)]">
+                {{ t('vocabNext.games.bestScore') }}: {{ lobbyBest(game.kind) }}
+              </span>
+            </p>
+
+            <div
+              class="mt-4 flex items-center justify-end gap-2 border-t border-[var(--hairline)] pt-3"
+            >
+              <button
+                type="button"
+                class="relative inline-flex h-8 items-center rounded-lg px-3 text-sm font-semibold text-[var(--color-brand-700)] before:absolute before:-inset-2 before:content-['']"
+                (click)="openHowTo(game.kind)"
+              >
+                {{ t('vocabNext.games.howToPlay') }}
+              </button>
+              <button
+                type="button"
+                class="btn-primary relative min-h-10 px-4 text-sm before:absolute before:-inset-1 before:content-['']"
+                [attr.aria-describedby]="'game-title-' + game.kind"
+                (click)="launchGame(game.kind)"
+              >
+                {{ t('vocabNext.games.playNow') }}
+              </button>
+            </div>
+          </li>
+        }
+      </ul>
+
+      @if (guideGame(); as guide) {
+        <dialog
+          #howToDialog
+          class="fixed inset-0 m-auto max-h-[calc(100dvh-2rem)] w-[min(42rem,calc(100vw-2rem))] overflow-y-auto rounded-[16px] border border-[var(--hairline-strong)] bg-[var(--color-surface-bright)] p-0 text-[var(--color-on-surface)] shadow-[var(--shadow-card)] backdrop:bg-[color-mix(in_srgb,var(--color-on-surface)_35%,transparent)]"
+          aria-labelledby="howto-title"
+          [attr.aria-describedby]="'howto-description-' + guide.kind"
+          (close)="onHowToClosed()"
+          (click)="onHowToBackdrop($event)"
+        >
+          <div class="p-5 sm:p-6">
+            <div class="flex items-start justify-between gap-4">
+              <div>
+                <p
+                  class="text-xs font-bold uppercase tracking-[0.14em] text-[var(--color-brand-600)]"
+                >
+                  {{ t('vocabNext.games.howToPlay') }}
+                </p>
+                <h2 id="howto-title" class="mt-1 font-display text-xl font-bold sm:text-2xl">
+                  {{ t(guide.titleKey) }}
+                </h2>
+              </div>
+              <button
+                type="button"
+                class="relative grid h-8 w-8 shrink-0 place-items-center rounded-full text-lg text-[var(--color-on-surface-muted)] before:absolute before:-inset-2 before:content-[''] hover:bg-[var(--color-brand-50)] hover:text-[var(--color-brand-700)]"
+                [attr.aria-label]="t('vocabNext.games.closeGuide')"
+                (click)="closeHowTo()"
+              >
+                <span aria-hidden="true">×</span>
+              </button>
+            </div>
+
+            @if (guide.kind === 'SHOOTER') {
+              <p
+                [id]="'howto-description-' + guide.kind"
+                class="mt-2 text-sm leading-6 text-[var(--color-on-surface-muted)]"
+              >
+                {{ t('vocabNext.games.shooter.howToLead') }}
+              </p>
+              <div
+                class="mt-5 grid grid-cols-2 gap-1 rounded-[12px] bg-[var(--color-surface-container)] p-1"
+                role="radiogroup"
+                [attr.aria-label]="t('vocabNext.games.shooter.modeLabel')"
+              >
+                <button
+                  type="button"
+                  role="radio"
+                  class="min-h-11 rounded-[10px] px-3 text-sm font-bold transition-colors motion-reduce:transition-none"
+                  [attr.aria-checked]="shooterMode() === 'MEANING_BLAST'"
+                  [class.bg-[var(--color-surface-bright)]]="shooterMode() === 'MEANING_BLAST'"
+                  [class.text-[var(--color-brand-700)]]="shooterMode() === 'MEANING_BLAST'"
+                  [class.text-[var(--color-on-surface-muted)]]="shooterMode() !== 'MEANING_BLAST'"
+                  (click)="setShooterMode('MEANING_BLAST')"
+                >
+                  {{ t('vocabNext.games.shooter.meaning.name') }}
+                </button>
+                <button
+                  type="button"
+                  role="radio"
+                  class="min-h-11 rounded-[10px] px-3 text-sm font-bold transition-colors motion-reduce:transition-none"
+                  [attr.aria-checked]="shooterMode() === 'TYPING_DEFENSE'"
+                  [class.bg-[var(--color-surface-bright)]]="shooterMode() === 'TYPING_DEFENSE'"
+                  [class.text-[var(--color-brand-700)]]="shooterMode() === 'TYPING_DEFENSE'"
+                  [class.text-[var(--color-on-surface-muted)]]="shooterMode() !== 'TYPING_DEFENSE'"
+                  (click)="setShooterMode('TYPING_DEFENSE')"
+                >
+                  {{ t('vocabNext.games.shooter.typing.name') }}
+                </button>
+              </div>
+
+              <ol class="mt-5 grid gap-3 sm:grid-cols-3">
+                @for (
+                  stepKey of shooterMode() === 'MEANING_BLAST'
+                    ? [
+                        'vocabNext.games.shooter.meaning.steps.1',
+                        'vocabNext.games.shooter.meaning.steps.2',
+                        'vocabNext.games.shooter.meaning.steps.3',
+                      ]
+                    : [
+                        'vocabNext.games.shooter.typing.steps.1',
+                        'vocabNext.games.shooter.typing.steps.2',
+                        'vocabNext.games.shooter.typing.steps.3',
+                      ];
+                  track stepKey;
+                  let stepIndex = $index
+                ) {
+                  <li
+                    class="rounded-[12px] border border-[var(--hairline-strong)] bg-[var(--color-surface)] p-4 text-sm leading-6"
+                  >
+                    <span
+                      class="mb-3 grid h-7 w-7 place-items-center rounded-full bg-[var(--color-brand-100)] font-bold tabular-nums text-[var(--color-brand-700)]"
+                      aria-hidden="true"
+                    >
+                      {{ stepIndex + 1 }}
+                    </span>
+                    {{ t(stepKey) }}
+                  </li>
+                }
+              </ol>
+            } @else {
+              <p [id]="'howto-description-' + guide.kind" class="sr-only">
+                {{ t(guide.blurbKey) }}
+              </p>
+              <ol class="mt-5 grid gap-3 sm:grid-cols-3">
+                @for (stepKey of guide.stepKeys; track stepKey; let stepIndex = $index) {
+                  <li
+                    class="rounded-[12px] border border-[var(--hairline-strong)] bg-[var(--color-surface)] p-4 text-sm leading-6"
+                  >
+                    <span
+                      class="mb-3 grid h-7 w-7 place-items-center rounded-full bg-[var(--color-brand-100)] font-bold tabular-nums text-[var(--color-brand-700)]"
+                      aria-hidden="true"
+                    >
+                      {{ stepIndex + 1 }}
+                    </span>
+                    {{ t(stepKey) }}
+                  </li>
+                }
+              </ol>
+            }
+
+            <div
+              class="mt-6 flex flex-wrap justify-end gap-2 border-t border-[var(--hairline)] pt-4"
+            >
+              <button
+                type="button"
+                class="relative h-8 rounded-lg px-3 text-sm font-semibold text-[var(--color-on-surface-muted)] before:absolute before:-inset-2 before:content-['']"
+                (click)="closeHowTo()"
+              >
+                {{ t('vocabNext.games.closeGuide') }}
+              </button>
+              <button
+                type="button"
+                class="btn-primary min-h-11 px-5 text-sm"
+                (click)="playFromGuide()"
+              >
+                {{ t('vocabNext.games.playNow') }}
+              </button>
+            </div>
+          </div>
+        </dialog>
+      }
+    }
+  }
+
+  @if (gameKind() === 'TYPING') {
+    <app-typing-defense-game
+      [words]="pool()"
+      (finished)="recordTypingBest($event)"
+      (leave)="exitGame()"
+    />
+  }
+
+  <!-- ===================================================================== -->
+  <!-- ==== GAME 1: SPACE ASTEROID DEFENSE (ZTYPE / KURDLINGO CLONE) ======= -->
+  <!-- ===================================================================== -->
+  @if (gameKind() === 'SHOOTER') {
+    @if (shooterPhase() === 'CONFIG') {
+      <article
+        class="app-card relative mx-auto max-w-2xl rounded-[16px] border-2 border-b-4 border-[var(--hairline-strong)] p-6 sm:p-8"
+      >
+        <button
+          type="button"
+          class="absolute right-5 top-5 grid h-8 w-8 place-items-center rounded-full text-[var(--color-on-surface-muted)] hover:bg-[var(--color-brand-50)] hover:text-[var(--color-brand-700)]"
+          [attr.aria-label]="t('vocabNext.games.exit')"
+          (click)="confirmShooterExit()"
+        >
+          <app-stroke-icon name="x" iconClass="h-5 w-5" />
+        </button>
+        <div
+          class="mx-auto grid h-24 w-24 place-items-center rounded-full bg-[var(--color-brand-50)] text-[var(--color-brand-600)]"
+        >
+          <app-stroke-icon name="target" iconClass="h-12 w-12" />
+        </div>
+        <h2
+          #shooterConfigHeading
+          tabindex="-1"
+          class="mt-5 text-center font-display text-3xl font-extrabold text-[var(--color-on-surface)] outline-none"
+        >
+          {{ t('vocabNext.games.shooter.title') }}
+        </h2>
+        <p
+          class="mx-auto mt-2 max-w-md text-center text-sm leading-6 text-[var(--color-on-surface-muted)]"
+        >
+          {{ t('vocabNext.games.shooter.blurb') }}
+        </p>
+        @if (false) {
+          <div
+            class="mt-4 grid grid-cols-2 gap-2 rounded-[12px] bg-[var(--color-surface-container)] p-1"
+            role="radiogroup"
+            [attr.aria-label]="t('vocabNext.games.shooter.modeLabel')"
+          >
+            <button
+              type="button"
+              role="radio"
+              class="min-h-11 rounded-[10px] px-3 text-sm font-bold"
+              [attr.aria-checked]="shooterMode() === 'MEANING_BLAST'"
+              [class.bg-[var(--color-surface-bright)]]="shooterMode() === 'MEANING_BLAST'"
+              [class.text-[var(--color-brand-700)]]="shooterMode() === 'MEANING_BLAST'"
+              [class.text-[var(--color-on-surface-muted)]]="shooterMode() !== 'MEANING_BLAST'"
+              (click)="setShooterMode('MEANING_BLAST')"
+            >
+              {{ t('vocabNext.games.shooter.meaning.name') }}
+            </button>
+            <button
+              type="button"
+              role="radio"
+              class="min-h-11 rounded-[10px] px-3 text-sm font-bold"
+              [attr.aria-checked]="shooterMode() === 'TYPING_DEFENSE'"
+              [class.bg-[var(--color-surface-bright)]]="shooterMode() === 'TYPING_DEFENSE'"
+              [class.text-[var(--color-brand-700)]]="shooterMode() === 'TYPING_DEFENSE'"
+              [class.text-[var(--color-on-surface-muted)]]="shooterMode() !== 'TYPING_DEFENSE'"
+              (click)="setShooterMode('TYPING_DEFENSE')"
+            >
+              {{ t('vocabNext.games.shooter.typing.name') }}
+            </button>
+          </div>
+        }
+        @if (shooterSettingsOpen()) {
+          <div
+            class="fixed inset-0 z-50 grid place-items-center bg-[color-mix(in_srgb,var(--color-on-surface)_38%,transparent)] p-4"
+            role="dialog"
+            aria-modal="true"
+            [attr.aria-label]="t('vocabNext.games.shooter.customizeTitle')"
+          >
+            <div
+              class="w-full max-w-xl rounded-[16px] border border-[var(--hairline-strong)] bg-[var(--color-surface-bright)] p-5 text-left shadow-[var(--shadow-card)] sm:p-6"
+            >
+              <div class="flex items-center justify-between gap-3">
+                <h3 class="font-display text-xl font-extrabold text-[var(--color-on-surface)]">
+                  {{ t('vocabNext.games.shooter.customizeTitle') }}
+                </h3>
+                <button
+                  type="button"
+                  class="grid h-8 w-8 place-items-center rounded-full text-[var(--color-on-surface-muted)] hover:bg-[var(--color-brand-50)]"
+                  [attr.aria-label]="t('vocabNext.games.closeGuide')"
+                  (click)="closeShooterSettings()"
+                >
+                  <app-stroke-icon name="x" iconClass="h-5 w-5" />
+                </button>
+              </div>
+              @if (shooterMode() === 'MEANING_BLAST') {
+                <div class="mt-5 grid gap-4 sm:grid-cols-3">
+                  <label class="block text-sm font-semibold text-[var(--color-on-surface)]">
+                    {{ t('vocabNext.games.shooter.meaning.answerCount') }}
+                    <div class="field mt-1.5 flex min-h-11 items-center px-3">
+                      <select
+                        class="w-full border-none bg-transparent text-sm shadow-none outline-none"
+                        [ngModel]="meaningAnswerCount"
+                        (ngModelChange)="meaningAnswerCount = $event"
+                        name="meaningAnswers"
+                      >
+                        @for (count of [3, 4, 5, 6, 7]; track count) {
+                          <option [ngValue]="count">{{ count }}</option>
+                        }
+                      </select>
+                    </div>
+                  </label>
+                  <label class="block text-sm font-semibold text-[var(--color-on-surface)]">
+                    {{ t('vocabNext.games.shooter.meaning.speed') }}
+                    <div class="field mt-1.5 flex min-h-11 items-center px-3">
+                      <select
+                        class="w-full border-none bg-transparent text-sm shadow-none outline-none"
+                        [ngModel]="meaningSpeed"
+                        (ngModelChange)="meaningSpeed = $event"
+                        name="meaningSpeed"
+                      >
+                        <option value="SLOW">
+                          {{ t('vocabNext.games.shooter.meaning.slow') }}
+                        </option>
+                        <option value="MEDIUM">
+                          {{ t('vocabNext.games.shooter.meaning.medium') }}
+                        </option>
+                        <option value="FAST">
+                          {{ t('vocabNext.games.shooter.meaning.fast') }}
+                        </option>
+                      </select>
+                    </div>
+                  </label>
+                  <label class="block text-sm font-semibold text-[var(--color-on-surface)]">
+                    {{ t('vocabNext.games.shooter.meaning.duration') }}
+                    <div class="field mt-1.5 flex min-h-11 items-center px-3">
+                      <select
+                        class="w-full border-none bg-transparent text-sm shadow-none outline-none"
+                        [ngModel]="meaningDuration"
+                        (ngModelChange)="meaningDuration = $event"
+                        name="meaningDuration"
+                      >
+                        <option [ngValue]="30">30</option>
+                        <option [ngValue]="60">60</option>
+                        <option [ngValue]="90">90</option>
+                      </select>
+                    </div>
+                  </label>
+                </div>
+                @if (meaningStartBlocked()) {
+                  <p class="mt-4 text-sm text-rose-700" role="alert">
+                    {{
+                      t('vocabNext.games.shooter.meaning.notEnoughMeanings', {
+                        count: meaningAnswerCount,
+                        available: meaningDistinctCount(),
+                      })
+                    }}
+                  </p>
+                }
+              } @else {
+                <div class="mt-5 grid gap-4 sm:grid-cols-2">
+                  <label class="block text-sm font-semibold text-[var(--color-on-surface)]">
+                    {{ t('vocabNext.games.wordCount') }}
+                    <div class="field mt-1.5 flex min-h-11 items-center px-3">
+                      <select
+                        class="w-full border-none bg-transparent text-sm shadow-none outline-none"
+                        [ngModel]="wordsPerGame"
+                        (ngModelChange)="wordsPerGame = $event"
+                        name="shooterWords"
+                      >
+                        @for (option of wordCountOptions; track option.value) {
+                          <option [ngValue]="option.value">{{ option.label }}</option>
+                        }
+                      </select>
+                    </div>
+                  </label>
+                  <label class="block text-sm font-semibold text-[var(--color-on-surface)]">
+                    {{ t('vocabNext.games.direction') }}
+                    <div class="field mt-1.5 flex min-h-11 items-center px-3">
+                      <select
+                        class="w-full border-none bg-transparent text-sm shadow-none outline-none"
+                        [ngModel]="direction"
+                        (ngModelChange)="direction = $event"
+                        name="shooterDirection"
+                      >
+                        @for (option of directionOptions(); track option.value) {
+                          <option [ngValue]="option.value">{{ option.label }}</option>
+                        }
+                      </select>
+                    </div>
+                  </label>
+                </div>
+                <p class="mt-4 text-sm text-[var(--color-on-surface-muted)]">
+                  {{
+                    t('vocabNext.games.shooter.configSummary', {
+                      count: wordsPerGame,
+                      direction: directionLabel(),
+                    })
+                  }}
+                </p>
+              }
+              <div class="mt-6 flex justify-end">
+                <button
+                  type="button"
+                  class="btn-primary min-h-11 px-6"
+                  (click)="closeShooterSettings()"
+                >
+                  {{ t('vocabNext.games.shooter.customizeDone') }}
+                </button>
+              </div>
+            </div>
+          </div>
+        }
+
+        <div class="mt-6 flex justify-center">
+          <button
+            type="button"
+            class="btn-primary min-h-12 min-w-48 px-8 text-base"
+            [disabled]="shooterMode() === 'MEANING_BLAST' && meaningStartBlocked()"
+            (click)="beginShooterCountdown()"
+          >
+            <app-stroke-icon name="play" iconClass="h-4 w-4" />
+            {{ t('vocabNext.games.playNow') }}
+          </button>
+        </div>
+        <div class="mt-5 flex flex-wrap items-center justify-center gap-3 text-sm font-semibold">
+          <button
+            type="button"
+            class="relative h-8 px-2 text-[var(--color-brand-700)] before:absolute before:-inset-2 before:content-['']"
+            (click)="openShooterHowTo()"
+          >
+            {{ t('vocabNext.games.howToPlay') }}
+          </button>
+          <span class="text-[var(--color-outline)]" aria-hidden="true">·</span>
+          <button
+            type="button"
+            class="relative h-8 px-2 text-[var(--color-on-surface-muted)] before:absolute before:-inset-2 before:content-['']"
+            (click)="openShooterSettings()"
+          >
+            {{ t('vocabNext.games.shooter.customizeTitle') }}
+          </button>
+          <span
+            class="rounded-full bg-[var(--color-surface-container)] px-3 py-1 text-xs tabular-nums text-[var(--color-on-surface)]"
+          >
+            {{ shooterConfigChip() }}
+          </span>
+        </div>
+
+        @if (shooterHowToOpen()) {
+          <div
+            class="fixed inset-0 z-50 grid place-items-center bg-[color-mix(in_srgb,var(--color-on-surface)_38%,transparent)] p-4"
+            role="dialog"
+            aria-modal="true"
+            [attr.aria-label]="t('vocabNext.games.howToPlay')"
+          >
+            <div
+              class="w-full max-w-3xl rounded-[16px] border border-[var(--hairline-strong)] bg-[var(--color-surface-bright)] p-5 shadow-[var(--shadow-card)] sm:p-6"
+            >
+              <div class="flex items-center justify-between gap-3">
+                <h3 class="font-display text-xl font-extrabold text-[var(--color-on-surface)]">
+                  {{ t('vocabNext.games.howToPlay') }} —
+                  {{ t('vocabNext.games.shooter.title') }}
+                </h3>
+                <button
+                  type="button"
+                  class="grid h-8 w-8 place-items-center rounded-full text-[var(--color-on-surface-muted)] hover:bg-[var(--color-brand-50)]"
+                  [attr.aria-label]="t('vocabNext.games.closeGuide')"
+                  (click)="closeShooterHowTo()"
+                >
+                  <app-stroke-icon name="x" iconClass="h-5 w-5" />
+                </button>
+              </div>
+              <ol class="mt-5 grid gap-4 sm:grid-cols-3">
+                @for (step of [1, 2, 3]; track step) {
+                  <li
+                    class="rounded-[12px] border border-[var(--hairline-strong)] bg-[var(--color-surface)] p-4 text-sm leading-6 text-[var(--color-on-surface)]"
+                  >
+                    <span
+                      class="mb-3 grid h-8 w-8 place-items-center rounded-full bg-[var(--color-brand-100)] font-bold tabular-nums text-[var(--color-brand-700)]"
+                      >{{ step }}</span
+                    >
+                    {{ t('vocabNext.games.shooter.meaning.steps.' + step) }}
+                  </li>
+                }
+              </ol>
+              <div class="mt-6 flex justify-end">
+                <button
+                  type="button"
+                  class="btn-primary min-h-11 px-6"
+                  (click)="closeShooterHowTo()"
+                >
+                  {{ t('vocabNext.games.shooter.understood') }}
+                </button>
+              </div>
+            </div>
+          </div>
+        }
+      </article>
+    } @else {
+      <header
+        class="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-[12px] border border-[var(--hairline-strong)] bg-[var(--color-surface-bright)] px-3 py-2 shadow-[var(--shadow-admin-surface)]"
+      >
+        <div class="flex items-center gap-2">
+          <button
+            type="button"
+            class="relative grid h-8 w-8 place-items-center rounded-full text-[var(--color-on-surface-muted)] before:absolute before:-inset-2 before:content-[''] hover:bg-[var(--color-brand-50)] hover:text-[var(--color-brand-700)]"
+            [attr.aria-label]="t('vocabNext.games.exit')"
+            (click)="requestShooterExit()"
+          >
+            <app-stroke-icon name="arrow-left" iconClass="h-4 w-4" />
+          </button>
+          <strong class="font-display text-sm font-extrabold text-[var(--color-on-surface)]">
+            {{ t('vocabNext.games.shooter.title') }}
+          </strong>
+        </div>
+
+        <div
+          class="flex flex-wrap items-center justify-end gap-2 text-xs font-semibold tabular-nums sm:text-sm"
+        >
+          @if (shooterMode() === 'MEANING_BLAST') {
+            <span
+              class="rounded-full bg-[var(--color-brand-50)] px-3 py-1 text-[var(--color-brand-700)]"
+            >
+              {{ t('vocabNext.games.shooter.meaning.level') }} {{ meaningLevel() }} ·
+              {{ meaningLevelTarget() }} {{ t('vocabNext.games.score') }}
+            </span>
+            <span class="inline-flex items-center gap-1 text-[var(--color-on-surface-muted)]">
+              <app-stroke-icon name="clock" iconClass="h-4 w-4" />
+              {{ meaningSecondsLeft() }}
+            </span>
+            <span class="inline-flex items-center gap-1 text-[var(--color-brand-600)]">
+              <app-stroke-icon name="target" iconClass="h-4 w-4" />
+              <span
+                class="h-1.5 w-14 overflow-hidden rounded-full bg-[var(--color-surface-container)] sm:w-20"
+              >
+                <span
+                  class="block h-full rounded-full bg-[var(--color-brand-500)]"
+                  [style.width.%]="
+                    isPositive(meaningLevelTarget())
+                      ? (meaningLevelScore() / meaningLevelTarget()) * 100
+                      : 0
+                  "
+                ></span>
+              </span>
+              {{ meaningLevelScore() }}/{{ meaningLevelTarget() }}
+            </span>
+            <span
+              class="inline-flex items-center gap-1 text-[var(--color-gold-600)]"
+              [attr.aria-label]="comboAriaLabel()"
+            >
+              <app-stroke-icon name="award" iconClass="h-4 w-4" />
+              {{ meaningStreak() }}
+            </span>
+          }
+          @if (shooterMode() === 'TYPING_DEFENSE') {
+            <span
+              class="rounded-full bg-rose-500/10 px-3.5 py-1.5 text-rose-700"
+              [attr.aria-label]="t('vocabNext.games.shooter.livesLabel', { count: lives() })"
+            >
+              {{ t('vocabNext.games.lives') }}:
+              <span aria-hidden="true">{{ '❤️'.repeat(lives()) }}</span>
+              <span class="tabular-nums">{{ lives() }}</span>
+            </span>
+            <span
+              class="rounded-full border border-[var(--hairline-strong)] bg-[var(--color-surface-bright)] px-3.5 py-1.5 text-[var(--color-on-surface)]"
+            >
+              {{ shooterClearedCount() }} / {{ shooterQuestions().length }}
+            </span>
+          }
+        </div>
+      </header>
+
+      <article
+        class="overflow-hidden rounded-[16px] border-2 border-[var(--color-outline)] bg-[var(--color-surface-bright)] text-[var(--color-on-surface)] shadow-[var(--shadow-card)]"
+        [class.game-shake]="shooterShotState() === 'MISS'"
+      >
+        <!-- Deep Space Playfield Canvas (Real Falling Asteroids + Rotating Fighter Ship + Laser Beams) -->
+        @if (shooterMode() === 'MEANING_BLAST') {
+          <div class="relative min-h-[440px] bg-[var(--color-surface)] p-3 sm:p-4">
+            <div
+              #meaningArena
+              class="relative h-[min(66dvh,600px)] min-h-[390px] overflow-hidden rounded-[16px] border border-[var(--hairline-strong)] bg-[var(--color-premium-dark)] [@media(max-height:760px)]:h-[430px] [@media(min-height:900px)]:h-[680px]"
+              [class.game-shake]="meaningShot()?.kind === 'wrong'"
+              [attr.aria-label]="t('vocabNext.games.shooter.meaning.arenaLabel')"
+            >
+              <div
+                class="absolute inset-x-0 top-0 z-30 bg-[color-mix(in_srgb,var(--color-brand-700)_84%,var(--color-premium-dark))] text-[var(--color-surface-bright)] shadow-[var(--shadow-card-hover)]"
+              >
+                <p
+                  class="truncate px-4 py-2.5 text-center font-display text-2xl font-extrabold sm:text-3xl"
+                >
+                  {{ meaningTargetPrompt() }}
+                </p>
+                <div
+                  class="h-1.5 w-full overflow-hidden bg-[color-mix(in_srgb,var(--color-surface-bright)_18%,transparent)]"
+                  role="progressbar"
+                  [attr.aria-valuenow]="meaningTargetRemainingMs()"
+                  aria-valuemin="0"
+                  [attr.aria-label]="t('vocabNext.games.shooter.meaning.targetTimer')"
+                >
+                  <div
+                    class="h-full origin-left bg-[var(--color-brand-300)] motion-reduce:transition-none"
+                    [style.width.%]="meaningTargetPercent()"
+                  ></div>
+                </div>
+              </div>
+              @if (shooterFeedbackText()) {
+                <p
+                  class="absolute inset-x-4 top-16 z-30 mx-auto flex max-w-md items-center justify-center gap-2 rounded-full bg-[color-mix(in_srgb,var(--color-premium-dark)_76%,transparent)] px-4 py-2 text-sm font-bold text-[var(--color-surface-bright)] backdrop-blur-sm"
+                  role="status"
+                  aria-live="polite"
+                >
+                  @if (meaningFeedbackKind() === 'correct') {
+                    <app-stroke-icon name="check" iconClass="h-4 w-4 shrink-0" />
+                  } @else if (meaningFeedbackKind() === 'timeout') {
+                    <app-stroke-icon name="clock" iconClass="h-4 w-4 shrink-0" />
+                  } @else {
+                    <app-stroke-icon name="x" iconClass="h-4 w-4 shrink-0" />
+                  }
+                  {{ shooterFeedbackText() }}
+                </p>
+              }
+              <div class="pointer-events-none absolute inset-0 opacity-70" aria-hidden="true">
+                @for (star of starfield; track star.id) {
+                  <span
+                    class="absolute rounded-full bg-[var(--color-brand-300)]"
+                    [style.left.%]="star.x"
+                    [style.top.%]="star.y"
+                    [style.width.px]="star.size"
+                    [style.height.px]="star.size"
+                    [style.opacity]="star.opacity"
+                  ></span>
+                }
+                <span
+                  class="absolute left-[5%] top-[8%] h-48 w-48 rounded-full border border-[var(--hairline-strong)] sm:h-64 sm:w-64"
+                ></span>
+                <span
+                  class="absolute right-[4%] bottom-[14%] h-36 w-36 rounded-full border border-[var(--hairline-strong)] sm:h-52 sm:w-52"
+                ></span>
+              </div>
+
+              @for (choice of meaningChoices(); track choice.id; let idx = $index) {
+                @if (meaningMeteorMotion(choice.id); as meteor) {
+                  <button
+                    type="button"
+                    class="absolute z-10 grid h-24 w-24 -translate-x-1/2 -translate-y-1/2 place-items-center border-0 bg-transparent p-0 text-center transition-transform duration-100 hover:scale-105 active:scale-95 motion-reduce:transition-none motion-reduce:hover:scale-100 sm:h-28 sm:w-28 [@media(max-height:760px)]:h-[88px] [@media(max-height:760px)]:w-[88px]"
+                    [class.game-shake]="
+                      meaningShot()?.choiceId === choice.id && meaningShot()?.kind === 'wrong'
+                    "
+                    [class.meaning-meteor-hit]="
+                      meaningShot()?.choiceId === choice.id && meaningShot()?.kind === 'correct'
+                    "
+                    [style.left.px]="meteor.x"
+                    [style.top.px]="meteor.y"
+                    [disabled]="shooterPhase() !== 'PLAYING' || meaningResolving()"
+                    [attr.aria-label]="
+                      t('vocabNext.games.shooter.meaning.choiceLabel', {
+                        index: idx + 1,
+                        text: choice.text,
+                      })
+                    "
+                    (click)="selectMeaningOption(choice.id)"
+                  >
+                    <app-arcade-meteor
+                      class="absolute inset-0 h-full w-full"
+                      [seed]="idx + 1"
+                      [variant]="idx % 3 === 0 ? 0 : idx % 3 === 1 ? 1 : 2"
+                      [style.transform]="'rotate(' + meteor.rotation + 'deg)'"
+                    />
+                    <span
+                      class="relative z-10 max-w-[82%] rounded-full bg-[color-mix(in_srgb,var(--color-premium-dark)_72%,transparent)] px-2.5 py-1.5 text-xs font-bold leading-tight text-[var(--color-surface-bright)] backdrop-blur-sm sm:text-sm"
+                    >
+                      {{ choice.text }}
+                    </span>
+                  </button>
+                }
+              }
+
+              @if (meaningShot(); as shot) {
+                <div
+                  class="pointer-events-none absolute inset-0 z-20 overflow-hidden"
+                  aria-hidden="true"
+                >
+                  <span
+                    class="meaning-projectile absolute h-3 w-3 rounded-full"
+                    [class.bg-[var(--color-brand-300)]]="shot.kind === 'correct'"
+                    [class.bg-[var(--color-surface-bright)]]="shot.kind === 'wrong'"
+                    [style.--shot-x.px]="shot.x"
+                    [style.--shot-y.px]="shot.y"
+                  ></span>
+                </div>
+                <div
+                  class="pointer-events-none absolute z-30 -translate-x-1/2 -translate-y-1/2"
+                  [style.left.px]="shot.x"
+                  [style.top.px]="shot.y"
+                  aria-hidden="true"
+                >
+                  @if (shot.kind === 'correct') {
+                    <span
+                      class="meaning-shockwave absolute -inset-9 rounded-full border-2 border-[var(--color-brand-300)]"
+                    ></span>
+                    <span
+                      class="meaning-blast-glow absolute -inset-7 rounded-full bg-[var(--color-brand-400)] opacity-40"
+                    ></span>
+                    @for (angle of [0, 45, 90, 135, 180, 225, 270, 315]; track angle) {
+                      <span
+                        class="meaning-particle absolute left-1/2 top-1/2 h-2 w-2 rounded-full bg-[var(--color-brand-200)]"
+                        [style.--particle-x]="meaningParticleX(angle)"
+                        [style.--particle-y]="meaningParticleY(angle)"
+                      ></span>
+                    }
+                  } @else {
+                    <span
+                      class="meaning-wrong-ring absolute -inset-8 rounded-full border-2 border-rose-500"
+                    ></span>
+                    <span class="absolute -inset-6 rounded-full bg-rose-500 opacity-25"></span>
+                  }
+                  <span
+                    class="meaning-score-popup absolute -top-3 -left-10 w-20 text-center text-lg font-extrabold tabular-nums"
+                    [class.text-[var(--color-brand-200)]]="!isNegative(shot.points)"
+                    [class.text-rose-300]="isNegative(shot.points)"
+                  >
+                    @if (!isNegative(shot.points)) {
+                      +{{ shot.points }}
+                    } @else {
+                      −{{ -shot.points }}
+                    }
+                  </span>
+                </div>
+              }
+
+              <div
+                class="pointer-events-none absolute bottom-1 left-1/2 z-20 h-20 w-20 origin-[50%_70%] -translate-x-1/2 transition-transform duration-150 motion-reduce:transition-none sm:h-24 sm:w-24"
+                [class.meaning-ship-recoil]="meaningShot() !== null"
+                [style.transform]="'translateX(-50%) rotate(' + meaningShipAngle() + 'deg)'"
+                aria-hidden="true"
+              >
+                <app-arcade-ship
+                  class="block h-full w-full"
+                  [active]="shooterPhase() === 'PLAYING'"
+                  [firing]="meaningShot() !== null"
+                />
+              </div>
+            </div>
+            @if (shooterPhase() === 'LEVEL_TRANSITION') {
+              <p class="mt-4 text-center text-sm font-bold text-emerald-700" role="status">
+                <span aria-hidden="true">✓</span>
+                {{ t('vocabNext.games.shooter.meaning.levelPassed', { level: meaningLevel() }) }}
+              </p>
+            }
+
+            @if (shooterPhase() === 'COUNTDOWN') {
+              <div
+                class="absolute inset-0 z-40 flex items-center justify-center bg-[color-mix(in_srgb,var(--color-surface)_88%,transparent)]"
+              >
+                <p
+                  class="font-display text-7xl font-extrabold tabular-nums text-[var(--color-brand-700)]"
+                  role="status"
+                >
+                  {{ shooterCountdownLabel() }}
+                </p>
+              </div>
+            }
+            @if (shooterPhase() === 'PAUSED') {
+              <div
+                class="absolute inset-0 z-40 flex items-center justify-center bg-[color-mix(in_srgb,var(--color-surface)_88%,transparent)] p-6"
+              >
+                <div
+                  class="w-full max-w-sm rounded-[16px] border border-[var(--color-outline)] bg-[var(--color-surface-bright)] p-6 text-center text-[var(--color-on-surface)] shadow-[var(--shadow-card)]"
+                >
+                  <h2
+                    class="font-display text-2xl font-extrabold outline-none"
+                    tabindex="-1"
+                    #shooterPauseHeading
+                  >
+                    {{
+                      shooterPauseReason() === 'BACKGROUND'
+                        ? t('vocabNext.games.shooter.pausedBackground')
+                        : t('vocabNext.games.shooter.paused')
+                    }}
+                  </h2>
+                  <div class="mt-4 flex flex-wrap justify-center gap-2">
+                    <button
+                      type="button"
+                      class="btn-primary min-h-11 px-6"
+                      (click)="resumeShooter()"
+                    >
+                      {{ t('vocabNext.games.shooter.resume') }}
+                    </button>
+                    <button
+                      type="button"
+                      class="min-h-11 rounded-[12px] border border-[var(--color-outline)] px-4 text-sm font-semibold"
+                      (click)="requestShooterExit()"
+                    >
+                      {{ t('vocabNext.games.exit') }}
+                    </button>
+                  </div>
+                </div>
+              </div>
+            }
+            @if (shooterPhase() === 'EXIT_CONFIRM') {
+              <div
+                class="absolute inset-0 z-40 flex items-center justify-center bg-[color-mix(in_srgb,var(--color-surface)_88%,transparent)] p-6"
+                role="dialog"
+                aria-modal="true"
+                aria-labelledby="meaning-exit-title"
+                aria-describedby="meaning-exit-body"
+                (keydown)="trapShooterDialog($event)"
+              >
+                <div
+                  class="w-full max-w-sm rounded-[16px] border border-[var(--color-outline)] bg-[var(--color-surface-bright)] p-6 text-[var(--color-on-surface)] shadow-[var(--shadow-card)]"
+                >
+                  <h2
+                    id="meaning-exit-title"
+                    class="font-display text-xl font-extrabold outline-none"
+                    tabindex="-1"
+                    #shooterExitHeading
+                  >
+                    {{ t('vocabNext.games.shooter.exitTitle') }}
+                  </h2>
+                  <p
+                    id="meaning-exit-body"
+                    class="mt-2 text-sm text-[var(--color-on-surface-muted)]"
+                  >
+                    {{ t('vocabNext.games.shooter.exitBody') }}
+                  </p>
+                  <div class="mt-4 flex flex-wrap gap-2">
+                    <button
+                      type="button"
+                      class="btn-primary min-h-11 px-4"
+                      (click)="cancelShooterExit()"
+                    >
+                      {{ t('vocabNext.games.shooter.keepPlaying') }}
+                    </button>
+                    <button
+                      type="button"
+                      class="min-h-11 rounded-[12px] border border-[var(--color-outline)] px-4 text-sm font-semibold"
+                      (click)="confirmShooterExit()"
+                    >
+                      {{ t('vocabNext.games.shooter.confirmExit') }}
+                    </button>
+                  </div>
+                </div>
+              </div>
+            }
+          </div>
+        } @else {
+          <div
+            class="relative h-[440px] w-full overflow-hidden bg-[var(--color-surface)] select-none"
+          >
+            @for (star of starfield; track star.id) {
+              <div
+                class="pointer-events-none absolute rounded-full bg-[var(--color-surface-bright)]"
+                [style.left.%]="star.x"
+                [style.top.%]="star.y"
+                [style.width.px]="star.size"
+                [style.height.px]="star.size"
+                [style.opacity]="star.opacity"
+              ></div>
+            }
+
+            <!-- Top Wave Progress Bar inside HUD -->
+            <div
+              class="relative z-20 flex items-center justify-between gap-4 bg-[var(--color-surface-container)] px-5 py-2.5"
+            >
+              <span
+                class="text-xs font-bold tracking-wider uppercase text-[var(--color-brand-700)]"
+              >
+                🛰️ {{ t('vocabNext.games.shooter.altitude') }}
+              </span>
+              <div
+                class="h-2 max-w-xs flex-1 overflow-hidden rounded-full bg-[color-mix(in_srgb,var(--color-surface-bright)_16%,transparent)]"
+              >
+                <div
+                  class="h-full rounded-full bg-gradient-to-r from-[var(--color-brand-500)] to-[var(--color-gold-400)] transition-all duration-300"
+                  [style.width.%]="
+                    shooterQuestions().length !== 0
+                      ? (shooterClearedCount() / shooterQuestions().length) * 100
+                      : 0
+                  "
+                ></div>
+              </div>
+              @if (shooterFeedbackText()) {
+                <span
+                  class="rounded-full px-3 py-0.5 text-xs font-bold"
+                  role="status"
+                  aria-live="polite"
+                  [class.bg-emerald-500/15]="shooterShotState() === 'HIT'"
+                  [class.text-emerald-700]="shooterShotState() === 'HIT'"
+                  [class.bg-rose-500/15]="shooterShotState() === 'MISS'"
+                  [class.text-rose-700]="shooterShotState() === 'MISS'"
+                >
+                  {{ shooterFeedbackText() }}
+                </span>
+              }
+            </div>
+
+            <!-- SVG Laser Beams Layer (From Fighter Ship to Target Asteroid) -->
+            <svg class="pointer-events-none absolute inset-0 z-20 h-full w-full">
+              @for (laser of activeLasers(); track laser.id) {
+                <line
+                  [attr.x1]="laser.startX + '%'"
+                  [attr.y1]="laser.startY + '%'"
+                  [attr.x2]="laser.endX + '%'"
+                  [attr.y2]="laser.endY + '%'"
+                  stroke="var(--color-gold-400)"
+                  stroke-width="4"
+                  stroke-linecap="round"
+                />
+                <line
+                  [attr.x1]="laser.startX + '%'"
+                  [attr.y1]="laser.startY + '%'"
+                  [attr.x2]="laser.endX + '%'"
+                  [attr.y2]="laser.endY + '%'"
+                  stroke="var(--color-surface-bright)"
+                  stroke-width="1.5"
+                  stroke-linecap="round"
+                />
+              }
+            </svg>
+
+            <!-- Falling Asteroids & Planets -->
+            @for (ast of fallingAsteroids(); track ast.id) {
+              <button
+                type="button"
+                class="absolute z-20 flex min-h-11 -translate-x-1/2 -translate-y-1/2 cursor-pointer flex-col items-center border-0 bg-transparent p-0 text-inherit transition-transform duration-75 motion-reduce:transition-none"
+                [style.left.%]="ast.x"
+                [style.top.%]="ast.y"
+                [attr.aria-label]="
+                  t('vocabNext.games.shooter.asteroidLabel', { clue: ast.clueText })
+                "
+                [disabled]="shooterPhase() !== 'PLAYING'"
+                (click)="lockAndDestroyAsteroid(ast)"
+              >
+                <!-- ZType Word HUD Label Above Asteroid -->
+                <div
+                  class="mb-1.5 rounded-xl border px-3 py-1.5 text-center shadow-lg backdrop-blur-md transition"
+                  [class.border-[var(--color-gold-400)]]="activeAsteroidId() === ast.id"
+                  [class.bg-[var(--color-brand-50)]]="activeAsteroidId() === ast.id"
+                  [class.scale-105]="activeAsteroidId() === ast.id"
+                  [class.border-[var(--color-outline)]]="activeAsteroidId() !== ast.id"
+                  [class.bg-[var(--color-surface-bright)]]="activeAsteroidId() !== ast.id"
+                >
+                  <div
+                    class="font-display text-base font-extrabold tracking-wide whitespace-nowrap"
+                  >
+                    @if (activeAsteroidId() === ast.id) {
+                      <span class="mr-1 text-xs text-[var(--color-gold-400)]">🎯</span>
+                    }
+                    <span class="text-[var(--color-gold-400)]">{{
+                      ast.targetText.slice(0, ast.typedProgress)
+                    }}</span>
+                    <span class="text-[var(--color-on-surface)]">{{
+                      ast.targetText.slice(ast.typedProgress)
+                    }}</span>
+                  </div>
+                  <div
+                    class="mt-0.5 border-t border-[var(--color-outline)] pt-0.5 text-[11px] font-medium text-[var(--color-brand-700)]"
+                  >
+                    {{ ast.clueText }}
+                  </div>
+                </div>
+
+                <!-- Rotating SVG Space Asteroid / Planet (Adapted from SpaceAssets.tsx) -->
+                <div
+                  class="h-14 w-14 drop-shadow-md motion-reduce:transform-none"
+                  [style.transform]="'rotate(' + ast.rotation + 'deg)'"
+                >
+                  @if (ast.variant === 0) {
+                    <!-- Craggy Space Asteroid SVG -->
+                    <svg viewBox="0 0 100 100" class="h-full w-full">
+                      <polygon
+                        points="50,12 78,24 88,50 76,82 50,90 22,80 12,50 24,24"
+                        fill="var(--color-on-surface-muted)"
+                        stroke="var(--color-brand-700)"
+                        stroke-width="3"
+                      />
+                      <circle cx="36" cy="40" r="7" fill="var(--color-outline)" opacity="0.45" />
+                      <circle cx="64" cy="64" r="9" fill="var(--color-outline)" opacity="0.45" />
+                      <circle cx="58" cy="32" r="5" fill="var(--color-outline)" opacity="0.45" />
+                    </svg>
+                  } @else if (ast.variant === 1) {
+                    <!-- Ringed Saturn Planet SVG -->
+                    <svg viewBox="0 0 100 100" class="h-full w-full">
+                      <ellipse
+                        cx="50"
+                        cy="50"
+                        rx="46"
+                        ry="14"
+                        fill="none"
+                        stroke="var(--color-gold-400)"
+                        stroke-width="6"
+                        transform="rotate(-22 50 50)"
+                        opacity="0.75"
+                      />
+                      <circle
+                        cx="50"
+                        cy="50"
+                        r="25"
+                        fill="var(--color-brand-500)"
+                        stroke="var(--color-gold-400)"
+                        stroke-width="2"
+                      />
+                    </svg>
+                  } @else {
+                    <!-- Glowing Red Mars / Comet Core SVG -->
+                    <svg viewBox="0 0 100 100" class="h-full w-full">
+                      <circle
+                        cx="50"
+                        cy="50"
+                        r="28"
+                        fill="var(--color-brand-600)"
+                        stroke="var(--color-brand-200)"
+                        stroke-width="3"
+                      />
+                      <ellipse
+                        cx="62"
+                        cy="44"
+                        rx="9"
+                        ry="5"
+                        fill="var(--color-outline)"
+                        opacity="0.35"
+                      />
+                      <circle cx="38" cy="60" r="6" fill="var(--color-outline)" opacity="0.35" />
+                    </svg>
+                  }
+                </div>
+              </button>
+            }
+
+            <!-- Explosion Particles Layer -->
+            @for (pt of spaceParticles(); track pt.id) {
+              <div
+                class="pointer-events-none absolute z-30 rounded-full"
+                [style.left.%]="pt.x"
+                [style.top.%]="pt.y"
+                [style.width.px]="pt.size"
+                [style.height.px]="pt.size"
+                [style.opacity]="pt.life"
+                [class.bg-[var(--color-gold-400)]]="pt.tone === 'gold'"
+                [class.bg-[var(--color-brand-400)]]="pt.tone === 'brand'"
+                [class.bg-[var(--color-surface-bright)]]="pt.tone === 'white'"
+              ></div>
+            }
+
+            <!-- Floating Score Popups (+100) -->
+            @for (pop of scorePopups(); track pop.id) {
+              <div
+                class="pointer-events-none absolute z-30 -translate-x-1/2 font-display text-base font-extrabold text-[var(--color-gold-400)] drop-shadow-sm"
+                [style.left.%]="pop.x"
+                [style.top.%]="pop.y"
+              >
+                +{{ pop.points }} · {{ pop.word }}
+              </div>
+            }
+
+            <!-- Danger Floor Horizon Line -->
+            <div
+              class="pointer-events-none absolute inset-x-0 bottom-16 h-0.5 bg-gradient-to-r from-transparent via-[var(--color-brand-500)] to-transparent opacity-60"
+            ></div>
+
+            <!-- Rotating Fighter Spaceship at Bottom Center (Adapted from SpaceshipSvg in SpaceAssets.tsx) -->
+            <div
+              class="pointer-events-none absolute bottom-2 left-1/2 z-30 h-16 w-16 origin-center transition-transform duration-150 motion-reduce:transition-none"
+              [style.transform]="'translateX(-50%) rotate(' + shipAngle() + 'deg)'"
+            >
+              <svg viewBox="0 0 100 100" class="h-full w-full drop-shadow-lg">
+                <!-- Engine Flame -->
+                <polygon points="42,82 50,98 58,82" fill="var(--color-gold-400)" />
+                <polygon points="38,82 50,100 62,82" fill="var(--color-brand-500)" opacity="0.6" />
+                <!-- Main Wings -->
+                <polygon
+                  points="50,12 18,78 50,72 82,78"
+                  fill="var(--color-surface-bright)"
+                  stroke="var(--color-brand-400)"
+                  stroke-width="2"
+                />
+                <!-- Cockpit Glass -->
+                <polygon points="50,36 40,62 50,68 60,62" fill="var(--color-brand-500)" />
+              </svg>
+            </div>
+
+            @if (shooterPhase() === 'COUNTDOWN') {
+              <div
+                class="absolute inset-0 z-40 flex items-center justify-center bg-[color-mix(in_srgb,var(--color-surface)_82%,transparent)]"
+              >
+                <p
+                  class="font-display text-7xl font-extrabold tabular-nums text-[var(--color-brand-700)]"
+                  role="status"
+                >
+                  {{ shooterCountdownLabel() }}
+                </p>
+              </div>
+            }
+            @if (shooterPhase() === 'PAUSED') {
+              <div
+                class="absolute inset-0 z-40 flex items-center justify-center bg-[color-mix(in_srgb,var(--color-surface)_82%,transparent)] p-6"
+              >
+                <div
+                  class="w-full max-w-sm rounded-[16px] border border-[var(--color-outline)] bg-[var(--color-surface-bright)] p-6 text-center text-[var(--color-on-surface)]"
+                >
+                  <h2
+                    class="font-display text-2xl font-extrabold"
+                    tabindex="-1"
+                    #shooterPauseHeading
+                  >
+                    {{
+                      shooterPauseReason() === 'BACKGROUND'
+                        ? t('vocabNext.games.shooter.pausedBackground')
+                        : t('vocabNext.games.shooter.paused')
+                    }}
+                  </h2>
+                  <div class="mt-4 flex flex-wrap justify-center gap-2">
+                    <button
+                      type="button"
+                      class="btn-primary min-h-11 px-6"
+                      (click)="resumeShooter()"
+                    >
+                      {{ t('vocabNext.games.shooter.resume') }}
+                    </button>
+                    <button
+                      type="button"
+                      class="min-h-11 rounded-[12px] border border-[var(--color-outline)] px-4 text-sm font-semibold"
+                      (click)="requestShooterExit()"
+                    >
+                      {{ t('vocabNext.games.exit') }}
+                    </button>
+                  </div>
+                </div>
+              </div>
+            }
+            @if (shooterPhase() === 'EXIT_CONFIRM') {
+              <div
+                class="absolute inset-0 z-40 flex items-center justify-center bg-[color-mix(in_srgb,var(--color-surface)_82%,transparent)] p-6"
+                role="dialog"
+                aria-modal="true"
+                aria-labelledby="shooter-exit-title"
+                aria-describedby="shooter-exit-body"
+                (keydown)="trapShooterDialog($event)"
+              >
+                <div
+                  class="w-full max-w-sm rounded-[16px] border border-[var(--color-outline)] bg-[var(--color-surface-bright)] p-6 text-[var(--color-on-surface)]"
+                >
+                  <h2
+                    id="shooter-exit-title"
+                    class="font-display text-xl font-extrabold"
+                    tabindex="-1"
+                    #shooterExitHeading
+                  >
+                    {{ t('vocabNext.games.shooter.exitTitle') }}
+                  </h2>
+                  <p
+                    id="shooter-exit-body"
+                    class="mt-2 text-sm text-[var(--color-on-surface-muted)]"
+                  >
+                    {{ t('vocabNext.games.shooter.exitBody') }}
+                  </p>
+                  <div class="mt-4 flex flex-wrap gap-2">
+                    <button
+                      type="button"
+                      class="btn-primary min-h-11 px-4"
+                      (click)="cancelShooterExit()"
+                    >
+                      {{ t('vocabNext.games.shooter.keepPlaying') }}
+                    </button>
+                    <button
+                      type="button"
+                      class="min-h-11 rounded-[12px] border border-[var(--color-outline)] px-4 text-sm font-semibold"
+                      (click)="confirmShooterExit()"
+                    >
+                      {{ t('vocabNext.games.shooter.confirmExit') }}
+                    </button>
+                  </div>
+                </div>
+              </div>
+            }
+          </div>
+
+          <!-- Typing command deck -->
+          <div
+            class="border-t border-[var(--hairline-strong)] bg-[var(--color-surface-bright)] p-4 text-[var(--color-on-surface)]"
+          >
+            <div class="grid gap-3 sm:grid-cols-[1fr_auto] sm:items-center">
+              <div>
+                <p class="text-xs font-bold tracking-wider uppercase text-[var(--color-brand-700)]">
+                  {{ t('vocabNext.games.typingDefense.commandTitle') }}
+                </p>
+                @if (shooterQuickTarget(); as target) {
+                  <p class="mt-1 text-sm text-[var(--color-on-surface-muted)]">
+                    {{ t('vocabNext.games.typingDefense.lockedTarget') }}:
+                    <strong class="text-[var(--color-on-surface)]">{{
+                      target.question.word.word
+                    }}</strong>
+                  </p>
+                } @else {
+                  <p class="mt-1 text-sm text-[var(--color-on-surface-muted)]">
+                    {{ t('vocabNext.games.typingDefense.lockHint') }}
+                  </p>
+                }
+              </div>
+              <div
+                class="flex flex-wrap gap-2 text-xs font-semibold text-[var(--color-on-surface-muted)]"
+              >
+                <span class="rounded-full bg-[var(--color-surface-container)] px-2.5 py-1">
+                  Esc · {{ t('vocabNext.games.typingDefense.cancelTarget') }}
+                </span>
+                <span class="rounded-full bg-[var(--color-surface-container)] px-2.5 py-1">
+                  Backspace · {{ t('vocabNext.games.typingDefense.correctLetter') }}
+                </span>
+              </div>
+            </div>
+            <div class="field mt-3 flex min-h-11 items-center px-4 py-2">
+              <input
+                #shooterTurret
+                type="text"
+                class="w-full border-none bg-transparent font-display text-base font-bold shadow-none outline-none"
+                [placeholder]="t('vocabNext.games.typingDefense.inputPlaceholder')"
+                [ngModel]="shooterTypedInput()"
+                (ngModelChange)="onShooterInputChange($event)"
+                name="shooterTurret"
+                autocomplete="off"
+                autocapitalize="off"
+                spellcheck="false"
+                [disabled]="shooterPhase() !== 'PLAYING'"
+                [attr.aria-label]="t('vocabNext.games.shooter.turretLabel')"
+              />
+            </div>
+          </div>
+        }
+      </article>
+    }
+  }
+
+  <!-- ===================================================================== -->
+  <!-- ==== GAME 2: CONTEXT CLOZE BLITZ (CLOZEMASTER / KURDLINGO FILLBLANK)  -->
+  <!-- ===================================================================== -->
+  @if (gameKind() === 'QUIZ') {
+    <header class="mb-5 flex flex-wrap items-center justify-between gap-3">
+      <button
+        type="button"
+        class="inline-flex min-h-11 items-center gap-1.5 rounded-lg px-3 text-sm font-semibold text-[var(--color-brand-600)] transition hover:bg-[var(--color-brand-50)]"
+        (click)="exitGame()"
+      >
+        ← {{ t('vocabNext.games.exit') }}
+      </button>
+
+      <div class="flex flex-wrap items-center gap-2.5 text-sm font-semibold tabular-nums">
+        <span
+          class="rounded-full bg-[var(--color-brand-50)] px-3.5 py-1.5 text-[var(--color-brand-600)]"
+        >
+          {{ t('vocabNext.games.score') }}: {{ score() }}
+        </span>
+        <span
+          class="relative rounded-full bg-[color-mix(in_srgb,var(--color-gold-500)_15%,transparent)] px-3.5 py-1.5 text-[var(--color-gold-600)] transition"
+          [class.game-pop]="isAtLeast(combo(), 3)"
+          [attr.aria-label]="comboAriaLabel()"
+        >
+          🔥 {{ t('vocabNext.games.combo') }}: x{{ combo() }}
+          <span class="absolute h-px w-px overflow-hidden whitespace-nowrap [clip:rect(0,0,0,0)]">{{
+            comboHint()
+          }}</span>
+        </span>
+        <span
+          class="rounded-full border border-[var(--hairline-strong)] bg-[var(--color-surface-bright)] px-3.5 py-1.5 text-[var(--color-on-surface)]"
+        >
+          {{ quizIndex() + 1 }} / {{ quizQuestions().length }}
+        </span>
+      </div>
+    </header>
+
+    @if (currentQuizQuestion(); as q) {
+      <article
+        class="app-card relative overflow-hidden rounded-[16px] border-2 border-b-4 border-[var(--hairline-strong)] p-6 sm:p-8"
+        [class.game-shake]="
+          quizSelectedChoice() !== null && quizSelectedChoice() !== q.correctAnswer
+        "
+      >
+        <!-- Countdown is challenge-only. Practice keeps the same slot so layout does not jump. -->
+        <div class="mb-6">
+          <div
+            class="mb-1.5 flex items-center justify-between text-xs font-semibold tabular-nums text-[var(--color-on-surface-muted)]"
+          >
+            <span>{{
+              quizUnlimited()
+                ? t('vocabNext.games.quiz.noTimer')
+                : t('vocabNext.games.quiz.timeLeft')
+            }}</span>
+            @if (!quizUnlimited()) {
+              <span [class.text-rose-600]="isAtMost(quizSecondsLeft(), 2)"
+                >{{ quizSecondsLeft() }}{{ t('vocabNext.common.secondsShort') }}</span
+              >
+            }
+          </div>
+          <div
+            class="h-3 w-full overflow-hidden rounded-full bg-[var(--color-surface-container)]"
+            role="progressbar"
+            [attr.aria-label]="
+              quizUnlimited()
+                ? t('vocabNext.games.quiz.noTimer')
+                : t('vocabNext.games.quiz.timeLeft')
+            "
+            [attr.aria-valuemin]="0"
+            [attr.aria-valuemax]="quizUnlimited() ? 1 : quizTimeLimitSeconds()"
+            [attr.aria-valuenow]="quizUnlimited() ? 1 : quizSecondsLeft()"
+            [attr.aria-valuetext]="
+              quizUnlimited()
+                ? t('vocabNext.games.quiz.noTimer')
+                : quizSecondsLeft() + t('vocabNext.common.secondsShort')
+            "
+          >
+            <div
+              class="h-full rounded-full motion-safe:transition-all motion-safe:duration-100"
+              [style.width.%]="quizUnlimited() ? 100 : quizTimePercent()"
+              [class.bg-[var(--color-brand-500)]]="
+                quizUnlimited() || !isAtMost(quizTimePercent(), 50)
+              "
+              [class.bg-amber-500]="
+                !quizUnlimited() &&
+                isAtMost(quizTimePercent(), 50) &&
+                !isAtMost(quizTimePercent(), 25)
+              "
+              [class.bg-rose-500]="!quizUnlimited() && isAtMost(quizTimePercent(), 25)"
+            ></div>
+          </div>
+        </div>
+
+        <!-- Clozemaster Interactive Sentence Display + Meaning Clue -->
+        <div class="mb-6 text-center">
+          <div class="mb-4 inline-flex flex-wrap items-center justify-center gap-2">
+            <span
+              class="rounded-full bg-[var(--color-surface-container)] px-3 py-0.5 text-xs font-bold uppercase text-[var(--color-brand-700)]"
+            >
+              🕵️ {{ t('vocabNext.games.quiz.title') }}
+            </span>
+            @if (q.word.partOfSpeech) {
+              <span
+                class="rounded-full border border-[var(--hairline-strong)] px-2.5 py-0.5 text-xs font-semibold uppercase text-[var(--color-on-surface-muted)]"
+              >
+                {{ q.word.partOfSpeech }}
+              </span>
+            }
+            @if (q.word.level) {
+              <span
+                class="rounded-full bg-[color-mix(in_srgb,var(--color-gold-500)_14%,transparent)] px-2.5 py-0.5 text-xs font-bold uppercase text-[var(--color-gold-600)]"
+              >
+                {{ q.word.level }}
+              </span>
+            }
+          </div>
+
+          @if (q.hasCloze) {
+            <!-- Sentence Blank Box (Inspired by Kurdlingo FillBlank & Clozemaster) -->
+            <div
+              class="mx-auto max-w-2xl rounded-2xl border-2 border-[var(--hairline-strong)] bg-[var(--color-surface)] p-5 text-xl leading-relaxed font-bold text-[var(--color-on-surface)] sm:text-2xl"
+            >
+              <span>{{ q.clozeBefore }}</span>
+              <span
+                class="mx-1.5 inline-block min-w-28 rounded-lg border-b-4 px-3 py-0.5 font-display font-extrabold transition"
+                [class.border-[var(--color-brand-500)]]="!quizSelectedChoice()"
+                [class.bg-[var(--color-brand-50)]]="!quizSelectedChoice()"
+                [class.text-[var(--color-brand-600)]]="!quizSelectedChoice()"
+                [class.border-emerald-600]="quizSelectedChoice() !== null"
+                [class.bg-emerald-500/15]="quizSelectedChoice() !== null"
+                [class.text-emerald-700]="quizSelectedChoice() !== null"
+              >
+                {{ quizSelectedChoice() ? q.word.word : '_______' }}
+              </span>
+              <span>{{ q.clozeAfter }}</span>
+            </div>
+          }
+
+          <!-- Target Prompt & Audio -->
+          <div class="mt-4 flex flex-wrap items-center justify-center gap-3">
+            <span class="text-sm font-semibold text-[var(--color-on-surface-muted)]">
+              💡 {{ t('vocabNext.games.quiz.meaningPrompt') }}
+            </span>
+            <h2
+              class="font-display text-2xl font-extrabold tracking-tight text-[var(--color-brand-600)] sm:text-3xl"
+            >
+              {{ q.prompt }}
+            </h2>
+            @if (q.word.pronunciation) {
+              <span class="font-ipa text-sm text-[var(--color-on-surface-muted)]">
+                {{ q.word.pronunciation }}
+              </span>
+            }
+            <button
+              type="button"
+              class="relative inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-[var(--hairline-strong)] bg-[var(--color-surface)] text-sm text-[var(--color-brand-600)] transition hover:bg-[var(--color-brand-50)] before:absolute before:-inset-2 before:content-['']"
+              [attr.aria-label]="t('vocabNext.games.listenWord')"
+              (click)="speakWord(q.word)"
+            >
+              🔊
+            </button>
+          </div>
+        </div>
+
+        <div class="mb-4 min-h-[4.5rem]" aria-live="assertive">
+          @if (quizFeedbackText()) {
+            <p
+              class="rounded-[12px] px-4 py-3 text-sm font-bold"
+              role="status"
+              [class.bg-emerald-500/15]="quizFeedbackKind() === 'correct'"
+              [class.text-emerald-700]="quizFeedbackKind() === 'correct'"
+              [class.bg-rose-500/15]="quizFeedbackKind() === 'wrong'"
+              [class.text-rose-700]="quizFeedbackKind() === 'wrong'"
+              [class.bg-amber-500/15]="quizFeedbackKind() === 'timeout'"
+              [class.text-amber-800]="quizFeedbackKind() === 'timeout'"
+            >
+              <span class="mr-1" aria-hidden="true">{{ quizFeedbackIcon() }}</span>
+              {{ quizFeedbackText() }}
+            </p>
+          }
+        </div>
+
+        <!-- 4 3D Tactile Answer Cards with Keyboard Badges [1..4] -->
+        <div class="grid gap-3.5 sm:grid-cols-2">
+          @for (choice of q.choices; track choice; let idx = $index) {
+            <button
+              type="button"
+              class="group flex min-h-16 items-center justify-between gap-3 rounded-[16px] border-2 border-b-4 px-5 py-3.5 text-left text-base font-bold transition hover:-translate-y-0.5 active:translate-y-0.5 disabled:cursor-default"
+              [class.border-[var(--color-outline)]]="
+                !quizSelectedChoice() ||
+                (choice !== q.correctAnswer && quizSelectedChoice() !== choice)
+              "
+              [class.bg-[var(--color-surface-bright)]]="
+                !quizSelectedChoice() ||
+                (choice !== q.correctAnswer && quizSelectedChoice() !== choice)
+              "
+              [class.hover:border-[var(--color-brand-500)]]="!quizSelectedChoice()"
+              [class.hover:bg-[var(--color-brand-50)]]="!quizSelectedChoice()"
+              [class.border-emerald-600]="quizSelectedChoice() && choice === q.correctAnswer"
+              [class.bg-emerald-500]="quizSelectedChoice() && choice === q.correctAnswer"
+              [class.border-rose-600]="
+                quizSelectedChoice() === choice && choice !== q.correctAnswer
+              "
+              [class.bg-rose-500]="quizSelectedChoice() === choice && choice !== q.correctAnswer"
+              [class.text-white]="
+                quizSelectedChoice() &&
+                (choice === q.correctAnswer || quizSelectedChoice() === choice)
+              "
+              [disabled]="quizSelectedChoice() !== null"
+              (click)="answerQuiz(choice, q.correctAnswer)"
+            >
+              <span class="flex items-center gap-3">
+                <span
+                  class="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border text-xs font-bold tabular-nums transition"
+                  [class.border-[var(--hairline-strong)]]="
+                    !quizSelectedChoice() ||
+                    (choice !== q.correctAnswer && quizSelectedChoice() !== choice)
+                  "
+                  [class.bg-[var(--color-surface)]]="
+                    !quizSelectedChoice() ||
+                    (choice !== q.correctAnswer && quizSelectedChoice() !== choice)
+                  "
+                  [class.text-[var(--color-on-surface-muted)]]="
+                    !quizSelectedChoice() ||
+                    (choice !== q.correctAnswer && quizSelectedChoice() !== choice)
+                  "
+                  [class.border-white/40]="
+                    quizSelectedChoice() &&
+                    (choice === q.correctAnswer || quizSelectedChoice() === choice)
+                  "
+                  [class.bg-white/20]="
+                    quizSelectedChoice() &&
+                    (choice === q.correctAnswer || quizSelectedChoice() === choice)
+                  "
+                  [class.text-white]="
+                    quizSelectedChoice() &&
+                    (choice === q.correctAnswer || quizSelectedChoice() === choice)
+                  "
+                >
+                  {{ idx + 1 }}
+                </span>
+                <span>{{ choice }}</span>
+              </span>
+
+              @if (quizSelectedChoice() && choice === q.correctAnswer) {
+                <span class="text-lg font-bold">✓</span>
+              } @else if (quizSelectedChoice() === choice && choice !== q.correctAnswer) {
+                <span class="text-lg font-bold">✗</span>
+              }
+            </button>
+          }
+        </div>
+      </article>
+    }
+  }
+
+  <!-- ===================================================================== -->
+  <!-- ==== GAME 3: DUOLINGO MATCH MADNESS (5-ROW CONTINUOUS REFILL) ======= -->
+  <!-- ===================================================================== -->
+  @if (gameKind() === 'MATCHING') {
+    <header class="mb-5 flex flex-wrap items-center justify-between gap-3">
+      <button
+        type="button"
+        class="inline-flex min-h-11 items-center gap-1.5 rounded-lg px-3 text-sm font-semibold text-[var(--color-brand-600)] transition hover:bg-[var(--color-brand-50)]"
+        (click)="exitGame()"
+      >
+        ← {{ t('vocabNext.games.exit') }}
+      </button>
+
+      <div class="flex flex-wrap items-center gap-2.5 text-sm font-semibold tabular-nums">
+        <span
+          class="rounded-full bg-[var(--color-brand-50)] px-3.5 py-1.5 text-[var(--color-brand-600)]"
+        >
+          {{ t('vocabNext.games.score') }}: {{ score() }}
+        </span>
+        <span
+          class="relative rounded-full bg-[color-mix(in_srgb,var(--color-gold-500)_15%,transparent)] px-3.5 py-1.5 text-[var(--color-gold-600)]"
+          [attr.aria-label]="comboAriaLabel()"
+        >
+          🔥 {{ t('vocabNext.games.combo') }}: x{{ combo() }}
+          <span class="absolute h-px w-px overflow-hidden whitespace-nowrap [clip:rect(0,0,0,0)]">{{
+            comboHint()
+          }}</span>
+        </span>
+        <span
+          class="rounded-full border border-[var(--hairline-strong)] bg-[var(--color-surface-bright)] px-3.5 py-1.5 text-[var(--color-on-surface)]"
+        >
+          ⏱️ {{ t('vocabNext.games.time') }}: {{ elapsedSeconds() }}
+          {{ t('vocabNext.common.secondsShort') }}
+        </span>
+      </div>
+    </header>
+
+    @if (matchFeedbackText()) {
+      <p
+        class="mb-4 rounded-[12px] px-4 py-3 text-sm font-bold"
+        role="status"
+        aria-live="polite"
+        [class.bg-emerald-500/15]="matchFeedbackKind() === 'correct'"
+        [class.text-emerald-700]="matchFeedbackKind() === 'correct'"
+        [class.bg-rose-500/15]="matchFeedbackKind() === 'wrong'"
+        [class.text-rose-700]="matchFeedbackKind() === 'wrong'"
+      >
+        {{ matchFeedbackText() }}
+      </p>
+    }
+
+    <!-- Match Madness Progress Bar -->
+    <div
+      class="mb-5 rounded-[12px] border border-[var(--hairline)] bg-[var(--color-surface-bright)] p-3.5"
+    >
+      <div class="mb-2 flex items-center justify-between text-xs font-semibold tabular-nums">
+        <span class="text-[var(--color-brand-600)]">
+          🔥 {{ t('vocabNext.games.matching.title') }}
+        </span>
+        <span class="text-[var(--color-on-surface-muted)]">
+          {{
+            t('vocabNext.games.matching.pairsRemaining', {
+              matched: matchedPairsCount(),
+              total: totalMatchPairsCount(),
+            })
+          }}
+        </span>
+      </div>
+      <div class="h-2.5 w-full overflow-hidden rounded-full bg-[var(--color-surface-container)]">
+        <div
+          class="h-full rounded-full bg-gradient-to-r from-[var(--color-brand-500)] to-[var(--color-gold-500)] transition-all duration-300"
+          [style.width.%]="matchProgressPercent()"
+        ></div>
+      </div>
+    </div>
+
+    <!-- 5-Row Duolingo Match Madness Board (Left: 5 English Words, Right: 5 Meanings) -->
+    <div class="mx-auto max-w-3xl grid grid-cols-2 gap-4 sm:gap-6">
+      <!-- Column 1: 5 Active English Word Slots -->
+      <div class="space-y-3">
+        <h3
+          class="mb-2 flex items-center gap-2 text-xs font-bold tracking-wider uppercase text-[var(--color-brand-700)]"
+        >
+          <span class="inline-block h-2 w-2 rounded-full bg-[var(--color-brand-500)]"></span>
+          <span>{{ t('vocabNext.games.matching.englishColumn') }}</span>
+        </h3>
+        @for (card of visibleWordCards(); track card.id; let idx = $index) {
+          <button
+            type="button"
+            class="flex min-h-[74px] w-full items-center justify-between gap-3 rounded-[16px] border-2 border-b-4 px-4 py-3 text-left transition active:translate-y-0.5"
+            [class.border-[var(--color-outline)]]="!card.selected && !card.matched && !card.error"
+            [class.bg-[var(--color-surface-bright)]]="
+              !card.selected && !card.matched && !card.error
+            "
+            [class.hover:border-[var(--color-brand-400)]]="!card.matched && !card.selected"
+            [class.border-[var(--color-brand-500)]]="card.selected"
+            [class.bg-[var(--color-brand-50)]]="card.selected"
+            [class.text-[var(--color-brand-700)]]="card.selected"
+            [class.border-emerald-500]="card.matched"
+            [class.bg-emerald-500/15]="card.matched"
+            [class.text-emerald-700]="card.matched"
+            [class.opacity-40]="card.matched && !card.justMatched"
+            [class.game-pop]="card.justMatched"
+            [class.border-rose-500]="card.error"
+            [class.bg-rose-500/15]="card.error"
+            [class.text-rose-700]="card.error"
+            [class.game-shake]="card.error"
+            [disabled]="card.matched"
+            (click)="clickMatchCard(card)"
+          >
+            <div class="flex items-center gap-3">
+              <span
+                class="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md border border-[var(--hairline-strong)] bg-[var(--color-surface)] text-xs font-bold tabular-nums text-[var(--color-on-surface-muted)]"
+              >
+                {{ idx + 1 }}
+              </span>
+              <div class="flex flex-col">
+                <span class="font-display text-base font-extrabold sm:text-lg">{{
+                  card.text
+                }}</span>
+                @if (card.ipa) {
+                  <span class="font-ipa text-xs text-[var(--color-on-surface-muted)]">{{
+                    card.ipa
+                  }}</span>
+                }
+              </div>
+            </div>
+            @if (card.matched) {
+              <span class="text-sm font-extrabold text-emerald-600">✓ +100</span>
+            }
+          </button>
+        }
+      </div>
+
+      <!-- Column 2: 5 Active Meaning Slots -->
+      <div class="space-y-3">
+        <h3
+          class="mb-2 flex items-center gap-2 text-xs font-bold tracking-wider uppercase text-[var(--color-gold-600)]"
+        >
+          <span class="inline-block h-2 w-2 rounded-full bg-[var(--color-gold-500)]"></span>
+          <span>{{ t('vocabNext.games.matching.meaningColumn') }}</span>
+        </h3>
+        @for (card of visibleMeaningCards(); track card.id; let idx = $index) {
+          <button
+            type="button"
+            class="flex min-h-[74px] w-full items-center justify-between gap-3 rounded-[16px] border-2 border-b-4 px-4 py-3 text-left text-sm font-bold transition sm:text-base active:translate-y-0.5"
+            [class.border-[var(--color-outline)]]="!card.selected && !card.matched && !card.error"
+            [class.bg-[var(--color-surface-bright)]]="
+              !card.selected && !card.matched && !card.error
+            "
+            [class.hover:border-[var(--color-brand-400)]]="!card.matched && !card.selected"
+            [class.border-[var(--color-brand-500)]]="card.selected"
+            [class.bg-[var(--color-brand-50)]]="card.selected"
+            [class.text-[var(--color-brand-700)]]="card.selected"
+            [class.border-emerald-500]="card.matched"
+            [class.bg-emerald-500/15]="card.matched"
+            [class.text-emerald-700]="card.matched"
+            [class.opacity-40]="card.matched && !card.justMatched"
+            [class.game-pop]="card.justMatched"
+            [class.border-rose-500]="card.error"
+            [class.bg-rose-500/15]="card.error"
+            [class.text-rose-700]="card.error"
+            [class.game-shake]="card.error"
+            [disabled]="card.matched"
+            (click)="clickMatchCard(card)"
+          >
+            <span class="flex items-center gap-3">
+              <span
+                class="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md border border-[var(--hairline-strong)] bg-[var(--color-surface)] text-xs font-bold tabular-nums text-[var(--color-on-surface-muted)]"
+              >
+                {{ (idx + 6) % 10 }}
+              </span>
+              <span>{{ card.text }}</span>
+            </span>
+            @if (card.matched) {
+              <span class="text-base font-extrabold text-emerald-600">✓</span>
+            }
+          </button>
+        }
+      </div>
+    </div>
+  }
+
+  <!-- ===================================================================== -->
+  <!-- ==== GAME 4: WORD SCRAMBLE / ANAGRAM BUILDER (3D GHOST SLOTS) ======= -->
+  <!-- ===================================================================== -->
+  @if (gameKind() === 'DRAG_DROP') {
+    <header class="mb-5 flex flex-wrap items-center justify-between gap-3">
+      <button
+        type="button"
+        class="inline-flex min-h-11 items-center gap-1.5 rounded-lg px-3 text-sm font-semibold text-[var(--color-brand-600)] transition hover:bg-[var(--color-brand-50)]"
+        (click)="exitGame()"
+      >
+        ← {{ t('vocabNext.games.exit') }}
+      </button>
+
+      <div class="flex flex-wrap items-center gap-2.5 text-sm font-semibold tabular-nums">
+        <span
+          class="rounded-full bg-[var(--color-brand-50)] px-3.5 py-1.5 text-[var(--color-brand-600)]"
+        >
+          {{ t('vocabNext.games.score') }}: {{ score() }}
+        </span>
+        <span
+          class="relative rounded-full bg-[color-mix(in_srgb,var(--color-gold-500)_15%,transparent)] px-3.5 py-1.5 text-[var(--color-gold-600)]"
+          [attr.aria-label]="comboAriaLabel()"
+        >
+          🔥 {{ t('vocabNext.games.combo') }}: x{{ combo() }}
+          <span class="absolute h-px w-px overflow-hidden whitespace-nowrap [clip:rect(0,0,0,0)]">{{
+            comboHint()
+          }}</span>
+        </span>
+        <span
+          class="rounded-full border border-[var(--hairline-strong)] bg-[var(--color-surface-bright)] px-3.5 py-1.5 text-[var(--color-on-surface)]"
+        >
+          {{ scrambleIndex() + 1 }} / {{ dragSlots().length }}
+        </span>
+      </div>
+    </header>
+
+    @if (currentScrambleSlot(); as slot) {
+      <article
+        class="app-card mx-auto max-w-3xl rounded-[16px] border-2 border-b-4 border-[var(--hairline-strong)] p-6 text-center sm:p-8"
+        [class.game-shake]="scrambleStatus() === 'WRONG'"
+      >
+        <!-- Top Clue Header: Meaning + POS + IPA + Audio -->
+        <div class="mb-2 inline-flex flex-wrap items-center justify-center gap-2">
+          <span
+            class="rounded-full bg-[var(--color-surface-container)] px-3 py-0.5 text-xs font-bold uppercase text-[var(--color-brand-700)]"
+          >
+            🔤 {{ t('vocabNext.games.dragDrop.title') }}
+          </span>
+          @if (slot.partOfSpeech) {
+            <span
+              class="rounded-full border border-[var(--hairline-strong)] px-2.5 py-0.5 text-xs font-semibold uppercase text-[var(--color-on-surface-muted)]"
+            >
+              {{ slot.partOfSpeech }}
+            </span>
+          }
+          @if (slot.ipa) {
+            <span class="font-ipa text-xs text-[var(--color-on-surface-muted)]">
+              {{ slot.ipa }}
+            </span>
+          }
+        </div>
+
+        <div class="my-3 flex items-center justify-center gap-3">
+          <h2
+            class="font-display text-3xl font-extrabold tracking-tight text-[var(--color-on-surface)] sm:text-4xl"
+          >
+            {{ slot.label }}
+          </h2>
+          @if (slot.wordObj) {
+            <button
+              type="button"
+              class="relative inline-flex h-8 w-8 items-center justify-center rounded-full border border-[var(--hairline-strong)] bg-[var(--color-surface)] text-sm text-[var(--color-brand-600)] transition hover:bg-[var(--color-brand-50)] before:absolute before:-inset-2 before:content-['']"
+              (click)="speakWord(slot.wordObj)"
+            >
+              🔊
+            </button>
+          }
+        </div>
+
+        <!-- Context Sentence with Blank -->
+        @if (slot.hasContextSentence) {
+          <p
+            class="mx-auto mb-6 max-w-xl rounded-xl border border-[var(--hairline)] bg-[var(--color-surface)] px-4 py-3 text-base font-medium text-[var(--color-on-surface)]"
+          >
+            <span>{{ slot.sentenceBefore }}</span>
+            <span
+              class="mx-1 inline-block rounded px-2 py-0.5 font-display font-bold"
+              [class.bg-[var(--color-brand-50)]]="scrambleStatus() !== 'CORRECT'"
+              [class.text-[var(--color-brand-600)]]="scrambleStatus() !== 'CORRECT'"
+              [class.bg-emerald-500/20]="scrambleStatus() === 'CORRECT'"
+              [class.text-emerald-700]="scrambleStatus() === 'CORRECT'"
+            >
+              {{ scrambleStatus() === 'CORRECT' ? slot.wordObj?.word : '_______' }}
+            </span>
+            <span>{{ slot.sentenceAfter }}</span>
+          </p>
+        }
+
+        <!-- Answer Letter Boxes (Inspired by Kurdlingo SentenceBuilder Area) -->
+        <div
+          class="mb-6 flex min-h-20 flex-wrap items-center justify-center gap-2 rounded-2xl border-2 border-dashed p-4 transition"
+          [class.border-[var(--color-outline)]]="scrambleStatus() === 'IDLE'"
+          [class.bg-[var(--color-surface)]]="scrambleStatus() === 'IDLE'"
+          [class.border-emerald-500]="scrambleStatus() === 'CORRECT'"
+          [class.bg-emerald-500/10]="scrambleStatus() === 'CORRECT'"
+          [class.border-rose-500]="scrambleStatus() === 'WRONG'"
+          [class.bg-rose-500/10]="scrambleStatus() === 'WRONG'"
+        >
+          @for (box of scrambleAnswerBoxes(); track box.pos) {
+            @if (box.tileIndex !== null) {
+              <button
+                type="button"
+                class="game-pop flex h-12 w-12 items-center justify-center rounded-xl border-2 border-b-4 font-display text-xl font-extrabold uppercase shadow-xs transition active:translate-y-0.5"
+                [class.border-[var(--color-brand-600)]]="scrambleStatus() === 'IDLE'"
+                [class.bg-[var(--color-brand-500)]]="scrambleStatus() === 'IDLE'"
+                [class.text-white]="scrambleStatus() !== 'IDLE' || scrambleStatus() === 'IDLE'"
+                [class.border-emerald-600]="scrambleStatus() === 'CORRECT'"
+                [class.bg-emerald-500]="scrambleStatus() === 'CORRECT'"
+                [class.border-rose-600]="scrambleStatus() === 'WRONG'"
+                [class.bg-rose-500]="scrambleStatus() === 'WRONG'"
+                (click)="removeScrambleLetterAt(box.pos)"
+              >
+                {{ box.char }}
+              </button>
+            } @else {
+              <div
+                class="flex h-12 w-12 items-center justify-center rounded-xl border-2 border-dashed border-[var(--hairline-strong)] bg-[var(--color-surface-bright)] font-display text-lg font-bold text-[var(--color-on-surface-muted)]"
+              >
+                _
+              </div>
+            }
+          }
+        </div>
+
+        <!-- Scrambled Letter Tile Bank with Ghost Slots (Kurdlingo word-chip.used pattern) -->
+        <div
+          class="mb-6 rounded-2xl border border-[var(--hairline-strong)] bg-[var(--color-surface)] p-5"
+        >
+          <p
+            class="mb-3 text-xs font-bold tracking-wider uppercase text-[var(--color-on-surface-muted)]"
+          >
+            {{ t('vocabNext.games.dragDrop.wordBankTitle') }}
+          </p>
+          <div class="flex flex-wrap items-center justify-center gap-2.5">
+            @for (tile of scrambleTiles(); track tile.index) {
+              <button
+                type="button"
+                class="flex h-12 w-12 items-center justify-center rounded-xl border-2 font-display text-xl font-extrabold uppercase transition"
+                [class.border-b-4]="!tile.used"
+                [class.border-[var(--color-outline)]]="!tile.used"
+                [class.bg-[var(--color-surface-bright)]]="!tile.used"
+                [class.text-[var(--color-on-surface)]]="!tile.used"
+                [class.hover:-translate-y-0.5]="!tile.used"
+                [class.hover:border-[var(--color-brand-500)]]="!tile.used"
+                [class.hover:text-[var(--color-brand-600)]]="!tile.used"
+                [class.border-dashed]="tile.used"
+                [class.border-[var(--hairline-strong)]]="tile.used"
+                [class.bg-transparent]="tile.used"
+                [class.text-transparent]="tile.used"
+                [disabled]="tile.used"
+                (click)="tapScrambleTile(tile.index)"
+              >
+                <span [class.invisible]="tile.used">{{ tile.char }}</span>
+              </button>
+            }
+          </div>
+        </div>
+
+        @if (scrambleFeedbackText()) {
+          <p
+            class="mb-4 rounded-[12px] px-4 py-3 text-sm font-bold"
+            role="status"
+            aria-live="assertive"
+            [class.bg-emerald-500/15]="scrambleStatus() === 'CORRECT'"
+            [class.text-emerald-700]="scrambleStatus() === 'CORRECT'"
+            [class.bg-rose-500/15]="scrambleStatus() === 'WRONG'"
+            [class.text-rose-700]="scrambleStatus() === 'WRONG'"
+          >
+            {{ scrambleFeedbackText() }}
+          </p>
+        }
+
+        <!-- Helper Action Controls: Hint, Shuffle, Backspace -->
+        <div class="flex flex-wrap items-center justify-center gap-3">
+          <button
+            type="button"
+            class="relative inline-flex h-8 items-center gap-1.5 rounded-full border border-[var(--color-outline)] bg-[var(--color-surface-bright)] px-4 text-xs font-bold text-[var(--color-brand-600)] transition hover:bg-[var(--color-brand-50)] before:absolute before:-inset-2 before:content-['']"
+            (click)="giveScrambleHint()"
+          >
+            💡 {{ t('vocabNext.games.dragDrop.hintBtn') }}
+          </button>
+
+          <button
+            type="button"
+            class="relative inline-flex h-8 items-center gap-1.5 rounded-full border border-[var(--color-outline)] bg-[var(--color-surface-bright)] px-4 text-xs font-bold text-[var(--color-on-surface)] transition hover:bg-[var(--color-surface)] before:absolute before:-inset-2 before:content-['']"
+            (click)="shuffleScrambleTiles()"
+          >
+            🔀 {{ t('vocabNext.games.dragDrop.shuffleBtn') }}
+          </button>
+
+          <button
+            type="button"
+            class="relative inline-flex h-8 items-center gap-1.5 rounded-full border border-[var(--color-outline)] bg-[var(--color-surface-bright)] px-4 text-xs font-bold text-[var(--color-on-surface-muted)] transition hover:bg-[var(--color-surface)] before:absolute before:-inset-2 before:content-['']"
+            (click)="popScrambleLetter()"
+          >
+            ⌫ {{ t('vocabNext.games.dragDrop.backspaceBtn') }}
+          </button>
+        </div>
+      </article>
+    }
+  }
+
+  <!-- ===================================================================== -->
+  <!-- ================= GAME SUMMARY & WORD REVIEW ======================== -->
+  <!-- ===================================================================== -->
+  @if (gameKind() === 'SUMMARY') {
+    <article
+      class="app-card mx-auto max-w-2xl rounded-[16px] border-2 border-b-4 border-[var(--hairline-strong)] p-6 text-center sm:p-8"
+    >
+      <div class="mb-2 flex items-center justify-center gap-2 text-4xl">
+        @for (star of [1, 2, 3]; track star) {
+          <span
+            class="transition-transform duration-300"
+            [class.opacity-25]="!isAtMost(star, summaryStars())"
+            [class.scale-110]="isAtMost(star, summaryStars())"
+          >
+            ⭐
+          </span>
+        }
+      </div>
+
+      @if (isNewRecord()) {
+        <span
+          class="mb-2 inline-block rounded-full bg-[color-mix(in_srgb,var(--color-gold-500)_18%,transparent)] px-3.5 py-1 text-xs font-extrabold tracking-wider uppercase text-[var(--color-gold-600)]"
+        >
+          🎉 {{ t('vocabNext.games.newRecord') }}
+        </span>
+      }
+
+      <h2
+        #summaryHeading
+        tabindex="-1"
+        class="mt-1 font-display text-2xl font-extrabold text-[var(--color-on-surface)] outline-none sm:text-3xl"
+      >
+        {{ t('vocabNext.games.gameComplete') }}
+      </h2>
+      <p class="mt-1 text-sm font-medium text-[var(--color-on-surface-muted)]">
+        {{ t(summaryRankKey()) }}
+      </p>
+      @if (lastActiveGame === 'SHOOTER' || lastActiveGame === 'TYPING') {
+        <p class="mt-2 text-sm font-semibold text-[var(--color-on-surface)]">
+          {{ shooterSummaryLine() }}
+        </p>
+      }
+      @if (lastActiveGame === 'TYPING') {
+        <div class="mx-auto mt-4 grid max-w-lg grid-cols-3 gap-2 tabular-nums">
+          <div class="rounded-[10px] bg-[var(--color-brand-50)] px-3 py-2">
+            <span class="block text-xs text-[var(--color-on-surface-muted)]">WPM</span>
+            <strong class="font-display text-lg text-[var(--color-brand-700)]">{{
+              typingWpm()
+            }}</strong>
+          </div>
+          <div class="rounded-[10px] bg-[var(--color-brand-50)] px-3 py-2">
+            <span class="block text-xs text-[var(--color-on-surface-muted)]">{{
+              t('vocabNext.games.typingDefense.characterAccuracy')
+            }}</span>
+            <strong class="font-display text-lg text-[var(--color-brand-700)]"
+              >{{ typingCharacterAccuracy() }}%</strong
+            >
+          </div>
+          <div class="rounded-[10px] bg-[var(--color-brand-50)] px-3 py-2">
+            <span class="block text-xs text-[var(--color-on-surface-muted)]">{{
+              t('vocabNext.games.typingDefense.perfectWords')
+            }}</span>
+            <strong class="font-display text-lg text-[var(--color-brand-700)]">{{
+              typingPerfectWords()
+            }}</strong>
+          </div>
+        </div>
+      }
+
+      <div
+        class="my-6 grid grid-cols-2 gap-3 tabular-nums"
+        [class.sm:grid-cols-5]="lastActiveGame === 'SHOOTER' || lastActiveGame === 'TYPING'"
+        [class.sm:grid-cols-4]="lastActiveGame !== 'SHOOTER' && lastActiveGame !== 'TYPING'"
+      >
+        <div
+          class="rounded-[12px] border border-[var(--hairline-strong)] bg-[var(--color-surface)] p-3.5"
+        >
+          <p class="text-xs font-semibold text-[var(--color-on-surface-muted)]">
+            {{ t('vocabNext.games.yourScore') }}
+          </p>
+          <strong
+            class="mt-1 block font-display text-2xl font-extrabold text-[var(--color-brand-600)]"
+          >
+            {{ score() }}
+          </strong>
+        </div>
+
+        <div
+          class="rounded-[12px] border border-[var(--hairline-strong)] bg-[var(--color-surface)] p-3.5"
+        >
+          <p class="text-xs font-semibold text-[var(--color-on-surface-muted)]">
+            {{ t('vocabNext.games.accuracy') }}
+          </p>
+          <strong
+            class="mt-1 block font-display text-2xl font-extrabold text-[var(--color-on-surface)]"
+          >
+            {{ accuracy() }}%
+          </strong>
+        </div>
+
+        <div
+          class="rounded-[12px] border border-[var(--hairline-strong)] bg-[var(--color-surface)] p-3.5"
+        >
+          <p class="text-xs font-semibold text-[var(--color-on-surface-muted)]">
+            {{ t('vocabNext.games.maxCombo') }}
+          </p>
+          <strong
+            class="mt-1 block font-display text-2xl font-extrabold text-[var(--color-gold-600)]"
+          >
+            x{{ maxCombo() }}
+          </strong>
+        </div>
+
+        <div
+          class="rounded-[12px] border border-[var(--hairline-strong)] bg-[var(--color-surface)] p-3.5"
+        >
+          <p class="text-xs font-semibold text-[var(--color-on-surface-muted)]">
+            {{ t('vocabNext.games.time') }}
+          </p>
+          <strong
+            class="mt-1 block font-display text-2xl font-extrabold text-[var(--color-on-surface)]"
+          >
+            {{ elapsedSeconds() }} {{ t('vocabNext.common.secondsShort') }}
+          </strong>
+        </div>
+
+        @if (lastActiveGame === 'SHOOTER' || lastActiveGame === 'TYPING') {
+          <div
+            class="col-span-2 rounded-[12px] border border-[var(--hairline-strong)] bg-[var(--color-surface)] p-3.5 sm:col-span-1"
+          >
+            <p class="text-xs font-semibold text-[var(--color-on-surface-muted)]">
+              {{ t('vocabNext.games.shooter.meaning.levelReached') }}
+            </p>
+            <strong
+              class="mt-1 block font-display text-2xl font-extrabold text-[var(--color-on-surface)]"
+            >
+              {{ meaningLevel() }}
+            </strong>
+          </div>
+        }
+      </div>
+
+      <div class="flex flex-wrap justify-center gap-3">
+        <button
+          type="button"
+          class="btn-primary min-h-11 px-6"
+          [attr.aria-label]="playAgainLabel()"
+          (click)="restartCurrentGame()"
+        >
+          {{ t('vocabNext.games.playAgain') }}
+        </button>
+        @if (
+          (lastActiveGame === 'QUIZ' ||
+            lastActiveGame === 'SHOOTER' ||
+            lastActiveGame === 'TYPING') &&
+          missedWordCount() !== 0
+        ) {
+          <button
+            type="button"
+            class="min-h-11 rounded-[12px] border border-rose-600 bg-rose-500/10 px-5 text-sm font-semibold text-rose-700 transition hover:bg-rose-500/15"
+            (click)="reviewMissedWords()"
+          >
+            {{ t('vocabNext.games.summary.reviewMissed', { count: missedWordCount() }) }}
+          </button>
+        }
+        <button
+          type="button"
+          class="min-h-11 rounded-[12px] border border-[var(--color-outline)] bg-[var(--color-surface-bright)] px-5 text-sm font-semibold text-[var(--color-on-surface)] transition hover:bg-[var(--color-surface)]"
+          (click)="exitGame()"
+        >
+          {{ t('vocabNext.games.changeGame') }}
+        </button>
+        @if (lastActiveGame === 'SHOOTER' || lastActiveGame === 'TYPING') {
+          <a
+            class="inline-flex min-h-11 items-center rounded-[12px] px-5 text-sm font-semibold text-[var(--color-on-surface-muted)] hover:bg-[var(--color-surface)]"
+            [routerLink]="backUrl()"
+          >
+            {{ t('vocabNext.common.back') }}
+          </a>
+        }
+      </div>
+
+      @if (roundHistory().length !== 0) {
+        <div class="mt-8 border-t border-[var(--hairline-strong)] pt-6 text-left">
+          <div class="mb-3 flex flex-wrap items-end justify-between gap-2">
+            <h3 class="font-display text-base font-bold text-[var(--color-on-surface)]">
+              {{ t('vocabNext.games.summary.needsReviewTitle') }}
+              <span class="tabular-nums text-[var(--color-on-surface-muted)]"
+                >({{ missedWordCount() }})</span
+              >
+            </h3>
+            <p class="text-xs font-semibold tabular-nums text-[var(--color-on-surface-muted)]">
+              {{ t('vocabNext.games.wordsReviewed') }} ({{ roundHistory().length }})
+            </p>
+          </div>
+          @if (missedWordCount() === 0) {
+            <p class="mb-3 text-sm text-[var(--color-on-surface-muted)]">
+              {{ t('vocabNext.games.summary.noMissed') }}
+            </p>
+          }
+          <div class="max-h-64 space-y-2 overflow-y-auto pr-1">
+            @for (item of summaryReviewItems(); track item.word.id) {
+              <div
+                class="flex items-center justify-between gap-3 rounded-[10px] border px-3.5 py-2.5 text-sm"
+                [class.border-rose-300]="!item.correct"
+                [class.bg-rose-500/10]="!item.correct"
+                [class.border-[var(--hairline)]]="item.correct"
+                [class.bg-[var(--color-surface)]]="item.correct"
+              >
+                <div class="flex flex-wrap items-baseline gap-2">
+                  <button
+                    type="button"
+                    class="relative inline-flex h-7 w-7 items-center justify-center rounded-full bg-[var(--color-surface-bright)] text-xs text-[var(--color-brand-600)] before:absolute before:-inset-2 before:content-['']"
+                    [attr.aria-label]="t('vocabNext.games.listenWord')"
+                    (click)="speakWord(item.word)"
+                  >
+                    🔊
+                  </button>
+                  <span class="font-display font-bold text-[var(--color-on-surface)]">
+                    {{ item.word.word }}
+                  </span>
+                  @if (item.word.pronunciation) {
+                    <span class="font-ipa text-xs text-[var(--color-on-surface-muted)]">
+                      {{ item.word.pronunciation }}
+                    </span>
+                  }
+                  <span class="text-[var(--color-on-surface-muted)]"
+                    >— {{ item.word.meaning }}</span
+                  >
+                </div>
+
+                <span
+                  class="shrink-0 rounded-full px-2.5 py-0.5 text-xs font-bold"
+                  [class.bg-emerald-500/15]="item.correct"
+                  [class.text-emerald-700]="item.correct"
+                  [class.bg-rose-500/15]="!item.correct"
+                  [class.text-rose-700]="!item.correct"
+                >
+                  {{
+                    item.correct
+                      ? t('vocabNext.games.summary.correctTag')
+                      : t('vocabNext.games.summary.reviewTag')
+                  }}
+                </span>
+              </div>
+            }
+          </div>
+        </div>
+      }
+    </article>
+  }
+</section>

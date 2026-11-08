@@ -1,7 +1,15 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  OnInit,
+  inject,
+  signal,
+} from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { StrokeIcon } from '../../../shared/components/stroke-icon/stroke-icon';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { VocabularyNextApi } from '../api/vocabulary-next.api';
 import { LearnedWordDto, PageDto, VocabularyApiError } from '../api/vocabulary-next.models';
@@ -14,7 +22,7 @@ export type LearnedSort = 'RECENT' | 'ALPHABETICAL';
 @Component({
   selector: 'app-vocab-learned',
   standalone: true,
-  imports: [RouterLink, FormsModule, TranslocoDirective],
+  imports: [RouterLink, FormsModule, StrokeIcon, TranslocoDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="mx-auto max-w-5xl px-4 py-8" *transloco="let t">
@@ -30,7 +38,11 @@ export type LearnedSort = 'RECENT' | 'ALPHABETICAL';
 
       <!-- FILTER TABS & SORT DROPDOWN -->
       <div class="mb-6 flex flex-wrap items-center justify-between gap-4">
-        <div class="flex flex-wrap gap-2" role="group" [attr.aria-label]="t('vocabNext.learned.statusLabel')">
+        <div
+          class="flex flex-wrap gap-2"
+          role="group"
+          [attr.aria-label]="t('vocabNext.learned.statusLabel')"
+        >
           @for (tab of filterTabs; track tab.key) {
             <button
               type="button"
@@ -48,7 +60,10 @@ export type LearnedSort = 'RECENT' | 'ALPHABETICAL';
         </div>
 
         <div class="flex items-center gap-2">
-          <label class="text-xs font-medium text-[var(--color-on-surface-muted)]" for="learned-sort">
+          <label
+            class="text-xs font-medium text-[var(--color-on-surface-muted)]"
+            for="learned-sort"
+          >
             {{ t('vocabNext.learned.sort.label') }}:
           </label>
           <select
@@ -75,8 +90,10 @@ export type LearnedSort = 'RECENT' | 'ALPHABETICAL';
         </div>
       } @else if (words().length === 0) {
         <article class="app-card mx-auto max-w-md rounded-[12px] p-8 text-center">
-          <span class="text-4xl">📖</span>
-          <h2 class="mt-4 font-display text-xl font-bold">{{ t('vocabNext.learned.empty.title') }}</h2>
+          <app-stroke-icon name="book" iconClass="h-10 w-10 text-[var(--color-brand-600)]" />
+          <h2 class="mt-4 font-display text-xl font-bold">
+            {{ t('vocabNext.learned.empty.title') }}
+          </h2>
           <p class="mt-2 text-sm text-[var(--color-on-surface-muted)]">
             {{ t('vocabNext.learned.empty.description') }}
           </p>
@@ -87,15 +104,21 @@ export type LearnedSort = 'RECENT' | 'ALPHABETICAL';
       } @else {
         <div class="space-y-3">
           @for (item of words(); track item.progressId) {
-            <article class="app-card flex flex-wrap items-center justify-between gap-4 rounded-[12px] p-4 transition hover:shadow-sm">
+            <article
+              class="app-card flex flex-wrap items-center justify-between gap-4 rounded-[12px] p-4 transition hover:shadow-sm"
+            >
               <div class="min-w-0 flex-1">
                 <div class="flex items-center gap-3">
                   <h2 class="font-display text-lg font-bold">{{ item.word }}</h2>
                   @if (item.pronunciation) {
-                    <span class="font-ipa text-sm text-[var(--color-on-surface-muted)]">{{ item.pronunciation }}</span>
+                    <span class="font-ipa text-sm text-[var(--color-on-surface-muted)]">{{
+                      item.pronunciation
+                    }}</span>
                   }
                   @if (item.partOfSpeech) {
-                    <span class="rounded bg-[var(--color-surface-container)] px-2 py-0.5 text-xs font-semibold lowercase text-[var(--color-on-surface-muted)]">
+                    <span
+                      class="rounded bg-[var(--color-surface-container)] px-2 py-0.5 text-xs font-semibold lowercase text-[var(--color-on-surface-muted)]"
+                    >
                       {{ item.partOfSpeech }}
                     </span>
                   }

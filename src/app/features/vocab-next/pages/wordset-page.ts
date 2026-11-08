@@ -8,6 +8,7 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { StrokeIcon } from '../../../shared/components/stroke-icon/stroke-icon';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { toObservable } from '@angular/core/rxjs-interop';
 import { Subject, catchError, combineLatest, forkJoin, map, merge, of, switchMap, tap } from 'rxjs';
@@ -20,7 +21,7 @@ import { safeMediaUrl } from '../audio/media-url';
 @Component({
   selector: 'app-vocab-wordset',
   standalone: true,
-  imports: [RouterLink, TranslocoDirective],
+  imports: [RouterLink, StrokeIcon, TranslocoDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="mx-auto max-w-6xl px-4 py-8" *transloco="let t">
@@ -28,7 +29,7 @@ import { safeMediaUrl } from '../audio/media-url';
         class="inline-flex min-h-8 items-center gap-2 text-sm text-[var(--color-on-surface-muted)] hover:text-[var(--color-brand-600)]"
         [routerLink]="['/vocab', slug()]"
       >
-        <span aria-hidden="true">←</span>{{ t('vocabNext.wordset.backToCollection') }}
+        <app-stroke-icon name="arrow-left" />{{ t('vocabNext.wordset.backToCollection') }}
       </a>
       @if (loading()) {
         <p class="mt-4">{{ t('vocabNext.common.loading') }}</p>
@@ -56,8 +57,8 @@ import { safeMediaUrl } from '../audio/media-url';
               <span
                 class="grid h-12 w-12 shrink-0 place-items-center rounded-[12px] bg-[var(--color-brand-100)] text-xl text-[var(--color-brand-600)]"
                 aria-hidden="true"
-                >▣</span
-              >
+                ><app-stroke-icon name="book" iconClass="h-6 w-6"
+              /></span>
               <div>
                 <h1
                   class="font-display text-3xl font-bold tracking-tight text-[var(--color-on-surface)]"
@@ -72,7 +73,7 @@ import { safeMediaUrl } from '../audio/media-url';
             <a
               class="btn-primary inline-flex min-h-11 items-center justify-center gap-2"
               [routerLink]="['/vocab', slug(), current.id, 'setup']"
-              ><span aria-hidden="true">▷</span>{{ t('vocabNext.wordset.startPractice') }}</a
+              ><app-stroke-icon name="play" />{{ t('vocabNext.wordset.startPractice') }}</a
             >
           </header>
           <article class="app-card mt-5 rounded-[12px] p-4">
@@ -110,12 +111,12 @@ import { safeMediaUrl } from '../audio/media-url';
             <a
               class="inline-flex min-h-10 items-center rounded-[12px] border border-[var(--color-outline)]/25 px-4 text-sm font-semibold hover:border-[var(--color-brand-300)] hover:text-[var(--color-brand-600)]"
               [routerLink]="['/vocab', slug(), current.id, 'games']"
-              >🎮 {{ t('vocabNext.games.title') }}</a
+              ><app-stroke-icon name="gamepad" /> {{ t('vocabNext.games.title') }}</a
             >
             <a
               class="inline-flex min-h-10 items-center rounded-[12px] border border-[var(--color-outline)]/25 px-4 text-sm font-semibold hover:border-[var(--color-brand-300)] hover:text-[var(--color-brand-600)]"
               [routerLink]="['/vocab', slug(), current.id, 'reading']"
-              >📖 {{ t('vocabNext.reading.title') }}</a
+              ><app-stroke-icon name="book" /> {{ t('vocabNext.reading.title') }}</a
             >
           </div>
         }
@@ -207,33 +208,20 @@ import { safeMediaUrl } from '../audio/media-url';
                     </p>
                   }
                   <div class="mt-3 flex gap-2">
-                    @if (accent(word, 'us')) {
-                      <button
-                        type="button"
-                        class="relative h-8 rounded-lg bg-[var(--color-surface-container)] px-3 text-sm before:absolute before:-inset-2 before:content-['']"
-                        (click)="play(word, 'us')"
-                      >
-                        US
-                      </button>
-                    }
-                    @if (accent(word, 'uk')) {
-                      <button
-                        type="button"
-                        class="relative h-8 rounded-lg bg-[var(--color-surface-container)] px-3 text-sm before:absolute before:-inset-2 before:content-['']"
-                        (click)="play(word, 'uk')"
-                      >
-                        UK
-                      </button>
-                    }
-                    @if (!accent(word, 'us') && !accent(word, 'uk') && safe(word.audioUrl)) {
-                      <button
-                        type="button"
-                        class="relative h-8 rounded-lg bg-[var(--color-surface-container)] px-3 text-sm before:absolute before:-inset-2 before:content-['']"
-                        (click)="play(word, 'main')"
-                      >
-                        {{ t('vocabNext.player.play') }}
-                      </button>
-                    }
+                    <button
+                      type="button"
+                      class="relative h-8 rounded-lg bg-[var(--color-surface-container)] px-3 text-sm before:absolute before:-inset-2 before:content-['']"
+                      (click)="play(word, 'us')"
+                    >
+                      US
+                    </button>
+                    <button
+                      type="button"
+                      class="relative h-8 rounded-lg bg-[var(--color-surface-container)] px-3 text-sm before:absolute before:-inset-2 before:content-['']"
+                      (click)="play(word, 'uk')"
+                    >
+                      UK
+                    </button>
                   </div>
                 </div>
               </article>
@@ -424,6 +412,10 @@ export class WordsetPage implements OnDestroy {
 
   play(word: WordDto, kind: 'us' | 'uk' | 'main'): void {
     const url = kind === 'main' ? this.safe(word.audioUrl) : this.accent(word, kind);
-    this.audio.play(url);
+    if (url) {
+      this.audio.play(url);
+      return;
+    }
+    this.audio.speak(word.word, kind === 'uk' ? 'en-GB' : 'en-US');
   }
 }

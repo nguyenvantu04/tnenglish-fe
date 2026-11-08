@@ -2,81 +2,154 @@
   <section class="space-y-6">
     <div class="rise flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
       <div class="min-w-0">
-        <h1 class="text-3xl font-semibold text-[var(--color-on-surface)]">{{ t('admin.users.title') }}</h1>
-        <p class="mt-2 max-w-3xl text-sm leading-6 text-[var(--color-on-surface-muted)]">{{ t('admin.users.description') }}</p>
+        <h1 class="text-3xl font-semibold text-[var(--color-on-surface)]">
+          {{ t('admin.users.title') }}
+        </h1>
+        <p class="mt-2 max-w-3xl text-sm leading-6 text-[var(--color-on-surface-muted)]">
+          {{ t('admin.users.description') }}
+        </p>
       </div>
-      <div class="shrink-0 self-start rounded-full bg-white px-4 py-2 text-sm font-medium text-[var(--color-on-surface-muted)] shadow-[0_16px_28px_-24px_rgba(33,26,28,0.28)]">
+      <div
+        class="shrink-0 self-start rounded-full bg-white px-4 py-2 text-sm font-medium text-[var(--color-on-surface-muted)] shadow-[0_16px_28px_-24px_rgba(33,26,28,0.28)]"
+      >
         {{ t('admin.users.totalUsers', { count: totalElements() }) }}
       </div>
     </div>
 
     <div class="admin-toolbar-card">
       <div class="grid gap-4 xl:grid-cols-[minmax(260px,1fr)_minmax(420px,auto)_auto] xl:items-end">
-        <label class="field flex min-h-11 w-full min-w-0 items-center gap-3 rounded-xl bg-white px-4 py-3">
-          <svg class="h-4 w-4 shrink-0 text-[var(--color-on-surface-muted)]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/>
+        <label
+          class="field flex min-h-11 w-full min-w-0 items-center gap-3 rounded-xl bg-white px-4 py-3"
+        >
+          <svg
+            class="h-4 w-4 shrink-0 text-[var(--color-on-surface-muted)]"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <circle cx="11" cy="11" r="8" />
+            <path d="M21 21l-4.35-4.35" />
           </svg>
-          <input type="text" [placeholder]="t('admin.users.searchPlaceholder')" class="w-full bg-transparent text-sm outline-none" [ngModel]="keyword()" (ngModelChange)="keyword.set($event)" (keyup.enter)="search()" [disabled]="actionBusy()" />
+          <input
+            type="text"
+            [placeholder]="t('admin.users.searchPlaceholder')"
+            class="w-full bg-transparent text-sm outline-none"
+            [ngModel]="keyword()"
+            (ngModelChange)="keyword.set($event)"
+            (keyup.enter)="search()"
+            [disabled]="actionBusy()"
+          />
         </label>
 
         <div class="grid gap-3 sm:grid-cols-3">
-          <label class="text-xs font-semibold text-[var(--color-on-surface-muted)]">
-            {{ t('admin.users.filters.role') }}
-            <select class="mt-1 min-h-11 w-full rounded-xl border border-[var(--color-outline)]/15 bg-white px-3 text-sm outline-none focus:border-[var(--color-brand-500)] disabled:bg-[var(--color-surface)] disabled:opacity-60" [ngModel]="roleFilter()" (ngModelChange)="roleFilter.set($event)" [disabled]="actionBusy()">
-              <option value="">{{ t('admin.users.filters.allRoles') }}</option>
-              <option value="USER">{{ roleLabel('USER') }}</option>
-              <option value="ADMIN">{{ roleLabel('ADMIN') }}</option>
-            </select>
-          </label>
-          <label class="text-xs font-semibold text-[var(--color-on-surface-muted)]">
-            {{ t('admin.users.filters.plan') }}
-            <select class="mt-1 min-h-11 w-full rounded-xl border border-[var(--color-outline)]/15 bg-white px-3 text-sm outline-none focus:border-[var(--color-brand-500)] disabled:bg-[var(--color-surface)] disabled:opacity-60" [ngModel]="planFilter()" (ngModelChange)="planFilter.set($event)" [disabled]="actionBusy()">
-              <option value="">{{ t('admin.users.filters.allPlans') }}</option>
-              <option value="FREE">{{ planLabel('FREE') }}</option>
-              <option value="PREMIUM">{{ planLabel('PREMIUM') }}</option>
-            </select>
-          </label>
-          <label class="text-xs font-semibold text-[var(--color-on-surface-muted)]">
-            {{ t('admin.users.filters.status') }}
-            <select class="mt-1 min-h-11 w-full rounded-xl border border-[var(--color-outline)]/15 bg-white px-3 text-sm outline-none focus:border-[var(--color-brand-500)] disabled:bg-[var(--color-surface)] disabled:opacity-60" [ngModel]="statusFilter()" (ngModelChange)="statusFilter.set($event)" [disabled]="actionBusy()">
-              <option value="">{{ t('admin.users.filters.allStatuses') }}</option>
-              <option value="active">{{ t('admin.common.active') }}</option>
-              <option value="inactive">{{ t('admin.common.deactivated') }}</option>
-            </select>
-          </label>
+          <div>
+            <span class="block text-xs font-semibold text-[var(--color-on-surface-muted)]">
+              {{ t('admin.users.filters.role') }}
+            </span>
+            <ng-select
+              class="mt-1"
+              appendTo="body"
+              [items]="roleOptions()"
+              bindLabel="label"
+              bindValue="value"
+              [ngModel]="roleFilter()"
+              (ngModelChange)="roleFilter.set($event ?? '')"
+              [clearable]="false"
+              [searchable]="false"
+              [disabled]="actionBusy()"
+            ></ng-select>
+          </div>
+          <div>
+            <span class="block text-xs font-semibold text-[var(--color-on-surface-muted)]">
+              {{ t('admin.users.filters.plan') }}
+            </span>
+            <ng-select
+              class="mt-1"
+              appendTo="body"
+              [items]="planOptions()"
+              bindLabel="label"
+              bindValue="value"
+              [ngModel]="planFilter()"
+              (ngModelChange)="planFilter.set($event ?? '')"
+              [clearable]="false"
+              [searchable]="false"
+              [disabled]="actionBusy()"
+            ></ng-select>
+          </div>
+          <div>
+            <span class="block text-xs font-semibold text-[var(--color-on-surface-muted)]">
+              {{ t('admin.users.filters.status') }}
+            </span>
+            <ng-select
+              class="mt-1"
+              appendTo="body"
+              [items]="statusOptions()"
+              bindLabel="label"
+              bindValue="value"
+              [ngModel]="statusFilter()"
+              (ngModelChange)="statusFilter.set($event ?? '')"
+              [clearable]="false"
+              [searchable]="false"
+              [disabled]="actionBusy()"
+            ></ng-select>
+          </div>
         </div>
 
         <div class="grid grid-cols-2 gap-2 sm:flex sm:justify-end">
-          <button (click)="search()" [disabled]="actionBusy()" class="min-h-11 whitespace-nowrap rounded-xl bg-[var(--color-brand-500)] px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[var(--color-brand-600)] disabled:cursor-not-allowed disabled:opacity-50">
+          <button
+            (click)="search()"
+            [disabled]="actionBusy()"
+            class="min-h-11 whitespace-nowrap rounded-xl bg-[var(--color-brand-500)] px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[var(--color-brand-600)] disabled:cursor-not-allowed disabled:opacity-50"
+          >
             {{ t('admin.common.search') }}
           </button>
-          <button (click)="resetFilters()" [disabled]="actionBusy()" class="min-h-11 whitespace-nowrap rounded-xl border border-[var(--color-outline)]/12 bg-white px-5 py-2.5 text-sm font-semibold text-[var(--color-on-surface)] transition-colors hover:bg-[var(--color-surface)] disabled:cursor-not-allowed disabled:opacity-50">
+          <button
+            (click)="resetFilters()"
+            [disabled]="actionBusy()"
+            class="min-h-11 whitespace-nowrap rounded-xl border border-[var(--color-outline)]/12 bg-white px-5 py-2.5 text-sm font-semibold text-[var(--color-on-surface)] transition-colors hover:bg-[var(--color-surface)] disabled:cursor-not-allowed disabled:opacity-50"
+          >
             {{ t('admin.common.reset') }}
           </button>
         </div>
       </div>
     </div>
 
-
     @if (loading()) {
       <div class="space-y-3">
-        @for (i of [1,2,3,4,5]; track i) {
+        @for (i of [1, 2, 3, 4, 5]; track i) {
           <div class="admin-surface-card h-14 animate-pulse bg-[var(--color-surface)]"></div>
         }
       </div>
     } @else if (users().length === 0) {
       <div class="admin-empty-state flex flex-col items-center justify-center py-16 text-center">
-        <svg class="h-12 w-12 text-[var(--color-outline)]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M16 21v-2a4 4 0 00-4-4H6a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/>
-          <path d="M22 21v-2a4 4 0 00-3-3.87"/><path d="M16 3.13a4 4 0 010 7.75"/>
+        <svg
+          class="h-12 w-12 text-[var(--color-outline)]"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.5"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        >
+          <path d="M16 21v-2a4 4 0 00-4-4H6a4 4 0 00-4 4v2" />
+          <circle cx="9" cy="7" r="4" />
+          <path d="M22 21v-2a4 4 0 00-3-3.87" />
+          <path d="M16 3.13a4 4 0 010 7.75" />
         </svg>
-        <p class="mt-4 text-sm font-medium text-[var(--color-on-surface-muted)]">{{ t('admin.users.emptyDescription') }}</p>
+        <p class="mt-4 text-sm font-medium text-[var(--color-on-surface-muted)]">
+          {{ t('admin.users.emptyDescription') }}
+        </p>
       </div>
     } @else {
       <div class="admin-table-shell overflow-x-auto">
         <table class="w-full min-w-[1120px] text-sm">
           <thead>
-            <tr class="whitespace-nowrap border-b border-[var(--color-outline)]/10 text-left text-xs font-semibold uppercase tracking-wider text-[var(--color-on-surface-muted)]">
+            <tr
+              class="whitespace-nowrap border-b border-[var(--color-outline)]/10 text-left text-xs font-semibold uppercase tracking-wider text-[var(--color-on-surface-muted)]"
+            >
               <th class="px-4 py-3 align-middle">{{ t('admin.users.colUser') }}</th>
               <th class="px-4 py-3 align-middle">{{ t('admin.common.level') }}</th>
               <th class="px-4 py-3 align-middle">{{ t('admin.users.colRole') }}</th>
@@ -89,65 +162,195 @@
           </thead>
           <tbody>
             @for (user of users(); track user.id) {
-              <tr class="border-b border-[var(--color-outline)]/6 align-middle transition-colors hover:bg-[var(--color-surface)]/70">
+              <tr
+                class="border-b border-[var(--color-outline)]/6 align-middle transition-colors hover:bg-[var(--color-surface)]/70"
+              >
                 <td class="px-4 py-4 align-middle">
                   <div class="flex min-w-0 items-center gap-3">
                     @if (user.avatarUrl) {
-                      <img [src]="user.avatarUrl" [alt]="user.userName || user.email" class="h-9 w-9 rounded-full object-cover" />
+                      <img
+                        [src]="user.avatarUrl"
+                        [alt]="user.userName || user.email"
+                        class="h-9 w-9 rounded-full object-cover"
+                      />
                     } @else {
-                      <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[var(--color-brand-100)] text-xs font-bold text-[var(--color-brand-600)]">
+                      <div
+                        class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[var(--color-brand-100)] text-xs font-bold text-[var(--color-brand-600)]"
+                      >
                         {{ getInitials(user.userName || user.email) }}
                       </div>
                     }
                     <div class="min-w-0">
-                      <p class="truncate font-semibold text-[var(--color-on-surface)]">{{ user.userName || t('admin.common.noName') }}</p>
-                      <p class="truncate text-xs text-[var(--color-on-surface-muted)]">{{ user.email }}</p>
-                      <p class="mt-1 truncate text-[11px] text-[var(--color-on-surface-muted)]">{{ user.oauthProvider || 'LOCAL' }} · {{ emailVerificationLabel(user.emailVerified) }}</p>
+                      <p class="truncate font-semibold text-[var(--color-on-surface)]">
+                        {{ user.userName || t('admin.common.noName') }}
+                      </p>
+                      <p class="truncate text-xs text-[var(--color-on-surface-muted)]">
+                        {{ user.email }}
+                      </p>
+                      <p class="mt-1 truncate text-[11px] text-[var(--color-on-surface-muted)]">
+                        {{ user.oauthProvider || 'LOCAL' }} ·
+                        {{ emailVerificationLabel(user.emailVerified) }}
+                      </p>
                     </div>
                   </div>
                 </td>
                 <td class="px-4 py-4 align-middle">
-                  <span class="inline-flex whitespace-nowrap rounded-full bg-[var(--color-surface-container)] px-2.5 py-1 text-xs font-semibold text-[var(--color-on-surface)]">{{ user.level || t('admin.common.notAvailable') }}</span>
+                  <span
+                    class="inline-flex whitespace-nowrap rounded-full bg-[var(--color-surface-container)] px-2.5 py-1 text-xs font-semibold text-[var(--color-on-surface)]"
+                    >{{ user.level || t('admin.common.notAvailable') }}</span
+                  >
                 </td>
                 <td class="px-4 py-4 align-middle">
-                  <span class="inline-flex whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-semibold" [class]="user.role === 'ADMIN' ? 'bg-[var(--color-brand-100)] text-[var(--color-brand-600)]' : 'bg-slate-100 text-slate-600'">
+                  <span
+                    class="inline-flex whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-semibold"
+                    [class]="
+                      user.role === 'ADMIN'
+                        ? 'bg-[var(--color-brand-100)] text-[var(--color-brand-600)]'
+                        : 'bg-slate-100 text-slate-600'
+                    "
+                  >
                     {{ roleLabel(user.role) }}
                   </span>
                 </td>
                 <td class="px-4 py-4 align-middle">
                   <div class="space-y-1">
-                    <span class="inline-flex whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-semibold" [class]="user.premiumActive ? 'border border-yellow-200 bg-yellow-50 text-yellow-700' : 'bg-slate-100 text-slate-600'">
+                    <span
+                      class="inline-flex whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-semibold"
+                      [class]="
+                        user.premiumActive
+                          ? 'border border-yellow-200 bg-yellow-50 text-yellow-700'
+                          : 'bg-slate-100 text-slate-600'
+                      "
+                    >
                       {{ planLabel(user.plan) }} · {{ premiumStateLabel(user) }}
                     </span>
                     @if (user.premiumExpiresAt) {
-                      <p class="whitespace-nowrap text-[11px] text-[var(--color-on-surface-muted)]">{{ t('admin.users.premiumExpiresAt') }}: {{ user.premiumExpiresAt | date:'dd/MM/yyyy' }}</p>
+                      <p class="whitespace-nowrap text-[11px] text-[var(--color-on-surface-muted)]">
+                        {{ t('admin.users.premiumExpiresAt') }}:
+                        {{ user.premiumExpiresAt | date: 'dd/MM/yyyy' }}
+                      </p>
                     }
                   </div>
                 </td>
                 <td class="px-4 py-4 align-middle">
-                  <span class="inline-flex whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-semibold" [class]="user.deactivatedAt ? 'bg-red-100 text-red-700' : 'bg-emerald-100 text-emerald-700'">
+                  <span
+                    class="inline-flex whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-semibold"
+                    [class]="
+                      user.deactivatedAt
+                        ? 'bg-red-100 text-red-700'
+                        : 'bg-emerald-100 text-emerald-700'
+                    "
+                  >
                     {{ userStatusLabel(user) }}
                   </span>
                 </td>
-                <td class="whitespace-nowrap px-4 py-4 align-middle text-[var(--color-on-surface-muted)]">
-                  {{ user.lastLoginAt ? (user.lastLoginAt | date:'dd/MM/yyyy HH:mm') : t('admin.common.notAvailable') }}
+                <td
+                  class="whitespace-nowrap px-4 py-4 align-middle text-[var(--color-on-surface-muted)]"
+                >
+                  {{
+                    user.lastLoginAt
+                      ? (user.lastLoginAt | date: 'dd/MM/yyyy HH:mm')
+                      : t('admin.common.notAvailable')
+                  }}
                 </td>
-                <td class="whitespace-nowrap px-4 py-4 align-middle text-[var(--color-on-surface-muted)]">{{ user.createdAt | date:'dd/MM/yyyy' }}</td>
+                <td
+                  class="whitespace-nowrap px-4 py-4 align-middle text-[var(--color-on-surface-muted)]"
+                >
+                  {{ user.createdAt | date: 'dd/MM/yyyy' }}
+                </td>
                 <td class="px-4 py-4 align-middle">
-                  <div class="flex min-w-[270px] flex-wrap items-center justify-end gap-2">
-                    <button (click)="openPremiumModal(user)" [disabled]="actionBusy() || !!user.deactivatedAt" class="whitespace-nowrap rounded-xl px-3 py-2 text-xs font-medium text-amber-700 transition-colors hover:bg-amber-50 disabled:cursor-not-allowed disabled:opacity-40">
-                      {{ t('admin.users.managePremiumShort') }}
+                  <div class="flex flex-nowrap items-center justify-end gap-1.5">
+                    <button
+                      type="button"
+                      (click)="openPremiumModal(user)"
+                      [attr.aria-label]="t('admin.users.managePremiumShort')"
+                      [title]="t('admin.users.managePremiumShort')"
+                      [disabled]="actionBusy() || !!user.deactivatedAt"
+                      class="btn-table btn-table-warning"
+                    >
+                      <svg
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        aria-hidden="true"
+                      >
+                        <path d="M2 8l4 10h12l4-10-6 4-4-7-4 7z" />
+                      </svg>
+                      <span class="hidden 2xl:inline">{{
+                        t('admin.users.managePremiumShort')
+                      }}</span>
                     </button>
-                    <button (click)="requestToggleRole(user)" [disabled]="actionBusy() || !!user.deactivatedAt" class="whitespace-nowrap rounded-xl px-3 py-2 text-xs font-medium text-[var(--color-on-surface-muted)] transition-colors hover:bg-[var(--color-surface)] hover:text-[var(--color-brand-600)] disabled:cursor-not-allowed disabled:opacity-40">
-                      {{ t('admin.users.roleChangeConfirm') }}
+                    <button
+                      type="button"
+                      (click)="requestToggleRole(user)"
+                      [attr.aria-label]="t('admin.users.roleChangeConfirm')"
+                      [title]="t('admin.users.roleChangeConfirm')"
+                      [disabled]="actionBusy() || !!user.deactivatedAt"
+                      class="btn-table"
+                    >
+                      <svg
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        aria-hidden="true"
+                      >
+                        <path d="M12 3l7 3v5c0 4.5-3 8.5-7 10-4-1.5-7-5.5-7-10V6z" />
+                      </svg>
+                      <span class="hidden 2xl:inline">{{
+                        t('admin.users.roleChangeConfirm')
+                      }}</span>
                     </button>
                     @if (user.deactivatedAt) {
-                      <button (click)="requestReactivate(user)" [disabled]="actionBusy()" class="whitespace-nowrap rounded-xl px-3 py-2 text-xs font-medium text-emerald-600 transition-colors hover:bg-emerald-50 disabled:cursor-not-allowed disabled:opacity-40">
-                        {{ t('admin.common.reactivate') }}
+                      <button
+                        type="button"
+                        (click)="requestReactivate(user)"
+                        [attr.aria-label]="t('admin.common.reactivate')"
+                        [title]="t('admin.common.reactivate')"
+                        [disabled]="actionBusy()"
+                        class="btn-table btn-table-success"
+                      >
+                        <svg
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          stroke-width="2"
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                          aria-hidden="true"
+                        >
+                          <path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
+                          <path d="M3 3v5h5" />
+                        </svg>
+                        <span class="hidden 2xl:inline">{{ t('admin.common.reactivate') }}</span>
                       </button>
                     } @else {
-                      <button (click)="requestDeactivate(user)" [disabled]="actionBusy()" class="whitespace-nowrap rounded-xl px-3 py-2 text-xs font-medium text-red-500 transition-colors hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-40">
-                        {{ t('admin.common.deactivate') }}
+                      <button
+                        type="button"
+                        (click)="requestDeactivate(user)"
+                        [attr.aria-label]="t('admin.common.deactivate')"
+                        [title]="t('admin.common.deactivate')"
+                        [disabled]="actionBusy()"
+                        class="btn-table btn-table-danger"
+                      >
+                        <svg
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          stroke-width="2"
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                          aria-hidden="true"
+                        >
+                          <circle cx="12" cy="12" r="9" />
+                          <path d="M5.6 5.6l12.8 12.8" />
+                        </svg>
+                        <span class="hidden 2xl:inline">{{ t('admin.common.deactivate') }}</span>
                       </button>
                     }
                   </div>
@@ -159,36 +362,91 @@
       </div>
 
       <div class="mt-4">
-        <app-admin-pagination [currentPage]="page()" [totalPages]="totalPages()" [totalElements]="totalElements()" (pageChange)="onPageChange($event)" />
+        <app-admin-pagination
+          [currentPage]="page()"
+          [totalPages]="totalPages()"
+          [totalElements]="totalElements()"
+          (pageChange)="onPageChange($event)"
+        />
       </div>
     }
 
     @if (confirmOpen()) {
-      <app-admin-confirm-dialog [title]="confirmTitle()" [message]="confirmMessage()" [confirmLabel]="confirmLabel()" [danger]="confirmDanger()" [busy]="actionBusy()" (confirmed)="onConfirmed()" (cancelled)="onCancelled()" />
+      <app-admin-confirm-dialog
+        [title]="confirmTitle()"
+        [message]="confirmMessage()"
+        [confirmLabel]="confirmLabel()"
+        [danger]="confirmDanger()"
+        [busy]="actionBusy()"
+        (confirmed)="onConfirmed()"
+        (cancelled)="onCancelled()"
+      />
     }
 
     @if (premiumUser(); as user) {
-      <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/35 p-4" (click)="closePremiumModal()">
+      <div
+        class="fixed inset-0 z-50 flex items-center justify-center bg-black/35 p-4"
+        (click)="closePremiumModal()"
+      >
         <div class="admin-surface-card w-full max-w-md p-6" (click)="$event.stopPropagation()">
-          <h2 class="text-lg font-semibold text-[var(--color-on-surface)]">{{ t('admin.users.premiumTitle') }}</h2>
-          <p class="mt-2 text-sm leading-6 text-[var(--color-on-surface-muted)]">{{ user.email }}</p>
-          <label class="mt-5 block text-sm font-semibold text-[var(--color-on-surface)]">
+          <h2 class="text-lg font-semibold text-[var(--color-on-surface)]">
+            {{ t('admin.users.premiumTitle') }}
+          </h2>
+          <p class="mt-2 text-sm leading-6 text-[var(--color-on-surface-muted)]">
+            {{ user.email }}
+          </p>
+          <div class="mt-5 block text-sm font-semibold text-[var(--color-on-surface)]">
             {{ t('admin.users.premiumPackageLabel') }}
-            <select class="mt-2 min-h-11 w-full rounded-xl border border-[var(--color-outline)]/15 bg-white px-3 text-sm outline-none focus:border-[var(--color-brand-500)] disabled:bg-[var(--color-surface)] disabled:opacity-60" [ngModel]="selectedPackage()" (ngModelChange)="selectedPackage.set($event)" [disabled]="actionBusy()">
-              @for (pkg of premiumPackages; track pkg) {
-                <option [value]="pkg">{{ premiumPackageLabel(pkg) }}</option>
-              }
-            </select>
-          </label>
+            <ng-select
+              class="mt-2"
+              appendTo="body"
+              [items]="packageOptions()"
+              bindLabel="label"
+              bindValue="value"
+              [ngModel]="selectedPackage()"
+              (ngModelChange)="selectedPackage.set($event)"
+              [clearable]="false"
+              [searchable]="false"
+              [disabled]="actionBusy()"
+            ></ng-select>
+          </div>
           @if (user.premiumStartedAt || user.premiumExpiresAt) {
-            <div class="mt-4 rounded-xl bg-[var(--color-surface)] p-3 text-xs text-[var(--color-on-surface-muted)]">
-              <p>{{ t('admin.users.premiumStartsAt') }}: {{ user.premiumStartedAt ? (user.premiumStartedAt | date:'dd/MM/yyyy HH:mm') : t('admin.common.notAvailable') }}</p>
-              <p class="mt-1">{{ t('admin.users.premiumExpiresAt') }}: {{ user.premiumExpiresAt ? (user.premiumExpiresAt | date:'dd/MM/yyyy HH:mm') : t('admin.common.notAvailable') }}</p>
+            <div
+              class="mt-4 rounded-xl bg-[var(--color-surface)] p-3 text-xs text-[var(--color-on-surface-muted)]"
+            >
+              <p>
+                {{ t('admin.users.premiumStartsAt') }}:
+                {{
+                  user.premiumStartedAt
+                    ? (user.premiumStartedAt | date: 'dd/MM/yyyy HH:mm')
+                    : t('admin.common.notAvailable')
+                }}
+              </p>
+              <p class="mt-1">
+                {{ t('admin.users.premiumExpiresAt') }}:
+                {{
+                  user.premiumExpiresAt
+                    ? (user.premiumExpiresAt | date: 'dd/MM/yyyy HH:mm')
+                    : t('admin.common.notAvailable')
+                }}
+              </p>
             </div>
           }
           <div class="mt-6 flex justify-end gap-3">
-            <button (click)="closePremiumModal()" [disabled]="actionBusy()" class="rounded-xl border border-[var(--color-outline)]/12 bg-white px-4 py-2.5 text-sm font-medium text-[var(--color-on-surface-muted)] transition-colors hover:bg-[var(--color-surface)] disabled:cursor-not-allowed disabled:opacity-50">{{ t('admin.common.cancel') }}</button>
-            <button (click)="confirmPremiumGrant()" [disabled]="actionBusy()" class="rounded-xl bg-[var(--color-brand-500)] px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[var(--color-brand-600)] disabled:cursor-not-allowed disabled:opacity-50">{{ actionBusy() ? t('admin.common.processing') : t('admin.users.premiumGrant') }}</button>
+            <button
+              (click)="closePremiumModal()"
+              [disabled]="actionBusy()"
+              class="rounded-xl border border-[var(--color-outline)]/12 bg-white px-4 py-2.5 text-sm font-medium text-[var(--color-on-surface-muted)] transition-colors hover:bg-[var(--color-surface)] disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              {{ t('admin.common.cancel') }}
+            </button>
+            <button
+              (click)="confirmPremiumGrant()"
+              [disabled]="actionBusy()"
+              class="rounded-xl bg-[var(--color-brand-500)] px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[var(--color-brand-600)] disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              {{ actionBusy() ? t('admin.common.processing') : t('admin.users.premiumGrant') }}
+            </button>
           </div>
         </div>
       </div>

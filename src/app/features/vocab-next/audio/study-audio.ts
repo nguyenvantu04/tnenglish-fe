@@ -1,4 +1,5 @@
 import { Injectable } from '@angular/core';
+import { safeMediaUrl } from './media-url';
 
 @Injectable({ providedIn: 'root' })
 export class StudyAudio {
@@ -6,11 +7,12 @@ export class StudyAudio {
 
   play(url: string | null): void {
     this.stop();
-    if (!url || typeof Audio === 'undefined') {
+    const safeUrl = safeMediaUrl(url);
+    if (!safeUrl || typeof Audio === 'undefined') {
       return;
     }
     try {
-      const audio = new Audio(url);
+      const audio = new Audio(safeUrl);
       this.current = audio;
       void audio.play().catch(() => undefined);
     } catch {
@@ -18,7 +20,25 @@ export class StudyAudio {
     }
   }
 
+  speak(text: string, lang: 'en-US' | 'en-GB' = 'en-US'): void {
+    this.stop();
+    const spoken = text.trim();
+    if (!spoken || typeof speechSynthesis === 'undefined') {
+      return;
+    }
+    if (typeof SpeechSynthesisUtterance !== 'function') {
+      return;
+    }
+    const utterance = new SpeechSynthesisUtterance(spoken);
+    utterance.lang = lang;
+    speechSynthesis.cancel();
+    speechSynthesis.speak(utterance);
+  }
+
   stop(): void {
+    if (typeof speechSynthesis !== 'undefined') {
+      speechSynthesis.cancel();
+    }
     if (!this.current) return;
     this.current.pause();
     this.current.src = '';

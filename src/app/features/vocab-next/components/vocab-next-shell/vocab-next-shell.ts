@@ -18,6 +18,7 @@ export class VocabNextShellComponent {
   private readonly destroyRef = inject(DestroyRef);
 
   readonly drawerOpen = signal(false);
+  readonly compactHeader = signal(isVocabDetail(this.router.url));
 
   constructor() {
     this.router.events
@@ -25,7 +26,10 @@ export class VocabNextShellComponent {
         filter((event): event is NavigationEnd => event instanceof NavigationEnd),
         takeUntilDestroyed(this.destroyRef),
       )
-      .subscribe(() => this.drawerOpen.set(false));
+      .subscribe((event) => {
+        this.drawerOpen.set(false);
+        this.compactHeader.set(isVocabDetail(event.urlAfterRedirects));
+      });
   }
 
   openDrawer(): void {
@@ -35,4 +39,9 @@ export class VocabNextShellComponent {
   closeDrawer(): void {
     this.drawerOpen.set(false);
   }
+}
+
+function isVocabDetail(url: string): boolean {
+  const path = url.split(/[?#]/, 1)[0].replace(/\/+$/, '');
+  return path.startsWith('/vocab/') && path !== '/vocab';
 }

@@ -11,6 +11,15 @@ const required = [
   'errors.writesDisabled',
   'scope.learnedBody',
   'scope.gamesBody',
+  'games.shooter.modeLabel',
+  'games.shooter.meaning.name',
+  'games.shooter.meaning.steps.1',
+  'games.shooter.meaning.steps.2',
+  'games.shooter.meaning.steps.3',
+  'games.shooter.meaning.notEnoughMeanings',
+  'games.shooter.meaning.levelPassed',
+  'games.shooter.typing.name',
+  'games.shooter.typing.steps.1',
 ];
 
 describe('vocabNext translations', () => {
@@ -22,7 +31,21 @@ describe('vocabNext translations', () => {
       }
     }
   });
+
+  it('keeps Vietnamese and English shooter key sets aligned', () => {
+    const vi = JSON.parse(readFileSync('public/i18n/vi.json', 'utf8')).vocabNext.games.shooter;
+    const en = JSON.parse(readFileSync('public/i18n/en.json', 'utf8')).vocabNext.games.shooter;
+    expect(leafKeys(vi)).toEqual(leafKeys(en));
+  });
 });
+
+function leafKeys(source: unknown, prefix = ''): string[] {
+  if (typeof source === 'string') return [prefix];
+  if (!source || typeof source !== 'object') return [];
+  return Object.entries(source as Record<string, unknown>)
+    .flatMap(([key, value]) => leafKeys(value, prefix ? `${prefix}.${key}` : key))
+    .sort();
+}
 
 function readPath(source: unknown, path: string): unknown {
   return path

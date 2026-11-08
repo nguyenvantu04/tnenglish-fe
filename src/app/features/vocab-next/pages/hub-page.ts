@@ -3,6 +3,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { TranslocoDirective } from '@jsverse/transloco';
+import { StrokeIcon } from '../../../shared/components/stroke-icon/stroke-icon';
 import {
   Subject,
   catchError,
@@ -15,6 +16,7 @@ import {
   tap,
 } from 'rxjs';
 import { VocabularyNextApi } from '../api/vocabulary-next.api';
+import { visibleCatalogDescription } from '../catalog/catalog-copy';
 import {
   CategoryDto,
   CollectionCardDto,
@@ -26,7 +28,7 @@ import {
 @Component({
   selector: 'app-vocab-hub',
   standalone: true,
-  imports: [RouterLink, ReactiveFormsModule, TranslocoDirective],
+  imports: [RouterLink, ReactiveFormsModule, StrokeIcon, TranslocoDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="mx-auto max-w-6xl px-4 py-7 sm:px-6 lg:px-8" *transloco="let t">
@@ -49,7 +51,7 @@ import {
             class="btn-primary inline-flex min-h-11 items-center gap-2"
             routerLink="/vocab/daily/setup"
           >
-            <span aria-hidden="true">↻</span>{{ t('vocabNext.hub.dueCta') }}
+            <app-stroke-icon name="refresh" />{{ t('vocabNext.hub.dueCta') }}
           </a>
         </div>
       </header>
@@ -70,8 +72,8 @@ import {
               [class.bg-emerald-500/10]="st.dueToday === 0"
               [class.text-emerald-700]="st.dueToday === 0"
               aria-hidden="true"
-              >{{ st.dueToday > 0 ? '⏰' : '✓' }}</span
-            >
+              ><app-stroke-icon [name]="st.dueToday > 0 ? 'clock' : 'check'" iconClass="h-5 w-5"
+            /></span>
             <div>
               <p class="font-semibold text-[var(--color-on-surface)]">
                 {{
@@ -107,8 +109,8 @@ import {
             <span
               class="grid h-10 w-10 shrink-0 place-items-center rounded-[10px] bg-[var(--color-brand-100)] text-[var(--color-brand-600)]"
               aria-hidden="true"
-              >▣</span
-            >
+              ><app-stroke-icon name="book" iconClass="h-5 w-5"
+            /></span>
             <div class="min-w-0">
               <p
                 class="tabular-nums font-display text-2xl font-bold text-[var(--color-on-surface)]"
@@ -127,8 +129,8 @@ import {
             <span
               class="grid h-10 w-10 shrink-0 place-items-center rounded-[10px] bg-amber-500/10 text-amber-700"
               aria-hidden="true"
-              >◷</span
-            >
+              ><app-stroke-icon name="clock" iconClass="h-5 w-5"
+            /></span>
             <div>
               <p
                 class="tabular-nums font-display text-2xl font-bold text-[var(--color-on-surface)]"
@@ -144,8 +146,8 @@ import {
             <span
               class="grid h-10 w-10 shrink-0 place-items-center rounded-[10px] bg-emerald-500/10 text-emerald-700"
               aria-hidden="true"
-              >♕</span
-            >
+              ><app-stroke-icon name="award" iconClass="h-5 w-5"
+            /></span>
             <div>
               <p
                 class="tabular-nums font-display text-2xl font-bold text-[var(--color-on-surface)]"
@@ -169,7 +171,10 @@ import {
             {{ t('vocabNext.hub.search') }}
           </label>
           <div class="field flex min-h-11 items-center gap-2 px-4">
-            <span class="text-[var(--color-on-surface-muted)]" aria-hidden="true">⌕</span>
+            <app-stroke-icon
+              name="search"
+              iconClass="h-4 w-4 text-[var(--color-on-surface-muted)]"
+            />
             <input
               id="vocab-search"
               class="w-full border-none bg-transparent text-sm shadow-none outline-none"
@@ -180,7 +185,7 @@ import {
         </form>
 
         <div
-          class="flex gap-1 overflow-x-auto rounded-[12px] bg-[var(--color-surface-container)]/70 p-1"
+          class="scrollbar-none flex gap-1 overflow-x-auto overflow-y-hidden overscroll-x-contain rounded-[12px] bg-[var(--color-surface-container)]/70 p-1"
           role="tablist"
           [attr.aria-label]="t('vocabNext.hub.categoryLabel')"
         >
@@ -237,7 +242,7 @@ import {
         </div>
       } @else if (collections().length === 0) {
         <div class="app-card flex flex-col items-center rounded-[12px] p-10 text-center">
-          <span class="text-4xl" aria-hidden="true">▤</span>
+          <app-stroke-icon name="book" iconClass="h-10 w-10 text-[var(--color-brand-600)]" />
           <h2 class="mt-3 font-display text-xl text-[var(--color-on-surface)]">
             {{ t('vocabNext.hub.emptyTitle') }}
           </h2>
@@ -267,9 +272,9 @@ import {
                     ></div>
                     <div class="absolute inset-0 flex items-center justify-center">
                       <span
-                        class="grid h-16 w-16 place-items-center rounded-[18px] bg-[var(--color-surface-bright)]/80 text-3xl text-[var(--color-brand-600)] shadow-sm"
+                        class="grid h-16 min-w-16 place-items-center rounded-[18px] bg-[var(--color-surface-bright)]/80 px-3 font-display text-2xl font-bold text-[var(--color-brand-600)] shadow-sm"
                         aria-hidden="true"
-                        >▤</span
+                        >{{ card.level || 'Aa' }}</span
                       >
                     </div>
                   }
@@ -290,8 +295,8 @@ import {
                     <span
                       class="grid h-9 w-9 shrink-0 place-items-center rounded-[10px] bg-[var(--color-brand-100)] text-[var(--color-brand-600)]"
                       aria-hidden="true"
-                      >▣</span
-                    >
+                      ><app-stroke-icon name="book" iconClass="h-5 w-5"
+                    /></span>
                     <div class="min-w-0">
                       <h2
                         class="line-clamp-2 font-display text-lg font-semibold leading-6 text-[var(--color-on-surface)] group-hover:text-[var(--color-brand-600)]"
@@ -301,7 +306,7 @@ import {
                       <p
                         class="mt-1 line-clamp-2 min-h-10 text-sm leading-5 text-[var(--color-on-surface-muted)]"
                       >
-                        {{ card.description || t('recommendations.vocabFallback') }}
+                        {{ visibleDescription(card) || t('recommendations.vocabFallback') }}
                       </p>
                     </div>
                   </div>
@@ -442,6 +447,9 @@ export class HubPage {
       .subscribe({ next: (st) => this.stats.set(st), error: () => this.stats.set(null) });
   }
 
+  visibleDescription(card: CollectionCardDto): string | null {
+    return visibleCatalogDescription(card.description, card.totalWords);
+  }
   categoryName(item: CategoryDto): string {
     return item.name.replace(/^Từ vựng\s+/i, '');
   }
