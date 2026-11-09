@@ -1521,12 +1521,12 @@
       },
       "quiz": {
         "title": "Thám Tử Ngữ Cảnh",
-        "desc": "Điền từ còn khuyết vào câu tiếng Anh. Luyện tập không giới hạn giờ; thử thách 8 hoặc 12 giây.",
+        "desc": "Chọn từ tiếng Anh điền vào chỗ trống trong câu. Luyện tập không giới hạn giờ; thử thách 8 hoặc 12 giây.",
         "badge": "Clozemaster",
-        "blurb": "Điền từ còn thiếu trong câu. Luyện tập không giờ, hoặc thử thách có đồng hồ.",
+        "blurb": "Chọn từ tiếng Anh phù hợp với câu. Luyện tập không giờ, hoặc thử thách có đồng hồ.",
         "meta": "Chọn đáp án · phím 1–4",
         "steps": {
-          "1": "Đọc câu và nghĩa gợi ý.",
+          "1": "Đọc câu có chỗ trống; có thể mở gợi ý nghĩa khi cần.",
           "2": "Chọn đáp án hoặc bấm phím 1–4.",
           "3": "Đổi nhịp Quiz ở thanh cấu hình: luyện tập, 8 giây hoặc 12 giây."
         },
@@ -1538,7 +1538,17 @@
         "paceChallenge12": "Thử thách 12 giây",
         "contextExample": "Câu ngữ cảnh hoàn chỉnh:",
         "streakFire": "Chuỗi liên hoàn!",
-        "meaningPrompt": "Nghĩa gợi ý:"
+        "meaningPrompt": "Nghĩa gợi ý:",
+        "targetWord": "Từ cần hiểu:",
+        "chooseMeaning": "Chọn nghĩa đúng của từ tiếng Anh",
+        "chooseWord": "Chọn từ tiếng Anh điền vào chỗ trống",
+        "answerHint": "Chọn một đáp án · nhấn phím 1–4",
+        "questionCount": "Câu {{current}} / {{total}}",
+        "roundProgress": "Tiến độ ván chơi",
+        "showPronunciation": "Hiện hỗ trợ phát âm",
+        "hidePronunciation": "Ẩn hỗ trợ phát âm",
+        "showHint": "Hiện gợi ý nghĩa",
+        "hideHint": "Ẩn gợi ý nghĩa"
       },
       "matching": {
         "title": "Ghép Cặp Liên Hoàn",
@@ -1552,7 +1562,8 @@
           "3": "Ghép sai sẽ nháy rồi trả về. Ghép đúng để giữ combo."
         },
         "englishColumn": "Từ tiếng Anh (Phím 1–5)",
-        "meaningColumn": "Nghĩa tiếng Việt (Phím 6–0)",
+        "meaningColumn": "Nghĩa tiếng Việt (Phím 6–9, 0)",
+        "progressLabel": "Tiến độ ghép cặp",
         "pairsRemaining": "Đã ghép {{matched}} / {{total}} cặp",
         "matchedBadge": "Đã ghép"
       },

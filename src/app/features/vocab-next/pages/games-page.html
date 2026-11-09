@@ -1490,13 +1490,22 @@
 
       <div class="flex flex-wrap items-center gap-2 text-xs font-semibold tabular-nums sm:text-sm">
         <span
-          class="rounded-full bg-[var(--color-brand-50)] px-3 py-1 text-[var(--color-brand-700)]"
+          class="relative rounded-full bg-[var(--color-brand-50)] px-3 py-1 text-[var(--color-brand-700)]"
+          data-quiz-score
         >
           {{ t('vocabNext.games.score') }}: {{ score() }}
+          @if (quizFeedbackKind() === 'correct') {
+            @for (event of [quizIndex()]; track event) {
+              <span
+                class="match-score-addition pointer-events-none absolute right-2 top-0 z-10 rounded-full bg-[var(--color-surface-bright)] px-2 text-sm font-bold tabular-nums text-emerald-700"
+                aria-hidden="true"
+                >+{{ quizPointsAwarded() }}</span
+              >
+            }
+          }
         </span>
         <span
           class="relative inline-flex items-center gap-1 rounded-full bg-[color-mix(in_srgb,var(--color-gold-500)_15%,transparent)] px-3 py-1 text-[var(--color-gold-600)] transition"
-          [class.game-pop]="isAtLeast(combo(), 3)"
           [attr.aria-label]="comboAriaLabel()"
         >
           <app-stroke-icon name="flame" iconClass="h-3.5 w-3.5" />
@@ -1508,20 +1517,25 @@
         <span
           class="rounded-full border border-[var(--hairline-strong)] bg-[var(--color-surface-bright)] px-3 py-1 text-[var(--color-on-surface)]"
         >
-          {{ quizIndex() + 1 }} / {{ quizQuestions().length }}
+          {{
+            t('vocabNext.games.quiz.questionCount', {
+              current: quizIndex() + 1,
+              total: quizQuestions().length,
+            })
+          }}
         </span>
       </div>
     </header>
 
     @if (currentQuizQuestion(); as q) {
       <article
-        class="app-card relative overflow-hidden rounded-[16px] border-2 border-b-4 border-[var(--hairline-strong)] p-6 sm:p-8"
+        class="relative overflow-hidden rounded-[12px] border border-[var(--hairline-strong)] bg-[var(--color-surface-bright)] p-4 text-[var(--color-on-surface)] shadow-[var(--shadow-admin-surface)] sm:p-6"
         [class.game-shake]="
           quizSelectedChoice() !== null && quizSelectedChoice() !== q.correctAnswer
         "
       >
-        <!-- Countdown is challenge-only. Practice keeps the same slot so layout does not jump. -->
-        <div class="mb-6">
+        <!-- Reference: Wordwall Quiz keeps the timer separate from the question and choices. -->
+        <div class="mb-4">
           <div
             class="mb-1.5 flex items-center justify-between text-xs font-semibold tabular-nums text-[var(--color-on-surface-muted)]"
           >
@@ -1532,12 +1546,12 @@
             }}</span>
             @if (!quizUnlimited()) {
               <span [class.text-rose-600]="isAtMost(quizSecondsLeft(), 2)"
-                >{{ quizSecondsLeft() }}{{ t('vocabNext.common.secondsShort') }}</span
+                >{{ quizSecondsLeft() }} {{ t('vocabNext.common.secondsShort') }}</span
               >
             }
           </div>
           <div
-            class="h-3 w-full overflow-hidden rounded-full bg-[var(--color-surface-container)]"
+            class="h-1.5 w-full overflow-hidden rounded-full bg-[var(--color-surface-container)]"
             role="progressbar"
             [attr.aria-label]="
               quizUnlimited()
@@ -1550,7 +1564,7 @@
             [attr.aria-valuetext]="
               quizUnlimited()
                 ? t('vocabNext.games.quiz.noTimer')
-                : quizSecondsLeft() + t('vocabNext.common.secondsShort')
+                : quizSecondsLeft() + ' ' + t('vocabNext.common.secondsShort')
             "
           >
             <div
@@ -1569,15 +1583,13 @@
           </div>
         </div>
 
-        <!-- Clozemaster Interactive Sentence Display + Meaning Clue -->
-        <div class="mb-6 text-center">
-          <div class="mb-4 inline-flex flex-wrap items-center justify-center gap-2">
-            <span
-              class="inline-flex items-center gap-1 rounded-full bg-[var(--color-surface-container)] px-3 py-0.5 text-xs font-bold uppercase text-[var(--color-brand-700)]"
-            >
-              <app-stroke-icon name="search" iconClass="h-3.5 w-3.5" />
-              <span>{{ t('vocabNext.games.quiz.title') }}</span>
-            </span>
+        <!-- Reference: Wordwall Quiz puts one prominent question immediately above its answers.
+             Clozemaster reference: choose the English word to complete the sentence. -->
+        <div class="mb-4 text-center">
+          <h2 id="quiz-instruction" class="mb-3 font-display text-lg font-bold sm:text-xl">
+            {{ t('vocabNext.games.quiz.chooseWord') }}
+          </h2>
+          <div class="mb-3 inline-flex flex-wrap items-center justify-center gap-2">
             @if (q.word.partOfSpeech) {
               <span
                 class="rounded-full border border-[var(--hairline-strong)] px-2.5 py-0.5 text-xs font-semibold uppercase text-[var(--color-on-surface-muted)]"
@@ -1595,13 +1607,13 @@
           </div>
 
           @if (q.hasCloze) {
-            <!-- Sentence Blank Box (Inspired by Kurdlingo FillBlank & Clozemaster) -->
+            <!-- Clozemaster reference: sentence-led recall. Word-to-meaning keeps the target visible. -->
             <div
-              class="mx-auto max-w-2xl rounded-2xl border-2 border-[var(--hairline-strong)] bg-[var(--color-surface)] p-5 text-xl leading-relaxed font-bold text-[var(--color-on-surface)] sm:text-2xl"
+              class="mx-auto max-w-3xl py-2 text-xl leading-relaxed font-semibold text-[var(--color-on-surface)] sm:py-3 sm:text-3xl"
             >
               <span>{{ q.clozeBefore }}</span>
               <span
-                class="mx-1.5 inline-block min-w-28 rounded-lg border-b-4 px-3 py-0.5 font-display font-extrabold transition"
+                class="mx-1 inline-block rounded-md border-b-2 px-2 py-0.5 font-display font-bold"
                 [class.border-[var(--color-brand-500)]]="!quizSelectedChoice()"
                 [class.bg-[var(--color-brand-50)]]="!quizSelectedChoice()"
                 [class.text-[var(--color-brand-600)]]="!quizSelectedChoice()"
@@ -1609,65 +1621,23 @@
                 [class.bg-emerald-500/15]="quizSelectedChoice() !== null"
                 [class.text-emerald-700]="quizSelectedChoice() !== null"
               >
-                {{ quizSelectedChoice() ? q.word.word : '_______' }}
+                {{ quizSelectedChoice() !== null ? q.word.word : '_______' }}
               </span>
               <span>{{ q.clozeAfter }}</span>
             </div>
           }
-
-          <!-- Target Prompt & Audio -->
-          <div class="mt-4 flex flex-wrap items-center justify-center gap-3">
-            <span
-              class="inline-flex items-center gap-1 text-sm font-semibold text-[var(--color-on-surface-muted)]"
-            >
-              <app-stroke-icon name="sparkles" iconClass="h-4 w-4 text-[var(--color-brand-600)]" />
-              <span>{{ t('vocabNext.games.quiz.meaningPrompt') }}</span>
-            </span>
-            <h2
-              class="font-display text-2xl font-extrabold tracking-tight text-[var(--color-brand-600)] sm:text-3xl"
-            >
-              {{ q.prompt }}
-            </h2>
-            @if (q.word.pronunciation) {
-              <span class="font-ipa text-sm text-[var(--color-on-surface-muted)]">
-                {{ q.word.pronunciation }}
-              </span>
-            }
-            <button
-              type="button"
-              class="relative inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-[var(--hairline-strong)] bg-[var(--color-surface)] text-sm text-[var(--color-brand-600)] transition hover:bg-[var(--color-brand-50)] before:absolute before:-inset-2 before:content-['']"
-              [attr.aria-label]="t('vocabNext.games.listenWord')"
-              (click)="speakWord(q.word)"
-            >
-              <app-stroke-icon name="volume" iconClass="h-4 w-4" />
-            </button>
-          </div>
         </div>
 
-        <div class="mb-4 min-h-[4.5rem]" aria-live="assertive">
-          @if (quizFeedbackText()) {
-            <p
-              class="rounded-[12px] px-4 py-3 text-sm font-bold"
-              role="status"
-              [class.bg-emerald-500/15]="quizFeedbackKind() === 'correct'"
-              [class.text-emerald-700]="quizFeedbackKind() === 'correct'"
-              [class.bg-rose-500/15]="quizFeedbackKind() === 'wrong'"
-              [class.text-rose-700]="quizFeedbackKind() === 'wrong'"
-              [class.bg-amber-500/15]="quizFeedbackKind() === 'timeout'"
-              [class.text-amber-800]="quizFeedbackKind() === 'timeout'"
-            >
-              <span class="mr-1" aria-hidden="true">{{ quizFeedbackIcon() }}</span>
-              {{ quizFeedbackText() }}
-            </p>
-          }
-        </div>
+        <p class="sr-only" role="status" aria-live="assertive" aria-atomic="true">
+          {{ quizFeedbackText() }}
+        </p>
 
-        <!-- 4 3D Tactile Answer Cards with Keyboard Badges [1..4] -->
-        <div class="grid gap-3.5 sm:grid-cols-2">
+        <!-- Wordwall Quiz reference: answer choices directly follow the question. -->
+        <div class="grid gap-3 sm:grid-cols-2" role="group" aria-labelledby="quiz-instruction">
           @for (choice of q.choices; track choice; let idx = $index) {
             <button
               type="button"
-              class="group flex min-h-16 items-center justify-between gap-3 rounded-[16px] border-2 border-b-4 px-5 py-3.5 text-left text-base font-bold transition hover:-translate-y-0.5 active:translate-y-0.5 disabled:cursor-default"
+              class="group flex min-h-16 items-center justify-between gap-3 rounded-[12px] border px-4 py-3 text-left text-base font-semibold disabled:cursor-default"
               [class.border-[var(--color-outline)]]="
                 !quizSelectedChoice() ||
                 (choice !== q.correctAnswer && quizSelectedChoice() !== choice)
@@ -1732,6 +1702,97 @@
             </button>
           }
         </div>
+        <!-- Optional meaning hint; recreate the native disclosure on each new question. -->
+        <div
+          class="mt-3 flex h-20 flex-wrap content-center items-center justify-center gap-x-3 gap-y-1 overflow-y-auto px-1 text-center"
+          data-quiz-support
+        >
+          @if (quizSelectedChoice() === null) {
+            @for (question of [q]; track question) {
+              <details
+                class="group max-w-full text-sm text-[var(--color-on-surface-muted)]"
+                data-quiz-hint
+              >
+                <summary
+                  class="inline-flex min-h-8 cursor-pointer list-none items-center gap-1.5 rounded-lg px-3 text-xs font-semibold text-[var(--color-brand-600)] hover:bg-[var(--color-brand-50)] [&::-webkit-details-marker]:hidden"
+                >
+                  <span class="group-open:hidden">{{ t('vocabNext.games.quiz.showHint') }}</span>
+                  <span class="hidden group-open:inline">{{
+                    t('vocabNext.games.quiz.hideHint')
+                  }}</span>
+                </summary>
+                <p class="mt-1 px-3 text-sm leading-5" data-quiz-meaning>
+                  {{ q.word.meaning }}
+                </p>
+              </details>
+            }
+          } @else {
+            <p class="text-xs font-medium text-[var(--color-on-surface-muted)]">
+              {{ t('vocabNext.games.quiz.meaningPrompt') }}
+            </p>
+            <h2
+              class="max-w-full break-words text-base font-semibold leading-6 text-[var(--color-on-surface)]"
+            >
+              {{ q.word.meaning }}
+            </h2>
+            <div data-quiz-pronunciation>
+              <div class="flex flex-wrap items-center justify-center gap-2">
+                @if (q.word.pronunciation) {
+                  <span class="font-ipa text-sm leading-8">{{ q.word.pronunciation }}</span>
+                }
+                <button
+                  type="button"
+                  class="relative inline-flex h-8 items-center justify-center gap-2 rounded-lg px-2 text-xs font-semibold text-[var(--color-brand-600)] before:absolute before:-inset-1 before:content-[''] hover:bg-[var(--color-brand-50)]"
+                  (click)="speakWord(q.word)"
+                >
+                  <app-stroke-icon name="volume" iconClass="h-4 w-4" />
+                  {{ t('vocabNext.games.listenWord') }}
+                </button>
+              </div>
+            </div>
+          }
+        </div>
+        <footer
+          class="mt-3 flex flex-wrap items-center justify-between gap-3 border-t border-[var(--hairline)] pt-3"
+        >
+          <p class="text-xs text-[var(--color-on-surface-muted)]">
+            {{ t('vocabNext.games.quiz.answerHint') }}
+          </p>
+          <button
+            type="button"
+            class="relative inline-flex h-8 items-center gap-2 rounded-lg px-2 text-xs font-semibold text-[var(--color-on-surface-muted)] before:absolute before:-inset-1 before:content-[''] hover:bg-[var(--color-brand-50)]"
+            [attr.aria-pressed]="soundEnabled()"
+            (click)="toggleSound()"
+          >
+            <app-stroke-icon [name]="soundEnabled() ? 'volume' : 'volume-x'" iconClass="h-4 w-4" />
+            {{ t(soundEnabled() ? 'vocabNext.games.soundOn' : 'vocabNext.games.soundOff') }}
+          </button>
+          <button
+            type="button"
+            class="relative inline-flex h-8 items-center gap-2 rounded-lg px-2 text-xs font-semibold text-[var(--color-on-surface-muted)] before:absolute before:-inset-1 before:content-[''] hover:bg-[var(--color-brand-50)]"
+            [attr.aria-pressed]="autoSpeak()"
+            (click)="toggleAutoSpeak()"
+          >
+            <app-stroke-icon name="speech" iconClass="h-4 w-4" />
+            {{ t(autoSpeak() ? 'vocabNext.games.autoSpeakOn' : 'vocabNext.games.autoSpeakOff') }}
+          </button>
+          <div
+            class="h-1.5 w-full overflow-hidden rounded-full bg-[var(--color-surface-container)]"
+            role="progressbar"
+            [attr.aria-label]="t('vocabNext.games.quiz.roundProgress')"
+            [attr.aria-valuemin]="0"
+            [attr.aria-valuemax]="quizQuestions().length"
+            [attr.aria-valuenow]="quizIndex() + (quizSelectedChoice() !== null ? 1 : 0)"
+          >
+            <div
+              class="h-full rounded-full bg-[var(--color-brand-500)]"
+              [style.width.%]="
+                ((quizIndex() + (quizSelectedChoice() !== null ? 1 : 0)) / quizQuestions().length) *
+                100
+              "
+            ></div>
+          </div>
+        </footer>
       </article>
     }
   }
@@ -1759,9 +1820,19 @@
 
       <div class="flex flex-wrap items-center gap-2 text-xs font-semibold tabular-nums sm:text-sm">
         <span
-          class="rounded-full bg-[var(--color-brand-50)] px-3 py-1 text-[var(--color-brand-700)]"
+          class="relative rounded-full bg-[var(--color-brand-50)] px-3 py-1 text-[var(--color-brand-700)]"
+          data-match-score
         >
           {{ t('vocabNext.games.score') }}: {{ score() }}
+          @if (matchFeedbackKind() === 'correct') {
+            @for (event of [matchedPairsCount()]; track event) {
+              <span
+                class="match-score-addition pointer-events-none absolute right-2 top-0 z-10 rounded-full bg-[var(--color-surface-bright)] px-2 text-sm font-bold tabular-nums text-emerald-700"
+                aria-hidden="true"
+                >+100</span
+              >
+            }
+          }
         </span>
         <span
           class="relative inline-flex items-center gap-1 rounded-full bg-[color-mix(in_srgb,var(--color-gold-500)_15%,transparent)] px-3 py-1 text-[var(--color-gold-600)]"
@@ -1780,35 +1851,23 @@
             name="clock"
             iconClass="h-3.5 w-3.5 text-[var(--color-on-surface-muted)]"
           />
-          <span>{{ elapsedSeconds() }}{{ t('vocabNext.common.secondsShort') }}</span>
+          <span>{{ elapsedSeconds() }} {{ t('vocabNext.common.secondsShort') }}</span>
         </span>
       </div>
     </header>
 
-    @if (matchFeedbackText()) {
-      <p
-        class="mb-4 rounded-[12px] px-4 py-3 text-sm font-bold"
-        role="status"
-        aria-live="polite"
-        [class.bg-emerald-500/15]="matchFeedbackKind() === 'correct'"
-        [class.text-emerald-700]="matchFeedbackKind() === 'correct'"
-        [class.bg-rose-500/15]="matchFeedbackKind() === 'wrong'"
-        [class.text-rose-700]="matchFeedbackKind() === 'wrong'"
-      >
-        {{ matchFeedbackText() }}
-      </p>
-    }
-
-    <!-- Match Madness Progress Bar -->
+    <!-- Static progress; visible feedback stays on the matched tiles and score badge. -->
+    <p class="sr-only" role="status" aria-live="polite" aria-atomic="true">
+      {{ matchFeedbackText() }}
+    </p>
     <div
       class="mb-4 rounded-[12px] border border-[var(--hairline)] bg-[var(--color-surface-bright)] p-3.5"
     >
-      <div class="mb-2 flex items-center justify-between text-xs font-semibold tabular-nums">
-        <span class="inline-flex items-center gap-1.5 text-[var(--color-brand-600)]">
-          <app-stroke-icon name="layers" iconClass="h-3.5 w-3.5" />
-          <span>{{ t('vocabNext.games.matching.title') }}</span>
-        </span>
-        <span class="text-[var(--color-on-surface-muted)]">
+      <div class="mb-2 flex items-start justify-between gap-3 text-xs font-semibold tabular-nums">
+        <span class="leading-5 text-[var(--color-brand-600)]">{{
+          t('vocabNext.games.matching.progressLabel')
+        }}</span>
+        <span class="shrink-0 leading-5 text-[var(--color-on-surface-muted)]">
           {{
             t('vocabNext.games.matching.pairsRemaining', {
               matched: matchedPairsCount(),
@@ -1817,20 +1876,31 @@
           }}
         </span>
       </div>
-      <div class="h-2.5 w-full overflow-hidden rounded-full bg-[var(--color-surface-container)]">
+      <div
+        class="h-1.5 w-full overflow-hidden rounded-full bg-[var(--color-surface-container)]"
+        role="progressbar"
+        [attr.aria-label]="t('vocabNext.games.matching.progressLabel')"
+        aria-valuemin="0"
+        [attr.aria-valuemax]="totalMatchPairsCount()"
+        [attr.aria-valuenow]="matchedPairsCount()"
+      >
         <div
-          class="h-full rounded-full bg-gradient-to-r from-[var(--color-brand-500)] to-[var(--color-gold-500)] transition-all duration-300"
+          class="h-full rounded-full bg-[var(--color-brand-500)] motion-safe:transition-all motion-safe:duration-300"
           [style.width.%]="matchProgressPercent()"
         ></div>
       </div>
     </div>
 
     <!-- 5-Row Duolingo Match Madness Board (Left: 5 English Words, Right: 5 Meanings) -->
-    <div class="mx-auto max-w-3xl grid grid-cols-2 gap-4 sm:gap-6">
+    <div class="mx-auto grid max-w-3xl grid-cols-2 gap-x-3 gap-y-3 sm:gap-x-6" data-match-board>
       <!-- Column 1: 5 Active English Word Slots -->
-      <div class="space-y-2.5">
+      <div
+        class="row-start-1 grid grid-rows-subgrid gap-y-3"
+        [style.grid-row-end]="'span ' + (visibleWordCards().length + 1)"
+        data-match-column="words"
+      >
         <h3
-          class="mb-2 flex items-center gap-2 text-xs font-bold tracking-wider uppercase text-[var(--color-brand-700)]"
+          class="flex items-center gap-2 self-end text-xs font-semibold text-[var(--color-on-surface-muted)]"
         >
           <span class="inline-block h-2 w-2 rounded-full bg-[var(--color-brand-500)]"></span>
           <span>{{ t('vocabNext.games.matching.englishColumn') }}</span>
@@ -1838,8 +1908,8 @@
         @for (card of visibleWordCards(); track card.id; let idx = $index) {
           <button
             type="button"
-            class="flex min-h-[68px] w-full items-center justify-between gap-3 rounded-[16px] border-2 border-b-4 px-4 py-2.5 text-left transition active:translate-y-0.5"
-            [class.border-[var(--color-outline)]]="!card.selected && !card.matched && !card.error"
+            class="flex min-h-[72px] w-full items-center justify-between gap-2 rounded-[12px] border px-3 py-3 text-left sm:px-4"
+            [class.border-[var(--hairline-strong)]]="!card.selected && !card.matched && !card.error"
             [class.bg-[var(--color-surface-bright)]]="
               !card.selected && !card.matched && !card.error
             "
@@ -1856,16 +1926,17 @@
             [class.bg-rose-500/15]="card.error"
             [class.text-rose-700]="card.error"
             [class.game-shake]="card.error"
+            [attr.aria-pressed]="card.selected"
             [disabled]="card.matched"
             (click)="clickMatchCard(card)"
           >
-            <div class="flex items-center gap-3">
+            <div class="flex min-w-0 items-center gap-2 sm:gap-3">
               <span
                 class="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md border border-[var(--hairline-strong)] bg-[var(--color-surface)] text-xs font-bold tabular-nums text-[var(--color-on-surface-muted)]"
               >
                 {{ idx + 1 }}
               </span>
-              <div class="flex flex-col">
+              <div class="flex min-w-0 flex-col break-words [overflow-wrap:anywhere]">
                 <span class="font-display text-base font-extrabold sm:text-lg">{{
                   card.text
                 }}</span>
@@ -1887,18 +1958,24 @@
       </div>
 
       <!-- Column 2: 5 Active Meaning Slots -->
-      <div class="space-y-2.5">
+      <div
+        class="row-start-1 grid grid-rows-subgrid gap-y-3"
+        [style.grid-row-end]="'span ' + (visibleMeaningCards().length + 1)"
+        data-match-column="meanings"
+      >
         <h3
-          class="mb-2 flex items-center gap-2 text-xs font-bold tracking-wider uppercase text-[var(--color-gold-600)]"
+          class="flex items-center gap-2 self-end text-xs font-semibold text-[var(--color-on-surface-muted)]"
         >
-          <span class="inline-block h-2 w-2 rounded-full bg-[var(--color-gold-500)]"></span>
+          <span
+            class="inline-block h-2 w-2 shrink-0 rounded-full bg-[var(--color-brand-500)]"
+          ></span>
           <span>{{ t('vocabNext.games.matching.meaningColumn') }}</span>
         </h3>
         @for (card of visibleMeaningCards(); track card.id; let idx = $index) {
           <button
             type="button"
-            class="flex min-h-[68px] w-full items-center justify-between gap-3 rounded-[16px] border-2 border-b-4 px-4 py-2.5 text-left text-sm font-bold transition sm:text-base active:translate-y-0.5"
-            [class.border-[var(--color-outline)]]="!card.selected && !card.matched && !card.error"
+            class="flex min-h-[72px] w-full items-center justify-between gap-2 rounded-[12px] border px-3 py-3 text-left text-sm font-semibold sm:px-4 sm:text-base"
+            [class.border-[var(--hairline-strong)]]="!card.selected && !card.matched && !card.error"
             [class.bg-[var(--color-surface-bright)]]="
               !card.selected && !card.matched && !card.error
             "
@@ -1915,16 +1992,17 @@
             [class.bg-rose-500/15]="card.error"
             [class.text-rose-700]="card.error"
             [class.game-shake]="card.error"
+            [attr.aria-pressed]="card.selected"
             [disabled]="card.matched"
             (click)="clickMatchCard(card)"
           >
-            <span class="flex items-center gap-3">
+            <span class="flex min-w-0 items-center gap-2 sm:gap-3">
               <span
                 class="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md border border-[var(--hairline-strong)] bg-[var(--color-surface)] text-xs font-bold tabular-nums text-[var(--color-on-surface-muted)]"
               >
                 {{ (idx + 6) % 10 }}
               </span>
-              <span>{{ card.text }}</span>
+              <span class="min-w-0 break-words [overflow-wrap:anywhere]">{{ card.text }}</span>
             </span>
             @if (card.matched) {
               <app-stroke-icon name="check" iconClass="h-4 w-4 text-emerald-600" />

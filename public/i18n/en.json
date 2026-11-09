@@ -1524,12 +1524,12 @@
       },
       "quiz": {
         "title": "Context Cloze Blitz",
-        "desc": "Fill missing words into real English sentences. Practice has no timer; challenge is 8 or 12 seconds.",
+        "desc": "Choose the English word that completes the sentence. Practice has no timer; challenge is 8 or 12 seconds.",
         "badge": "Clozemaster",
-        "blurb": "Fill the missing word in a sentence. Practice has no timer; challenges do.",
+        "blurb": "Choose the missing English word in context. Practice has no timer; challenges do.",
         "meta": "Multiple choice · keys 1–4",
         "steps": {
-          "1": "Read the sentence and the meaning hint.",
+          "1": "Read the sentence with a blank; open the meaning hint if needed.",
           "2": "Pick an answer or press keys 1–4.",
           "3": "Change Quiz pace in the settings bar: practice, 8 seconds, or 12 seconds."
         },
@@ -1541,7 +1541,17 @@
         "paceChallenge12": "Challenge 12s",
         "contextExample": "Complete context sentence:",
         "streakFire": "Streak on fire!",
-        "meaningPrompt": "Meaning clue:"
+        "meaningPrompt": "Meaning clue:",
+        "targetWord": "Target word:",
+        "chooseMeaning": "Choose the meaning of the English word",
+        "chooseWord": "Choose the English word that completes the sentence",
+        "answerHint": "Choose one answer · press keys 1–4",
+        "questionCount": "Question {{current}} / {{total}}",
+        "roundProgress": "Round progress",
+        "showPronunciation": "Show pronunciation help",
+        "hidePronunciation": "Hide pronunciation help",
+        "showHint": "Show meaning hint",
+        "hideHint": "Hide meaning hint"
       },
       "matching": {
         "title": "Match Madness",
@@ -1555,7 +1565,8 @@
           "3": "A mismatch flashes and resets. A match keeps the combo."
         },
         "englishColumn": "English Words (Keys 1–5)",
-        "meaningColumn": "Meanings (Keys 6–0)",
+        "meaningColumn": "Meanings (Keys 6–9, 0)",
+        "progressLabel": "Matching progress",
         "pairsRemaining": "Matched {{matched}} / {{total}} pairs",
         "matchedBadge": "Matched"
       },

@@ -380,6 +380,7 @@ export class GamesPage implements OnInit, OnDestroy {
   readonly quizSelectedChoice = signal<string | null>(null);
   readonly quizTimePercent = signal(100);
   readonly quizSecondsLeft = signal(QUIZ_TIME_LIMIT_SECONDS);
+  readonly quizPointsAwarded = signal(0);
   readonly quizFeedbackText = signal('');
   readonly quizFeedbackKind = signal<'correct' | 'wrong' | 'timeout' | null>(null);
   readonly quizTimeLimitSeconds = signal(QUIZ_TIME_LIMIT_SECONDS);
@@ -1123,11 +1124,12 @@ export class GamesPage implements OnInit, OnDestroy {
     if (override) {
       this.shuffle(source);
     }
-    const questions = source.map((word) => this.buildQuestion(word, source));
+    const questions = source.map((word) => this.buildQuestion(word, this.pool(), true));
     this.quizQuestions.set(questions);
     this.quizIndex.set(0);
     this.quizSelectedChoice.set(null);
     this.quizFeedbackText.set('');
+    this.quizPointsAwarded.set(0);
     this.quizFeedbackKind.set(null);
     this.applyQuizPace();
     this.gameKind.set('QUIZ');
@@ -1228,6 +1230,7 @@ export class GamesPage implements OnInit, OnDestroy {
 
     const currentQ = this.currentQuizQuestion();
     const isCorrect = choice === correct;
+    this.quizPointsAwarded.set(isCorrect ? 100 * this.combo() : 0);
 
     if (currentQ) {
       this.recordWordOutcome(currentQ.word, isCorrect);
@@ -1259,9 +1262,6 @@ export class GamesPage implements OnInit, OnDestroy {
             }),
       );
       this.playArcadeTone('correct');
-      if (currentQ && this.autoSpeak()) {
-        this.speakWord(currentQ.word);
-      }
     } else {
       this.combo.set(1);
       const timedOut = choice === '__TIMEOUT__';
@@ -1280,8 +1280,11 @@ export class GamesPage implements OnInit, OnDestroy {
       this.playArcadeTone('wrong');
     }
 
+    // Reveal and pronounce the correct word once for every outcome, never before answering.
+    if (currentQ && this.autoSpeak()) this.speakWord(currentQ.word);
+
     const advanceMs = this.quizAdvanceMs(isCorrect);
-    setTimeout(() => {
+    const advanceHandle = setTimeout(() => {
       if (this.gameKind() !== 'QUIZ') return;
       const nextIdx = this.quizIndex() + 1;
       if (nextIdx >= this.quizQuestions().length) {
@@ -1294,6 +1297,7 @@ export class GamesPage implements OnInit, OnDestroy {
         this.startQuizQuestionCountdown();
       }
     }, advanceMs);
+    this.pendingTimeouts.push(advanceHandle);
   }
 
   // =========================================================================
@@ -2678,9 +2682,10 @@ export class GamesPage implements OnInit, OnDestroy {
     return list.slice(0, Math.min(this.wordsPerGame, list.length));
   }
 
-  private buildQuestion(target: WordDto, all: WordDto[]): QuizQuestion {
+  private buildQuestion(target: WordDto, all: WordDto[], clozeOnly = false): QuizQuestion {
     const isEnVi =
-      this.direction === 'EN_VI' || (this.direction === 'RANDOM' && Math.random() > 0.5);
+      !clozeOnly &&
+      (this.direction === 'EN_VI' || (this.direction === 'RANDOM' && Math.random() > 0.5));
     const prompt = isEnVi ? target.word : target.meaning;
     const correct = isEnVi ? target.meaning : target.word;
 

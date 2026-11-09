@@ -192,6 +192,17 @@ class MemoryLoader implements TranslocoLoader {
             pacePractice: 'Practice',
             paceChallenge8: 'Challenge 8s',
             paceChallenge12: 'Challenge 12s',
+            chooseMeaning: 'Choose the meaning of the English word',
+            chooseWord: 'Choose the English word that matches the meaning',
+            targetWord: 'Target word:',
+            meaningPrompt: 'Meaning clue:',
+            answerHint: 'Choose one answer · press keys 1–4',
+            questionCount: 'Question {{current}} / {{total}}',
+            roundProgress: 'Round progress',
+            showPronunciation: 'Show pronunciation help',
+            hidePronunciation: 'Hide pronunciation help',
+            showHint: 'Show meaning hint',
+            hideHint: 'Hide meaning hint',
           },
           matching: {
             title: 'Matching Pairs',
@@ -352,6 +363,132 @@ describe('GamesPage', () => {
     expect(component.quizTimeLimitSeconds()).toBe(8);
   });
 
+  it('always asks for an English word with an optional meaning hint, regardless of direction', async () => {
+    const fixture = await render(words);
+    const component = fixture.componentInstance;
+    component.direction = 'EN_VI';
+    component.startQuiz();
+    fixture.detectChanges();
+
+    const article = fixture.nativeElement.querySelector('article') as HTMLElement;
+    const instruction = article.querySelector('#quiz-instruction')!;
+    const choices = article.querySelector('[role="group"]')!;
+    const verdict = article.querySelector('[aria-live="assertive"]')!;
+    expect(instruction.textContent).toContain('Choose the English word');
+    for (const question of component.quizQuestions()) {
+      expect(question.isEnVi).toBe(false);
+      expect(question.correctAnswer).toBe(question.word.word);
+      expect(question.choices.every((choice) => words.some((word) => word.word === choice))).toBe(
+        true,
+      );
+    }
+    expect(
+      instruction.compareDocumentPosition(choices) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(verdict.classList.contains('sr-only')).toBe(true);
+    const support = article.querySelector('[data-quiz-support]')!;
+    expect(
+      choices.compareDocumentPosition(support) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(support.classList.contains('h-20')).toBe(true);
+    expect(support.classList.contains('border')).toBe(false);
+    expect(support.classList.contains('bg-[var(--color-surface)]')).toBe(false);
+    expect(article.textContent).toContain('8 s');
+    expect(article.textContent).toContain('_______');
+    expect(article.textContent).toContain('press keys 1–4');
+    expect(article.querySelector('[data-quiz-pronunciation]')).toBeNull();
+    const help = article.querySelector('[data-quiz-hint]') as HTMLDetailsElement;
+    expect(help).toBeTruthy();
+    expect(help.open).toBe(false);
+    help.querySelector('summary')!.click();
+    expect(help.open).toBe(true);
+    expect(
+      article.querySelector('[aria-label="Round progress"]')?.getAttribute('aria-valuenow'),
+    ).toBe('0');
+
+    const q = component.currentQuizQuestion()!;
+    component.answerQuiz(q.correctAnswer, q.correctAnswer);
+    fixture.detectChanges();
+    expect(
+      article.querySelector('[aria-label="Round progress"]')?.getAttribute('aria-valuenow'),
+    ).toBe('1');
+    expect(article.querySelector('[data-quiz-support]')).toBe(support);
+    expect(support.classList.contains('h-20')).toBe(true);
+    expect(
+      fixture.nativeElement.querySelector('[data-quiz-score] .match-score-addition')?.textContent,
+    ).toBe('+100');
+    fixture.destroy();
+  });
+
+  it('keeps a cloze for meaning-to-word recall without exposing the target IPA before answering', async () => {
+    const fixture = await render(words);
+    const component = fixture.componentInstance;
+    component.direction = 'VI_EN';
+    component.startQuiz();
+    fixture.detectChanges();
+
+    const article = fixture.nativeElement.querySelector('article') as HTMLElement;
+    expect(article.querySelector('#quiz-instruction')?.textContent).toContain(
+      'Choose the English word',
+    );
+    expect(article.textContent).toContain('_______');
+    expect(article.querySelector('.font-ipa')).toBeNull();
+    expect(article.querySelector('[data-quiz-pronunciation]')).toBeNull();
+    const q = component.currentQuizQuestion()!;
+    component.answerQuiz(q.correctAnswer, q.correctAnswer);
+    fixture.detectChanges();
+    expect(article.textContent).not.toContain('_______');
+    expect(article.querySelector('[data-quiz-pronunciation]')).toBeTruthy();
+    fixture.destroy();
+  });
+
+  it.each(['correct', 'wrong', 'timeout'] as const)(
+    'pronounces the correct word once after %s, never before answering',
+    async (outcome) => {
+      const fixture = await render(words);
+      const component = fixture.componentInstance;
+      component.autoSpeak.set(true);
+      const speak = vi.spyOn(component, 'speakWord').mockImplementation(() => {});
+      component.startQuiz();
+      expect(speak).not.toHaveBeenCalled();
+      const q = component.currentQuizQuestion()!;
+      const choice =
+        outcome === 'correct'
+          ? q.correctAnswer
+          : outcome === 'timeout'
+            ? '__TIMEOUT__'
+            : q.choices.find((item) => item !== q.correctAnswer)!;
+      component.answerQuiz(choice, q.correctAnswer);
+      component.answerQuiz(choice, q.correctAnswer);
+      expect(speak).toHaveBeenCalledExactlyOnceWith(q.word);
+      fixture.destroy();
+    },
+  );
+
+  it('resets the meaning hint for each question and respects disabled auto pronunciation', async () => {
+    vi.useFakeTimers();
+    const fixture = await render(words);
+    const component = fixture.componentInstance;
+    component.autoSpeak.set(false);
+    const speak = vi.spyOn(component, 'speakWord').mockImplementation(() => {});
+    component.startQuiz();
+    fixture.detectChanges();
+    const help = fixture.nativeElement.querySelector('[data-quiz-hint]') as HTMLDetailsElement;
+    help.open = true;
+    const q = component.currentQuizQuestion()!;
+    component.answerQuiz(q.correctAnswer, q.correctAnswer);
+    fixture.detectChanges();
+    expect(speak).not.toHaveBeenCalled();
+    expect(fixture.nativeElement.querySelector('[data-quiz-hint]')).toBeNull();
+    expect(fixture.nativeElement.querySelector('.font-ipa')).toBeTruthy();
+    vi.advanceTimersByTime(3000);
+    fixture.detectChanges();
+    expect(
+      (fixture.nativeElement.querySelector('[data-quiz-hint]') as HTMLDetailsElement).open,
+    ).toBe(false);
+    fixture.destroy();
+  });
+
   it('does not start a countdown in practice and uses 12s in the longer challenge', async () => {
     vi.useFakeTimers();
     const fixture = await render(words);
@@ -400,6 +537,55 @@ describe('GamesPage', () => {
     vi.advanceTimersByTime(700);
     expect(component.quizIndex()).toBe(1);
     expect(component.quizFeedbackText()).toBe('');
+  });
+
+  it('shares matching row tracks across both columns and exposes selection without heavy borders', async () => {
+    const fixture = await render(words);
+    const component = fixture.componentInstance;
+    component.startMatching();
+    fixture.detectChanges();
+    const board = fixture.nativeElement.querySelector('[data-match-board]') as HTMLElement;
+    const columns = [...board.querySelectorAll('[data-match-column]')] as HTMLElement[];
+    expect(columns).toHaveLength(2);
+    for (const column of columns) {
+      expect(column.classList.contains('grid-rows-subgrid')).toBe(true);
+      expect(column.style.gridRowEnd).toBe('span 5');
+      for (const button of column.querySelectorAll('button')) {
+        expect(button.classList.contains('border-b-4')).toBe(false);
+        expect(button.getAttribute('aria-pressed')).toBe('false');
+      }
+    }
+    const wordCard = component.visibleWordCards()[0];
+    component.clickMatchCard(wordCard);
+    fixture.detectChanges();
+    expect(columns[0].querySelector('button')?.getAttribute('aria-pressed')).toBe('true');
+    fixture.destroy();
+  });
+
+  it('shows an out-of-flow score addition instead of a feedback banner', async () => {
+    const fixture = await render(words);
+    const component = fixture.componentInstance;
+    component.startMatching();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('[data-match-feedback-slot]')).toBeNull();
+    expect(fixture.nativeElement.querySelector('.match-score-addition')).toBeNull();
+    const word = component.visibleWordCards()[0];
+    const meaning = component.visibleMeaningCards().find((card) => card.pairId === word.pairId)!;
+    component.clickMatchCard(word);
+    component.clickMatchCard(meaning);
+    fixture.detectChanges();
+    const addition = fixture.nativeElement.querySelector(
+      '[data-match-score] .match-score-addition',
+    ) as HTMLElement;
+    expect(addition.textContent).toBe('+100');
+    expect(addition.classList.contains('absolute')).toBe(true);
+    const region = fixture.nativeElement.querySelector('[role="status"]') as HTMLElement;
+    expect(region.classList.contains('sr-only')).toBe(true);
+    expect(region.textContent).toContain(word.text);
+    component.matchFeedbackKind.set(null);
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.match-score-addition')).toBeNull();
+    fixture.destroy();
   });
 
   it('starts Matching Pairs and matches cards successfully', async () => {

@@ -479,6 +479,23 @@ body {
     }
   }
 
+  /* Reference: 2048 score-addition / move-up (gabrielecirulli/2048).
+     Transform + opacity keep the feedback out of layout; TN English tokens stay in the template. */
+  @keyframes matchScoreRise {
+    from {
+      transform: translateY(0);
+      opacity: 1;
+    }
+    to {
+      transform: translateY(-2rem);
+      opacity: 0;
+    }
+  }
+
+  .match-score-addition {
+    animation: matchScoreRise 600ms ease-in both;
+  }
+
   @keyframes gameShake {
     0%,
     100% {
@@ -1189,6 +1206,7 @@ body {
     .rise,
     .game-shake,
     .game-pop,
+    .match-score-addition,
     .arcade-engine-active,
     .arcade-muzzle-flash,
     .meaning-projectile,
