@@ -80,7 +80,7 @@ export class AuthPageComponent {
   });
   readonly strengthColor = computed(() => {
     const score = this.strength();
-    if (score <= 1) return 'bg-gray-400';
+    if (score <= 1) return 'bg-[var(--color-danger-600)]';
     if (score === 2) return 'bg-amber-400';
     if (score === 3) return 'bg-lime-500';
     return 'bg-emerald-500';

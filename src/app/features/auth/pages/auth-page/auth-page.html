@@ -13,12 +13,12 @@
 
   <div class="mt-6 grid grid-cols-2 rounded-[12px] bg-white/70 p-1">
     <button type="button" class="rounded-[10px] px-4 py-2.5 text-sm font-semibold transition-all"
-      [class]="isLogin() ? 'bg-[var(--color-brand-500)] text-white shadow-sm' : 'text-[var(--color-on-surface-muted)]'"
+      [class]="isLogin() ? 'bg-[var(--color-brand-600)] text-white shadow-sm' : 'text-[var(--color-on-surface-muted)]'"
       (click)="setMode('login')">
       {{ t('auth.signIn') }}
     </button>
     <button type="button" class="rounded-[10px] px-4 py-2.5 text-sm font-semibold transition-all"
-      [class]="!isLogin() ? 'bg-[var(--color-brand-500)] text-white shadow-sm' : 'text-[var(--color-on-surface-muted)]'"
+      [class]="!isLogin() ? 'bg-[var(--color-brand-600)] text-white shadow-sm' : 'text-[var(--color-on-surface-muted)]'"
       (click)="setMode('register')">
       {{ t('auth.signUp') }}
     </button>
@@ -34,7 +34,7 @@
           [placeholder]="t('auth.fullNamePlaceholder')" />
       </div>
       @if (showError('userName')) {
-      <p class="mt-1.5 text-xs text-rose-500">{{ t('auth.fullNameRequired') }}</p>
+      <p class="auth-field-error" role="alert">{{ t('auth.fullNameRequired') }}</p>
       }
     </div>
     }
@@ -47,7 +47,7 @@
           placeholder="you@example.com" />
       </div>
       @if (showError('email')) {
-      <p class="mt-1.5 text-xs text-rose-500">{{ t('auth.emailInvalid') }}</p>
+      <p class="auth-field-error" role="alert">{{ t('auth.emailInvalid') }}</p>
       }
     </div>
 
@@ -63,7 +63,7 @@
         </button>
       </div>
       @if (showError('password')) {
-      <p class="mt-1.5 text-xs text-rose-500">{{ t('auth.passwordMinLength') }}</p>
+      <p class="auth-field-error" role="alert">{{ t('auth.passwordMinLength') }}</p>
       }
 
       @if (!isLogin()) {
@@ -78,8 +78,11 @@
     </div>
 
     @if (serverError()) {
-    <div class="rounded-[12px] border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-600">
-      {{ serverError() }}
+    <div class="flex items-start gap-2.5 rounded-[12px] border border-[var(--color-danger-200)] bg-[var(--color-danger-50)] px-4 py-3 text-sm text-[var(--color-danger-600)]" role="alert">
+      <svg class="mt-0.5 h-4 w-4 shrink-0" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+        <path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-8-4a1 1 0 00-1 1v3a1 1 0 102 0V7a1 1 0 00-1-1zm0 8a1 1 0 100-2 1 1 0 000 2z" clip-rule="evenodd" />
+      </svg>
+      <span>{{ serverError() }}</span>
     </div>
     }
 
@@ -97,13 +100,13 @@
   </form>
 
   <div class="my-6 flex items-center gap-3 text-xs uppercase tracking-[0.24em] text-[var(--color-on-surface-muted)]">
-    <div class="h-px flex-1 bg-[color:rgba(133,115,119,0.25)]"></div>
+    <div class="h-px flex-1 bg-[var(--hairline-strong)]"></div>
     <span>{{ t('common.or') }}</span>
-    <div class="h-px flex-1 bg-[color:rgba(133,115,119,0.25)]"></div>
+    <div class="h-px flex-1 bg-[var(--hairline-strong)]"></div>
   </div>
 
   <a [href]="googleOauthUrl"
-    class="flex w-full items-center justify-center gap-3 rounded-[12px] border border-[color:rgba(133,115,119,0.24)] bg-white px-4 py-3 text-sm font-semibold text-[var(--color-on-surface)] transition hover:border-[var(--color-brand-300)] hover:bg-[var(--color-brand-50)]">
+    class="flex w-full items-center justify-center gap-3 rounded-[12px] border border-[var(--hairline-strong)] bg-white px-4 py-3 text-sm font-semibold text-[var(--color-on-surface)] transition hover:border-[var(--color-brand-300)] hover:bg-[var(--color-brand-50)]">
     <span
       class="grid h-5 w-5 place-items-center rounded-full bg-white text-[13px] font-bold text-[#4285F4] shadow-sm">G</span>
     {{ t('auth.signInWithGoogle') }}

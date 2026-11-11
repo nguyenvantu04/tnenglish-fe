@@ -52,7 +52,11 @@ Nguồn duy nhất: khối `@theme` trong `src/styles.css`. Khối `:root` dư�
   --color-premium-dark: #0a0a0a;
   --color-premium-surface: #111113;
   --color-premium-muted: #a1a1aa;
-  --color-surface: #fff8f8;
+  --color-accent-violet: #b18cff;
+  --color-danger-50: #fef2f2;
+  --color-danger-200: #fecaca;
+  --color-danger-600: #b91c1c;
+  --color-surface: #faf8f9;
   --color-surface-container: #ffe9f0;
   --color-surface-bright: #ffffff;
   --color-on-surface: #211a1c;
@@ -109,7 +113,7 @@ Lõi = `brand-500`. Mọi hover brand → `brand-600`. Nền nhấn nhẹ → `b
 
 | Token | Giá trị | Dùng cho | Idiom Tailwind |
 |-------|---------|----------|-----------------|
-| `--color-surface` | `#fff8f8` | nền trang | `bg-[var(--color-surface)]` |
+| `--color-surface` | `#faf8f9` | nền trang (trung tính ấm — brand chỉ là điểm nhấn, tỉ lệ ~60/30/10) | `bg-[var(--color-surface)]` |
 | `--color-surface-container` | `#ffe9f0` | khối nhấn (same brand-100) | `bg-[var(--color-surface-container)]` |
 | `--color-surface-bright` | `#ffffff` | card, toast | `bg-[var(--color-surface-bright)]` |
 | `--color-on-surface` | `#211a1c` | chữ chính | `text-[var(--color-on-surface)]` |
@@ -123,7 +127,9 @@ Quy ước cặp: nền icon `rgba(color, 0.12)` + màu đậm cho glyph (hệ t
 | Trạng thái | Màu chính | Màu đậm (text/border đậm) |
 |------------|-----------|---------------------------|
 | Success | `#10b981` Emerald | `#059669` |
-| Error | `#dc2626` Red | border `rose-200`, bg `rose-50`, chữ `rose-600` |
+| Error | `#dc2626` Red | token `--color-danger-200` (border), `--color-danger-50` (bg), `--color-danger-600` `#b91c1c` (chữ, 6.47:1). CẤM dùng `rose-*` cho lỗi — quá gần brand hồng. Luôn kèm icon, không chỉ dựa vào màu. |
+
+**Accent trang trí** (chỉ cho aurora/orb, KHÔNG làm nền chữ): `--color-accent-violet` `#b18cff`. CẤM đưa cam/peach vào nền — làm nền ám cam, lệch tông brand.
 | Warning | `#f59e0b` Amber | `#b45309` |
 | Info | `rgb(59 130 246)` Blue | `#2563eb` |
 
@@ -204,7 +210,7 @@ Mọi nút ≥ 44px min-height. Font: Lexend (`btn`) hoặc Inter (`admin-dash-b
 - CẤM: đổi chiều cao, tự chế hover màu khác `brand-600`.
 
 **`cta-glow`** — hero/CTA chính. **DÙNG DUY NHẤT cho hành động chuyển đổi chính** (đăng ký, nâng cấp):
-- Phải: gradient 120deg `#d92d7d` → `#ff6ea0` → `#ffa46e`, animation `ctaShift` 6s, `shadow-glow`, radius 12px, padding `0.875rem 2rem`, chữ `1.05rem`.
+- Phải: gradient 120deg `brand-600` → `brand-500` → `brand-700` (chữ trắng ≥ 4.5:1 ở mọi điểm của animation; CẤM đưa `brand-400`/peach vào nền chữ), animation `ctaShift` 6s, `shadow-glow`, radius 12px, padding `0.875rem 2rem`, chữ `1.05rem`.
 - CẤM: dùng cho nút phụ/nút thường; lạm dụng nhiều CTA glow trên một trang.
 
 **`admin-dash-btn`** — nút vùng admin (mật độ cao bảng/khung admin):
@@ -242,7 +248,7 @@ Thân field là **container**, input bên trong transparent, focus container nh�
 
 ### 2.3 Banner
 
-- `banner-error`: border `rose-200`, bg `rose-50`, chữ `rose-600`, radius 12px, `px-4 py-3`, `text-sm`.
+- `banner-error`: border `--color-danger-200`, bg `--color-danger-50`, chữ `--color-danger-600`, icon cảnh báo đầu dòng, `role="alert"`, radius 12px, `px-4 py-3`, `text-sm`.
 - `banner-success`: border `emerald-200`, bg `emerald-50`, chữ `emerald-700`.
 
 ### 2.4 Segmented
@@ -309,7 +315,7 @@ Gradient chạy ngang 1.6s ease-in-out infinite; nền = `outline` rgba(133, 115
 
 - Container: max-width **1280px**, margin auto.
 - Section: padding `5rem 1.5rem`.
-- Nền trang: `surface` + `aurora-bg` + orbs; panel nổi dùng `.glass` (blur 28px saturate 140%).
+- Nền trang: `surface` + `aurora-bg` + orbs; panel nổi dùng `.glass` (blur 20px saturate 130%). Tối đa 2 orb (`.orb-brand`, `.orb-violet`); aurora giữ độ đậm thấp (≤ 30%).
 - `section-label`: `0.8rem`/700/uppercase/ls `0.1em`/brand. `section-title`: `clamp(1.75rem, 3vw, 2.5rem)`/700/`font-display`. `section-desc`: `1.1rem`/1.7/`on-surface-muted`/max-w 640px.
 
 ### 3.2 Breakpoints
@@ -394,7 +400,7 @@ Footer: grid `2fr 1fr 1fr 1fr` → `1fr 1fr` (900px) → `1fr` (600px); cột ti
   <input type="email" class="w-full bg-transparent text-sm outline-none"
          placeholder="ban@tnenglish.cyou" />
 </div>
-<p class="mt-1.5 text-xs text-rose-500">Email không hợp lệ</p>
+<p class="auth-field-error" role="alert">Email không hợp lệ</p>
 
 <!-- Submit: cta-glow full-width, 12px, disabled state -->
 <button class="cta-glow w-full rounded-[12px] px-4 py-3 text-sm font-semibold text-white

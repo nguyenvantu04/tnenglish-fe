@@ -20,7 +20,17 @@
   --color-premium-surface: #111113;
   --color-premium-muted: #a1a1aa;
 
-  --color-surface: #fff8f8;
+  /* Accent phụ cho gradient trang trí (aurora/orb) — KHÔNG dùng làm nền chữ.
+     Chỉ dùng tông lạnh (lavender) đi kèm brand hồng; bỏ peach vì làm nền ám cam. */
+  --color-accent-violet: #b18cff;
+
+  /* Semantic error — tách hẳn khỏi thang brand hồng để lỗi không bị đọc nhầm là trang trí */
+  --color-danger-50: #fef2f2;
+  --color-danger-200: #fecaca;
+  --color-danger-600: #b91c1c;
+
+  /* Nền trung tính hơi ấm (trước: #fff8f8 ám hồng) — brand chỉ còn là điểm nhấn */
+  --color-surface: #faf8f9;
   --color-surface-container: #ffe9f0;
   --color-surface-bright: #ffffff;
   --color-on-surface: #211a1c;
@@ -100,15 +110,16 @@ body {
   font-family: var(--font-display);
 }
 
-/* Aurora mesh — pink/coral/violet drifting in the background */
+/* Aurora mesh — hồng làm chủ, lavender phụ (tông lạnh, không cam).
+   Độ đậm thấp để nền gần trắng trung tính và form nổi bật hơn. */
 .aurora-bg {
   position: relative;
   isolation: isolate;
   background:
-    radial-gradient(60% 50% at 12% 18%, rgba(255, 110, 160, 0.55), transparent 60%),
-    radial-gradient(55% 45% at 88% 12%, rgba(255, 196, 140, 0.45), transparent 65%),
-    radial-gradient(70% 60% at 80% 90%, rgba(168, 120, 255, 0.4), transparent 60%),
-    radial-gradient(50% 50% at 25% 85%, rgba(217, 45, 125, 0.35), transparent 60%),
+    radial-gradient(60% 50% at 12% 18%, color-mix(in srgb, var(--color-brand-300) 26%, transparent), transparent 60%),
+    radial-gradient(55% 45% at 88% 12%, color-mix(in srgb, var(--color-accent-violet) 14%, transparent), transparent 65%),
+    radial-gradient(70% 60% at 80% 90%, color-mix(in srgb, var(--color-accent-violet) 12%, transparent), transparent 60%),
+    radial-gradient(50% 50% at 25% 85%, color-mix(in srgb, var(--color-brand-500) 10%, transparent), transparent 60%),
     var(--color-surface);
 }
 
@@ -133,16 +144,22 @@ body {
 /* Frosted glass card */
 .glass {
   background: linear-gradient(135deg, rgba(255, 255, 255, 0.78), rgba(255, 255, 255, 0.55));
-  backdrop-filter: blur(28px) saturate(140%);
-  -webkit-backdrop-filter: blur(28px) saturate(140%);
+  backdrop-filter: blur(20px) saturate(130%);
+  -webkit-backdrop-filter: blur(20px) saturate(130%);
   border: 1px solid rgba(255, 255, 255, 0.7);
   box-shadow: var(--shadow-card);
 }
 
-/* Animated gradient ring around CTA */
+/* Animated gradient CTA — chỉ dùng dải brand-500…700 để chữ trắng luôn đạt WCAG AA (≥ 4.5:1)
+   ở mọi vị trí của animation. Trước đây dải #ff6ea0/#ffa46e chỉ đạt 2.6:1 và 1.95:1. */
 .cta-glow {
   position: relative;
-  background: linear-gradient(120deg, #d92d7d 0%, #ff6ea0 45%, #ffa46e 100%);
+  background: linear-gradient(
+    120deg,
+    var(--color-brand-600) 0%,
+    var(--color-brand-500) 50%,
+    var(--color-brand-700) 100%
+  );
   background-size: 200% 200%;
   animation: ctaShift 6s ease-in-out infinite;
   box-shadow: var(--shadow-glow);
@@ -181,6 +198,19 @@ body {
 
 .orb.slower {
   animation-duration: 30s;
+}
+
+@layer components {
+  /* Màu orb nền (auth) — token hoá thay cho rgba inline, độ đậm đã giảm */
+  .orb-brand {
+    background: radial-gradient(circle, color-mix(in srgb, var(--color-brand-500) 28%, transparent), transparent 65%);
+    filter: blur(20px);
+  }
+
+  .orb-violet {
+    background: radial-gradient(circle, color-mix(in srgb, var(--color-accent-violet) 22%, transparent), transparent 65%);
+    filter: blur(28px);
+  }
 }
 
 /* Subtle entrance */
