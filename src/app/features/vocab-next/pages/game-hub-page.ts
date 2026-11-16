@@ -3,6 +3,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { TranslocoDirective } from '@jsverse/transloco';
+import { ButtonModule } from 'primeng/button';
 import { StrokeIcon } from '../../../shared/components/stroke-icon/stroke-icon';
 import {
   Subject,
@@ -31,7 +32,7 @@ import {
 @Component({
   selector: 'app-game-hub',
   standalone: true,
-  imports: [RouterLink, ReactiveFormsModule, StrokeIcon, TranslocoDirective],
+  imports: [RouterLink, ReactiveFormsModule, StrokeIcon, TranslocoDirective, ButtonModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="mx-auto max-w-6xl px-4 py-7 sm:px-6 lg:px-8" *transloco="let t">
@@ -67,30 +68,28 @@ import {
         </label>
         <div
           class="flex gap-2 overflow-x-auto pb-1"
-          role="tablist"
+          role="group"
           [attr.aria-label]="t('vocabNext.gameHub.categoryLabel')"
         >
           <button
+            pButton
             type="button"
-            role="tab"
-            class="relative h-8 shrink-0 rounded-[10px] px-4 text-sm font-semibold transition-colors before:absolute before:-inset-2 before:content-['']"
-            [class.bg-[var(--color-brand-500)]]="category() === null"
-            [class.text-white]="category() === null"
-            [class.text-[var(--color-on-surface-muted)]]="category() !== null"
-            [attr.aria-selected]="category() === null"
+            size="small"
+            [class.p-button-outlined]="category() !== null"
+            class="relative h-8 shrink-0 before:absolute before:-inset-2 before:content-['']"
+            [attr.aria-pressed]="category() === null"
             (click)="setCategory(null)"
           >
             {{ t('vocabNext.hub.all') }}
           </button>
           @for (item of categories(); track item.id) {
             <button
+              pButton
               type="button"
-              role="tab"
-              class="relative h-8 shrink-0 rounded-[10px] px-4 text-sm font-semibold transition-colors before:absolute before:-inset-2 before:content-['']"
-              [class.bg-[var(--color-brand-500)]]="category() === item.slug"
-              [class.text-white]="category() === item.slug"
-              [class.text-[var(--color-on-surface-muted)]]="category() !== item.slug"
-              [attr.aria-selected]="category() === item.slug"
+              size="small"
+              [class.p-button-outlined]="category() !== item.slug"
+              class="relative h-8 shrink-0 before:absolute before:-inset-2 before:content-['']"
+              [attr.aria-pressed]="category() === item.slug"
               (click)="setCategory(item.slug)"
             >
               {{ categoryName(item) }}
@@ -116,7 +115,7 @@ import {
       } @else if (error()) {
         <div class="banner-error" role="alert">
           <p>{{ t(errorKey()) }}</p>
-          <button type="button" class="btn-primary mt-3 min-h-11" (click)="reload()">
+          <button pButton type="button" class="mt-3 min-h-11" (click)="reload()">
             {{ t('vocabNext.player.retry') }}
           </button>
         </div>
@@ -179,8 +178,11 @@ import {
             [attr.aria-label]="t('vocabNext.gameHub.pagination')"
           >
             <button
+              pButton
               type="button"
-              class="relative h-8 rounded-lg border border-[var(--color-outline)]/25 px-3 text-sm before:absolute before:-inset-2 before:content-['']"
+              size="small"
+              [outlined]="true"
+              class="relative h-8 before:absolute before:-inset-2 before:content-['']"
               [disabled]="!hasPrevious()"
               (click)="setPage(page() - 1)"
             >
@@ -190,8 +192,11 @@ import {
               >{{ page() + 1 }} / {{ totalPages() }}</span
             >
             <button
+              pButton
               type="button"
-              class="relative h-8 rounded-lg border border-[var(--color-outline)]/25 px-3 text-sm before:absolute before:-inset-2 before:content-['']"
+              size="small"
+              [outlined]="true"
+              class="relative h-8 before:absolute before:-inset-2 before:content-['']"
               [disabled]="!hasNext()"
               (click)="setPage(page() + 1)"
             >
@@ -224,7 +229,7 @@ export class GameHubPage {
     this.route.queryParamMap.pipe(takeUntilDestroyed()).subscribe((params) => {
       this.keyword.setValue(params.get('keyword') ?? '', { emitEvent: false });
       this.category.set(params.get('category'));
-      this.page.set(Number(params.get('page') ?? 0) || 0);
+      this.page.set(normalizeCatalogPage(params.get('page')));
     });
     this.keyword.valueChanges
       .pipe(debounceTime(300), distinctUntilChanged(), takeUntilDestroyed())
@@ -249,7 +254,7 @@ export class GameHubPage {
             .collections(
               params.get('keyword') ?? '',
               params.get('category'),
-              Number(params.get('page') ?? 0) || 0,
+              normalizeCatalogPage(params.get('page')),
               12,
             )
             .pipe(catchError((error: VocabularyApiError) => of(error))),
@@ -318,6 +323,11 @@ export class GameHubPage {
     this.loading.set(false);
     this.error.set(null);
   }
+}
+
+function normalizeCatalogPage(value: string | null): number {
+  const page = Number(value ?? 0);
+  return Number.isSafeInteger(page) && page >= 0 ? page : 0;
 }
 
 function isPage(

@@ -1,4 +1,191 @@
+/* PrimeNG follows the reset; project components and utilities can override it. */
+@layer theme, base, primeng, components, utilities;
 @import 'tailwindcss';
+
+@layer components {
+  /* Scoped Nebular card adapter: keep its real flip engine, without its app-wide theme.
+     The front negative margin is Nebular's documented overlapping-face theme geometry. */
+  .tn-study-flashcard .flipcard-body .front-container {
+    margin-right: -100%;
+  }
+  .tn-study-flashcard [flipFront],
+  .tn-study-flashcard [flipBack] {
+    display: block;
+    width: 100%;
+  }
+  .tn-study-flashcard .tn-study-flashcard-surface {
+    position: relative;
+    min-width: 0;
+    margin: 0;
+    border: 1px solid var(--hairline-strong);
+    border-radius: var(--radius-token);
+    background: var(--color-surface-bright);
+    color: var(--color-on-surface);
+    box-shadow: var(--shadow-card);
+  }
+  .tn-study-flashcard-face {
+    display: flex;
+    width: 100%;
+    min-height: clamp(22rem, 50vh, 30rem);
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    border-radius: var(--radius-token);
+    padding: 3.5rem 1.5rem 2.5rem;
+    text-align: center;
+    cursor: pointer;
+  }
+  /* Nebular clips each face: keep the single keyboard ring inside the card. */
+  .tn-study-flashcard .tn-study-flashcard-face:focus-visible {
+    outline: 2px solid var(--color-brand-500);
+    /* Legacy unlayered app focus rule otherwise outranks this layered adapter. */
+    outline-offset: -4px !important;
+    box-shadow: none !important;
+  }
+  .tn-study-flashcard-face:disabled { cursor: wait; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  @layer components {
+    /* Override Nebular's unlayered component transition, including opacity delays. */
+    .tn-study-flashcard .flipcard-body,
+    .tn-study-flashcard .flipcard-body .front-container,
+    .tn-study-flashcard .flipcard-body .back-container {
+      transition: none !important;
+    }
+  }
+}
+
+@layer components {
+  /* Body-appended PrimeNG dialog: layout only; PrimeNG retains focus/overlay ownership. */
+  .tn-auth-dialog.p-dialog {
+    overflow: hidden;
+    border: 1px solid color-mix(in srgb, var(--color-surface-bright) 68%, transparent);
+    border-radius: 2rem;
+    background: color-mix(in srgb, var(--color-surface-bright) 78%, transparent);
+    box-shadow: var(--shadow-card);
+    backdrop-filter: blur(24px);
+  }
+  .tn-auth-dialog .p-dialog-header {
+    position: absolute;
+    z-index: 2;
+    /* Cân đối trong góc: cùng 1rem ở trên và phải (trước đây 0.85/1rem ⇒ lệch 2px). */
+    top: 1rem;
+    right: 1rem;
+    left: calc(43% + 0.75rem);
+    justify-content: flex-end;
+    padding: 0;
+    background: transparent;
+  }
+  .tn-auth-dialog .p-dialog-title {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+  }
+  .tn-auth-dialog .p-button:focus-visible {
+    outline: 2px solid var(--color-brand-500);
+    outline-offset: 2px;
+    /* Không cộng thêm glow shadow: ring viền đơn là đủ, tránh halo hồng lan rộng. */
+    box-shadow: none;
+  }
+  /* Scrim của dialog dùng token ấm của dự án thay vì đen thuần của PrimeNG (0,0,0 / 0.4). */
+  .tn-auth-mask.p-dialog-mask {
+    background: var(--color-scrim);
+  }
+  .tn-auth-dialog .p-dialog-header .p-button {
+    /* Token hoá màu nút đóng (PrimeNG mặc định trả về slate, không thuộc hệ token). */
+    color: var(--color-on-surface-muted);
+    /* Hộp nút vuông + glyph căn giữa: trước đây padding ngang của p-button làm
+       nút rộng hơn cao → khoảng cách thị giác tới hai mép modal lệch nhau. */
+    display: inline-flex;
+    width: 2.25rem;
+    height: 2.25rem;
+    justify-content: center;
+    align-items: center;
+    padding: 0;
+  }
+  .tn-auth-dialog .p-dialog-header .p-button:hover {
+    background: var(--color-brand-50);
+    color: var(--color-brand-700);
+  }
+  .tn-auth-dialog .p-dialog-content {
+    /* Panel minh hoạ tràn viền: trước đây content chừa 12px nên panel hồng cách trái/đáy 13px
+       nhưng dính sát cạnh trên 1px ⇒ khe hở lệch, góc trên-trái hụt. Để dialog (radius 2rem +
+       overflow hidden) tự cắt góc. */
+    padding: 0;
+  }
+  .tn-auth-dialog .p-button {
+    /* DESIGN.md 1.6 — nhãn nút dùng Lexend; PrimeNG mặc định là Inter 400. */
+    font-family: var(--font-display);
+    font-weight: 600;
+  }
+  .tn-auth-dialog .auth-submit.p-button {
+    min-height: 3.25rem;
+    border-radius: 0.875rem;
+    font-size: 0.9rem;
+    /* Nền phẳng, không ctaShift/glow: hành động chính trong dialog cần dịu hơn hero
+       landing (DESIGN.md 2.4 cho phép dùng cta-glow riêng cho đăng ký, nhưng user
+       chọn hướng bình tĩnh hơn — override có chủ đích, vẫn 100% token). */
+    background: var(--color-brand-600);
+    animation: none;
+    box-shadow: 0 1px 2px color-mix(in srgb, var(--color-on-surface) 8%, transparent);
+  }
+  .tn-auth-dialog .auth-submit.p-button:hover:not(:disabled) {
+    background: var(--color-brand-700);
+  }
+  /* Halo focus input dịu hơn chuẩn PrimeNG (4px brand-500 15%): viền brand + quầng
+     brand-200 mỏng — đủ thấy focus mà không rực trong không gian dialog nhỏ. */
+  .tn-auth-dialog input.p-inputtext.p-component:focus,
+  .tn-auth-dialog input.p-inputtext.p-component:focus-visible {
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-brand-200) 45%, transparent);
+  }
+  /* PrimeNG tô đỏ placeholder khi field invalid+dirty (inputtext.invalid.placeholder.color):
+     placeholder đỏ đọc như một GIÁ TRỊ sai. Chuẩn Primer/Stripe: chỉ viền + message báo lỗi,
+     placeholder giữ màu muted. Lưu ý: với p-password, class ng-* nằm trên HOST p-password
+     chứ không trên input con (primeng-password.mjs: p-password.ng-invalid.ng-dirty ...),
+     nên cần cả hai selector. */
+  .tn-auth-dialog input.p-inputtext.p-component.ng-invalid.ng-dirty::placeholder,
+  .tn-auth-dialog p-password.ng-invalid.ng-dirty .p-inputtext::placeholder {
+    color: var(--color-on-surface-muted);
+  }
+  .tn-auth-dialog p-password > span[data-pc-section='maskicon'],
+  .tn-auth-dialog p-password > span[data-pc-section='unmaskicon'] {
+    position: absolute;
+    top: 50%;
+    right: 0.5rem;
+    transform: translateY(-50%);
+  }
+  .tn-auth-dialog .p-password-input {
+    padding-inline-end: 3rem;
+  }
+  .tn-auth-dialog .auth-mask-button.p-button {
+    position: relative;
+    width: 2rem;
+    height: 2rem;
+    padding: 0;
+    margin-top: 0;
+  }
+  .tn-auth-dialog .auth-mask-button::before {
+    content: '';
+    position: absolute;
+    inset: -0.5rem;
+  }
+  @media (max-width: 767px) {
+    .tn-auth-dialog.p-dialog {
+      border-radius: 1.5rem;
+    }
+    .tn-auth-dialog .p-dialog-header {
+      top: 0.85rem;
+      right: 0.85rem;
+      left: auto;
+    }
+  }
+}
 
 @theme {
   --font-sans: 'Inter', ui-sans-serif, system-ui, sans-serif;
@@ -23,6 +210,12 @@
   /* Accent phụ cho gradient trang trí (aurora/orb) — KHÔNG dùng làm nền chữ.
      Chỉ dùng tông lạnh (lavender) đi kèm brand hồng; bỏ peach vì làm nền ám cam. */
   --color-accent-violet: #b18cff;
+
+  /* Bốn màu logo Google chính thức. Chỉ dùng cho dấu Google, không dùng làm màu UI. */
+  --color-google-blue: #4285f4;
+  --color-google-green: #34a853;
+  --color-google-yellow: #fbbc05;
+  --color-google-red: #ea4335;
 
   /* Semantic error — tách hẳn khỏi thang brand hồng để lỗi không bị đọc nhầm là trang trí */
   --color-danger-50: #fef2f2;
@@ -62,15 +255,15 @@ body {
 }
 
 :where(
-  button,
-  a,
-  [role='button'],
-  [role='tab'],
-  [role='slider'],
-  summary,
-  input[type='checkbox'],
-  input[type='radio']
-):focus-visible {
+    button,
+    a,
+    [role='button'],
+    [role='tab'],
+    [role='slider'],
+    summary,
+    input[type='checkbox'],
+    input[type='radio']
+  ):not(.p-component):not(.p-component *):focus-visible {
   outline: 2px solid var(--color-brand-500);
   outline-offset: 2px;
   box-shadow: 0 0 0 4px rgba(217, 45, 125, 0.14);
@@ -84,14 +277,18 @@ body {
       ):not([type='reset']),
     select,
     textarea
-  ):not(.field input):not(.field textarea):not(.field select):not(.ng-select input):focus,
+  ):not(.field input):not(.field textarea):not(.field select):not(.ng-select input):not(
+    .p-component
+  ):not(.p-component *):focus,
 :where(
     input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='button']):not(
         [type='submit']
       ):not([type='reset']),
     select,
     textarea
-  ):not(.field input):not(.field textarea):not(.field select):not(.ng-select input):focus-visible {
+  ):not(.field input):not(.field textarea):not(.field select):not(.ng-select input):not(
+    .p-component
+  ):not(.p-component *):focus-visible {
   outline: none;
   outline-offset: 0;
   border-color: var(--color-brand-500);
@@ -116,10 +313,26 @@ body {
   position: relative;
   isolation: isolate;
   background:
-    radial-gradient(60% 50% at 12% 18%, color-mix(in srgb, var(--color-brand-300) 26%, transparent), transparent 60%),
-    radial-gradient(55% 45% at 88% 12%, color-mix(in srgb, var(--color-accent-violet) 14%, transparent), transparent 65%),
-    radial-gradient(70% 60% at 80% 90%, color-mix(in srgb, var(--color-accent-violet) 12%, transparent), transparent 60%),
-    radial-gradient(50% 50% at 25% 85%, color-mix(in srgb, var(--color-brand-500) 10%, transparent), transparent 60%),
+    radial-gradient(
+      60% 50% at 12% 18%,
+      color-mix(in srgb, var(--color-brand-300) 26%, transparent),
+      transparent 60%
+    ),
+    radial-gradient(
+      55% 45% at 88% 12%,
+      color-mix(in srgb, var(--color-accent-violet) 14%, transparent),
+      transparent 65%
+    ),
+    radial-gradient(
+      70% 60% at 80% 90%,
+      color-mix(in srgb, var(--color-accent-violet) 12%, transparent),
+      transparent 60%
+    ),
+    radial-gradient(
+      50% 50% at 25% 85%,
+      color-mix(in srgb, var(--color-brand-500) 10%, transparent),
+      transparent 60%
+    ),
     var(--color-surface);
 }
 
@@ -203,12 +416,20 @@ body {
 @layer components {
   /* Màu orb nền (auth) — token hoá thay cho rgba inline, độ đậm đã giảm */
   .orb-brand {
-    background: radial-gradient(circle, color-mix(in srgb, var(--color-brand-500) 28%, transparent), transparent 65%);
+    background: radial-gradient(
+      circle,
+      color-mix(in srgb, var(--color-brand-500) 28%, transparent),
+      transparent 65%
+    );
     filter: blur(20px);
   }
 
   .orb-violet {
-    background: radial-gradient(circle, color-mix(in srgb, var(--color-accent-violet) 22%, transparent), transparent 65%);
+    background: radial-gradient(
+      circle,
+      color-mix(in srgb, var(--color-accent-violet) 22%, transparent),
+      transparent 65%
+    );
     filter: blur(28px);
   }
 }
@@ -1223,6 +1444,21 @@ body {
 
 @media (prefers-reduced-motion: reduce) {
   @layer components {
+    /* Includes overlays appended to body; PrimeNG owns its normal motion/focus. */
+    .p-component,
+    .p-component *,
+    .p-component::before,
+    .p-component::after,
+    .p-component *::before,
+    .p-component *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+
+  @layer components {
     .dictation-workspace,
     .dictation-rail-content,
     .dictation-rail-collapsed .dictation-rail-content {
@@ -1231,9 +1467,18 @@ body {
   }
 
   @layer components {
+    .auth-book,
+    .auth-note,
+    .auth-cloud,
+    .auth-field-enter,
     .orb,
     .cta-glow,
     .rise,
+    /* Landing marketing page (see docs/landing-motion-system.md). */
+    .landing-dot,
+    .landing-panel,
+    .flow-mic,
+    .flow-mic-wave span,
     .game-shake,
     .game-pop,
     .match-score-addition,
@@ -1316,6 +1561,14 @@ body {
   .btn {
     min-height: 44px;
     min-width: 44px;
+  }
+}
+
+/* Header cố định cao 80px (landing/home/admin topbar): mọi thao tác cuộn-tới (anchor, focus,
+   scrollIntoView) phải dừng dưới header để không che nội dung — WCAG 2.4.11 Focus Not Obscured. */
+@layer base {
+  html {
+    scroll-padding-top: 6rem;
   }
 }
 

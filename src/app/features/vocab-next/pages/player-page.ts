@@ -1,21 +1,26 @@
 import {
   ChangeDetectionStrategy,
   Component,
-  ElementRef,
   HostListener,
   Injector,
   OnDestroy,
   effect,
   inject,
   signal,
-  viewChild,
 } from '@angular/core';
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { combineLatest, firstValueFrom, of } from 'rxjs';
 import { catchError, filter, map, take, timeout } from 'rxjs/operators';
 import { TranslocoDirective } from '@jsverse/transloco';
+import { ButtonModule } from 'primeng/button';
+import { StrokeIcon } from '../../../shared/components/stroke-icon/stroke-icon';
 import { StudyAudio } from '../audio/study-audio';
+import { SessionProgress } from '../components/session-progress';
+import { SessionQuestion } from '../components/session-question';
+import { SessionRating } from '../components/session-rating';
+import { SessionSummary } from '../components/session-summary';
+import { SessionLeaveDialog } from '../components/session-leave-dialog';
 import { parseCountSummary } from '../session/session-reducer';
 import { StudyIdentity } from '../auth/study-identity';
 import { SessionStudyStore } from '../session/session-study.store';
@@ -23,7 +28,7 @@ import { SessionStudyStore } from '../session/session-study.store';
 @Component({
   selector: 'app-vocab-player',
   standalone: true,
-  imports: [RouterLink, TranslocoDirective],
+  imports: [RouterLink, TranslocoDirective, ButtonModule, StrokeIcon, SessionProgress, SessionQuestion, SessionRating, SessionSummary, SessionLeaveDialog],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section
@@ -34,9 +39,14 @@ import { SessionStudyStore } from '../session/session-study.store';
       <p class="sr-only" aria-live="polite">
         {{ t('vocabNext.player.phase.' + store.state().phase) }}
       </p>
-      <button type="button" class="text-sm text-[var(--color-brand-600)]" (click)="requestLeave()">
-        {{ t('vocabNext.common.back') }}
-      </button>
+      <header class="flex items-center justify-between gap-3">
+        <button pButton [text]="true" type="button" size="small" class="min-h-10 gap-2" (click)="requestLeave()">
+          <app-stroke-icon name="arrow-left" />{{ t('vocabNext.common.back') }}
+        </button>
+        @if (view(); as current) {
+          <span class="text-sm text-[var(--color-on-surface-muted)]">{{ t(current.intent === 'SRS' ? 'vocabNext.setup.srs' : 'vocabNext.setup.cram') }}</span>
+        }
+      </header>
       @if (store.state().phase === 'MAINTENANCE') {
         <p class="banner-error mt-4" role="alert">{{ t('vocabNext.errors.writesDisabled') }}</p>
       }
@@ -76,121 +86,22 @@ import { SessionStudyStore } from '../session/session-study.store';
         <p class="mt-4">{{ t('vocabNext.player.expired') }}</p>
       }
       @if (view(); as card) {
-        <p class="mt-4 tabular-nums text-sm text-[var(--color-on-surface-muted)]">
-          {{ card.uniqueCompleted }}/{{ card.uniqueTotal }}
-        </p>
-        @if (store.state().phase === 'QUESTION' || store.state().phase === 'REVEALED') {
-          <article class="app-card mt-4 rounded-[12px] p-6">
-            @if (card.itemMode === 'LISTENING') {
-              <div class="mb-4 flex items-center gap-3">
-                <span class="text-sm font-medium">{{ t('vocabNext.player.listenPrompt') }}</span>
-                @if (card.audioUrl) {
-                  <button
-                    type="button"
-                    class="relative h-8 rounded-full border px-3 text-sm before:absolute before:-inset-2 before:content-['']"
-                    (click)="audio.play(card.audioUrl)"
-                  >
-                    {{ t('vocabNext.player.play') }}
-                  </button>
-                }
-              </div>
-            } @else {
-              <h1 class="font-display text-4xl">{{ card.prompt }}</h1>
-              @if (card.mode !== 'REVERSE' && card.itemMode !== 'TYPING' && card.ipa) {
-                <p class="font-ipa mt-2 text-[var(--color-on-surface-muted)]">{{ card.ipa }}</p>
-              }
-            }
-
-            @if (isTypingMode(card.itemMode)) {
-              @if (!revealed()) {
-                <form class="mt-4" (submit)="$event.preventDefault(); submitCheck()">
-                  <div class="field flex min-h-11 items-center px-4">
-                    <input
-                      class="w-full border-none bg-transparent shadow-none outline-none"
-                      [placeholder]="
-                        card.itemMode === 'CLOZE'
-                          ? t('vocabNext.player.clozePlaceholder')
-                          : t('vocabNext.player.typePlaceholder')
-                      "
-                      [value]="typedInput()"
-                      (input)="onInput($event)"
-                      autocomplete="off"
-                      autocapitalize="off"
-                      spellcheck="false"
-                    />
-                  </div>
-                </form>
-              }
-            }
-
-            @if (revealed()) {
-              @if (card.checkOutcome) {
-                <div class="mt-4">
-                  @if (card.checkOutcome === 'CORRECT') {
-                    <p
-                      class="rounded-lg bg-emerald-500/10 px-3 py-2 text-sm font-semibold text-emerald-600"
-                    >
-                      {{ t('vocabNext.player.checkCorrect') }}
-                    </p>
-                  } @else if (card.checkOutcome === 'INCORRECT') {
-                    <div class="rounded-lg bg-rose-500/10 px-3 py-2 text-sm text-rose-600">
-                      <p class="font-semibold">{{ t('vocabNext.player.checkIncorrect') }}</p>
-                      @if (card.userAnswer) {
-                        <p class="mt-1 text-xs">
-                          {{ t('vocabNext.player.yourAnswer') }}{{ card.userAnswer }}
-                        </p>
-                      }
-                    </div>
-                  } @else if (card.checkOutcome === 'REVEALED') {
-                    <p
-                      class="rounded-lg bg-[var(--color-surface-container)] px-3 py-2 text-sm text-[var(--color-on-surface-muted)]"
-                    >
-                      {{ t('vocabNext.player.checkRevealed') }}
-                    </p>
-                  }
-                </div>
-              }
-
-              <p class="mt-4 text-2xl font-bold" data-answer>{{ card.answer }}</p>
-              @if (card.ipa && (card.mode === 'REVERSE' || isTypingMode(card.itemMode))) {
-                <p class="font-ipa text-[var(--color-on-surface-muted)]">{{ card.ipa }}</p>
-              }
-              @if (card.example) {
-                <p class="mt-2 text-sm">{{ card.example }}</p>
-              }
-              @if (card.imageUrl) {
-                <div
-                  class="mt-3 flex h-40 w-full items-center justify-center overflow-hidden rounded-[8px] bg-[var(--color-surface-container)]"
-                >
-                  <img class="max-h-36 max-w-full object-contain" [src]="card.imageUrl" alt="" />
-                </div>
-              }
-              @if (card.audioUrl && card.itemMode !== 'LISTENING') {
-                <button
-                  type="button"
-                  class="relative mt-3 h-8 rounded-full border px-3 text-sm before:absolute before:-inset-2 before:content-['']"
-                  (click)="audio.play(card.audioUrl)"
-                >
-                  {{ t('vocabNext.player.play') }}
-                </button>
-              }
-              @if (card.intent === 'SRS') {
-                <ul class="mt-4 space-y-1 text-sm tabular-nums">
-                  @for (preview of card.ratingPreviews; track preview.rating) {
-                    <li>{{ preview.rating }} · {{ preview.intervalDays }}</li>
-                  }
-                </ul>
-              }
-            }
-          </article>
+        <app-session-progress [completed]="card.uniqueCompleted" [count]="card.uniqueTotal" [queue]="card.queueProgress ?? null" />
+        @if (store.state().phase === 'QUESTION' || store.state().phase === 'REVEALED' || store.state().phase === 'SUBMITTING') {
+          <app-session-question [card]="card" [revealed]="card.itemState === 'REVEALED'" [typedInput]="typedInput()" [disabled]="pending() || leaveDialogOpen()"
+            (typedInputChange)="typedInput.set($event)" (check)="submitCheck()" (reveal)="revealCard()"
+            [audioError]="audio.listeningError()" (listen)="playListening()"
+            (play)="audio.play($event)" />
         }
-        @if (summary(); as counts) {
-          <p class="mt-4 tabular-nums">{{ t('vocabNext.player.summary', counts) }}</p>
+        @if (store.state().phase === 'COMPLETED') {
+          @if (summary(); as counts) {
+            <app-session-summary [counts]="counts" [scheduled]="card.intent === 'SRS'" />
+          }
         }
       }
-      <div class="mt-auto flex flex-wrap gap-2 pt-6">
+      <div class="flex flex-wrap justify-center gap-3 pt-6">
         @if (store.state().phase === 'QUESTION') {
-          @if (isTypingMode(view()?.itemMode)) {
+          @if (isTypingMode(view()?.itemMode ?? view()?.mode)) {
             <button
               type="button"
               class="btn-primary min-h-11"
@@ -201,56 +112,39 @@ import { SessionStudyStore } from '../session/session-study.store';
               {{ t('vocabNext.player.check') }}
             </button>
           }
-          <button type="button" class="btn-primary min-h-11" data-reveal (click)="store.reveal()">
-            {{ t('vocabNext.player.reveal') }}
-          </button>
+          @if (isTypingMode(view()?.itemMode ?? view()?.mode)) {
+            <button pButton [text]="true" type="button" class="min-h-11" data-reveal
+              [disabled]="pending() || leaveDialogOpen()" (click)="revealCard()">
+              {{ t('vocabNext.player.reveal') }}
+            </button>
+          }
         }
-        @for (rating of ratings; track rating) {
-          <button
-            type="button"
-            class="relative h-8 rounded-full border px-3 text-sm before:absolute before:-inset-2 before:content-['']"
-            [disabled]="!revealed() || pending()"
-            [attr.data-rating]="rating"
-            (click)="store.rate(rating)"
-          >
-            {{ t('vocabNext.player.ratings.' + rating) }}
-          </button>
+        @if (view()?.status === 'ACTIVE' && view()?.itemState === 'REVEALED') {
+          <p class="w-full text-center text-sm font-medium text-[var(--color-on-surface-muted)]">{{ t('vocabNext.player.rateRecall') }}</p>
+          <app-session-rating class="w-full" [disabled]="!revealed() || pending() || leaveDialogOpen()"
+            [scheduled]="view()?.intent === 'SRS'" [previews]="view()?.ratingPreviews ?? []"
+            (rate)="store.rate($event)" />
         }
         @if (store.state().phase === 'READY_TO_COMPLETE') {
+          <p class="w-full text-center text-sm text-[var(--color-on-surface-muted)]">{{ t('vocabNext.player.queueFinished') }}</p>
           <button type="button" class="btn-primary min-h-11" (click)="store.complete()">
             {{ t('vocabNext.player.complete') }}
           </button>
         }
-        @if (store.state().phase === 'COMPLETED') {
-          <p>{{ t('vocabNext.player.completed') }}</p>
-        }
+
         <button
           type="button"
-          class="relative h-8 px-3 text-sm before:absolute before:-inset-2 before:content-['']"
+          pButton [text]="true" severity="secondary" size="small"
+          class="relative mt-2 h-8 px-3 text-sm before:absolute before:-inset-2 before:content-['']"
           (click)="requestLeave()"
         >
           {{ t('vocabNext.player.leave') }}
         </button>
       </div>
-      <dialog
-        #leaveDialog
-        class="rounded-[12px] border border-[var(--color-outline)] bg-[var(--color-surface-bright)] p-4"
-        aria-labelledby="leave-title"
-      >
-        <p id="leave-title">{{ t('vocabNext.player.leaveConfirm') }}</p>
-        <form method="dialog" class="mt-3 flex gap-2">
-          <button type="submit" class="btn-primary min-h-11" value="leave">
-            {{ t('vocabNext.player.leaveYes') }}
-          </button>
-          <button
-            type="submit"
-            class="relative h-8 px-3 before:absolute before:-inset-2 before:content-['']"
-            value="stay"
-          >
-            {{ t('vocabNext.player.leaveNo') }}
-          </button>
-        </form>
-      </dialog>
+      <app-session-leave-dialog
+        [visible]="leaveDialogOpen()"
+        (decided)="decideLeave($event)"
+      />
     </section>
   `,
 })
@@ -261,8 +155,11 @@ export class PlayerPage implements OnDestroy {
   private readonly router = inject(Router);
   private readonly identity = inject(StudyIdentity);
   private readonly injector = inject(Injector);
-  private readonly leaveDialog = viewChild<ElementRef<HTMLDialogElement>>('leaveDialog');
+  readonly leaveDialogOpen = signal(false);
+  private leaveDecision: ((allowed: boolean) => void) | null = null;
   private leavePromise: Promise<boolean> | null = null;
+  private cancelLeave: (() => void) | null = null;
+  private destroyed = false;
   private leaving = false;
   private lastOccurrence: string | null = null;
   readonly typedInput = signal('');
@@ -284,12 +181,27 @@ export class PlayerPage implements OnDestroy {
       if (occurrence !== this.lastOccurrence) {
         this.typedInput.set('');
       }
-      if (phase !== 'REVEALED' || occurrence !== this.lastOccurrence) this.audio.stop();
-      this.lastOccurrence = phase === 'REVEALED' ? occurrence : null;
+      if (occurrence !== this.lastOccurrence || phase === 'COMPLETED' || phase === 'ABANDONED') this.audio.stop();
+      this.lastOccurrence = occurrence;
     });
   }
 
+  revealCard(): void {
+    if (this.pending() || this.leaveDialogOpen() || this.store.state().phase !== 'QUESTION') return;
+    this.store.reveal();
+  }
+
+  playListening(): void {
+    const card = this.view();
+    if (!card || this.pending() || this.leaveDialogOpen()
+      || !['QUESTION', 'REVEALED'].includes(this.store.state().phase)
+      || (card.itemMode ?? card.mode) !== 'LISTENING') return;
+    this.audio.playListening(card.audioUrl, card.listeningText);
+  }
+
   ngOnDestroy(): void {
+    this.destroyed = true;
+    this.cancelLeave?.();
     this.audio.stop();
     this.store.reset();
   }
@@ -301,45 +213,56 @@ export class PlayerPage implements OnDestroy {
   }
 
   confirmLeave(): Promise<boolean> {
+    if (this.destroyed) return Promise.resolve(false);
     if (this.leaving) return Promise.resolve(true);
     if (this.leavePromise) return this.leavePromise;
-    const phase = this.store.state().phase;
+    const { phase, pending, userId, boundSessionId } = this.store.state();
     const requiresConfirmation =
-      isActiveStudyPhase(phase) || phase === 'SUBMITTING' || phase === 'RETRY_PENDING';
+      !!pending || isActiveStudyPhase(phase) || phase === 'SUBMITTING' || phase === 'RETRY_PENDING';
     if (!requiresConfirmation) return Promise.resolve(true);
-    const dialog = this.leaveDialog()?.nativeElement;
-    if (!dialog) return Promise.resolve(false);
-    dialog.returnValue = '';
-    this.leavePromise = new Promise((resolve) => {
-      dialog.addEventListener(
-        'close',
-        () => {
-          const allowed = dialog.returnValue === 'leave';
-          dialog.returnValue = '';
-          if (!allowed) {
-            this.leavePromise = null;
-            resolve(false);
-            return;
-          }
 
-          if (isActiveStudyPhase(phase)) {
-            void this.abandonAndWait().then((abandoned) => {
-              this.leaving = abandoned;
-              this.leavePromise = null;
-              resolve(abandoned);
-            });
-            return;
-          }
+    const confirmation = new Promise<boolean>((resolve) => {
+      let settled = false;
+      const finish = (allowed: boolean) => {
+        if (settled) return;
+        settled = true;
+        this.leaveDialogOpen.set(false);
+        this.leaveDecision = null;
+        this.cancelLeave = null;
+        this.leavePromise = null;
+        this.leaving = allowed && !this.destroyed;
+        resolve(this.leaving);
+      };
+      this.leaveDecision = (allowed) => {
+        const current = this.store.state();
+        if (
+          !allowed ||
+          current.userId !== userId ||
+          current.boundSessionId !== boundSessionId
+        ) {
+          finish(false);
+          return;
+        }
 
-          this.leaving = true;
-          this.leavePromise = null;
-          resolve(true);
-        },
-        { once: true },
-      );
-      dialog.showModal();
+        if (!current.pending && isActiveStudyPhase(current.phase)) {
+          void this.abandonAndWait().then(finish, () => finish(false));
+          return;
+        }
+
+        finish(true);
+      };
+      this.cancelLeave = () => finish(false);
     });
-    return this.leavePromise;
+    this.leavePromise = confirmation;
+    this.leaveDialogOpen.set(true);
+    return confirmation;
+  }
+
+  decideLeave(allowed: boolean): void {
+    const decision = this.leaveDecision;
+    this.leaveDecision = null;
+    this.leaveDialogOpen.set(false);
+    decision?.(allowed);
   }
 
   private abandonAndWait(): Promise<boolean> {
@@ -373,7 +296,8 @@ export class PlayerPage implements OnDestroy {
 
   submitCheck(): void {
     const val = this.typedInput().trim();
-    if (!val || this.pending()) return;
+    if (!val || this.pending() || this.leaveDialogOpen() || this.store.state().phase !== 'QUESTION'
+      || !this.isTypingMode(this.view()?.itemMode ?? this.view()?.mode)) return;
     this.store.check(val);
   }
 
@@ -401,7 +325,7 @@ export class PlayerPage implements OnDestroy {
 
   @HostListener('window:keydown', ['$event'])
   onKey(event: KeyboardEvent): void {
-    if (shouldIgnoreShortcut(event) || this.pending()) return;
+    if (shouldIgnoreShortcut(event) || this.pending() || this.leaveDialogOpen()) return;
     if (event.code === 'Space' && this.store.state().phase === 'QUESTION') {
       event.preventDefault();
       this.store.reveal();
@@ -419,9 +343,11 @@ function isActiveStudyPhase(phase: string): boolean {
 }
 
 export function shouldIgnoreShortcut(event: KeyboardEvent): boolean {
-  if (event.isComposing) return true;
-  const target = event.target as HTMLElement | null;
-  if (!target) return false;
-  const tag = target.tagName;
-  return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || target.isContentEditable;
+  if (event.isComposing || event.defaultPrevented || event.repeat ||
+      event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return true;
+  const target = event.target;
+  if (!(target instanceof HTMLElement)) return false;
+  return target.isContentEditable || !!target.closest(
+    'input, textarea, select, button, a, [role="button"], [role="textbox"], [contenteditable]:not([contenteditable="false"])',
+  );
 }

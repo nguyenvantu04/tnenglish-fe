@@ -3,7 +3,6 @@ export interface AdminCategoryResponse {
   name: string;
   slug: string;
   description: string | null;
-  thumbnailUrl: string | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -11,11 +10,9 @@ export interface AdminCategoryResponse {
 export interface CategoryCreateRequest {
   name: string;
   description?: string;
-  thumbnailUrl?: string;
 }
 
 export interface CategoryUpdateRequest {
   name?: string;
   description?: string;
-  thumbnailUrl?: string;
 }

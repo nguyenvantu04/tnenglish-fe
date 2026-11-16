@@ -32,6 +32,11 @@ export const ADMIN_ROUTES: Routes = [
         title: 'Categories — TN English Admin',
       },
       {
+        path: 'vocabulary',
+        loadComponent: () => import('./pages/admin-vocabulary-page/admin-vocabulary-page').then((m) => m.AdminVocabularyPage),
+        title: 'Vocabulary — TN English Admin',
+      },
+      {
         path: 'dictation',
         loadComponent: () =>
           import('./pages/admin-dictation-page/admin-dictation-page').then(

@@ -2111,9 +2111,11 @@ export class GamesPage implements OnInit, OnDestroy {
       this.elapsedSeconds.set(Math.floor(run.activeElapsedMs / 1000));
       const showingFeedback = run.feedbackUntilMs != null;
       this.meaningResolving.set(showingFeedback);
+      this.meaningChoices.set(
+        !showingFeedback && run.target?.status === 'ACTIVE' ? run.target.choices : [],
+      );
       if (!showingFeedback) {
         this.meaningTargetPrompt.set(run.target?.prompt ?? '');
-        this.meaningChoices.set(run.target?.status === 'ACTIVE' ? run.target.choices : []);
       }
       if (!showingFeedback && run.target?.status === 'ACTIVE') {
         queueMicrotask(() => {
@@ -2272,7 +2274,9 @@ export class GamesPage implements OnInit, OnDestroy {
   private syncMeaningMotions(run: Extract<ShooterRun, { mode: 'MEANING_BLAST' }>): void {
     const target = run.target;
     const arena = this.meaningArena()?.nativeElement;
-    if (!target || !arena) return;
+    // Countdown can finish before Angular renders the arena. Seed logical targets
+    // with safe dimensions so keyboard answers never depend on a paint timing race.
+    if (!target) return;
     if (
       this.meaningMotionTargetId === target.id &&
       target.choices.every((choice) => this.meaningMeteorMotions()[choice.id])
@@ -2280,8 +2284,8 @@ export class GamesPage implements OnInit, OnDestroy {
       return;
     }
 
-    const width = Math.max(320, arena.clientWidth);
-    const height = Math.max(360, arena.clientHeight);
+    const width = Math.max(320, arena?.clientWidth ?? 320);
+    const height = Math.max(360, arena?.clientHeight ?? 360);
     const count = target.choices.length;
     const speedBase =
       run.config.initialSpeed === 'SLOW' ? 44 : run.config.initialSpeed === 'FAST' ? 106 : 72;
@@ -2374,10 +2378,9 @@ export class GamesPage implements OnInit, OnDestroy {
     });
     this.stopMeaningMotion();
     this.shooterRun = result.run;
+    // Project committed score/feedback immediately; the laser animation is presentation only.
+    this.projectShooter(result.run);
     this.applyMeaningResult(result, epoch);
-    this.scheduleForEpoch(epoch, 150, () => {
-      this.projectShooter(result.run);
-    });
     this.scheduleForEpoch(epoch, 900, () => {
       this.meaningShot.set(null);
       this.meaningShipAngle.set(0);

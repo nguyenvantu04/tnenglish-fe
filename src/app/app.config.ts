@@ -9,10 +9,12 @@ import { routes } from './app.routes';
 import { TranslocoHttpLoader } from './transloco-loader';
 import { provideTranslocoInit } from './core/config/transloco-init.provider';
 import { TranslocoTitleStrategy } from './core/navigation/transloco-title.strategy';
+import { provideTnEnglishPrimeNG } from './core/config/primeng.config';
 
 export const appConfig: ApplicationConfig = {
   providers: [
     provideBrowserGlobalErrorListeners(),
+    provideTnEnglishPrimeNG(),
     provideRouter(routes, withComponentInputBinding(), withViewTransitions()),
     { provide: TitleStrategy, useClass: TranslocoTitleStrategy },
     provideHttpClient(withFetch(), withInterceptors([authInterceptor])),

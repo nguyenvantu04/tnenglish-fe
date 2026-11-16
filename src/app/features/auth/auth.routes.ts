@@ -4,10 +4,11 @@ import { guestGuard } from '../../core/guards/guest.guard';
 export const AUTH_ROUTES: Routes = [
   {
     path: '',
+    pathMatch: 'full',
     canActivate: [guestGuard],
     loadComponent: () =>
-      import('./pages/auth-page/auth-page').then((m) => m.AuthPageComponent),
-    title: 'Đăng nhập / Đăng ký — TN English',
+      import('../home/pages/landing-page/landing-page').then((m) => m.LandingPageComponent),
+    data: { authMode: 'login', titleKey: 'landing.pageTitle' },
   },
   {
     path: 'callback',
@@ -20,12 +21,16 @@ export const AUTH_ROUTES: Routes = [
   },
   {
     path: 'login',
-    redirectTo: '',
-    pathMatch: 'full',
+    canActivate: [guestGuard],
+    loadComponent: () =>
+      import('../home/pages/landing-page/landing-page').then((m) => m.LandingPageComponent),
+    data: { authMode: 'login', titleKey: 'landing.pageTitle' },
   },
   {
     path: 'register',
-    redirectTo: '',
-    pathMatch: 'full',
+    canActivate: [guestGuard],
+    loadComponent: () =>
+      import('../home/pages/landing-page/landing-page').then((m) => m.LandingPageComponent),
+    data: { authMode: 'register', titleKey: 'landing.pageTitle' },
   },
 ];

@@ -1,16 +1,23 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  computed,
   DestroyRef,
-  OnInit,
+  effect,
   inject,
   signal,
+  untracked,
 } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { StrokeIcon } from '../../../shared/components/stroke-icon/stroke-icon';
 import { TranslocoDirective } from '@jsverse/transloco';
+import { ButtonModule } from 'primeng/button';
+import { InputText } from 'primeng/inputtext';
+import { Subscription } from 'rxjs';
+import { AuthService } from '../../../core/services/auth.service';
+import { StudyIdentity } from '../auth/study-identity';
 import { VocabularyNextApi } from '../api/vocabulary-next.api';
 import {
   GradeReadingResponseDto,
@@ -30,7 +37,7 @@ interface PassageSegment {
 @Component({
   selector: 'app-vocab-reading',
   standalone: true,
-  imports: [RouterLink, FormsModule, StrokeIcon, TranslocoDirective],
+  imports: [RouterLink, FormsModule, StrokeIcon, TranslocoDirective, ButtonModule, InputText],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="mx-auto max-w-4xl px-4 py-8" *transloco="let t">
@@ -77,18 +84,24 @@ interface PassageSegment {
           @if (error(); as apiError) {
             <div class="banner-error mb-4" role="alert">
               <p>{{ t(errorMessageKey(apiError)) }}</p>
-              <button type="button" class="btn-primary mt-3 min-h-11" (click)="generatePassage()">
+              <button pButton type="button" class="mt-3 min-h-11" (click)="generatePassage()">
                 {{ t('vocabNext.player.retry') }}
               </button>
             </div>
           }
 
-          <div class="flex justify-center gap-3">
-            <button type="button" class="btn-primary min-h-11" (click)="generatePassage()">
-              {{ t('vocabNext.reading.start') }}
-            </button>
+          <div class="flex flex-wrap justify-center gap-3">
+            @if (!signedIn()) {
+              <a pButton class="min-h-11" routerLink="/auth" [queryParams]="{ next: readingReturnUrl() }">
+                {{ t('vocabNext.errors.login') }}
+              </a>
+            } @else {
+              <button pButton type="button" class="min-h-11" (click)="generatePassage()">
+                {{ t('vocabNext.reading.start') }}
+              </button>
+            }
             <a
-              class="inline-flex h-11 items-center rounded-md border border-[var(--color-outline)] bg-[var(--color-surface-bright)] px-4 text-sm font-medium"
+              pButton [outlined]="true" class="min-h-11"
               [routerLink]="backUrl()"
             >
               {{ t('vocabNext.reading.cancel') }}
@@ -99,7 +112,7 @@ interface PassageSegment {
 
       @if (phase() === 'GENERATING') {
         <div class="py-20 text-center">
-          <p class="font-display text-xl animate-pulse">{{ t('vocabNext.reading.generating') }}</p>
+          <p role="status" class="font-display text-xl">{{ t('vocabNext.reading.generating') }}</p>
         </div>
       }
 
@@ -124,10 +137,9 @@ interface PassageSegment {
 
             <div class="flex flex-wrap gap-2">
               <button
-                type="button"
-                class="relative h-8 rounded-full border px-3 text-xs font-semibold before:absolute before:-inset-2 before:content-['']"
-                [class.bg-[var(--color-brand-100)]]="showHints()"
-                [class.border-[var(--color-brand-500)]]="showHints()"
+                pButton [outlined]="true" size="small" type="button"
+                class="relative h-8 rounded-full before:absolute before:-inset-2 before:content-['']"
+                [attr.aria-pressed]="showHints()"
                 (click)="showHints.update((v) => !v)"
               >
                 💡
@@ -135,10 +147,9 @@ interface PassageSegment {
               </button>
 
               <button
-                type="button"
-                class="relative h-8 rounded-full border px-3 text-xs font-semibold before:absolute before:-inset-2 before:content-['']"
-                [class.bg-[var(--color-brand-100)]]="showWordBank()"
-                [class.border-[var(--color-brand-500)]]="showWordBank()"
+                pButton [outlined]="true" size="small" type="button"
+                class="relative h-8 rounded-full before:absolute before:-inset-2 before:content-['']"
+                [attr.aria-pressed]="showWordBank()"
                 (click)="showWordBank.update((v) => !v)"
               >
                 <app-stroke-icon name="book" />
@@ -150,8 +161,9 @@ interface PassageSegment {
               </button>
 
               <button
-                type="button"
-                class="relative h-8 rounded-full border px-3 text-xs font-semibold before:absolute before:-inset-2 before:content-['']"
+                pButton [outlined]="true" size="small" type="button"
+                class="relative h-8 rounded-full before:absolute before:-inset-2 before:content-['']"
+                [disabled]="checking()"
                 (click)="generatePassage()"
               >
                 <app-stroke-icon name="refresh" /> {{ t('vocabNext.reading.regenerate') }}
@@ -162,7 +174,7 @@ interface PassageSegment {
           @if (error(); as apiError) {
             <div class="banner-error mb-6" role="alert">
               <p>{{ t(errorMessageKey(apiError)) }}</p>
-              <button type="button" class="btn-primary mt-3 min-h-11" (click)="submitGrade()">
+              <button pButton type="button" class="mt-3 min-h-11" (click)="submitGrade()">
                 {{ t('vocabNext.reading.retryGrade') }}
               </button>
             </div>
@@ -207,12 +219,12 @@ interface PassageSegment {
               </div>
 
               <div class="mt-4 flex justify-center gap-3">
-                <button type="button" class="btn-primary min-h-11 text-sm" (click)="resetAttempt()">
+                <button pButton type="button" class="min-h-11 text-sm" (click)="resetAttempt()">
                   {{ t('vocabNext.reading.tryAgain') }}
                 </button>
                 <button
                   type="button"
-                  class="inline-flex min-h-11 items-center rounded-[12px] border border-[var(--color-outline)] bg-[var(--color-surface-bright)] px-4 text-sm font-medium"
+                  pButton [outlined]="true" class="min-h-11 text-sm"
                   (click)="generatePassage()"
                 >
                   {{ t('vocabNext.reading.regenerate') }}
@@ -235,9 +247,9 @@ interface PassageSegment {
                 } @else if (seg.type === 'blank' && seg.blank; as b) {
                   <span class="inline-flex flex-col items-center align-middle mx-1 my-1">
                     @if (phase() === 'READING') {
-                      <span class="field inline-flex min-h-11 items-center px-1.5 py-0.5">
-                        <input
-                          class="w-28 border-none bg-transparent text-center text-sm font-semibold outline-none"
+                        <input pInputText
+                          class="w-28 text-center text-sm font-semibold"
+                          [attr.aria-label]="t('vocabNext.reading.blankLabel', { index: b.index })"
                           [placeholder]="'[ ' + b.index + ' ]'"
                           [value]="userAnswers[b.id] || ''"
                           (input)="onBlankInput(b.id, $event)"
@@ -245,15 +257,15 @@ interface PassageSegment {
                           autocapitalize="off"
                           spellcheck="false"
                         />
-                      </span>
                       <button
-                        type="button"
-                        class="relative h-8 w-8 text-xs text-[var(--color-on-surface-muted)] before:absolute before:-inset-2 before:content-[''] hover:text-[var(--color-on-surface)]"
+                        pButton [text]="true" size="small" type="button"
+                        class="relative h-8 w-8 before:absolute before:-inset-2 before:content-['']"
+                        [attr.aria-pressed]="isRevealed(b.id)"
                         [attr.aria-label]="t('vocabNext.reading.reveal')"
                         [title]="t('vocabNext.reading.reveal')"
                         (click)="revealBlank(b.id)"
                       >
-                        👁
+                        <app-stroke-icon name="flag" iconClass="h-4 w-4" />
                       </button>
                       @if (showHints()) {
                         <span class="text-xs text-[var(--color-on-surface-muted)] italic"
@@ -282,11 +294,11 @@ interface PassageSegment {
                           </span>
                         } @else {
                           <span
-                            class="inline-flex flex-col items-center rounded-md bg-rose-500/15 px-2 py-0.5 text-xs font-semibold text-rose-700 "
+                            class="inline-flex flex-col items-center rounded-md bg-[var(--color-danger-50)] px-2 py-0.5 text-xs font-semibold text-[var(--color-danger-600)]"
                           >
-                            <span>{{ r.expectedWord }}</span>
+                            <span class="inline-flex items-center gap-1"><app-stroke-icon name="x" iconClass="h-3.5 w-3.5" />{{ r.expectedWord }}</span>
                             @if (r.userAnswer) {
-                              <span class="line-through text-rose-500">{{ r.userAnswer }}</span>
+                              <span class="line-through text-[var(--color-danger-600)]">{{ r.userAnswer }}</span>
                             }
                           </span>
                         }
@@ -301,7 +313,7 @@ interface PassageSegment {
               <div class="mt-8 flex justify-end">
                 <button
                   type="button"
-                  class="btn-primary min-h-11"
+                  pButton class="min-h-11"
                   [disabled]="answeredCount() === 0 || checking()"
                   (click)="submitGrade()"
                 >
@@ -315,10 +327,19 @@ interface PassageSegment {
     </section>
   `,
 })
-export class ReadingPage implements OnInit {
+export class ReadingPage {
   private readonly api = inject(VocabularyNextApi);
   private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly identity = inject(StudyIdentity);
+  private readonly auth = inject(AuthService);
+  readonly signedIn = computed(() => this.auth.isAuthenticated() && !!this.identity.userId());
+  private readonly params = toSignal(this.route.paramMap, { initialValue: this.route.snapshot.paramMap });
+  private activeContext: string | null = null;
+  private request?: Subscription;
+  private requestVersion = 0;
+  private destroyed = false;
 
   readonly phase = signal<ReadingPhase>('INTRO');
   readonly exercise = signal<ReadingExerciseDto | null>(null);
@@ -333,9 +354,68 @@ export class ReadingPage implements OnInit {
   userAnswers: Record<string, string> = {};
   revealedBlankIds: string[] = [];
 
-  ngOnInit(): void {
-    // Start with INTRO modal view
+  constructor() {
+    effect(() => {
+      this.params();
+      const context = this.contextKey();
+      untracked(() => {
+        if (context !== this.activeContext) {
+          this.clearContext();
+          this.activeContext = context;
+        }
+      });
+    });
+    this.destroyRef.onDestroy(() => {
+      this.destroyed = true;
+      this.clearContext();
+      this.activeContext = null;
+    });
+  }
+
+  private contextKey(): string | null {
+    const revision = this.auth.authRevision();
+    const userId = this.identity.userId();
+    const status = this.identity.status();
+    const params = this.route.snapshot.paramMap;
+    const wordSetId = Number(params.get('wordSetId'));
+    if (!this.auth.isAuthenticated() || !userId || status !== 'ready'
+      || !Number.isSafeInteger(wordSetId) || wordSetId <= 0) return null;
+    return JSON.stringify([revision, userId, params.get('slug'), params.get('wordSetId')]);
+  }
+
+  private currentContext(): string | null {
+    if (this.destroyed) return null;
+    const context = this.contextKey();
+    if (context !== this.activeContext) {
+      this.clearContext();
+      return null;
+    }
+    return context;
+  }
+
+  private accepts(context: string, version: number): boolean {
+    return this.currentContext() === context && this.requestVersion === version;
+  }
+
+  private clearContext(): void {
+    ++this.requestVersion;
+    this.request?.unsubscribe();
+    this.request = undefined;
+    this.exercise.set(null);
+    this.segments.set([]);
+    this.gradeResult.set(null);
+    this.error.set(null);
+    this.checking.set(false);
+    this.showHints.set(false);
+    this.showWordBank.set(false);
+    this.userAnswers = {};
+    this.revealedBlankIds = [];
     this.phase.set('INTRO');
+  }
+
+  readingReturnUrl(): string {
+    this.params();
+    return this.router.createUrlTree([...this.backUrl(), 'reading']).toString();
   }
 
   backUrl(): string[] {
@@ -368,25 +448,29 @@ export class ReadingPage implements OnInit {
   }
 
   generatePassage(): void {
+    const context = this.currentContext();
+    if (!context || this.phase() === 'GENERATING' || this.checking()) return;
     const wordSetId = Number(this.route.snapshot.paramMap.get('wordSetId'));
-    if (!Number.isFinite(wordSetId) || wordSetId <= 0) return;
-
+    this.clearContext();
+    const version = this.requestVersion;
     this.phase.set('GENERATING');
     this.error.set(null);
     this.userAnswers = {};
     this.revealedBlankIds = [];
     this.gradeResult.set(null);
 
-    this.api
+    this.request = this.api
       .createReadingJob(wordSetId, 8, 'B1')
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (ex) => {
+          if (!this.accepts(context, version)) return;
           this.exercise.set(ex);
           this.parseSegments(ex);
           this.phase.set('READING');
         },
         error: (err: VocabularyApiError) => {
+          if (!this.accepts(context, version)) return;
           this.error.set(err);
           this.phase.set('INTRO');
         },
@@ -394,6 +478,7 @@ export class ReadingPage implements OnInit {
   }
 
   onBlankInput(blankId: string, event: Event): void {
+    if (!this.currentContext() || this.phase() !== 'READING' || this.checking()) return;
     const target = event.target as HTMLInputElement | null;
     if (target) {
       this.userAnswers[blankId] = target.value;
@@ -401,27 +486,32 @@ export class ReadingPage implements OnInit {
   }
 
   revealBlank(blankId: string): void {
+    if (!this.currentContext() || this.phase() !== 'READING' || this.checking()) return;
     if (!this.revealedBlankIds.includes(blankId)) {
       this.revealedBlankIds.push(blankId);
     }
   }
 
   submitGrade(): void {
+    const context = this.currentContext();
     const ex = this.exercise();
-    if (!ex || this.checking()) return;
-
+    if (!context || !ex || this.phase() !== 'READING' || this.checking()) return;
+    this.request?.unsubscribe();
+    const version = ++this.requestVersion;
     this.checking.set(true);
     this.error.set(null);
-    this.api
-      .gradeReadingExercise(ex.id, this.userAnswers, this.revealedBlankIds)
+    this.request = this.api
+      .gradeReadingExercise(ex.id, { ...this.userAnswers }, [...this.revealedBlankIds])
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (res) => {
+          if (!this.accepts(context, version)) return;
           this.gradeResult.set(res);
           this.phase.set('GRADED');
           this.checking.set(false);
         },
         error: (err: VocabularyApiError) => {
+          if (!this.accepts(context, version)) return;
           this.error.set(err);
           this.checking.set(false);
         },
@@ -429,6 +519,7 @@ export class ReadingPage implements OnInit {
   }
 
   resetAttempt(): void {
+    if (!this.currentContext() || !this.exercise() || this.checking()) return;
     this.userAnswers = {};
     this.revealedBlankIds = [];
     this.gradeResult.set(null);
@@ -446,9 +537,9 @@ export class ReadingPage implements OnInit {
     const segs: PassageSegment[] = [];
 
     for (const part of parts) {
-      const match = part.match(/\d+/);
+      const match = part.match(/^(?:\[___(\d+)___\]|\{\{blank_(\d+)\}\})$/);
       if (match) {
-        const index = Number(match[0]);
+        const index = Number(match[1] ?? match[2]);
         const blank = blankMap.get(index);
         if (blank) {
           segs.push({ type: 'blank', blank });

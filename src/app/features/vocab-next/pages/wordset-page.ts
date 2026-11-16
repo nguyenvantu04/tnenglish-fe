@@ -10,8 +10,9 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { StrokeIcon } from '../../../shared/components/stroke-icon/stroke-icon';
 import { TranslocoDirective } from '@jsverse/transloco';
+import { ButtonModule } from 'primeng/button';
 import { toObservable } from '@angular/core/rxjs-interop';
-import { Subject, catchError, combineLatest, forkJoin, map, merge, of, switchMap, tap } from 'rxjs';
+import { Subject, catchError, combineLatest, distinctUntilChanged, forkJoin, map, merge, of, switchMap, tap } from 'rxjs';
 import { StudyIdentity } from '../auth/study-identity';
 import { VocabularyNextApi } from '../api/vocabulary-next.api';
 import { VocabularyApiError, WordDto, WordSetDto } from '../api/vocabulary-next.models';
@@ -21,7 +22,7 @@ import { safeMediaUrl } from '../audio/media-url';
 @Component({
   selector: 'app-vocab-wordset',
   standalone: true,
-  imports: [RouterLink, StrokeIcon, TranslocoDirective],
+  imports: [RouterLink, StrokeIcon, TranslocoDirective, ButtonModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="mx-auto max-w-6xl px-4 py-8" *transloco="let t">
@@ -46,7 +47,7 @@ import { safeMediaUrl } from '../audio/media-url';
               )
             }}
           </p>
-          <button type="button" class="btn-primary mt-3 min-h-11" (click)="reload()">
+          <button pButton type="button" class="mt-3" (click)="reload()">
             {{ t('vocabNext.player.retry') }}
           </button>
         </div>
@@ -71,50 +72,26 @@ import { safeMediaUrl } from '../audio/media-url';
               </div>
             </div>
             <a
-              class="btn-primary inline-flex min-h-11 items-center justify-center gap-2"
+              pButton
+              class="gap-2"
               [routerLink]="['/vocab', slug(), current.id, 'setup']"
               ><app-stroke-icon name="play" />{{ t('vocabNext.wordset.startPractice') }}</a
             >
           </header>
-          <article class="app-card mt-5 rounded-[12px] p-4">
-            <div class="grid gap-3 sm:grid-cols-3">
-              <div>
-                <p class="tabular-nums font-display text-xl font-bold text-emerald-700">0</p>
-                <p class="text-xs text-[var(--color-on-surface-muted)]">
-                  {{ t('vocabNext.collection.mastered') }}
-                </p>
-              </div>
-              <div>
-                <p class="tabular-nums font-display text-xl font-bold text-blue-700">0</p>
-                <p class="text-xs text-[var(--color-on-surface-muted)]">
-                  {{ t('vocabNext.collection.learning') }}
-                </p>
-              </div>
-              <div>
-                <p
-                  class="tabular-nums font-display text-xl font-bold text-[var(--color-brand-600)]"
-                >
-                  {{ current.wordCount }}
-                </p>
-                <p class="text-xs text-[var(--color-on-surface-muted)]">
-                  {{ t('vocabNext.collection.newWords') }}
-                </p>
-              </div>
-            </div>
-            <div
-              class="mt-3 h-1.5 overflow-hidden rounded-full bg-[var(--color-surface-container)]"
-            >
-              <span class="block h-full w-0 bg-[var(--color-brand-500)]"></span>
-            </div>
-          </article>
           <div class="mt-4 flex flex-wrap gap-2">
             <a
-              class="inline-flex min-h-10 items-center rounded-[12px] border border-[var(--color-outline)]/25 px-4 text-sm font-semibold hover:border-[var(--color-brand-300)] hover:text-[var(--color-brand-600)]"
+              pButton
+              [outlined]="true"
+              size="small"
+              class="gap-2"
               [routerLink]="['/vocab', slug(), current.id, 'games']"
               ><app-stroke-icon name="gamepad" /> {{ t('vocabNext.games.title') }}</a
             >
             <a
-              class="inline-flex min-h-10 items-center rounded-[12px] border border-[var(--color-outline)]/25 px-4 text-sm font-semibold hover:border-[var(--color-brand-300)] hover:text-[var(--color-brand-600)]"
+              pButton
+              [outlined]="true"
+              size="small"
+              class="gap-2"
               [routerLink]="['/vocab', slug(), current.id, 'reading']"
               ><app-stroke-icon name="book" /> {{ t('vocabNext.reading.title') }}</a
             >
@@ -127,12 +104,13 @@ import { safeMediaUrl } from '../audio/media-url';
           (keydown)="onViewKeydown($event)"
         >
           <button
+            pButton
             id="wordset-view-card-tab"
             type="button"
             role="tab"
-            class="relative h-8 px-3 before:absolute before:-inset-2 before:content-['']"
-            [class.bg-[var(--color-brand-500)]]="view() === 'card'"
-            [class.text-white]="view() === 'card'"
+            size="small"
+            [outlined]="view() !== 'card'"
+            class="relative h-8 before:absolute before:-inset-2 before:content-['']"
             [attr.aria-selected]="view() === 'card'"
             aria-controls="wordset-view-card-panel"
             [attr.tabindex]="view() === 'card' ? 0 : -1"
@@ -141,12 +119,13 @@ import { safeMediaUrl } from '../audio/media-url';
             {{ t('vocabNext.wordset.cards') }}
           </button>
           <button
+            pButton
             id="wordset-view-table-tab"
             type="button"
             role="tab"
-            class="relative h-8 px-3 before:absolute before:-inset-2 before:content-['']"
-            [class.bg-[var(--color-brand-500)]]="view() === 'table'"
-            [class.text-white]="view() === 'table'"
+            size="small"
+            [outlined]="view() !== 'table'"
+            class="relative h-8 before:absolute before:-inset-2 before:content-['']"
             [attr.aria-selected]="view() === 'table'"
             aria-controls="wordset-view-table-panel"
             [attr.tabindex]="view() === 'table' ? 0 : -1"
@@ -209,15 +188,21 @@ import { safeMediaUrl } from '../audio/media-url';
                   }
                   <div class="mt-3 flex gap-2">
                     <button
+                      pButton
                       type="button"
-                      class="relative h-8 rounded-lg bg-[var(--color-surface-container)] px-3 text-sm before:absolute before:-inset-2 before:content-['']"
+                      size="small"
+                      [outlined]="true"
+                      class="relative h-8 before:absolute before:-inset-2 before:content-['']"
                       (click)="play(word, 'us')"
                     >
                       US
                     </button>
                     <button
+                      pButton
                       type="button"
-                      class="relative h-8 rounded-lg bg-[var(--color-surface-container)] px-3 text-sm before:absolute before:-inset-2 before:content-['']"
+                      size="small"
+                      [outlined]="true"
+                      class="relative h-8 before:absolute before:-inset-2 before:content-['']"
                       (click)="play(word, 'uk')"
                     >
                       UK
@@ -260,16 +245,22 @@ import { safeMediaUrl } from '../audio/media-url';
         }
         <div class="mt-4 flex gap-2">
           <button
+            pButton
             type="button"
-            class="relative h-8 px-3 before:absolute before:-inset-2 before:content-['']"
+            size="small"
+            [outlined]="true"
+            class="relative h-8 before:absolute before:-inset-2 before:content-['']"
             [disabled]="!hasPrevious()"
             (click)="setPage(page() - 1)"
           >
             {{ t('vocabNext.common.prev') }}
           </button>
           <button
+            pButton
             type="button"
-            class="relative h-8 px-3 before:absolute before:-inset-2 before:content-['']"
+            size="small"
+            [outlined]="true"
+            class="relative h-8 before:absolute before:-inset-2 before:content-['']"
             [disabled]="!hasNext()"
             (click)="setPage(page() + 1)"
           >
@@ -303,7 +294,17 @@ export class WordsetPage implements OnDestroy {
         this.route.paramMap,
         this.route.queryParamMap,
         toObservable(this.identity.userId),
-      ]),
+      ]).pipe(
+        tap(([, query]) => this.view.set(query.get('view') === 'table' ? 'table' : 'card')),
+        // View-only navigation must not remove focused tabs or refetch private catalog data.
+        // Identity, source and page changes still cancel and clear the previous projection.
+        distinctUntilChanged(([previousParams, previousQuery, previousUser], [params, query, user]) =>
+          previousUser === user &&
+          previousParams.get('slug') === params.get('slug') &&
+          previousParams.get('wordSetId') === params.get('wordSetId') &&
+          previousQuery.get('page') === query.get('page'),
+        ),
+      ),
       this.refresh$.pipe(
         map(
           () =>
@@ -319,7 +320,11 @@ export class WordsetPage implements OnDestroy {
         tap(() => {
           this.loading.set(true);
           this.error.set(null);
+          this.set.set(null);
           this.words.set([]);
+          this.page.set(0);
+          this.hasNext.set(false);
+          this.hasPrevious.set(false);
           this.audio.stop();
         }),
         switchMap(([params, query, userId]) => {
@@ -332,10 +337,11 @@ export class WordsetPage implements OnDestroy {
             });
           }
           const id = Number(params.get('wordSetId'));
-          this.view.set(query.get('view') === 'table' ? 'table' : 'card');
+          const page = Number(query.get('page') ?? 0);
+          const requestedPage = Number.isSafeInteger(page) && page >= 0 ? page : 0;
           return forkJoin({
             set: this.api.wordSet(id),
-            words: this.api.words(id, Number(query.get('page') ?? 0), 20),
+            words: this.api.words(id, requestedPage, 20),
           }).pipe(
             map((data) => ({ ok: true as const, data })),
             catchError((error: VocabularyApiError) => of({ ok: false as const, error })),

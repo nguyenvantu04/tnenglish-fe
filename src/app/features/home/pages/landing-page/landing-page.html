@@ -1,0 +1,864 @@
+<div *transloco="let t" class="landing-page">
+  <a href="#main-content" class="skip-link">{{ t('landing.skip') }}</a>
+
+  <div class="landing-rail" aria-hidden="true"><span data-rail></span></div>
+
+  <header
+    class="fixed inset-x-0 top-0 z-40 h-20 border-b border-[var(--hairline)] bg-[var(--color-surface-bright)]/80 backdrop-blur-xl"
+  >
+    <div class="mx-auto flex h-full max-w-7xl items-center justify-between gap-3 px-5 sm:px-8">
+      <a
+        routerLink="/"
+        class="flex shrink-0 items-center gap-2.5"
+        [attr.aria-label]="t('landing.brand')"
+      >
+        <span aria-hidden="true" class="landing-brand-mark">TN</span>
+        <span class="font-display text-lg font-bold tracking-tight sm:text-xl">{{
+          t('landing.brand')
+        }}</span>
+      </a>
+
+      <nav
+        class="hidden items-center gap-1 rounded-full border border-[var(--hairline)] bg-[var(--color-surface-bright)]/70 p-1.5 shadow-[var(--shadow-card-hover)] backdrop-blur-xl lg:flex"
+        [attr.aria-label]="t('landing.navigation')"
+      >
+        <a class="landing-nav-link" href="#dictation" data-nav-link>{{
+          t('landing.nav.dictation')
+        }}</a>
+        <a class="landing-nav-link" href="#shadowing" data-nav-link>{{
+          t('landing.nav.shadowing')
+        }}</a>
+        <a class="landing-nav-link" href="#vocabulary" data-nav-link>{{
+          t('landing.nav.vocabulary')
+        }}</a>
+        <a class="landing-nav-link" href="#faq" data-nav-link>{{ t('landing.nav.faq') }}</a>
+      </nav>
+
+      <div class="flex items-center gap-2 sm:gap-3">
+        <span class="hidden sm:block"><app-language-switcher /></span>
+        @if (auth.isAuthenticated()) {
+          <a
+            routerLink="/home"
+            class="landing-button landing-button-primary"
+            [attr.aria-label]="t('landing.continue')"
+            >{{ t('landing.continue') }}</a
+          >
+        } @else {
+          <button
+            type="button"
+            class="landing-ghost hidden min-h-11 items-center rounded-xl px-4 text-sm font-semibold sm:inline-flex"
+            (click)="openAuth('login')"
+          >
+            {{ t('auth.signIn') }}
+          </button>
+          <button
+            type="button"
+            class="cta-glow hidden min-h-11 items-center rounded-xl px-5 text-sm font-semibold text-[var(--color-surface-bright)] sm:inline-flex"
+            (click)="openAuth('register')"
+          >
+            {{ t('landing.start') }}
+          </button>
+          <details class="landing-mobile relative lg:hidden">
+            <summary class="landing-menu-toggle" [attr.aria-label]="t('landing.navigation')">
+              <svg
+                aria-hidden="true"
+                width="20"
+                height="20"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.8"
+                stroke-linecap="round"
+              >
+                <path d="M4 7h16M4 12h16M4 17h16" />
+              </svg>
+            </summary>
+            <div
+              class="absolute right-0 top-[calc(100%+0.85rem)] w-64 rounded-2xl border border-[var(--hairline)] bg-[var(--color-surface-bright)] p-2 shadow-[var(--shadow-card)]"
+            >
+              <a class="landing-nav-link block" href="#dictation">{{
+                t('landing.nav.dictation')
+              }}</a>
+              <a class="landing-nav-link block" href="#shadowing">{{
+                t('landing.nav.shadowing')
+              }}</a>
+              <a class="landing-nav-link block" href="#vocabulary">{{
+                t('landing.nav.vocabulary')
+              }}</a>
+              <a class="landing-nav-link block" href="#faq">{{ t('landing.nav.faq') }}</a>
+              <div class="my-2 h-px bg-[var(--hairline)]"></div>
+              <div class="px-3 py-2"><app-language-switcher /></div>
+              <button
+                type="button"
+                class="landing-button landing-button-secondary mt-1 w-full"
+                (click)="openAuth('login')"
+              >
+                {{ t('auth.signIn') }}
+              </button>
+              <button
+                type="button"
+                class="landing-button landing-button-primary mt-2 w-full"
+                (click)="openAuth('register')"
+              >
+                {{ t('landing.start') }}
+              </button>
+            </div>
+          </details>
+        }
+      </div>
+    </div>
+  </header>
+
+  <main id="main-content" tabindex="-1" class="pt-20">
+    <!-- 1 · HERO — the real dictation workspace, not a decorative illustration. -->
+    <section class="landing-hero" aria-labelledby="hero-heading">
+      <div aria-hidden="true" class="landing-hero-deco">
+        <span class="orb orb-brand landing-orb-a"></span>
+        <span class="orb slower orb-violet landing-orb-b"></span>
+        <span class="landing-grid"></span>
+      </div>
+
+      <div
+        class="relative mx-auto grid max-w-7xl items-center gap-14 px-5 pb-16 pt-14 sm:px-8 sm:pt-20 lg:grid-cols-[1.02fr_0.98fr] lg:gap-12 lg:pb-24 lg:pt-24"
+      >
+        <div class="min-w-0">
+          <p class="landing-badge" data-hero-fade>
+            <span aria-hidden="true" class="landing-dot"></span>
+            {{ t('landing.eyebrow') }}
+          </p>
+
+          <h1 id="hero-heading" class="landing-hero-title">
+            <span class="landing-mask"
+              ><span class="landing-mask-inner" data-hero-line>{{
+                t('landing.heroTitle')
+              }}</span></span
+            >
+            <span class="landing-mask"
+              ><span class="landing-mask-inner landing-hero-title-brand" data-hero-line>{{
+                t('landing.heroHighlight')
+              }}</span></span
+            >
+          </h1>
+
+          <p class="landing-hero-copy" data-hero-fade>{{ t('landing.description') }}</p>
+
+          <div class="landing-hero-actions" data-hero-fade>
+            <button
+              type="button"
+              class="cta-glow landing-cta is-magnetic"
+              data-magnetic
+              (click)="startLearning()"
+            >
+              {{ auth.isAuthenticated() ? t('landing.continue') : t('landing.start') }}
+              <svg
+                aria-hidden="true"
+                width="18"
+                height="18"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              >
+                <path d="M5 12h14M13 6l6 6-6 6" />
+              </svg>
+            </button>
+            <a href="#vocabulary" class="landing-button landing-button-secondary landing-cta">
+              {{ t('landing.explore') }}
+              <svg
+                aria-hidden="true"
+                width="16"
+                height="16"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              >
+                <path d="M12 5v14M6 13l6 6 6-6" />
+              </svg>
+            </a>
+          </div>
+
+          <ul class="landing-hero-skills" data-hero-fade>
+            @for (activity of activities; track activity) {
+              <li data-hero-item>
+                <span aria-hidden="true" class="landing-hero-skill-dot"></span>
+                {{ t('landing.activities.' + activity + '.short') }}
+              </li>
+            }
+          </ul>
+
+          <p class="landing-hero-note" data-hero-fade>{{ t('landing.heroNote') }}</p>
+        </div>
+
+        <div class="landing-hero-panel-wrap" data-hero-panel>
+          <figure class="work-window m-0">
+            <div class="work-bar">
+              <span aria-hidden="true" class="work-dots"><i></i><i></i><i></i></span>
+              <span class="work-bar-title">{{ t('landing.work.title') }}</span>
+              <span class="work-chip work-chip--cefr">{{ t('landing.work.cefr') }}</span>
+              <span class="work-chip work-chip--muted">{{ t('landing.work.illustration') }}</span>
+            </div>
+
+            <div class="work-body">
+              <div class="work-audio">
+                <span class="work-play" aria-hidden="true">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
+                    <path d="m8 5 11 7-11 7z" />
+                  </svg>
+                </span>
+                <div class="landing-wave" data-demo-wave aria-hidden="true">
+                  @for (bar of waveBars; track $index) {
+                    <span
+                      class="landing-wave-bar"
+                      [style.--h]="bar + 'px'"
+                      [style.--k]="waveFactors[$index]"
+                    ></span>
+                  }
+                </div>
+                <span class="work-clock tabular-nums" data-demo-time>0:00</span>
+              </div>
+
+              <div class="work-controls">
+                <span class="work-control">↺ {{ t('landing.work.replay') }}</span>
+                <span class="work-control">−3s</span>
+                <span class="work-control work-control--on">{{ t('landing.work.speed') }}</span>
+                <span class="work-meta">{{ t('landing.work.segment') }}</span>
+              </div>
+
+              <p class="work-prompt" data-hero-item>{{ t('landing.work.prompt') }}</p>
+
+              <div class="work-line" data-hero-item>
+                <p>
+                  {{ t('landing.work.sentenceStart') }}
+                  <span class="work-flag"
+                    ><span class="work-flag-text">{{ t('landing.work.word') }}</span
+                    ><span
+                      aria-hidden="true"
+                      class="work-flag-line"
+                      data-demo-underline
+                    ></span></span
+                  >{{ t('landing.work.sentenceEnd') }}
+                </p>
+              </div>
+
+              <div class="work-fix" data-hero-item>
+                <span aria-hidden="true" class="work-fix-icon">
+                  <svg
+                    width="13"
+                    height="13"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2.6"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                  >
+                    <path d="m5 12 4 4L19 6" />
+                  </svg>
+                </span>
+                <p class="work-fix-copy">{{ t('landing.work.feedback') }}</p>
+              </div>
+
+              <div class="work-progress" role="presentation"><span data-demo-progress></span></div>
+
+              <div class="work-foot" data-hero-item>
+                <button type="button" class="work-replay" data-demo-replay>
+                  <svg
+                    aria-hidden="true"
+                    width="14"
+                    height="14"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2.2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                  >
+                    <path d="M3 12a9 9 0 1 0 3-6.7M3 4v5h5" />
+                  </svg>
+                  {{ t('landing.work.replayIllustration') }}
+                </button>
+              </div>
+            </div>
+
+            <figcaption class="work-caption">{{ t('landing.work.caption') }}</figcaption>
+          </figure>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2 · PROBLEM — editorial band, no cards: why fluent speech stays unreadable. -->
+    <section class="landing-problem" aria-labelledby="problem-heading">
+      <div class="mx-auto max-w-7xl px-5 sm:px-8">
+        <header class="landing-head landing-head--left" data-reveal>
+          <p class="landing-eyebrow" data-reveal-item>{{ t('landing.problem.eyebrow') }}</p>
+          <h2 id="problem-heading" class="landing-title landing-title--wide" data-reveal-item>
+            {{ t('landing.problem.title') }}
+          </h2>
+          <p class="landing-lead" data-reveal-item>{{ t('landing.problem.description') }}</p>
+        </header>
+
+        <div class="problem-stage" data-reveal>
+          <p class="problem-label" data-reveal-item>{{ t('landing.problem.seeLabel') }}</p>
+          <p class="problem-see" data-reveal-item>{{ t('landing.problem.seeLine') }}</p>
+
+          <p class="problem-label problem-label--gap" data-reveal-item>
+            {{ t('landing.problem.hearLabel') }}
+          </p>
+          <p class="problem-hear" aria-hidden="true">
+            @for (chunk of problemChunks; track $index) {
+              <span class="problem-chunk" data-sharpen [attr.data-sharpen-order]="$index">{{
+                chunk
+              }}</span>
+            }
+          </p>
+          <p class="sr-only">{{ t('landing.problem.hearLine') }}</p>
+
+          <p class="problem-note" data-reveal-item>{{ t('landing.problem.chunkNote') }}</p>
+        </div>
+
+        <ol class="problem-reasons" data-reveal>
+          @for (reason of problemReasons; track reason; let index = $index) {
+            <li class="problem-reason" data-reveal-item>
+              <span aria-hidden="true" class="problem-reason-no tabular-nums"
+                >0{{ index + 1 }}</span
+              >
+              <h3>{{ t('landing.problem.' + reason + 'Title') }}</h3>
+              <p>{{ t('landing.problem.' + reason + 'Copy') }}</p>
+            </li>
+          }
+        </ol>
+      </div>
+    </section>
+
+    <!-- 3 · DICTATION — a faithful copy of the practice workspace, driven by scroll. -->
+    <section
+      id="dictation"
+      class="landing-skill landing-skill--dictation"
+      aria-labelledby="dictation-heading"
+    >
+      <div class="mx-auto max-w-7xl px-5 py-20 sm:px-8 sm:py-24">
+        <header class="landing-head landing-head--left" data-reveal>
+          <p class="landing-eyebrow" data-reveal-item>{{ t('landing.dictation.eyebrow') }}</p>
+          <h2 id="dictation-heading" class="landing-title" data-reveal-item>
+            {{ t('landing.dictation.title') }}
+          </h2>
+          <p class="landing-lead" data-reveal-item>{{ t('landing.dictation.description') }}</p>
+          <p class="landing-tag" data-reveal-item>{{ t('landing.dictation.tag') }}</p>
+        </header>
+
+        <div class="flow-grid" data-flow-pin>
+          <div class="flow-steps">
+            <span aria-hidden="true" class="flow-rail"><span data-flow-rail></span></span>
+            <ol class="flow-list">
+              @for (step of steps; track step; let index = $index) {
+                <li class="flow-step" [attr.data-flow-step]="step">
+                  <span class="flow-step-no tabular-nums">0{{ index + 1 }}</span>
+                  <div class="flow-step-body">
+                    <h3>{{ t('landing.dictation.steps.' + step + '.title') }}</h3>
+                    <p>{{ t('landing.dictation.steps.' + step + '.copy') }}</p>
+                  </div>
+                </li>
+              }
+            </ol>
+          </div>
+
+          <div class="flow-stage" data-flow-stage>
+            <figure class="work-window work-window--stage m-0">
+              <div class="work-bar">
+                <span aria-hidden="true" class="work-dots"><i></i><i></i><i></i></span>
+                <span class="work-bar-title">{{ t('landing.work.title') }}</span>
+                <span class="work-chip work-chip--muted"
+                  >{{ t('landing.dictation.counterLabel') }}
+                  <b class="tabular-nums" data-flow-counter>01</b>/03</span
+                >
+              </div>
+
+              <div class="work-body">
+                <div class="work-audio" data-flow-audio>
+                  <span class="work-play" aria-hidden="true">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
+                      <path d="m8 5 11 7-11 7z" />
+                    </svg>
+                  </span>
+                  <div class="landing-wave" data-flow-wave aria-hidden="true">
+                    @for (bar of waveBars; track $index) {
+                      <span
+                        class="landing-wave-bar"
+                        [style.--h]="bar + 'px'"
+                        [style.--k]="waveFactors[$index]"
+                      ></span>
+                    }
+                  </div>
+                  <span class="work-clock tabular-nums" data-flow-clock>0:00</span>
+                </div>
+
+                <ol class="work-segments">
+                  @for (segment of dictationSegments; track segment.index) {
+                    <li class="work-segment" [attr.data-flow-segment]="$index">
+                      <span class="work-segment-no tabular-nums">{{ segment.index }}</span>
+                      <span class="work-segment-bar" aria-hidden="true">
+                        @for (dot of segment.dots; track $index) {
+                          <i class="work-segment-dot" [class.is-filled]="dot === 1"></i>
+                        }
+                      </span>
+                      <span class="work-segment-meta tabular-nums"
+                        >{{ segment.words
+                        }}<span class="sr-only">
+                          {{ t('landing.dictation.wordsLabel') }}</span
+                        ></span
+                      >
+                    </li>
+                  }
+                </ol>
+
+                <div class="work-transcript">
+                  <p class="work-line work-line--flat" aria-hidden="true">
+                    @for (word of transcriptWords(); track $index) {
+                      <span
+                        class="work-word"
+                        data-flow-word
+                        [attr.data-flow-word-bad]="word.bad ? '' : null"
+                        >{{ word.word }}</span
+                      >
+                    }
+                  </p>
+                  <p class="sr-only">{{ t('landing.dictation.typed') }}</p>
+                </div>
+
+                <div class="work-fix work-fix--stage" data-flow-fix aria-hidden="true">
+                  @if (transcriptMistake(); as mistake) {
+                    <p class="work-fix-line">
+                      <s>{{ mistake.word }}</s>
+                      <span aria-hidden="true" class="work-fix-arrow">→</span>
+                      <b>{{ mistake.fixed }}</b>
+                    </p>
+                  }
+                  <p class="work-fix-note">{{ t('landing.dictation.fixNote') }}</p>
+                </div>
+
+                <div class="flow-states">
+                  @for (step of steps; track step) {
+                    <p class="flow-state" data-flow-state>
+                      <strong>{{ t('landing.dictation.stages.' + step + '.label') }}</strong>
+                      <span>{{ t('landing.dictation.stages.' + step + '.hint') }}</span>
+                    </p>
+                  }
+                </div>
+
+                <div class="work-progress" role="presentation">
+                  <span data-flow-progress></span>
+                </div>
+              </div>
+
+              <figcaption class="work-caption">{{ t('landing.dictation.caption') }}</figcaption>
+            </figure>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4 · SHADOWING — full-bleed brand band with the real score panel semantics. -->
+    <section id="shadowing" class="landing-shadowing" aria-labelledby="shadowing-heading">
+      <div
+        class="shadow-panel-frame mx-auto grid max-w-7xl gap-10 px-5 py-12 sm:px-10 sm:py-14 lg:grid-cols-[0.9fr_1.1fr] lg:items-center"
+      >
+        <header class="landing-head landing-head--left landing-head--onbrand" data-reveal>
+          <p class="landing-eyebrow landing-eyebrow--onbrand" data-reveal-item>
+            {{ t('landing.shadowing.eyebrow') }}
+          </p>
+          <h2 id="shadowing-heading" class="landing-title landing-title--onbrand" data-reveal-item>
+            {{ t('landing.shadowing.title') }}
+          </h2>
+          <p class="landing-lead landing-lead--onbrand" data-reveal-item>
+            {{ t('landing.shadowing.description') }}
+          </p>
+          <ul class="shadow-facts" data-reveal-item>
+            @for (fact of shadowFacts; track fact) {
+              <li>
+                <span aria-hidden="true" class="shadow-fact-icon">
+                  <svg
+                    width="13"
+                    height="13"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2.6"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                  >
+                    <path d="m5 12 4 4L19 6" />
+                  </svg>
+                </span>
+                {{ t('landing.shadowing.facts.' + fact) }}
+              </li>
+            }
+          </ul>
+        </header>
+
+        <figure class="score-panel m-0" data-score-panel>
+          <figcaption class="score-head">
+            <span class="score-head-title">{{ t('landing.shadowing.sample') }}</span>
+            <span class="work-chip work-chip--muted">{{
+              t('landing.shadowing.illustration')
+            }}</span>
+          </figcaption>
+
+          <div class="score-hero">
+            <span class="score-ring" data-score-ring>
+              <svg viewBox="0 0 120 120" width="144" height="144" aria-hidden="true">
+                <circle class="score-ring-track" cx="60" cy="60" r="52" />
+                <circle
+                  class="score-ring-value"
+                  cx="60"
+                  cy="60"
+                  r="52"
+                  data-score-arc
+                  [style.--score-offset]="scoreOffset"
+                />
+              </svg>
+              <b
+                class="score-total tabular-nums"
+                data-score-value
+                [attr.data-score-target]="shadowScore"
+                >{{ shadowScore }}</b
+              >
+            </span>
+            <span class="score-total-label">{{ t('landing.shadowing.scoreLabel') }}</span>
+          </div>
+
+          <p class="score-said">
+            {{ t('landing.shadowing.saidLabel') }} “{{ t('landing.shadowing.saidLine') }}”
+          </p>
+
+          <div class="score-block">
+            <p class="score-block-label">{{ t('landing.shadowing.wordsLabel') }}</p>
+            <div class="score-words">
+              @for (word of shadowWords; track word.text) {
+                <span
+                  class="score-word"
+                  [class.is-wrong]="!word.ok"
+                  [attr.data-score-word]="$index"
+                >
+                  <span class="score-word-text">{{ word.text }}</span>
+                  <span aria-hidden="true" class="score-word-glyph">
+                    @if (word.ok) {
+                      <svg
+                        width="11"
+                        height="11"
+                        viewBox="0 0 16 16"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="1.8"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                      >
+                        <path d="M3.3 8.2 6.4 11.3 12.8 4.7" />
+                      </svg>
+                    } @else {
+                      <svg
+                        width="11"
+                        height="11"
+                        viewBox="0 0 16 16"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="1.8"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                      >
+                        <path d="M4 4l8 8M12 4l-8 8" />
+                      </svg>
+                    }
+                  </span>
+                </span>
+              }
+            </div>
+          </div>
+
+          <div class="score-block">
+            <p class="score-block-label">{{ t('landing.shadowing.phonemeLabel') }}</p>
+            <div class="score-phonemes">
+              @for (phoneme of shadowPhonemes; track phoneme.symbol) {
+                <span
+                  class="score-phoneme"
+                  [class.is-weak]="phoneme.score < 60"
+                  [attr.data-score-phoneme]="$index"
+                >
+                  <span class="font-ipa">/{{ phoneme.symbol }}/</span>
+                  <b class="tabular-nums">{{ phoneme.score }}</b>
+                </span>
+              }
+            </div>
+          </div>
+
+          <p class="score-caption">{{ t('landing.shadowing.caption') }}</p>
+        </figure>
+      </div>
+    </section>
+
+    <!-- 5 · VOCABULARY — real dataset entries in a horizontal rail, then a real recall test. -->
+    <section id="vocabulary" class="landing-vocab" aria-labelledby="vocabulary-heading">
+      <div class="mx-auto max-w-7xl px-5 py-20 sm:px-8 sm:py-24">
+        <header class="landing-head landing-head--left" data-reveal>
+          <p class="landing-eyebrow" data-reveal-item>{{ t('landing.vocabulary.eyebrow') }}</p>
+          <h2 id="vocabulary-heading" class="landing-title" data-reveal-item>
+            {{ t('landing.vocabulary.title') }}
+          </h2>
+          <p class="landing-lead" data-reveal-item>{{ t('landing.vocabulary.description') }}</p>
+          <p class="landing-tag" data-reveal-item>{{ t('landing.vocabulary.source') }}</p>
+        </header>
+
+        <div class="vocab-rail" data-card-strip data-reveal data-spot-zone>
+          @for (word of wordBank; track word.text; let index = $index) {
+            <article
+              class="vocab-card"
+              [class.vocab-card--lead]="index === 0"
+              data-vocab-card
+              data-reveal-item
+              data-spot
+            >
+              <span aria-hidden="true" class="vocab-card-glow"></span>
+              <div class="vocab-card-top">
+                <span class="vocab-cefr">{{ word.cefr }}</span>
+                <span class="vocab-pos">{{ word.pos }}</span>
+              </div>
+              <h3 class="vocab-word">{{ word.text }}</h3>
+              <p class="vocab-ipa font-ipa">{{ word.ipa }}</p>
+              <p class="vocab-vi">{{ word.vi }}</p>
+              @if (word.example; as example) {
+                <p class="vocab-example">“{{ example }}”</p>
+                <p class="vocab-example-vi">{{ word.exampleVi }}</p>
+              }
+            </article>
+          }
+        </div>
+
+        <div class="vocab-quiz" data-quiz data-reveal>
+          <div class="vocab-quiz-head" data-reveal-item>
+            <p class="vocab-quiz-title">{{ t('landing.vocabulary.quiz.title') }}</p>
+            <p class="vocab-quiz-score">
+              <span class="tabular-nums">{{ quizRight() }}/{{ quizTotal() }}</span>
+              <span>{{ t('landing.vocabulary.quiz.score') }}</span>
+            </p>
+          </div>
+
+          <div class="vocab-quiz-body" data-reveal-item>
+            <div class="vocab-quiz-word">
+              <span class="vocab-cefr">{{ quizWord().cefr }}</span>
+              <b class="vocab-quiz-term">{{ quizWord().text }}</b>
+              <span class="vocab-ipa font-ipa">{{ quizWord().ipa }}</span>
+            </div>
+
+            <div
+              class="vocab-quiz-options"
+              role="group"
+              [attr.aria-label]="t('landing.vocabulary.quiz.title')"
+            >
+              @for (option of quizOptions(); track option.text; let index = $index) {
+                <button
+                  type="button"
+                  class="vocab-option"
+                  [class.is-correct]="quizAnswered() && index === quizCorrectIndex()"
+                  [class.is-wrong]="
+                    quizAnswered() && index === quizAnswer() && index !== quizCorrectIndex()
+                  "
+                  [disabled]="quizAnswered()"
+                  (click)="chooseQuizOption(index)"
+                >
+                  <span class="vocab-option-key" aria-hidden="true">{{
+                    ['A', 'B', 'C', 'D'][index]
+                  }}</span>
+                  <span>{{ option.vi }}</span>
+                </button>
+              }
+            </div>
+
+            @if (quizAnswered()) {
+              <div
+                class="vocab-feedback"
+                [class.is-right]="quizWasRight()"
+                [class.is-wrong]="!quizWasRight()"
+                data-quiz-feedback
+                role="status"
+              >
+                <p class="vocab-feedback-line">
+                  <b>{{
+                    quizWasRight()
+                      ? t('landing.vocabulary.quiz.right')
+                      : t('landing.vocabulary.quiz.wrong')
+                  }}</b>
+                  <span>{{ quizWord().text }} — {{ quizWord().vi }}</span>
+                </p>
+                @if (quizWord().example; as example) {
+                  <p class="vocab-feedback-example">“{{ example }}” — {{ quizWord().exampleVi }}</p>
+                }
+                <button type="button" class="vocab-next" (click)="nextQuizWord()">
+                  {{ t('landing.vocabulary.quiz.next') }}
+                </button>
+              </div>
+            } @else {
+              <p class="vocab-quiz-hint">{{ t('landing.vocabulary.quiz.hint') }}</p>
+            }
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 6 · FAQ -->
+    <section id="faq" class="landing-band" aria-labelledby="faq-heading">
+      <div
+        class="mx-auto grid max-w-7xl gap-12 px-5 py-20 sm:px-8 lg:grid-cols-[0.8fr_1.2fr] lg:py-24"
+      >
+        <header class="landing-head landing-head--left" data-reveal>
+          <p class="landing-eyebrow" data-reveal-item>{{ t('landing.faqEyebrow') }}</p>
+          <h2 id="faq-heading" class="landing-title" data-reveal-item>
+            {{ t('landing.faqTitle') }}
+          </h2>
+          <p class="landing-lead landing-lead-tight" data-reveal-item>
+            {{ t('landing.faqDescription') }}
+          </p>
+        </header>
+        <div class="space-y-3" data-reveal>
+          @for (question of questions; track question) {
+            <details class="landing-faq-item" data-reveal-item>
+              <summary class="landing-faq-question">
+                <span>{{ t('landing.faq.' + question + '.question') }}</span>
+                <span aria-hidden="true" class="landing-faq-icon"></span>
+              </summary>
+              <p class="landing-faq-answer">{{ t('landing.faq.' + question + '.answer') }}</p>
+            </details>
+          }
+        </div>
+      </div>
+    </section>
+
+    <!-- 7 · FINAL CTA -->
+    <section class="px-5 py-20 sm:px-8">
+      <div class="landing-final mx-auto max-w-7xl" data-reveal>
+        <div aria-hidden="true" class="landing-final-deco">
+          <span class="landing-final-orb landing-final-orb-a"></span>
+          <span class="landing-final-orb landing-final-orb-b"></span>
+        </div>
+        <h2 class="landing-final-title" data-reveal-item>{{ t('landing.finalTitle') }}</h2>
+        <p class="landing-final-copy" data-reveal-item>{{ t('landing.finalDescription') }}</p>
+        <button
+          type="button"
+          class="landing-button landing-button-inverse landing-cta is-magnetic"
+          data-magnetic
+          data-reveal-item
+          (click)="startLearning()"
+        >
+          {{ auth.isAuthenticated() ? t('landing.continue') : t('landing.start') }}
+          <svg
+            aria-hidden="true"
+            width="18"
+            height="18"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <path d="M5 12h14M13 6l6 6-6 6" />
+          </svg>
+        </button>
+      </div>
+    </section>
+  </main>
+
+  <footer class="border-t border-[var(--hairline)] bg-[var(--color-surface-bright)]">
+    <div class="mx-auto grid max-w-7xl gap-10 px-5 py-14 sm:px-8 md:grid-cols-[2fr_1fr_1fr]">
+      <div>
+        <p class="flex items-center gap-2.5 font-display text-lg font-bold">
+          <span aria-hidden="true" class="landing-brand-mark h-9 w-9 rounded-[0.7rem] text-xs"
+            >TN</span
+          >
+          {{ t('landing.brand') }}
+        </p>
+        <p class="mt-4 max-w-sm text-sm leading-6 text-[var(--color-on-surface-muted)]">
+          {{ t('landing.footerDescription') }}
+        </p>
+        <p class="mt-3 max-w-sm text-xs leading-5 text-[var(--color-on-surface-muted)]">
+          {{ t('landing.vocabulary.attribution') }}
+        </p>
+      </div>
+      <nav class="flex flex-col gap-1 text-sm" [attr.aria-label]="t('landing.footerPractice')">
+        <p
+          class="mb-2 text-xs font-bold uppercase tracking-[0.14em] text-[var(--color-on-surface-muted)]"
+        >
+          {{ t('landing.footerPractice') }}
+        </p>
+        <a
+          routerLink="/home/dictation"
+          class="inline-flex min-h-10 items-center text-[var(--color-on-surface-muted)] transition-colors hover:text-[var(--color-brand-600)]"
+          >{{ t('landing.activities.dictation.short') }}</a
+        >
+        <a
+          routerLink="/home/shadowing"
+          class="inline-flex min-h-10 items-center text-[var(--color-on-surface-muted)] transition-colors hover:text-[var(--color-brand-600)]"
+          >{{ t('landing.activities.shadowing.short') }}</a
+        >
+        <a
+          routerLink="/vocab"
+          class="inline-flex min-h-10 items-center text-[var(--color-on-surface-muted)] transition-colors hover:text-[var(--color-brand-600)]"
+          >{{ t('landing.activities.vocabulary.short') }}</a
+        >
+      </nav>
+      <div>
+        <p
+          class="mb-3 text-xs font-bold uppercase tracking-[0.14em] text-[var(--color-on-surface-muted)]"
+        >
+          {{ t('landing.footerLanguage') }}
+        </p>
+        <app-language-switcher />
+        <a
+          href="#faq"
+          class="mt-3 flex min-h-10 items-center text-sm text-[var(--color-on-surface-muted)] transition-colors hover:text-[var(--color-brand-600)]"
+          >{{ t('landing.nav.faq') }}</a
+        >
+      </div>
+    </div>
+    <div class="border-t border-[var(--hairline)]">
+      <div class="mx-auto max-w-7xl px-5 py-5 text-xs text-[var(--color-on-surface-muted)] sm:px-8">
+        {{ t('landing.copyright') }}
+      </div>
+    </div>
+  </footer>
+
+  <p-dialog
+    [header]="authMode() === 'register' ? t('auth.createAccount') : t('auth.signIn')"
+    [visible]="authMode() !== null"
+    (visibleChange)="!$event && closeAuth()"
+    [modal]="true"
+    [draggable]="false"
+    [resizable]="false"
+    [blockScroll]="true"
+    [dismissableMask]="true"
+    [focusTrap]="true"
+    [closeOnEscape]="true"
+    styleClass="tn-auth-dialog"
+    maskStyleClass="tn-auth-mask"
+    [focusOnShow]="false"
+    [style]="{
+      width: '54rem',
+      maxWidth: 'calc(100vw - 1.5rem)',
+      maxHeight: 'calc(100dvh - 1.5rem)',
+    }"
+    [closeButtonProps]="{
+      ariaLabel: t('landing.closeAuth'),
+      severity: 'secondary',
+      text: true,
+      rounded: true,
+    }"
+    appendTo="body"
+  >
+    @if (authMode(); as mode) {
+      <app-auth-page [initialMode]="mode" (modeChange)="openAuth($event)" />
+    }
+  </p-dialog>
+</div>

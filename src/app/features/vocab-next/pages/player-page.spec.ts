@@ -28,6 +28,7 @@ class MemoryLoader implements TranslocoLoader {
           completed: 'Done',
           leave: 'Leave',
           leaveConfirm: 'Leave?',
+          leaveWriteWarning: 'The server may still save pending actions. Leaving does not undo them.',
           leaveYes: 'Yes',
           leaveNo: 'No',
           conflict: 'Conflict',
@@ -65,6 +66,20 @@ describe('PlayerPage', () => {
     };
     const fixture = await render(store);
     expect(calls).toEqual(['session-1']);
+    const confirmation = fixture.componentInstance.confirmLeave();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    const dialog = fixture.nativeElement.querySelector('[role="dialog"]') as HTMLElement;
+    expect(dialog.classList.contains('p-dialog')).toBe(true);
+    expect(dialog.getAttribute('aria-describedby')).toBe('session-leave-warning');
+    expect(dialog.querySelector('#session-leave-warning')?.textContent)
+      .toContain('The server may still save pending actions. Leaving does not undo them.');
+    const stay = dialog.querySelector('[data-leave-decision="stay"]') as HTMLButtonElement;
+    expect(stay.textContent?.trim()).toBe('No');
+    stay.click();
+    expect(await confirmation).toBe(false);
+    fixture.detectChanges();
     expect(fixture.nativeElement.querySelector('[data-answer]')).toBeNull();
     expect(fixture.nativeElement.querySelector('[data-rating]').disabled).toBe(true);
     const input = document.createElement('input');

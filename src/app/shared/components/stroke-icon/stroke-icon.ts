@@ -23,6 +23,7 @@ export type StrokeIconName =
   | 'sparkles'
   | 'keyboard'
   | 'shuffle'
+  | 'flag'
   | 'delete';
 
 @Component({

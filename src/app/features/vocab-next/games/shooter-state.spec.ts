@@ -64,18 +64,21 @@ describe('shooter state', () => {
   const cat = word(3, 'cat', 'con meo');
 
   it('maps each asteroid to its own question and scores only that question', () => {
-    const run = runWith([apple, banana, cat]);
+    const initial = runWith([apple, banana, cat]);
+    const run = { ...initial, asteroids: initial.asteroids.map((item) => ({ ...item, y: 32 })) };
     expect(run.asteroids.map((item) => item.wordId)).toEqual([1, 2]);
     const second = run.asteroids[1];
     const hit = resolveAsteroid(run, second.id, 'HIT');
     expect(hit.applied).toBe(true);
     expect(hit.question?.question.word.id).toBe(2);
-    expect(hit.run.score).toBe(100);
+    // banana: base 20 + six letters * 5 + urgency (82 - 32) * 0.4 + perfect 25.
+    expect(hit.points).toBe(95);
+    expect(hit.run.score).toBe(95);
     expect(hit.run.asteroids.some((item) => item.id === second.id)).toBe(false);
     expect(hit.run.asteroids.some((item) => item.wordId === 1)).toBe(true);
     const again = resolveAsteroid(hit.run, second.id, 'HIT');
     expect(again.applied).toBe(false);
-    expect(again.run.score).toBe(100);
+    expect(again.run.score).toBe(95);
   });
 
   it('records every impact in one physics step without dropping a life silently', () => {

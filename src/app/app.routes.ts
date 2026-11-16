@@ -45,8 +45,10 @@ export const routes: Routes = [
   },
   {
     path: '',
-    redirectTo: '/auth',
     pathMatch: 'full',
+    loadComponent: () =>
+      import('./features/home/pages/landing-page/landing-page').then((m) => m.LandingPageComponent),
+    data: { titleKey: 'landing.pageTitle' },
   },
   {
     path: '**',

@@ -46,17 +46,29 @@ import {
             {{ t('vocabNext.hub.subtitle') }}
           </p>
         </div>
-        <div class="flex flex-wrap gap-2">
-          <a
-            class="btn-primary inline-flex min-h-11 items-center gap-2"
-            routerLink="/vocab/daily/setup"
-          >
-            <app-stroke-icon name="refresh" />{{ t('vocabNext.hub.dueCta') }}
-          </a>
-        </div>
+
       </header>
 
+      @if (statsLoading()) {
+        <p class="mb-6 text-sm text-[var(--color-on-surface-muted)]" role="status">{{ t('vocabNext.common.loading') }}</p>
+      }
+      @if (statsError(); as failure) {
+        <div class="mb-6 rounded-[12px] border border-[var(--hairline)] bg-[var(--color-surface-bright)] p-4" role="status">
+          @if (failure.status === 401) {
+            <a class="inline-flex min-h-11 items-center text-sm font-semibold text-[var(--color-brand-600)]" routerLink="/auth" [queryParams]="{ next: '/vocab' }">{{ t('vocabNext.errors.login') }}</a>
+          } @else {
+            <p class="text-sm text-[var(--color-on-surface-muted)]">{{ t('vocabNext.hub.statsUnavailable') }}</p>
+            <button type="button" class="mt-2 min-h-11 text-sm font-semibold text-[var(--color-brand-600)]" (click)="loadStats()">{{ t('vocabNext.player.retry') }}</button>
+          }
+        </div>
+      }
       @if (stats(); as st) {
+        @if (st.wordsLearned === 0 && st.dueToday === 0) {
+          <article data-new-learner class="mb-6 rounded-[12px] border border-[var(--color-brand-200)] bg-[var(--color-brand-50)] p-5">
+            <h2 class="font-display text-lg font-semibold text-[var(--color-on-surface)]">{{ t('vocabNext.hub.welcomeTitle') }}</h2>
+            <p class="mt-2 text-sm leading-6 text-[var(--color-on-surface-muted)]">{{ t('vocabNext.hub.welcomeNote') }}</p>
+          </article>
+        } @else {
         <article
           class="mb-6 flex flex-col gap-4 rounded-[12px] border p-4 sm:flex-row sm:items-center sm:justify-between"
           [class.border-amber-500/30]="st.dueToday > 0"
@@ -101,6 +113,7 @@ import {
           }
         </article>
 
+        }
         <div class="mb-7 grid gap-3 sm:grid-cols-3">
           <a
             class="app-card flex items-center gap-3 rounded-[12px] p-4"
@@ -315,27 +328,7 @@ import {
                     <span class="mx-1.5">•</span>
                     {{ t('vocabNext.hub.wordCount', { count: card.totalWords }) }}
                   </p>
-                  <div class="mt-4 space-y-1.5">
-                    <div class="flex justify-between text-xs">
-                      <span class="text-[var(--color-on-surface-muted)]">{{
-                        t('vocabNext.hub.progress', { percent: 0 })
-                      }}</span>
-                      <span class="tabular-nums font-semibold text-[var(--color-on-surface)]"
-                        >0/{{ card.totalWords }}</span
-                      >
-                    </div>
-                    <div
-                      class="h-1.5 overflow-hidden rounded-full bg-[var(--color-surface-container)]"
-                      role="progressbar"
-                      aria-valuemin="0"
-                      aria-valuemax="100"
-                      aria-valuenow="0"
-                    >
-                      <span
-                        class="block h-full w-0 rounded-full bg-[var(--color-brand-500)]"
-                      ></span>
-                    </div>
-                  </div>
+                  <p class="mt-4 text-sm font-semibold text-[var(--color-brand-600)]">{{ t('vocabNext.hub.exploreCollection') }} <span aria-hidden="true">→</span></p>
                 </div>
               </a>
             </li>
@@ -387,6 +380,8 @@ export class HubPage {
   readonly loading = signal(true);
   readonly error = signal<VocabularyApiError | null>(null);
   readonly stats = signal<ProgressStatsDto | null>(null);
+  readonly statsLoading = signal(false);
+  readonly statsError = signal<VocabularyApiError | null>(null);
   private readonly refresh$ = new Subject<void>();
 
   constructor() {
@@ -441,10 +436,24 @@ export class HubPage {
         next: (page) => this.categories.set(page.items),
         error: () => this.categories.set([]),
       });
-    this.api
-      .progressStats()
-      .pipe(takeUntilDestroyed())
-      .subscribe({ next: (st) => this.stats.set(st), error: () => this.stats.set(null) });
+    this.loadStats();
+  }
+
+  loadStats(): void {
+    if (this.statsLoading()) return;
+    this.statsLoading.set(true);
+    this.statsError.set(null);
+    this.api.progressStats().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: (stats) => {
+        this.stats.set(stats);
+        this.statsLoading.set(false);
+      },
+      error: (error: VocabularyApiError) => {
+        this.stats.set(null);
+        this.statsError.set(error);
+        this.statsLoading.set(false);
+      },
+    });
   }
 
   visibleDescription(card: CollectionCardDto): string | null {

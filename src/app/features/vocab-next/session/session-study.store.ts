@@ -1,4 +1,4 @@
-import { Injectable, inject, signal } from '@angular/core';
+import { Injectable, OnDestroy, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { Subscription } from 'rxjs';
 import { VocabularyNextApi } from '../api/vocabulary-next.api';
@@ -18,7 +18,7 @@ import {
 } from './session-reducer';
 
 @Injectable()
-export class SessionStudyStore {
+export class SessionStudyStore implements OnDestroy {
   private readonly api = inject(VocabularyNextApi);
   private readonly router = inject(Router);
   readonly state = signal<StudyState>(emptyStudyState());
@@ -38,6 +38,10 @@ export class SessionStudyStore {
     this.state.set(emptyStudyState());
   }
 
+  ngOnDestroy(): void {
+    this.reset();
+  }
+
   create(body: CreateSessionBody): void {
     const current = this.state();
     if (current.phase === 'SUBMITTING') return;
@@ -50,6 +54,11 @@ export class SessionStudyStore {
       this.api.createSession(body, key).subscribe({
         next: (view) => {
           if (!this.current(token)) return;
+          // CREATE is acknowledged before navigating: never leave its owner SUBMITTING.
+          // A new session must not be rejected by a previous session's binding.
+          this.state.update((state) => reduceStudy(
+            { ...state, boundSessionId: null }, { type: 'ack', view },
+          ));
           void this.router.navigate(['/vocab', 'sessions', view.sessionId]);
         },
         error: (error: VocabularyApiError) => this.onFail(error, token),

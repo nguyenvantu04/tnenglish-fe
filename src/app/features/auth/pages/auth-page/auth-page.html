@@ -1,114 +1,382 @@
-<app-auth-shell *transloco="let t">
-  <div class="flex items-center justify-between gap-4">
-    <div>
-      <p class="text-sm font-medium text-[var(--color-brand-600)]">{{ t('auth.welcomeBack') }}</p>
-      <h2 class="mt-1 font-display text-3xl font-semibold tracking-tight text-[var(--color-on-surface)]">
-        {{ isLogin() ? t('auth.signIn') : t('auth.createAccount') }}
+<div *transloco="let t" class="auth-card">
+  <aside class="auth-scene" aria-hidden="true">
+    <div class="auth-scene-body">
+      <span class="auth-scene-badge">TN</span>
+      <p class="auth-scene-eyebrow">{{ t('auth.sceneEyebrow') }}</p>
+      <p class="auth-scene-title">
+        {{ isLogin() ? t('auth.sceneTitle') : t('auth.registerSceneTitle') }}
+      </p>
+      <p class="auth-scene-text">
+        {{ isLogin() ? t('auth.sceneDescription') : t('auth.registerSceneDescription') }}
+      </p>
+
+      <ul class="auth-scene-benefits">
+        @for (activity of ['dictation', 'shadowing', 'vocabulary']; track activity) {
+          <li>
+            <span class="auth-scene-check">
+              <svg
+                width="12"
+                height="12"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="3"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              >
+                <path d="m5 12 4 4L19 6" />
+              </svg>
+            </span>
+            {{ t('landing.activities.' + activity + '.short') }}
+          </li>
+        }
+      </ul>
+    </div>
+
+    <div class="auth-scene-assurance">
+      <p class="auth-scene-assurance-title">{{ t('auth.sceneAssuranceTitle') }}</p>
+      <p class="auth-scene-assurance-text">{{ t('auth.sceneAssuranceText') }}</p>
+    </div>
+  </aside>
+
+  <section class="auth-form-panel">
+    <div class="auth-segmented" role="tablist" [attr.aria-label]="t('auth.modeSwitchLabel')">
+      <button
+        type="button"
+        role="tab"
+        id="auth-tab-login"
+        aria-controls="auth-panel"
+        [class.is-active]="isLogin()"
+        [attr.aria-selected]="isLogin()"
+        [disabled]="loading()"
+        (click)="setMode('login')"
+      >
+        {{ t('auth.signIn') }}
+      </button>
+      <button
+        type="button"
+        role="tab"
+        id="auth-tab-register"
+        aria-controls="auth-panel"
+        [class.is-active]="!isLogin()"
+        [attr.aria-selected]="!isLogin()"
+        [disabled]="loading()"
+        (click)="setMode('register')"
+      >
+        {{ t('auth.createAccount') }}
+      </button>
+    </div>
+
+    <header class="auth-heading">
+      <h2 class="auth-title">
+        {{ isLogin() ? t('auth.welcomeBack') : t('auth.registerHeading') }}
       </h2>
-      <p class="mt-2 text-sm leading-6 text-[var(--color-on-surface-muted)]">
+      <p class="auth-subtitle">
         {{ isLogin() ? t('auth.loginSubtitle') : t('auth.registerSubtitle') }}
       </p>
-    </div>
-  </div>
+    </header>
 
-  <div class="mt-6 grid grid-cols-2 rounded-[12px] bg-white/70 p-1">
-    <button type="button" class="rounded-[10px] px-4 py-2.5 text-sm font-semibold transition-all"
-      [class]="isLogin() ? 'bg-[var(--color-brand-600)] text-white shadow-sm' : 'text-[var(--color-on-surface-muted)]'"
-      (click)="setMode('login')">
-      {{ t('auth.signIn') }}
-    </button>
-    <button type="button" class="rounded-[10px] px-4 py-2.5 text-sm font-semibold transition-all"
-      [class]="!isLogin() ? 'bg-[var(--color-brand-600)] text-white shadow-sm' : 'text-[var(--color-on-surface-muted)]'"
-      (click)="setMode('register')">
-      {{ t('auth.signUp') }}
-    </button>
-  </div>
-
-  <form class="mt-6 space-y-4" [formGroup]="form" (ngSubmit)="onSubmit()">
-    @if (!isLogin()) {
-    <div>
-      <label class="mb-1.5 block text-sm font-medium text-[var(--color-on-surface)]" for="userName">{{
-        t('auth.fullName') }}</label>
-      <div class="field flex min-h-11 items-center px-4 py-3">
-        <input id="userName" type="text" formControlName="userName" class="w-full bg-transparent text-sm outline-none"
-          [placeholder]="t('auth.fullNamePlaceholder')" />
-      </div>
-      @if (showError('userName')) {
-      <p class="auth-field-error" role="alert">{{ t('auth.fullNameRequired') }}</p>
-      }
-    </div>
-    }
-
-    <div>
-      <label class="mb-1.5 block text-sm font-medium text-[var(--color-on-surface)]" for="email">{{ t('auth.email')
-        }}</label>
-      <div class="field flex min-h-11 items-center px-4 py-3">
-        <input id="email" type="email" formControlName="email" class="w-full bg-transparent text-sm outline-none"
-          placeholder="you@example.com" />
-      </div>
-      @if (showError('email')) {
-      <p class="auth-field-error" role="alert">{{ t('auth.emailInvalid') }}</p>
-      }
-    </div>
-
-    <div>
-      <label class="mb-1.5 block text-sm font-medium text-[var(--color-on-surface)]" for="password">{{
-        t('auth.password') }}</label>
-      <div class="field flex min-h-11 items-center gap-3 px-4 py-3">
-        <input id="password" [type]="showPassword() ? 'text' : 'password'" formControlName="password"
-          class="w-full bg-transparent text-sm outline-none" [placeholder]="t('auth.passwordPlaceholder')" />
-        <button type="button" class="shrink-0 text-xs font-semibold text-[var(--color-brand-600)] !min-h-0 py-0 leading-none hover:text-[var(--color-brand-500)] transition-colors"
-          (click)="togglePassword()">
-          {{ showPassword() ? t('auth.hidePassword') : t('auth.showPassword') }}
-        </button>
-      </div>
-      @if (showError('password')) {
-      <p class="auth-field-error" role="alert">{{ t('auth.passwordMinLength') }}</p>
-      }
-
-      @if (!isLogin()) {
-      <div class="mt-3 space-y-2">
-        <div class="h-2 overflow-hidden rounded-full bg-white/70">
-          <div class="h-full transition-all duration-300" [class]="strengthColor()"
-            [style.width.%]="(strength() + 1) * 20"></div>
-        </div>
-        <p class="text-xs text-[var(--color-on-surface-muted)]">{{ strengthLabel() }}</p>
-      </div>
-      }
-    </div>
-
-    @if (serverError()) {
-    <div class="flex items-start gap-2.5 rounded-[12px] border border-[var(--color-danger-200)] bg-[var(--color-danger-50)] px-4 py-3 text-sm text-[var(--color-danger-600)]" role="alert">
-      <svg class="mt-0.5 h-4 w-4 shrink-0" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
-        <path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-8-4a1 1 0 00-1 1v3a1 1 0 102 0V7a1 1 0 00-1-1zm0 8a1 1 0 100-2 1 1 0 000 2z" clip-rule="evenodd" />
+    <a
+      pButton
+      [href]="googleOauthUrl"
+      severity="secondary"
+      [outlined]="true"
+      class="auth-google min-h-12 w-full gap-3"
+    >
+      <svg aria-hidden="true" width="18" height="18" viewBox="0 0 18 18">
+        <path
+          fill="var(--color-google-blue)"
+          d="M17.64 9.2c0-.64-.06-1.25-.16-1.84H9v3.48h4.84a4.14 4.14 0 0 1-1.8 2.72v2.26h2.9c1.7-1.57 2.7-3.88 2.7-6.62Z"
+        />
+        <path
+          fill="var(--color-google-green)"
+          d="M9 18c2.43 0 4.47-.8 5.96-2.18l-2.9-2.26c-.81.54-1.84.86-3.06.86-2.35 0-4.34-1.59-5.05-3.72H.96v2.33A9 9 0 0 0 9 18Z"
+        />
+        <path
+          fill="var(--color-google-yellow)"
+          d="M3.95 10.7A5.4 5.4 0 0 1 3.66 9c0-.59.1-1.16.29-1.7V4.97H.96A9 9 0 0 0 0 9c0 1.45.35 2.82.96 4.03l2.99-2.33Z"
+        />
+        <path
+          fill="var(--color-google-red)"
+          d="M9 3.58c1.32 0 2.5.45 3.44 1.35l2.58-2.59C13.46.89 11.43 0 9 0A9 9 0 0 0 .96 4.97L3.95 7.3C4.66 5.17 6.65 3.58 9 3.58Z"
+        />
       </svg>
-      <span>{{ serverError() }}</span>
-    </div>
+      <span pButtonLabel>{{ t('auth.signInWithGoogle') }}</span>
+    </a>
+    <p class="auth-divider">
+      <span>{{ t('landing.authEmailDivider') }}</span>
+    </p>
+
+    <form
+      [formGroup]="form"
+      (ngSubmit)="onSubmit()"
+      [class.auth-submitted]="submitted()"
+      [attr.aria-busy]="loading()"
+      role="tabpanel"
+      id="auth-panel"
+      [attr.aria-labelledby]="isLogin() ? 'auth-tab-login' : 'auth-tab-register'"
+      novalidate
+    >
+      @if (serverError()) {
+        <p-message severity="error" styleClass="auth-server-error" role="alert"
+          ><svg
+            class="auth-error-icon"
+            aria-hidden="true"
+            width="16"
+            height="16"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2.2"
+            stroke-linecap="round"
+          >
+            <circle cx="12" cy="12" r="9" />
+            <path d="M12 7.5v5.5M12 16.4h.01" /></svg
+          >{{ serverError() }}</p-message
+        >
+      }
+      <fieldset [disabled]="loading()">
+        <legend class="sr-only">
+          {{ isLogin() ? t('auth.signIn') : t('auth.createAccount') }}
+        </legend>
+        <div class="auth-field">
+          <label class="auth-label" for="auth-email">{{ t('auth.email') }}</label>
+          <div class="auth-input-shell">
+            <span aria-hidden="true" class="auth-input-icon">
+              <svg
+                width="18"
+                height="18"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.7"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              >
+                <rect x="3" y="5" width="18" height="14" rx="3" />
+                <path d="m4 7 8 6 8-6" />
+              </svg>
+            </span>
+            <input
+              pInputText
+              id="auth-email"
+              type="email"
+              formControlName="email"
+              autocomplete="email"
+              inputmode="email"
+              autocapitalize="none"
+              spellcheck="false"
+              maxlength="255"
+              required
+              [placeholder]="t('landing.emailPlaceholder')"
+              [attr.aria-invalid]="showError('email') || !!emailServerError()"
+              [attr.aria-describedby]="emailDescribedBy()"
+            />
+          </div>
+          <div class="auth-field-note">
+            @if (showError('email')) {
+              <p-message
+                id="auth-email-error"
+                role="alert"
+                severity="error"
+                variant="simple"
+                size="small"
+                ><svg
+                  class="auth-error-icon"
+                  aria-hidden="true"
+                  width="14"
+                  height="14"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2.2"
+                  stroke-linecap="round"
+                >
+                  <circle cx="12" cy="12" r="9" />
+                  <path d="M12 7.5v5.5M12 16.4h.01" /></svg
+                >{{ fieldError('email') }}</p-message
+              >
+            }
+            @if (emailServerError()) {
+              <p-message
+                id="auth-email-server-error"
+                role="alert"
+                severity="error"
+                variant="simple"
+                size="small"
+                ><svg
+                  class="auth-error-icon"
+                  aria-hidden="true"
+                  width="14"
+                  height="14"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2.2"
+                  stroke-linecap="round"
+                >
+                  <circle cx="12" cy="12" r="9" />
+                  <path d="M12 7.5v5.5M12 16.4h.01" /></svg
+                >{{ emailServerError() }}</p-message
+              >
+            }
+          </div>
+        </div>
+        <div class="auth-field">
+          <label class="auth-label" for="auth-password">{{ t('auth.password') }}</label>
+          <div class="auth-input-shell">
+            <span aria-hidden="true" class="auth-input-icon">
+              <svg
+                width="18"
+                height="18"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.7"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              >
+                <rect x="4" y="10" width="16" height="10" rx="2.5" />
+                <path d="M8 10V7a4 4 0 0 1 8 0v3" />
+              </svg>
+            </span>
+            <p-password
+              inputId="auth-password"
+              formControlName="password"
+              [fluid]="true"
+              [toggleMask]="true"
+              [feedback]="false"
+              [autocomplete]="isLogin() ? 'current-password' : 'new-password'"
+              [maxlength]="100"
+              [required]="true"
+              [placeholder]="t('auth.passwordPlaceholder')"
+              [pt]="{
+                pcInputText: {
+                  root: {
+                    'aria-invalid': showError('password'),
+                    'aria-describedby': showError('password')
+                      ? 'auth-password-error'
+                      : !isLogin()
+                        ? 'auth-password-hint'
+                        : null,
+                  },
+                },
+              }"
+            >
+              <ng-template #showicon>
+                <button
+                  pButton
+                  type="button"
+                  [text]="true"
+                  severity="secondary"
+                  class="auth-mask-button"
+                  [attr.aria-label]="t('auth.showPassword')"
+                  aria-pressed="false"
+                  aria-controls="auth-password"
+                >
+                  <svg
+                    aria-hidden="true"
+                    width="18"
+                    height="18"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.7"
+                  >
+                    <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z" />
+                    <circle cx="12" cy="12" r="3" />
+                  </svg>
+                </button>
+              </ng-template>
+              <ng-template #hideicon>
+                <button
+                  pButton
+                  type="button"
+                  [text]="true"
+                  severity="secondary"
+                  class="auth-mask-button"
+                  [attr.aria-label]="t('auth.hidePassword')"
+                  aria-pressed="true"
+                  aria-controls="auth-password"
+                >
+                  <svg
+                    aria-hidden="true"
+                    width="18"
+                    height="18"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.7"
+                  >
+                    <path
+                      d="m3 3 18 18M10 5.2A12 12 0 0 1 12 5c6.5 0 10 7 10 7a20 20 0 0 1-4 4.7M6.3 6.3A21 21 0 0 0 2 12s3.5 7 10 7c1.4 0 2.7-.3 3.8-.8"
+                    />
+                  </svg>
+                </button>
+              </ng-template>
+            </p-password>
+          </div>
+          <div class="auth-field-note">
+            @if (showError('password')) {
+              <p-message
+                id="auth-password-error"
+                role="alert"
+                severity="error"
+                variant="simple"
+                size="small"
+                ><svg
+                  class="auth-error-icon"
+                  aria-hidden="true"
+                  width="14"
+                  height="14"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2.2"
+                  stroke-linecap="round"
+                >
+                  <circle cx="12" cy="12" r="9" />
+                  <path d="M12 7.5v5.5M12 16.4h.01" /></svg
+                >{{ fieldError('password') }}</p-message
+              >
+            } @else if (!isLogin()) {
+              <p id="auth-password-hint" class="auth-hint" [class.is-ok]="passwordHintOk()">
+                @if (passwordHintOk()) {
+                  <svg
+                    aria-hidden="true"
+                    class="auth-hint-check"
+                    width="12"
+                    height="12"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="3"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                  >
+                    <path d="m5 12 4 4L19 6" />
+                  </svg>
+                }
+                {{ passwordHintOk() ? t('auth.passwordHintOk') : t('auth.passwordHint') }}
+              </p>
+            }
+          </div>
+        </div>
+      </fieldset>
+      <p-button
+        type="submit"
+        [fluid]="true"
+        styleClass="auth-submit"
+        [loading]="loading()"
+        [disabled]="loading()"
+        [label]="
+          loading() ? t('auth.processing') : isLogin() ? t('auth.signIn') : t('auth.continueAction')
+        "
+      />
+    </form>
+
+    @if (!isLogin()) {
+      <p class="auth-agreement">{{ t('auth.agreementNotice') }}</p>
     }
-
-    @if (success()) {
-    <div class="rounded-[12px] border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-700">
-      {{ t('auth.registerSuccess') }}
-    </div>
-    }
-
-    <button type="submit"
-      class="cta-glow w-full rounded-[12px] px-4 py-3 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-70"
-      [disabled]="loading()">
-      {{ loading() ? t('auth.processing') : isLogin() ? t('auth.signIn') : t('auth.createAccount') }}
-    </button>
-  </form>
-
-  <div class="my-6 flex items-center gap-3 text-xs uppercase tracking-[0.24em] text-[var(--color-on-surface-muted)]">
-    <div class="h-px flex-1 bg-[var(--hairline-strong)]"></div>
-    <span>{{ t('common.or') }}</span>
-    <div class="h-px flex-1 bg-[var(--hairline-strong)]"></div>
-  </div>
-
-  <a [href]="googleOauthUrl"
-    class="flex w-full items-center justify-center gap-3 rounded-[12px] border border-[var(--hairline-strong)] bg-white px-4 py-3 text-sm font-semibold text-[var(--color-on-surface)] transition hover:border-[var(--color-brand-300)] hover:bg-[var(--color-brand-50)]">
-    <span
-      class="grid h-5 w-5 place-items-center rounded-full bg-white text-[13px] font-bold text-[#4285F4] shadow-sm">G</span>
-    {{ t('auth.signInWithGoogle') }}
-  </a>
-</app-auth-shell>
+  </section>
+</div>

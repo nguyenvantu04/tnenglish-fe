@@ -2,6 +2,9 @@ import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { TranslocoDirective } from '@jsverse/transloco';
+import { RadioButton } from 'primeng/radiobutton';
+import { SelectButton } from 'primeng/selectbutton';
+import { ButtonModule } from 'primeng/button';
 import { StudyIdentity } from '../auth/study-identity';
 import { SessionStudyStore } from '../session/session-study.store';
 
@@ -10,7 +13,8 @@ const MODES = ['FLASHCARD', 'TYPING', 'LISTENING', 'REVERSE', 'CLOZE', 'MIXED'] 
 @Component({
   selector: 'app-vocab-setup',
   standalone: true,
-  imports: [FormsModule, RouterLink, TranslocoDirective],
+  providers: [SessionStudyStore],
+  imports: [FormsModule, RouterLink, TranslocoDirective, RadioButton, SelectButton, ButtonModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="mx-auto max-w-3xl px-4 py-8" *transloco="let t">
@@ -22,20 +26,16 @@ const MODES = ['FLASHCARD', 'TYPING', 'LISTENING', 'REVERSE', 'CLOZE', 'MIXED'] 
       <fieldset class="mt-6">
         <legend class="font-display text-lg">{{ t('vocabNext.setup.mode') }}</legend>
         <div class="mt-3 grid gap-3 sm:grid-cols-2">
-          @for (mode of modes; track mode) {
+          @for (mode of activeModes; track mode) {
             <label
               class="app-card flex min-h-11 items-start gap-3 rounded-[12px] p-3"
               [class.opacity-60]="!available(mode)"
             >
-              <input
-                type="radio"
-                name="studyMode"
-                [value]="mode"
-                [(ngModel)]="selectedMode"
-                [disabled]="!available(mode)"
-              />
+              <p-radiobutton name="studyMode" [value]="mode" [(ngModel)]="selectedMode"
+                [ariaLabel]="t('vocabNext.modes.' + mode)" />
               <span>
                 <span class="block font-medium">{{ t('vocabNext.modes.' + mode) }}</span>
+                <span class="mt-1 block text-sm leading-6 text-[var(--color-on-surface-muted)]">{{ t('vocabNext.setup.descriptions.' + mode) }}</span>
                 @if (!available(mode)) {
                   <span class="text-sm text-[var(--color-on-surface-muted)]">{{
                     t('vocabNext.setup.modeLater')
@@ -45,28 +45,33 @@ const MODES = ['FLASHCARD', 'TYPING', 'LISTENING', 'REVERSE', 'CLOZE', 'MIXED'] 
             </label>
           }
         </div>
+        <p class="mt-3 text-sm text-[var(--color-on-surface-muted)]" role="status">{{ t('vocabNext.setup.eligibilityNote') }}</p>
       </fieldset>
       <fieldset class="mt-6">
-        <legend class="font-display text-lg">{{ t('vocabNext.setup.intent') }}</legend>
-        <div class="mt-3 grid grid-cols-2 rounded-[12px] bg-[var(--color-surface-bright)] p-1">
-          <label class="min-h-11 px-3 py-2 text-center"
-            ><input type="radio" name="intent" value="SRS" [(ngModel)]="intent" />
-            {{ t('vocabNext.setup.srs') }}</label
-          >
-          <label class="min-h-11 px-3 py-2 text-center"
-            ><input type="radio" name="intent" value="CRAM" [(ngModel)]="intent" />
-            {{ t('vocabNext.setup.cram') }}</label
-          >
-        </div>
-        @if (intent === 'CRAM') {
-          <p class="mt-2 text-sm text-[var(--color-on-surface-muted)]">
-            {{ t('vocabNext.setup.cramCap') }}
-          </p>
-        }
+        <legend id="study-intent-label" class="font-display text-lg">{{ t('vocabNext.setup.intent') }}</legend>
+        <p-selectbutton class="mt-3 flex" [options]="intentOptions" optionLabel="label" optionValue="value"
+          [(ngModel)]="intent" [allowEmpty]="false" [fluid]="true" [pt]="choicePassThrough" ariaLabelledBy="study-intent-label">
+          <ng-template #item let-option>{{ t(option.label) }}</ng-template>
+        </p-selectbutton>
+        <p class="mt-3 text-sm leading-6 text-[var(--color-on-surface-muted)]" aria-live="polite">
+          {{ t(intent === 'CRAM' ? 'vocabNext.setup.cramCap' : 'vocabNext.setup.srsNote') }}
+        </p>
       </fieldset>
-      <button
+      <fieldset class="mt-7">
+        <legend id="study-batch-label" class="font-display text-lg">{{ t('vocabNext.setup.batchTitle') }}</legend>
+        <p-selectbutton class="mt-3 flex tabular-nums" [options]="batchSizes" [(ngModel)]="batchSize"
+          [allowEmpty]="false" [fluid]="true" [pt]="choicePassThrough" ariaLabelledBy="study-batch-label">
+          <ng-template #item let-size>{{ t('vocabNext.setup.batchWords', { count: size }) }}</ng-template>
+        </p-selectbutton>
+        <p class="mt-2 text-sm text-[var(--color-on-surface-muted)]">{{ t('vocabNext.setup.batchNote') }}</p>
+      </fieldset>
+      @if (!identity.userId()) {
+        <a class="btn-primary mt-6 inline-flex min-h-11 items-center justify-center" routerLink="/auth" [queryParams]="{ next: loginNext() }">{{ t('vocabNext.errors.login') }}</a>
+      }
+      <button pButton
         type="button"
-        class="btn-primary mt-6 min-h-11"
+        class="mt-6 min-h-11"
+        [hidden]="!identity.userId()"
         [disabled]="store.state().phase === 'SUBMITTING'"
         (click)="start()"
       >
@@ -104,30 +109,45 @@ const MODES = ['FLASHCARD', 'TYPING', 'LISTENING', 'REVERSE', 'CLOZE', 'MIXED'] 
           {{
             t(
               store.state().phase === 'VALIDATION'
-                ? 'vocabNext.errors.validation'
+                ? (store.state().domainCode === 'INSUFFICIENT_ELIGIBLE_WORDS' ? 'vocabNext.setup.insufficientModeWords' : 'vocabNext.errors.validation')
                 : store.state().phase === 'DEPENDENCY'
                   ? 'vocabNext.errors.dependency'
                   : 'vocabNext.errors.generic'
             )
           }}
         </p>
-        <button type="button" class="btn-primary mt-3 min-h-11" (click)="store.retry()">
-          {{ t('vocabNext.player.retry') }}
-        </button>
+        @if (store.state().domainCode !== 'INSUFFICIENT_ELIGIBLE_WORDS') {
+          <button type="button" class="btn-primary mt-3 min-h-11" (click)="store.retry()">
+            {{ t('vocabNext.player.retry') }}
+          </button>
+        }
       }
     </section>
   `,
 })
 export class SetupPage {
   readonly store = inject(SessionStudyStore);
-  private readonly identity = inject(StudyIdentity);
+  readonly identity = inject(StudyIdentity);
   private readonly route = inject(ActivatedRoute);
   readonly modes = MODES;
+  readonly activeModes = MODES;
   selectedMode: 'FLASHCARD' | 'TYPING' | 'LISTENING' | 'REVERSE' | 'CLOZE' | 'MIXED' = 'FLASHCARD';
   intent: 'SRS' | 'CRAM' = 'SRS';
+  readonly batchSizes = [10, 20];
+  readonly choicePassThrough = {
+    pcToggleButton: {
+      root: { class: 'min-h-11 bg-[var(--color-surface-bright)] text-[var(--color-on-surface-muted)] border-[var(--hairline-strong)] aria-pressed:bg-[var(--color-brand-50)] aria-pressed:text-[var(--color-brand-700)] aria-pressed:border-[var(--color-brand-300)]' },
+      content: { class: 'bg-transparent shadow-none' },
+    },
+  };
+  readonly intentOptions = [
+    { value: 'SRS', label: 'vocabNext.setup.srs' },
+    { value: 'CRAM', label: 'vocabNext.setup.cram' },
+  ];
+  batchSize: 10 | 20 = 10;
 
   available(mode: string): boolean {
-    return mode === 'FLASHCARD' || mode === 'REVERSE';
+    return MODES.some((supported) => supported === mode);
   }
 
   backLink(): string[] {
@@ -135,8 +155,15 @@ export class SetupPage {
     return slug ? ['/vocab', slug] : ['/vocab'];
   }
 
+  loginNext(): string {
+    if (this.route.snapshot.data['source'] === 'DAILY_DUE') return '/vocab/daily/setup';
+    const slug = this.route.snapshot.paramMap.get('slug');
+    const id = this.route.snapshot.paramMap.get('wordSetId');
+    return slug && id ? `/vocab/${encodeURIComponent(slug)}/${encodeURIComponent(id)}/setup` : '/vocab';
+  }
+
   start(): void {
-    if (!this.identity.userId()) return;
+    if (!this.identity.userId() || !this.available(this.selectedMode) || this.store.state().phase === 'SUBMITTING') return;
     const source = this.route.snapshot.data['source'] === 'DAILY_DUE' ? 'DAILY_DUE' : 'WORD_SET';
     const rawId = this.route.snapshot.paramMap.get('wordSetId');
     const sourceId = source === 'WORD_SET' ? Number(rawId) : null;
@@ -145,7 +172,7 @@ export class SetupPage {
       sourceId,
       intent: this.intent,
       mode: this.selectedMode,
-      limit: 20,
+      limit: this.batchSize,
       seed: 1,
     });
   }

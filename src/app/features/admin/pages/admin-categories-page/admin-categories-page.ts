@@ -1,5 +1,13 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, effect, inject, signal, untracked } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { HttpErrorResponse } from '@angular/common/http';
+import { ButtonModule } from 'primeng/button';
+import { MessageModule } from 'primeng/message';
+import { DialogModule } from 'primeng/dialog';
+import { InputTextModule } from 'primeng/inputtext';
+import { TextareaModule } from 'primeng/textarea';
+import { Subscription } from 'rxjs';
+import { AuthService } from '../../../../core/services/auth.service';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { AdminCategoryService } from '../../services/admin-category.service';
 import { AdminCategoryResponse, CategoryCreateRequest } from '../../dto/admin-category.dto';
@@ -12,9 +20,10 @@ import { AdminI18nService } from '../../services/admin-i18n.service';
 @Component({
   selector: 'app-admin-categories-page',
   standalone: true,
-  imports: [FormsModule, TranslocoDirective, AdminConfirmDialogComponent, AdminPaginationComponent],
+  imports: [FormsModule, TranslocoDirective, ButtonModule, MessageModule, DialogModule, InputTextModule, TextareaModule, AdminConfirmDialogComponent, AdminPaginationComponent],
   templateUrl: './admin-categories-page.html',
   styleUrl: '../../styles/admin-shells.css',
+  host: { '(document:keydown.escape)': 'onEditorEscape($event)' },
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class AdminCategoriesPageComponent {
@@ -22,6 +31,15 @@ export class AdminCategoriesPageComponent {
   private readonly toast = inject(ToastService);
   private readonly i18n = inject(AdminI18nService);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly auth = inject(AuthService);
+  private activeRevision = this.auth.authRevision();
+  private destroyed = false;
+  private read?: Subscription;
+  private write?: Subscription;
+  private readVersion = 0;
+  private writeVersion = 0;
+  readonly saving = signal(false);
+  readonly reloadRequired = signal(false);
 
   readonly page = signal<PageResponse<AdminCategoryResponse> | undefined>(undefined);
   readonly loading = signal(true);
@@ -32,66 +50,182 @@ export class AdminCategoriesPageComponent {
   readonly editingItem = signal<AdminCategoryResponse | null>(null);
   readonly formName = signal('');
   readonly formDescription = signal('');
-  readonly formThumbnailUrl = signal('');
 
   readonly deleteTarget = signal<AdminCategoryResponse | null>(null);
 
-  ngOnInit(): void {
-    this.loadData();
+  constructor() {
+    effect(() => {
+      const revision = this.auth.authRevision();
+      const authenticated = this.auth.isAuthenticated();
+      untracked(() => {
+        this.clearSession();
+        this.activeRevision = revision;
+        if (authenticated) this.loadData();
+      });
+    });
+    this.destroyRef.onDestroy(() => {
+      this.destroyed = true;
+      this.clearSession();
+    });
+  }
+
+  onEditorEscape(event: Event): void {
+    if (event.defaultPrevented || !this.showForm() || this.saving()) return;
+    this.closeEditor();
+    event.preventDefault();
+  }
+
+  closeEditor(): void {
+    if (this.currentSession() === null || this.saving()) return;
+    this.showForm.set(false);
+  }
+
+  private currentSession(): number | null {
+    if (this.destroyed) return null;
+    if (!this.auth.isAuthenticated() || this.auth.authRevision() !== this.activeRevision) {
+      this.clearSession();
+      return null;
+    }
+    return this.activeRevision;
+  }
+
+  private clearSession(): void {
+    ++this.readVersion;
+    ++this.writeVersion;
+    this.read?.unsubscribe();
+    this.write?.unsubscribe();
+    this.read = undefined;
+    this.write = undefined;
+    this.page.set(undefined);
+    this.loading.set(false);
+    this.saving.set(false);
+    this.reloadRequired.set(false);
+    this.currentPage.set(0);
+    this.keyword.set('');
+    this.showForm.set(false);
+    this.editingItem.set(null);
+    this.formName.set('');
+    this.formDescription.set('');
+    this.deleteTarget.set(null);
   }
 
   loadData(): void {
+    const revision = this.currentSession();
+    if (revision === null || this.saving()) return;
+    this.read?.unsubscribe();
+    const version = ++this.readVersion;
+    this.page.set(undefined);
     this.loading.set(true);
-    const sub = this.service
+    this.read = this.service
       .getAll({ keyword: this.keyword() || undefined, page: this.currentPage(), size: 20 })
       .subscribe({
-        next: (res) => { this.page.set(res.data); this.loading.set(false); },
-        error: (err) => { this.toast.error(err?.error?.message ?? this.i18n.t('admin.categories.loadError')); this.loading.set(false); },
+        next: (res) => {
+          if (this.currentSession() !== revision || version !== this.readVersion) return;
+          this.page.set(res.data);
+          this.loading.set(false);
+          if (this.reloadRequired()) {
+            this.showForm.set(false);
+            this.editingItem.set(null);
+            this.formName.set('');
+            this.formDescription.set('');
+            this.deleteTarget.set(null);
+            this.reloadRequired.set(false);
+          }
+        },
+        error: (err) => {
+          if (this.currentSession() !== revision || version !== this.readVersion) return;
+          this.toast.error(err?.error?.message ?? this.i18n.t('admin.categories.loadError'));
+          this.loading.set(false);
+        },
       });
-    this.destroyRef.onDestroy(() => sub.unsubscribe());
+  }
+
+  private handleWriteError(err: HttpErrorResponse): void {
+    if (err.status === 0 || err.status === 408 || err.status === 409 || err.status >= 500) {
+      // A read started before the uncertain outcome cannot reconcile that outcome.
+      ++this.readVersion;
+      this.read?.unsubscribe();
+      this.read = undefined;
+      this.loading.set(false);
+      this.reloadRequired.set(true);
+      this.showForm.set(false);
+      this.deleteTarget.set(null);
+    }
   }
 
   search(): void { this.currentPage.set(0); this.loadData(); }
   onPageChange(p: number): void { this.currentPage.set(p); this.loadData(); }
 
   openCreateForm(): void {
+    if (this.currentSession() === null || this.saving() || this.reloadRequired()) return;
     this.editingItem.set(null);
     this.formName.set('');
     this.formDescription.set('');
-    this.formThumbnailUrl.set('');
     this.showForm.set(true);
   }
 
   openEditForm(item: AdminCategoryResponse): void {
+    if (this.currentSession() === null || this.saving() || this.reloadRequired()) return;
     this.editingItem.set(item);
     this.formName.set(item.name);
     this.formDescription.set(item.description ?? '');
-    this.formThumbnailUrl.set(item.thumbnailUrl ?? '');
     this.showForm.set(true);
   }
 
   saveForm(): void {
+    const revision = this.currentSession();
+    if (revision === null || this.saving() || this.reloadRequired() || !this.showForm() || !this.formName().trim()) return;
+    const version = ++this.writeVersion;
+    this.saving.set(true);
     const payload: CategoryCreateRequest = {
       name: this.formName(),
       description: this.formDescription() || undefined,
-      thumbnailUrl: this.formThumbnailUrl() || undefined,
     };
     const editing = this.editingItem();
     const obs = editing ? this.service.update(editing.id, payload) : this.service.create(payload);
-    obs.subscribe({
-      next: () => { this.showForm.set(false); this.toast.success(this.i18n.t('admin.categories.saved')); this.loadData(); },
-      error: (err) => this.toast.error(err?.error?.message ?? this.i18n.t('admin.categories.saveError')),
+    this.write = obs.subscribe({
+      next: () => {
+        if (this.currentSession() !== revision || version !== this.writeVersion) return;
+        this.saving.set(false);
+        this.showForm.set(false);
+        this.toast.success(this.i18n.t('admin.categories.saved'));
+        this.loadData();
+      },
+      error: (err) => {
+        if (this.currentSession() !== revision || version !== this.writeVersion) return;
+        this.saving.set(false);
+        this.handleWriteError(err);
+        this.toast.error(err?.error?.message ?? this.i18n.t('admin.categories.saveError'));
+      },
     });
   }
 
-  confirmDelete(item: AdminCategoryResponse): void { this.deleteTarget.set(item); }
+  confirmDelete(item: AdminCategoryResponse): void {
+    if (this.currentSession() === null || this.saving() || this.reloadRequired()) return;
+    this.deleteTarget.set(item);
+  }
 
   doDelete(): void {
+    const revision = this.currentSession();
     const target = this.deleteTarget();
-    if (!target) return;
-    this.service.delete(target.id).subscribe({
-      next: () => { this.deleteTarget.set(null); this.toast.success(this.i18n.t('admin.common.deletedSuccess')); this.loadData(); },
-      error: (err) => { this.deleteTarget.set(null); this.toast.error(err?.error?.message ?? this.i18n.t('admin.categories.deleteError')) },
+    if (revision === null || !target || this.saving() || this.reloadRequired()) return;
+    const version = ++this.writeVersion;
+    this.saving.set(true);
+    this.write = this.service.delete(target.id).subscribe({
+      next: () => {
+        if (this.currentSession() !== revision || version !== this.writeVersion) return;
+        this.saving.set(false);
+        this.deleteTarget.set(null);
+        this.toast.success(this.i18n.t('admin.common.deletedSuccess'));
+        this.loadData();
+      },
+      error: (err) => {
+        if (this.currentSession() !== revision || version !== this.writeVersion) return;
+        this.saving.set(false);
+        this.handleWriteError(err);
+        this.deleteTarget.set(null);
+        this.toast.error(err?.error?.message ?? this.i18n.t('admin.categories.deleteError'));
+      },
     });
   }
 }

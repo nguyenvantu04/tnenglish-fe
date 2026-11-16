@@ -5,6 +5,7 @@ import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { Subject, catchError, combineLatest, map, merge, of, switchMap, tap } from 'rxjs';
+import { ButtonModule } from 'primeng/button';
 import { StudyIdentity } from '../auth/study-identity';
 import { VocabularyNextApi } from '../api/vocabulary-next.api';
 import { CollectionCardDto, VocabularyApiError, WordSetDto } from '../api/vocabulary-next.models';
@@ -19,7 +20,7 @@ import {
 @Component({
   selector: 'app-vocab-collection',
   standalone: true,
-  imports: [NgTemplateOutlet, RouterLink, StrokeIcon, TranslocoDirective],
+  imports: [NgTemplateOutlet, RouterLink, StrokeIcon, TranslocoDirective, ButtonModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="mx-auto max-w-6xl px-4 py-7 sm:px-6 lg:px-8" *transloco="let t">
@@ -53,7 +54,7 @@ import {
             <p class="text-[var(--color-on-surface)]">
               {{ t('vocabNext.collection.signInToStudy') }}
             </p>
-            <a class="btn-primary mt-4" routerLink="/auth" [queryParams]="{ next: loginNext() }">
+            <a pButton class="mt-4" routerLink="/auth" [queryParams]="{ next: loginNext() }">
               {{ t('common.login') }}
             </a>
           </div>
@@ -70,7 +71,7 @@ import {
                 )
               }}
             </p>
-            <button type="button" class="btn-primary mt-3 min-h-11" (click)="reload()">
+            <button pButton type="button" class="mt-3" (click)="reload()">
               {{ t('vocabNext.player.retry') }}
             </button>
           </div>
@@ -120,12 +121,12 @@ import {
           </div>
           <div class="flex flex-wrap gap-2">
             @if (startSet(); as first) {
-              <a class="btn-primary" [routerLink]="['/vocab', slug(), first.id, 'setup']">
+              <a pButton [routerLink]="['/vocab', slug(), first.id, 'setup']">
                 {{ t('vocabNext.collection.startCta', { order: lessonOrder(first) }) }}
               </a>
             }
             <a
-              class="inline-flex min-h-11 items-center justify-center gap-2 rounded-[12px] border border-[var(--color-outline)]/25 bg-[var(--color-surface-bright)] px-4 text-sm font-semibold hover:border-[var(--color-brand-300)] hover:text-[var(--color-brand-600)]"
+              pButton [outlined]="true"
               [routerLink]="['/vocab', slug(), 'games']"
             >
               <app-stroke-icon name="gamepad" />{{ t('vocabNext.games.title') }}
@@ -140,17 +141,15 @@ import {
           @if (groupChrome()) {
             <div
               class="scrollbar-none flex gap-1 overflow-x-auto overflow-y-hidden pb-2"
-              role="tablist"
+              role="group"
               [attr.aria-label]="t('vocabNext.collection.groupFilter')"
             >
+              <!-- pButton's outlined input is init-only in this version; bind its library class reactively. -->
               <button
                 type="button"
-                role="tab"
-                class="relative h-8 shrink-0 rounded-full px-4 text-sm font-semibold before:absolute before:-inset-2 before:content-['']"
-                [class.bg-[var(--color-brand-500)]]="!activeGroup()"
-                [class.text-white]="!activeGroup()"
-                [class.bg-[var(--color-surface-container)]]="activeGroup()"
-                [attr.aria-selected]="!activeGroup()"
+                pButton size="small" [rounded]="true" [class.p-button-outlined]="!!activeGroup()"
+                class="relative h-8 shrink-0 before:absolute before:-inset-2 before:content-['']"
+                [attr.aria-pressed]="!activeGroup()"
                 (click)="activeGroup.set(null)"
               >
                 {{ t('vocabNext.hub.all') }}
@@ -158,13 +157,9 @@ import {
               @for (group of groups(); track group.key) {
                 <button
                   type="button"
-                  role="tab"
-                  class="relative h-8 shrink-0 rounded-full px-4 text-sm font-semibold before:absolute before:-inset-2 before:content-['']"
-                  [class.bg-[var(--color-brand-500)]]="activeGroup() === group.key"
-                  [class.text-white]="activeGroup() === group.key"
-                  [class.bg-[var(--color-surface-container)]]="activeGroup() !== group.key"
-                  [class.text-[var(--color-on-surface-muted)]]="activeGroup() !== group.key"
-                  [attr.aria-selected]="activeGroup() === group.key"
+                  pButton size="small" [rounded]="true" [class.p-button-outlined]="activeGroup() !== group.key"
+                  class="relative h-8 shrink-0 before:absolute before:-inset-2 before:content-['']"
+                  [attr.aria-pressed]="activeGroup() === group.key"
                   (click)="activeGroup.set(group.key)"
                 >
                   {{ group.label }}
@@ -190,17 +185,8 @@ import {
                 </p>
               </div>
             </div>
-            <p class="mt-4 flex flex-wrap items-center gap-x-2 text-xs">
-              <span class="text-emerald-700">0 {{ t('vocabNext.collection.mastered') }}</span>
-              <span class="text-[var(--color-on-surface-muted)]" aria-hidden="true">·</span>
-              <span class="text-blue-700">0 {{ t('vocabNext.collection.learning') }}</span>
-              <span class="text-[var(--color-on-surface-muted)]" aria-hidden="true">·</span>
-              <span class="text-[var(--color-on-surface-muted)]"
-                >{{ set.wordCount }} {{ t('vocabNext.collection.newWords') }}</span
-              >
-            </p>
             <a
-              class="mt-4 inline-flex min-h-10 w-full items-center justify-center gap-2 rounded-[10px] bg-[var(--color-surface-container)] text-sm font-semibold text-[var(--color-on-surface)] transition-colors hover:bg-[var(--color-brand-100)] hover:text-[var(--color-brand-600)]"
+              pButton [outlined]="true" class="mt-4 w-full"
               [routerLink]="['/vocab', slug(), set.id]"
               ><app-stroke-icon name="play" />{{ t('vocabNext.collection.openSet') }}</a
             >
@@ -252,7 +238,8 @@ import {
           <nav class="mt-6 flex justify-center gap-3">
             <button
               type="button"
-              class="relative h-8 px-3 before:absolute before:-inset-2 before:content-['']"
+              pButton size="small" [outlined]="true"
+              class="relative h-8 before:absolute before:-inset-2 before:content-['']"
               [disabled]="!hasPrevious()"
               (click)="setPage(page() - 1)"
             >
@@ -260,7 +247,8 @@ import {
             </button>
             <button
               type="button"
-              class="relative h-8 px-3 before:absolute before:-inset-2 before:content-['']"
+              pButton size="small" [outlined]="true"
+              class="relative h-8 before:absolute before:-inset-2 before:content-['']"
               [disabled]="!hasNext()"
               (click)="setPage(page() + 1)"
             >
@@ -313,10 +301,18 @@ export class CollectionPage {
         tap(() => {
           this.loading.set(true);
           this.error.set(null);
+          this.collection.set(null);
+          this.page.set(0);
+          this.hasNext.set(false);
+          this.hasPrevious.set(false);
           this.wordSetItems.set([]);
           this.groups.set([]);
+          this.activeGroup.set(null);
         }),
         switchMap(([params, query, userId]) => {
+          this.slug.set(params.get('slug') ?? '');
+          const page = Number(query.get('page') ?? 0);
+          const requestedPage = Number.isSafeInteger(page) && page >= 0 ? page : 0;
           if (!userId) {
             this.collection.set(null);
             return of({
@@ -329,7 +325,7 @@ export class CollectionPage {
               this.collection.set(card);
               this.slug.set(card.slug);
               // vocabulary-service PageBounds rejects size > 50 as INVALID_PAGE (422).
-              return this.api.wordSets(card.id, Number(query.get('page') ?? 0), 50);
+              return this.api.wordSets(card.id, requestedPage, 50);
             }),
             map((page) => ({ ok: true as const, page })),
             catchError((error: VocabularyApiError) => of({ ok: false as const, error })),

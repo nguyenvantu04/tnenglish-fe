@@ -12,11 +12,21 @@
       <button
         type="button"
         (click)="openCreateForm()"
+        [disabled]="saving() || reloadRequired()"
         class="min-h-11 shrink-0 rounded-xl bg-[var(--color-brand-500)] px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[var(--color-brand-600)]"
       >
         {{ t('admin.categories.create') }}
       </button>
     </div>
+
+    @if (reloadRequired()) {
+      <p-message severity="warn" role="alert">
+        {{ t('admin.categories.reloadRequired') }}
+        <button pButton type="button" (click)="loadData()" [disabled]="loading() || saving()">
+          {{ t('admin.categories.reload') }}
+        </button>
+      </p-message>
+    }
 
     <div class="admin-toolbar-card">
       <div
@@ -141,12 +151,13 @@
                   </td>
                   <td class="px-4 py-4 text-right">
                     <div class="flex items-center justify-end gap-2">
-                      <button type="button" (click)="openEditForm(item)" class="btn-table">
+                      <button type="button" (click)="openEditForm(item)" [disabled]="saving() || reloadRequired()" class="btn-table">
                         {{ t('admin.common.edit') }}
                       </button>
                       <button
                         type="button"
                         (click)="confirmDelete(item)"
+                        [disabled]="saving() || reloadRequired()"
                         class="btn-table btn-table-danger"
                       >
                         {{ t('admin.common.delete') }}
@@ -169,68 +180,48 @@
       }
     </div>
 
-    @if (showForm()) {
-      <div
-        class="fixed inset-0 z-50 flex items-center justify-center bg-black/35 p-4"
-        (click)="showForm.set(false)"
-      >
-        <div
-          class="admin-surface-card max-h-[90vh] w-full max-w-md overflow-y-auto p-6"
-          (click)="$event.stopPropagation()"
-        >
-          <h3 class="text-lg font-semibold text-[var(--color-on-surface)]">
-            {{
-              editingItem() ? t('admin.categories.editTitle') : t('admin.categories.createTitle')
-            }}
-          </h3>
-          <div class="mt-4 space-y-4">
-            <label class="block text-sm font-medium text-[var(--color-on-surface)]">
+    <p-dialog
+      [visible]="showForm()"
+      (visibleChange)="!$event && closeEditor()"
+      [header]="editingItem() ? t('admin.categories.editTitle') : t('admin.categories.createTitle')"
+      [modal]="true" [focusTrap]="true" [blockScroll]="true"
+      [draggable]="false" [resizable]="false" [dismissableMask]="false"
+      [closable]="!saving()" [closeOnEscape]="false"
+      [closeAriaLabel]="t('admin.common.cancel')"
+      [motionOptions]="{ disabled: true }" [maskMotionOptions]="{ disabled: true }"
+      [style]="{ width: '30rem', maxWidth: 'calc(100vw - 2rem)', maxHeight: 'calc(100dvh - 2rem)' }"
+    >
+      @if (showForm()) {
+        <form class="space-y-4" (ngSubmit)="saveForm()">
+          <div class="grid gap-2">
+            <label for="category-name" class="text-sm font-medium text-[var(--color-on-surface)]">
               {{ t('admin.common.name') }} {{ t('admin.common.requiredMark') }}
-              <input
-                class="field-control mt-1 block w-full rounded-xl px-3 py-3 text-sm"
-                [ngModel]="formName()"
-                (ngModelChange)="formName.set($event)"
-              />
             </label>
-            <label class="block text-sm font-medium text-[var(--color-on-surface)]">
-              {{ t('admin.common.description') }}
-              <textarea
-                class="field-control mt-1 block w-full resize-none rounded-xl px-3 py-3 text-sm"
-                rows="3"
-                [ngModel]="formDescription()"
-                (ngModelChange)="formDescription.set($event)"
-              ></textarea>
-            </label>
-            <label class="block text-sm font-medium text-[var(--color-on-surface)]">
-              {{ t('admin.common.thumbnailUrl') }}
-              <input
-                class="field-control mt-1 block w-full rounded-xl px-3 py-3 text-sm"
-                placeholder="https://..."
-                [ngModel]="formThumbnailUrl()"
-                (ngModelChange)="formThumbnailUrl.set($event)"
-              />
-            </label>
+            <input pInputText id="category-name" name="categoryName" class="w-full"
+              required maxlength="100" [disabled]="saving()"
+              [ngModel]="formName()" (ngModelChange)="formName.set($event)" />
           </div>
-          <div class="mt-6 flex justify-end gap-3">
-            <button
-              type="button"
-              (click)="showForm.set(false)"
-              class="min-h-11 rounded-xl border border-[var(--color-outline)]/12 bg-white px-5 py-2.5 text-sm font-medium text-[var(--color-on-surface-muted)] hover:bg-[var(--color-surface)]"
-            >
+          <div class="grid gap-2">
+            <label for="category-description" class="text-sm font-medium text-[var(--color-on-surface)]">
+              {{ t('admin.common.description') }}
+            </label>
+            <textarea pTextarea id="category-description" name="categoryDescription"
+              class="w-full resize-none" rows="3" maxlength="500" [disabled]="saving()"
+              [ngModel]="formDescription()" (ngModelChange)="formDescription.set($event)"
+            ></textarea>
+          </div>
+          <div class="flex flex-wrap justify-end gap-3 pt-2">
+            <button pButton type="button" [outlined]="true" [disabled]="saving()"
+              (click)="closeEditor()">
               {{ t('admin.common.cancel') }}
             </button>
-            <button
-              type="button"
-              (click)="saveForm()"
-              [disabled]="!formName()"
-              class="min-h-11 rounded-xl bg-[var(--color-brand-500)] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[var(--color-brand-600)] disabled:opacity-50"
-            >
+            <button pButton type="submit" [disabled]="!formName().trim() || saving() || reloadRequired()">
               {{ t('admin.common.save') }}
             </button>
           </div>
-        </div>
-      </div>
-    }
+        </form>
+      }
+    </p-dialog>
 
     @if (deleteTarget()) {
       <app-admin-confirm-dialog
@@ -239,6 +230,7 @@
         [warning]="t('admin.common.deletePermanentWarning')"
         [confirmLabel]="t('admin.common.deletePermanently')"
         [danger]="true"
+        [busy]="saving()"
         (confirmed)="doDelete()"
         (cancelled)="deleteTarget.set(null)"
       />

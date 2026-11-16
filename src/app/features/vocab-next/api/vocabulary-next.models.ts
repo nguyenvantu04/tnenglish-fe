@@ -76,6 +76,14 @@ export interface RatingPreviewDto {
   nextReviewAt: string;
 }
 
+export interface SessionQueueProgressDto {
+  completedTurns: number;
+  remainingTurns: number;
+  repeatTurns: number;
+  currentExposure: number;
+  maxExposures: number;
+}
+
 export interface SessionViewDto {
   sessionId: string;
   status: string;
@@ -108,6 +116,10 @@ export interface SessionViewDto {
   clozePrompt: string | null;
   checkOutcome: string | null;
   userAnswer: string | null;
+  /** Speech input for LISTENING only; never display as the question text. */
+  listeningText?: string | null;
+  /** Optional for historical receipts / rolling server upgrades. Never inferred locally. */
+  queueProgress?: SessionQueueProgressDto | null;
 }
 
 export interface CreateSessionBody {

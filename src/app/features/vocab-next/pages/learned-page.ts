@@ -2,21 +2,25 @@ import {
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
-  OnInit,
   computed,
+  effect,
   inject,
   signal,
+  untracked,
 } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { NgSelectComponent } from '@ng-select/ng-select';
+import { ButtonModule } from 'primeng/button';
+import { Subscription } from 'rxjs';
 import { StrokeIcon } from '../../../shared/components/stroke-icon/stroke-icon';
 import { VocabularyNextApi } from '../api/vocabulary-next.api';
 import { LearnedWordDto, PageDto, VocabularyApiError } from '../api/vocabulary-next.models';
 import { StudyAudio } from '../audio/study-audio';
 import { safeMediaUrl } from '../audio/media-url';
+import { StudyIdentity } from '../auth/study-identity';
 
 export type LearnedFilter = 'ALL' | 'LEARNING' | 'REVIEWING' | 'MASTERED';
 export type LearnedSort = 'RECENT' | 'ALPHABETICAL';
@@ -24,17 +28,23 @@ export type LearnedSort = 'RECENT' | 'ALPHABETICAL';
 @Component({
   selector: 'app-vocab-learned',
   standalone: true,
-  imports: [RouterLink, FormsModule, NgSelectComponent, StrokeIcon, TranslocoDirective],
+  imports: [RouterLink, FormsModule, NgSelectComponent, StrokeIcon, TranslocoDirective, ButtonModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './learned-page.html',
 })
-export class LearnedPage implements OnInit {
+export class LearnedPage {
   private readonly api = inject(VocabularyNextApi);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly audio = inject(StudyAudio);
   private readonly transloco = inject(TranslocoService);
   private readonly destroyRef = inject(DestroyRef);
+  readonly identity = inject(StudyIdentity);
+  private request?: Subscription;
+  private requestVersion = 0;
+  private readonly queryParams = toSignal(this.route.queryParamMap, {
+    initialValue: this.route.snapshot.queryParamMap,
+  });
   private readonly activeLang = toSignal(this.transloco.langChanges$, {
     initialValue: this.transloco.getActiveLang(),
   });
@@ -71,26 +81,44 @@ export class LearnedPage implements OnInit {
   readonly loading = signal(true);
   readonly error = signal<VocabularyApiError | null>(null);
 
-  ngOnInit(): void {
-    this.route.queryParamMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((params) => {
-      const f = (params.get('status') as LearnedFilter) || 'ALL';
-      const s = (params.get('sort') as LearnedSort) || 'RECENT';
-      const p = Number(params.get('page') ?? 0);
-      this.filter.set(f);
-      this.sort.set(s);
-      this.page.set(p);
-      this.load();
+  constructor() {
+    effect((onCleanup) => {
+      this.identity.userId();
+      const params = this.queryParams();
+      untracked(() => {
+        const status = params.get('status');
+        const sort = params.get('sort');
+        const page = Number(params.get('page') ?? 0);
+        this.filter.set(this.filterTabs.some((tab) => tab.key === status) ? status as LearnedFilter : 'ALL');
+        this.sort.set(sort === 'ALPHABETICAL' ? sort : 'RECENT');
+        this.page.set(Number.isSafeInteger(page) && page >= 0 ? page : 0);
+        this.load();
+      });
+      onCleanup(() => this.request?.unsubscribe());
     });
   }
 
   load(): void {
-    this.loading.set(true);
+    this.request?.unsubscribe();
+    const version = ++this.requestVersion;
+    const userId = this.identity.userId();
+    this.words.set([]);
+    this.totalWords.set(0);
+    this.totalPages.set(1);
+    this.hasNext.set(false);
+    this.hasPrevious.set(false);
     this.error.set(null);
-    this.api
+    if (!userId) {
+      this.loading.set(false);
+      return;
+    }
+    this.loading.set(true);
+    this.request = this.api
       .learnedWords(this.filter(), this.sort(), this.page(), 20)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (res: PageDto<LearnedWordDto>) => {
+          if (this.identity.userId() !== userId || version !== this.requestVersion) return;
           this.words.set(res.items);
           this.totalWords.set(res.totalElements);
           this.totalPages.set(Math.max(res.totalPages, 1));
@@ -99,6 +127,7 @@ export class LearnedPage implements OnInit {
           this.loading.set(false);
         },
         error: (err: VocabularyApiError) => {
+          if (this.identity.userId() !== userId || version !== this.requestVersion) return;
           this.error.set(err);
           this.loading.set(false);
         },

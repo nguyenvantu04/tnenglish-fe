@@ -233,6 +233,112 @@ describe('SessionStudyStore', () => {
     expect(store.state().snapshot?.userAnswer).toBe('apple');
     http.verify();
   });
+
+  it.each(['REVEAL', 'RATE', 'ABANDON'] as const)(
+    'preserves the pending %s command after a lost response and reconciles its retry',
+    (kind) => {
+      const { store, http } = setup();
+      const root = `${API_CONFIG.baseUrl}/vocabulary/me/sessions/${sessionId}`;
+      store.bindUser('user-a');
+      store.open(sessionId);
+      http.expectOne(root).flush(
+        envelope(
+          view({
+            revision: 7,
+            expectedProgressRevision: 4,
+            itemState: kind === 'RATE' ? 'REVEALED' : 'QUESTION',
+          }),
+        ),
+      );
+      if (kind === 'REVEAL') store.reveal();
+      else if (kind === 'RATE') store.rate('GOOD');
+      else store.abandon();
+      const endpoint = kind === 'ABANDON' ? `${root}/abandon` : `${root}/actions`;
+      const first = http.expectOne(endpoint);
+      const body = first.request.body;
+      expect(body.expectedSessionRevision).toBe(7);
+      if (kind !== 'ABANDON') {
+        expect(body.expectedProgressRevision).toBe(4);
+        expect(body.action).toBe(kind);
+      }
+      expect(store.state().phase).toBe('SUBMITTING');
+      // A competing leave command cannot replace an unresolved write.
+      store.abandon();
+      store.retry();
+      http.expectNone(endpoint);
+      http.expectNone(`${root}/abandon`);
+      first.error(new ProgressEvent('error'));
+      expect(store.state().phase).toBe('DEPENDENCY');
+      expect(store.state().domainCode).toBe('DEPENDENCY_UNAVAILABLE');
+      expect(store.state().pending?.clientEventId).toBe(body.clientEventId);
+      store.abandon();
+      http.expectNone(`${root}/abandon`);
+      store.retry();
+      store.retry();
+      const retry = http.expectOne(endpoint);
+      expect(retry.request.body).toEqual(body);
+      retry.flush(envelope(view({ revision: 8 })));
+      // A receipt alone is not authoritative current state after a retry.
+      expect(store.state().phase).toBe('SUBMITTING');
+      const latest =
+        kind === 'ABANDON'
+          ? view({ revision: 10, status: 'ABANDONED', occurrenceId: null, prompt: null })
+          : kind === 'RATE'
+            ? view({ revision: 10, itemState: 'QUESTION', answer: null })
+            : view({ revision: 10, itemState: 'REVEALED', answer: 'apple' });
+      http.expectOne(root).flush(envelope(latest));
+      expect(store.state().snapshot).toEqual(latest);
+      expect(store.state().pending).toBeNull();
+      expect(store.state().phase).toBe(
+        kind === 'ABANDON' ? 'ABANDONED' : kind === 'RATE' ? 'QUESTION' : 'REVEALED',
+      );
+      http.verify();
+    },
+  );
+
+  describe.each(['REVEAL', 'RATE', 'ABANDON'] as const)('pending %s isolation', (kind) => {
+    it.each(['reset', 'identity', 'session'] as const)(
+      'cancels the client request on %s without sending another command',
+      (boundary) => {
+        const { store, http } = setup();
+        const root = `${API_CONFIG.baseUrl}/vocabulary/me/sessions/${sessionId}`;
+        store.bindUser('user-a');
+        store.open(sessionId);
+        http.expectOne(root).flush(
+          envelope(
+            view({
+              itemState: kind === 'RATE' ? 'REVEALED' : 'QUESTION',
+              answer: kind === 'RATE' ? 'private-a' : null,
+            }),
+          ),
+        );
+        if (kind === 'REVEAL') store.reveal();
+        else if (kind === 'RATE') store.rate('GOOD');
+        else store.abandon();
+        const pending = http.expectOne(kind === 'ABANDON' ? `${root}/abandon` : `${root}/actions`);
+        if (boundary === 'reset') store.reset();
+        else if (boundary === 'identity') store.bindUser('user-b');
+        else store.open(otherId);
+        expect(pending.cancelled).toBe(true);
+        // HttpTestingController cancellation proves client isolation, not server rollback.
+        expect(store.state().snapshot).toBeNull();
+        expect(store.state().pending).toBeNull();
+        expect(store.state().phase).toBe('IDLE');
+        if (boundary === 'identity') expect(store.state().userId).toBe('user-b');
+        if (boundary === 'reset') expect(store.state().userId).toBeNull();
+        if (boundary === 'session') {
+          http
+            .expectOne(`${API_CONFIG.baseUrl}/vocabulary/me/sessions/${otherId}`)
+            .flush(envelope(view({ sessionId: otherId, prompt: 'public-b' })));
+          expect(store.state().snapshot?.sessionId).toBe(otherId);
+          expect(store.state().snapshot?.answer).toBeNull();
+        }
+        http.expectNone(`${root}/abandon`);
+        http.expectNone(`${root}/actions`);
+        http.verify();
+      },
+    );
+  });
 });
 
 function setup() {

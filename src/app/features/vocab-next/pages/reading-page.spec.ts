@@ -1,7 +1,10 @@
+import { signal } from '@angular/core';
+import { AuthService } from '../../../core/services/auth.service';
+import { StudyIdentity } from '../auth/study-identity';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
 import { provideTransloco, TranslocoLoader } from '@jsverse/transloco';
-import { of, throwError } from 'rxjs';
+import { of, Subject, throwError } from 'rxjs';
 import { describe, expect, it, vi } from 'vitest';
 import { VocabularyNextApi } from '../api/vocabulary-next.api';
 import { ReadingExerciseDto } from '../api/vocabulary-next.models';
@@ -23,7 +26,8 @@ class MemoryLoader implements TranslocoLoader {
         reading: {
           title: 'Reading',
           introTitle: 'Context Reading',
-          introDesc: 'AI writes a short passage',
+          introDesc: 'Practice with example sentences from this word set.',
+          blankLabel: 'Answer {{index}}',
           step1: 'Step 1',
           step2: 'Step 2',
           step3: 'Step 3',
@@ -73,6 +77,7 @@ describe('ReadingPage', () => {
     const component = fixture.componentInstance;
     expect(component.phase()).toBe('INTRO');
     expect(fixture.nativeElement.textContent).toContain('Context Reading');
+    expect(fixture.nativeElement.querySelector('a[pButton]').classList.contains('p-button-outlined')).toBe(true);
 
     component.generatePassage();
     fixture.detectChanges();
@@ -81,6 +86,33 @@ describe('ReadingPage', () => {
     expect(component.exercise()).toEqual(exercise);
     expect(fixture.nativeElement.textContent).toContain('A Weekend of Friendly Competition');
     expect(component.segments().length).toBeGreaterThan(0);
+  });
+
+  it('parses only exact blank markers and keeps ordinary numbers as passage text', async () => {
+    const fixture = await render({ ...exercise, passage: 'In 1 year we chose [___1___]. Then {{blank_2}}.' });
+    fixture.componentInstance.generatePassage();
+    const segments = fixture.componentInstance.segments();
+    expect(segments.filter((segment) => segment.type === 'blank').map((segment) => segment.blank?.id))
+      .toEqual(['blank_1', 'blank_2']);
+    expect(segments[0]).toEqual({ type: 'text', text: 'In 1 year we chose ' });
+  });
+
+  it('ignores duplicate generation while a request is pending', async () => {
+    const pending = new Subject<ReadingExerciseDto>();
+    const create = vi.fn().mockReturnValue(pending);
+    const fixture = await render(exercise, { createReadingJob: create });
+    fixture.componentInstance.generatePassage();
+    fixture.componentInstance.generatePassage();
+    expect(create).toHaveBeenCalledTimes(1);
+    pending.next(exercise);
+    pending.complete();
+  });
+
+  it('labels blank inputs by index for keyboard and screen-reader users', async () => {
+    const fixture = await render(exercise);
+    fixture.componentInstance.generatePassage();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('input').getAttribute('aria-label')).toBe('Answer 1');
   });
 
   it('shows a retryable error and preserves answers when grading fails', async () => {
@@ -163,9 +195,12 @@ async function render(
     imports: [ReadingPage],
     providers: [
       provideRouter([]),
+      { provide: StudyIdentity, useValue: { userId: signal('user-a'), status: signal('ready') } },
+      { provide: AuthService, useValue: { authRevision: signal(0), isAuthenticated: signal(true) } },
       {
         provide: ActivatedRoute,
         useValue: {
+          paramMap: of(convertToParamMap({ slug: 'dest-b1', wordSetId: '10' })),
           snapshot: {
             paramMap: convertToParamMap({ slug: 'dest-b1', wordSetId: '10' }),
           },

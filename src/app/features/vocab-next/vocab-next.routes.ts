@@ -24,20 +24,17 @@ export const VOCAB_NEXT_ROUTES: Routes = [
       {
         path: 'review',
         loadComponent: () => import('./pages/review-page').then((m) => m.ReviewPage),
-        providers: [SessionStudyStore],
         data: { titleKey: 'vocabNext.routeTitles.review' },
       },
       {
         path: 'daily/setup',
         loadComponent: () => import('./pages/setup-page').then((m) => m.SetupPage),
-        providers: [SessionStudyStore],
         data: { source: 'DAILY_DUE', titleKey: 'vocabNext.routeTitles.setup' },
       },
       {
         path: ':slug/:wordSetId/setup',
         canMatch: [numericWordSetCanMatch],
         loadComponent: () => import('./pages/setup-page').then((m) => m.SetupPage),
-        providers: [SessionStudyStore],
         data: { source: 'WORD_SET', titleKey: 'vocabNext.routeTitles.setup' },
       },
       {

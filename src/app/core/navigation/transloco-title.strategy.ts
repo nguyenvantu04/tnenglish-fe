@@ -3,6 +3,7 @@ import { Title } from '@angular/platform-browser';
 import { ActivatedRouteSnapshot, RouterStateSnapshot, TitleStrategy } from '@angular/router';
 import { TranslocoService } from '@jsverse/transloco';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { EMPTY, Subscription, catchError, switchMap } from 'rxjs';
 
 @Injectable()
 export class TranslocoTitleStrategy extends TitleStrategy {
@@ -11,12 +12,7 @@ export class TranslocoTitleStrategy extends TitleStrategy {
   private readonly destroyRef = inject(DestroyRef);
   private currentSnapshot: RouterStateSnapshot | null = null;
 
-  constructor() {
-    super();
-    this.transloco.langChanges$
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe(() => this.applyCurrentTitle());
-  }
+  private titleTranslation?: Subscription;
 
   override updateTitle(snapshot: RouterStateSnapshot): void {
     this.currentSnapshot = snapshot;
@@ -27,9 +23,16 @@ export class TranslocoTitleStrategy extends TitleStrategy {
     const snapshot = this.currentSnapshot;
     if (!snapshot) return;
 
+    this.titleTranslation?.unsubscribe();
     const titleKey = this.findTitleKey(snapshot.root);
     if (titleKey) {
-      this.documentTitle.setTitle(this.transloco.translate(titleKey));
+      this.titleTranslation = this.transloco.langChanges$.pipe(
+        switchMap((lang) => this.transloco.selectTranslate<string>(titleKey, {}, lang).pipe(
+          // Keep the previous title on a load failure; a later language change can recover.
+          catchError(() => EMPTY),
+        )),
+        takeUntilDestroyed(this.destroyRef),
+      ).subscribe((title) => this.documentTitle.setTitle(title));
       return;
     }
 

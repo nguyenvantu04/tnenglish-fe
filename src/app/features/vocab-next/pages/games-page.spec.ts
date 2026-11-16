@@ -299,6 +299,7 @@ describe('GamesPage', () => {
   it('renders game menu cards when pool has at least 4 words', async () => {
     const fixture = await render(words);
     expect(fixture.nativeElement.textContent).toContain('Word Shooter');
+    expect(fixture.nativeElement.textContent).toContain('Vocabulary Frontline');
     expect(fixture.nativeElement.textContent).toContain('Speed Quiz');
     expect(fixture.nativeElement.textContent).toContain('Matching Pairs');
     expect(fixture.nativeElement.textContent).toContain('Drag & Drop');
@@ -307,7 +308,9 @@ describe('GamesPage', () => {
     const plays = [...fixture.nativeElement.querySelectorAll('button')].filter(
       (button) => button.textContent?.trim() === 'Play',
     );
-    expect(plays).toHaveLength(4);
+    // Meaning Blast and Typing Defense are separate public games alongside the three drills.
+    expect(componentGameKinds(fixture)).toEqual(['SHOOTER', 'TYPING', 'QUIZ', 'MATCHING', 'DRAG_DROP']);
+    expect(plays).toHaveLength(5);
   });
 
   it('opens a how-to dialog and returns focus when it closes', async () => {
@@ -635,7 +638,7 @@ describe('GamesPage', () => {
     const component = fixture.componentInstance;
     component.wordsPerGame = 10;
     component.direction = 'EN_VI';
-    component.startShooter();
+    component.startShooter('TYPING_DEFENSE');
     component.beginShooterCountdown();
     await vi.advanceTimersByTimeAsync(3400);
     const elapsed = component.elapsedSeconds();
@@ -661,7 +664,7 @@ describe('GamesPage', () => {
     expect(component.score()).toBe(0);
     await vi.advanceTimersByTimeAsync(5000);
     expect(component.shooterPhase()).toBe('PLAYING');
-    expect(component.gameKind()).toBe('SHOOTER');
+    expect(component.gameKind()).toBe('TYPING');
   });
 
   it('restarts the same game from the summary and names it on the replay button', async () => {
@@ -748,6 +751,8 @@ describe('GamesPage', () => {
     expect(component.meaningChoices()).toHaveLength(3);
     expect(component.meaningChoices().filter((choice) => choice.correct)).toHaveLength(1);
     expect(component.fallingAsteroids()).toHaveLength(0);
+    // No detectChanges after countdown: logical answers must work before the arena is painted.
+    expect(Object.keys(component.meaningMeteorMotions())).toHaveLength(3);
 
     const correct = component.meaningChoices().find((choice) => choice.correct)!;
     component.selectMeaningOption(correct.id);
@@ -807,6 +812,10 @@ afterEach(() => {
   vi.useRealTimers();
   TestBed.resetTestingModule();
 });
+
+function componentGameKinds(fixture: ComponentFixture<GamesPage>) {
+  return fixture.componentInstance.gameCatalog.map((game) => game.kind);
+}
 
 async function render(
   words: WordDto[],
