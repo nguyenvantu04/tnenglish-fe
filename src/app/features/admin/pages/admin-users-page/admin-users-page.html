@@ -10,7 +10,7 @@
         </p>
       </div>
       <div
-        class="shrink-0 self-start rounded-full bg-white px-4 py-2 text-sm font-medium text-[var(--color-on-surface-muted)] shadow-[0_16px_28px_-24px_rgba(33,26,28,0.28)]"
+        class="shrink-0 self-start rounded-full bg-white px-4 py-2 text-sm font-medium text-[var(--color-on-surface-muted)] shadow-[var(--shadow-admin-surface)]"
       >
         {{ t('admin.users.totalUsers', { count: totalElements() }) }}
       </div>
@@ -187,7 +187,7 @@
                       <p class="truncate text-xs text-[var(--color-on-surface-muted)]">
                         {{ user.email }}
                       </p>
-                      <p class="mt-1 truncate text-[11px] text-[var(--color-on-surface-muted)]">
+                      <p class="mt-1 truncate text-2xs text-[var(--color-on-surface-muted)]">
                         {{ user.oauthProvider || 'LOCAL' }} ·
                         {{ emailVerificationLabel(user.emailVerified) }}
                       </p>
@@ -206,7 +206,7 @@
                     [class]="
                       user.role === 'ADMIN'
                         ? 'bg-[var(--color-brand-100)] text-[var(--color-brand-600)]'
-                        : 'bg-slate-100 text-slate-600'
+                        : 'bg-[var(--color-surface-muted)] text-[var(--color-on-surface-muted)]'
                     "
                   >
                     {{ roleLabel(user.role) }}
@@ -218,14 +218,14 @@
                       class="inline-flex whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-semibold"
                       [class]="
                         user.premiumActive
-                          ? 'border border-yellow-200 bg-yellow-50 text-yellow-700'
-                          : 'bg-slate-100 text-slate-600'
+                          ? 'border border-[var(--color-warning-200)] bg-[var(--color-warning-50)] text-[var(--color-gold-700)]'
+                          : 'bg-[var(--color-surface-muted)] text-[var(--color-on-surface-muted)]'
                       "
                     >
                       {{ planLabel(user.plan) }} · {{ premiumStateLabel(user) }}
                     </span>
                     @if (user.premiumExpiresAt) {
-                      <p class="whitespace-nowrap text-[11px] text-[var(--color-on-surface-muted)]">
+                      <p class="whitespace-nowrap text-2xs text-[var(--color-on-surface-muted)]">
                         {{ t('admin.users.premiumExpiresAt') }}:
                         {{ user.premiumExpiresAt | date: 'dd/MM/yyyy' }}
                       </p>
@@ -237,8 +237,8 @@
                     class="inline-flex whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-semibold"
                     [class]="
                       user.deactivatedAt
-                        ? 'bg-red-100 text-red-700'
-                        : 'bg-emerald-100 text-emerald-700'
+                        ? 'bg-[var(--color-danger-100)] text-[var(--color-danger-600)]'
+                        : 'bg-[var(--color-success-100)] text-[var(--color-success-700)]'
                     "
                   >
                     {{ userStatusLabel(user) }}

@@ -17,13 +17,15 @@ import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { UserService } from '../../../user/services/user-service';
 import { UserResponse } from '../../../user/dto/user.dto';
 import { AuthService } from '../../../../core/services/auth.service';
+import { WordlistStore } from '../../../wordlist/services/wordlist-store';
 
 /** Translation key for each nav item label */
 interface NavItem {
   readonly icon: string;
   readonly labelKey: string;
   readonly route: string;
-  readonly badge?: number;
+  /** Badge động: 'wordlist' = số từ đang học trong sổ từ. */
+  readonly badgeSource?: 'wordlist';
 }
 
 interface NavGroup {
@@ -41,6 +43,7 @@ interface NavGroup {
 export class HomeSidebarComponent implements OnInit {
   private readonly userService = inject(UserService);
   private readonly authService = inject(AuthService);
+  private readonly wordlistStore = inject(WordlistStore);
   private readonly transloco = inject(TranslocoService);
   private readonly router = inject(Router);
   private readonly platformId = inject(PLATFORM_ID);
@@ -122,7 +125,7 @@ export class HomeSidebarComponent implements OnInit {
       titleKey: 'sidebar.myLibrary',
       items: [
         { icon: 'play', labelKey: 'sidebar.myVideos', route: '/home/videos' },
-        { icon: 'list', labelKey: 'sidebar.myWordlist', route: '/home/wordlist', badge: 9 },
+        { icon: 'list', labelKey: 'sidebar.myWordlist', route: '/home/wordlist', badgeSource: 'wordlist' },
         { icon: 'sparkles', labelKey: 'sidebar.aiDictionary', route: '/home/dictionary' },
       ],
     },
@@ -134,6 +137,11 @@ export class HomeSidebarComponent implements OnInit {
       ],
     },
   ];
+
+  badgeFor(item: NavItem): number {
+    if (item.badgeSource === 'wordlist') return this.wordlistStore.learningCount();
+    return 0;
+  }
 
   isActive(route: string): boolean {
     const url = this.active().split(/[?#]/, 1)[0];

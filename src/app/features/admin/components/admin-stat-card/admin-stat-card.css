@@ -19,7 +19,7 @@
 .admin-dash-stat-card {
   border: 1px solid rgba(133, 115, 119, 0.1);
   border-radius: 0.875rem;
-  background: #fafbfc;
+  background: var(--color-surface);
   padding: 1.125rem 1.25rem;
   transition:
     border-color 0.18s ease,
@@ -29,7 +29,7 @@
 
 a.admin-dash-stat-card:hover {
   border-color: rgba(133, 115, 119, 0.18);
-  background: #ffffff;
+  background: var(--color-surface-bright);
   box-shadow: 0 8px 20px -16px rgba(33, 26, 28, 0.2);
 }
 

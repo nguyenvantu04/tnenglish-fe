@@ -17,11 +17,13 @@ import { DictationService } from '../../services/dictation.service';
 import { DictationLessonResponse } from '../../dto/dictation-lesson.dto';
 import { PageResponse } from '../../../../core/dto/page-response.dto';
 import { API_CONFIG } from '../../../../core/config/api.config';
+import { StrokeIcon } from '../../../../shared/components/stroke-icon/stroke-icon';
 
 @Component({
 	selector: 'app-dictation-list-page',
 	standalone: true,
 	imports: [
+    StrokeIcon,
 		CommonModule,
 		HomeSidebarComponent,
 		TranslocoDirective,

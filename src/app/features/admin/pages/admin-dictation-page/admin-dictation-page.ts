@@ -233,13 +233,13 @@ export class AdminDictationPageComponent {
   statusBadgeClass(status: string): string {
     switch (status) {
       case 'PUBLISHED':
-        return 'bg-emerald-100 text-emerald-600';
+        return 'bg-[var(--color-success-100)] text-[var(--color-success-700)]';
       case 'DRAFT':
-        return 'bg-amber-100 text-amber-600';
+        return 'bg-[var(--color-warning-100)] text-[var(--color-warning-700)]';
       case 'PROCESSING':
-        return 'bg-blue-100 text-blue-600';
+        return 'bg-[var(--color-info-100)] text-[var(--color-info-700)]';
       case 'FAILED':
-        return 'bg-red-100 text-red-600';
+        return 'bg-[var(--color-danger-100)] text-[var(--color-danger-600)]';
       default:
         return 'bg-gray-100 text-gray-500';
     }

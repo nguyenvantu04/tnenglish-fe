@@ -128,7 +128,9 @@
     "retry": "Retry",
     "upload": "Upload",
     "orLower": "or",
-    "urlPlaceholder": "Enter URL..."
+    "urlPlaceholder": "Enter URL...",
+    "close": "Close",
+    "remove": "Remove"
   },
   "access": {
     "loginRequiredTitle": "Login required",
@@ -302,10 +304,11 @@
     "start": "Start learning",
     "continue": "Continue learning",
     "explore": "Explore vocabulary",
-    "eyebrow": "LISTEN CLOSER. SPEAK WITH CONFIDENCE.",
-    "heroTitle": "Better English starts with",
-    "heroHighlight": "a little practice.",
+    "eyebrow": "Listen closer, speak with confidence",
+    "heroTitle": "Hear each phrase,",
+    "heroHighlight": "correct each word",
     "description": "Listen and type what you hear, speak along sentence by sentence, and review vocabulary by topic. Turn what you learn into skills you can use every day.",
+    "heroImageAlt": "Headphones resting on a dictation notebook, a few words corrected in red pen",
     "heroNote": "Explore vocabulary first. Sign in when you are ready to practise.",
     "work": {
       "title": "Dictation session · Everyday conversation",
@@ -320,11 +323,11 @@
       "speed": "1.0×",
       "segment": "Segment 2/5",
       "replayIllustration": "Replay the mock-up",
-      "caption": "UI mock-up of the listening practice — no real audio is played."
+      "caption": "UI mock-up of the listening practice — no real audio is played"
     },
     "problem": {
-      "eyebrow": "WHY LISTENING DOES NOT STICK",
-      "title": "You know every word, but you cannot hear the sentence.",
+      "eyebrow": "Written words, connected speech",
+      "title": "You know every word, but you cannot hear the sentence",
       "description": "Native speakers go fast, link sounds and weaken them. Your brain is busy decoding audio, so there is no room left for meaning.",
       "seeLabel": "On paper",
       "seeLine": "What do you want to do?",
@@ -350,16 +353,16 @@
       }
     },
     "dictation": {
-      "eyebrow": "SKILL 1 · LISTENING DICTATION",
-      "title": "Hear one sentence. Type it back. See exactly what you missed.",
-      "description": "This is the real practice screen: player, per-sentence progress, a per-word input and a comparison that marks the word you got wrong.",
+      "eyebrow": "01 · Listening dictation",
+      "title": "Hear one sentence. Type it back. See exactly what you missed",
+      "description": "Replay each sentence, write what you hear and compare word by word to find what needs more practice.",
       "tag": "A mock-up of the actual practice screen",
       "counterLabel": "Segment",
       "wordsLabel": "words",
       "typed": "I practise English evry day.",
       "correct": "I practise English every day.",
       "fixNote": "Replay this exact moment, then read it aloud.",
-      "caption": "UI mock-up — the real exercises live in the app.",
+      "caption": "UI mock-up — the real exercises live in the app",
       "steps": {
         "listen": {
           "title": "Hear the whole sentence",
@@ -390,8 +393,8 @@
       }
     },
     "shadowing": {
-      "eyebrow": "SKILL 2 · SHADOWING",
-      "title": "Record yourself, then see exactly which sound is off.",
+      "eyebrow": "02 · Shadowing",
+      "title": "Record yourself, then see exactly which sound is off",
       "description": "Scoring works at word and phoneme level, pointing at what to say again instead of returning one overall number.",
       "tag": "Score panel mock-up",
       "sample": "Sample recording",
@@ -401,7 +404,7 @@
       "saidLine": "I practise English every day.",
       "wordsLabel": "Word by word",
       "phonemeLabel": "Sounds to redo",
-      "caption": "The scores and phonemes here are an example of how the panel works.",
+      "caption": "The scores and phonemes here are an example of how the panel works",
       "facts": {
         "words": "Word-level scoring, not just a total",
         "phonemes": "The exact weak sound to practise again",
@@ -409,8 +412,8 @@
       }
     },
     "vocabulary": {
-      "eyebrow": "SKILL 3 · VOCABULARY",
-      "title": "Real words, real meanings, real examples.",
+      "eyebrow": "03 · Vocabulary",
+      "title": "Real words, real meanings, real examples",
       "description": "Open word sets by CEFR level: IPA, the Vietnamese meaning, an example and its translation. Then test yourself with those same words.",
       "source": "Quoted verbatim from TN English's open dataset",
       "attribution": "Word data: Oxford 3000/5000 · FVDP Anh–Việt (Hồ Ngọc Đức, GPL) · ipa-dict · Wiktionary (CC BY-SA)",
@@ -423,8 +426,8 @@
         "next": "Next word"
       }
     },
-    "faqEyebrow": "BEFORE YOU START",
-    "faqTitle": "A few things you may be wondering.",
+    "faqEyebrow": "Before you start",
+    "faqTitle": "A few things you may be wondering",
     "faqDescription": "Helpful answers for getting started with TN English.",
     "faq": {
       "start": {
@@ -444,8 +447,16 @@
         "answer": "Open TN English in your phone’s browser. For recording activities, allow microphone access and use headphones when needed to hear the model clearly."
       }
     },
-    "finalTitle": "Your next practice starts with you.",
-    "finalDescription": "Choose a skill, start with an exercise that suits you and return at your own pace.",
+    "finalEyebrow": "Where to start?",
+    "finalTitle": "Pick a skill and try it now",
+    "finalDescription": "Each lesson takes about 5–10 minutes. You can stop any time and come back later.",
+    "finalCta": "Try your first lesson",
+    "finalNote": "Choose your level, practise one sentence at a time",
+    "finalPreview": {
+      "dictation": "Listen and type — compare every word with the original",
+      "shadowing": "Speak along and get phoneme-level scores",
+      "vocabulary": "Learn new words with flashcards and quick quizzes"
+    },
     "footerDescription": "Your space to practise English with dictation, shadowing and themed vocabulary.",
     "footerPractice": "Practice",
     "footerLanguage": "Language",
@@ -471,15 +482,15 @@
     "statsStudents": "Students",
     "statsLessons": "Lessons",
     "statsRating": "Rating",
-    "welcomeBack": "Welcome back",
+    "welcomeBack": "Sign in to keep practising",
     "createAccount": "Create Account",
     "sceneEyebrow": "A little practice, every day",
-    "sceneTitle": "Make room for your English.",
+    "sceneTitle": "Make room for your English",
     "sceneDescription": "Listen a little closer. Discover new words. Find your own rhythm.",
-    "registerSceneTitle": "Start with one exercise.",
+    "registerSceneTitle": "Start with one exercise",
     "registerSceneDescription": "Create an account to keep your listening, speaking and vocabulary progress.",
-    "loginSubtitle": "Continue your English learning journey.",
-    "registerSubtitle": "Create an account to practise listening, speaking and vocabulary.",
+    "loginSubtitle": "Pick up your listening, speaking and vocabulary practice",
+    "registerSubtitle": "Create an account to practise listening, speaking and vocabulary",
     "emailRequired": "Please enter your email.",
     "emailInvalid": "Invalid email address.",
     "emailMaxLength": "Email must be at most 255 characters.",
@@ -494,7 +505,7 @@
     "registerSuccess": "Account created. Taking you into the app.",
     "loginError": "Unable to sign in. Please try again.",
     "registerError": "Unable to create account. Please try again.",
-    "passwordHint": "At least 8 characters.",
+    "passwordHint": "At least 8 characters",
     "invalidCredentials": "The email or password is incorrect.",
     "tooManyAttempts": "Too many attempts. Please wait a moment and try again.",
     "registerThenLoginError": "Your account was created, but sign-in did not finish. Please sign in again.",
@@ -511,11 +522,9 @@
     "accountCreated": "Account created",
     "googleLoginFailed": "Google sign-in failed. Please try again.",
     "loggedOutSuccess": "You have been logged out successfully.",
-    "passwordHintOk": "Looks good — 8 characters or more.",
+    "passwordHintOk": "Looks good — 8 characters or more",
     "registerHeading": "Start practicing for free",
-    "continueAction": "Continue",
-    "sceneAssuranceTitle": "Free to start.",
-    "sceneAssuranceText": "No credit card required. Sign in with Google and start practicing in seconds."
+    "continueAction": "Continue"
   },
   "sidebar": {
     "navigation": "Main navigation",
@@ -2002,6 +2011,130 @@
       "next": "Next",
       "emptySlot": "Choose a word",
       "secondsShort": "s"
+    }
+  },
+  "wordlist": {
+    "title": "My Wordlist",
+    "subtitle": "Words you saved while studying — review, add notes and practise until they stick.",
+    "howTo": "Tip: while doing dictation, shadowing or reading, click a word — or highlight a phrase and right-click — to open the menu, then choose \"Save to wordlist\".",
+    "badgeAria": "{{count}} words to learn",
+    "stats": {
+      "total": "Total words",
+      "learning": "Learning",
+      "mastered": "Mastered"
+    },
+    "filters": {
+      "all": "All",
+      "learning": "Learning",
+      "mastered": "Mastered",
+      "search": "Search by word, meaning or note",
+      "searchLabel": "Search your wordlist",
+      "source": "Source",
+      "sort": "Sort",
+      "recent": "Recently saved",
+      "alphabetical": "A → Z",
+      "status": "Status"
+    },
+    "source": {
+      "ALL": "All sources",
+      "MANUAL": "Added manually",
+      "DICTATION": "Dictation",
+      "SHADOWING": "Shadowing",
+      "READING": "Reading",
+      "VOCABULARY": "Vocabulary",
+      "OTHER": "Other"
+    },
+    "fields": {
+      "word": "Word or phrase",
+      "meaning": "Meaning",
+      "pronunciation": "Pronunciation",
+      "note": "Note",
+      "context": "Context"
+    },
+    "actions": {
+      "add": "Add word",
+      "practice": "Practise",
+      "edit": "Edit",
+      "delete": "Delete",
+      "save": "Save",
+      "cancel": "Cancel",
+      "listen": "Listen",
+      "markMastered": "Mark as mastered",
+      "markLearning": "Learn again",
+      "confirmDelete": "Remove \"{{word}}\" from your wordlist?",
+      "prev": "Previous page",
+      "next": "Next page",
+      "retry": "Retry"
+    },
+    "add": {
+      "title": "Add a new word",
+      "wordRequired": "Enter a word or phrase (up to 6 words)."
+    },
+    "list": {
+      "noMeaning": "No meaning yet — press Edit to add one",
+      "savedAt": "Saved {{date}}",
+      "reviews": "Reviewed {{count}} times",
+      "page": "Page {{page}}/{{total}}"
+    },
+    "empty": {
+      "title": "Your wordlist is empty",
+      "body": "Highlight a word you don't know in dictation, shadowing or reading to save it, or add one manually.",
+      "filtered": "No words match these filters."
+    },
+    "guest": {
+      "title": "Sign in to use your wordlist",
+      "body": "Your wordlist is saved to your account so you can review on any device.",
+      "login": "Sign in"
+    },
+    "practice": {
+      "title": "Review saved words",
+      "progress": "Word {{current}}/{{total}}",
+      "prompt": "Do you remember what this word means?",
+      "reveal": "Show meaning",
+      "know": "I remember",
+      "forgot": "Not yet",
+      "doneTitle": "Round complete!",
+      "doneBody": "You remembered {{correct}}/{{total}} words. Words answered correctly {{streak}} times in a row move to \"Mastered\".",
+      "again": "New round",
+      "back": "Back to wordlist",
+      "nothing": "Nothing left to review. Great job!",
+      "exit": "Exit review"
+    },
+    "capture": {
+      "title": "Save to wordlist",
+      "saveChip": "Save word",
+      "savedChip": "Saved",
+      "saveWordAria": "Save \"{{word}}\" to your wordlist",
+      "listen": "Listen",
+      "close": "Close",
+      "loginHint": "Sign in to save this word to your wordlist.",
+      "login": "Sign in",
+      "inList": "This word is already in your wordlist.",
+      "openList": "Open wordlist",
+      "meaningPlaceholder": "Meaning as you understand it (optional)",
+      "notePlaceholder": "Personal note (optional)",
+      "lookingUp": "Looking up…",
+      "save": "Save word",
+      "saving": "Saving…",
+      "saved": "Saved \"{{word}}\" to your wordlist",
+      "alreadySaved": "\"{{word}}\" is already in your wordlist"
+    },
+    "errors": {
+      "load": "Couldn't load your wordlist. Check your connection and try again.",
+      "save": "Couldn't save the word. Please try again.",
+      "full": "Your wordlist is full. Remove some mastered words.",
+      "auth": "Your session has expired. Please sign in again.",
+      "delete": "Couldn't delete the word. Please try again.",
+      "update": "Couldn't update the word. Please try again."
+    },
+    "toast": {
+      "deleted": "Deleted \"{{word}}\"",
+      "updated": "Updated \"{{word}}\""
+    },
+    "menu": {
+      "label": "Options for \"{{word}}\"",
+      "save": "Save to wordlist",
+      "saved": "Already in wordlist"
     }
   }
 }

@@ -53,7 +53,7 @@ import {
         <p class="mb-6 text-sm text-[var(--color-on-surface-muted)]" role="status">{{ t('vocabNext.common.loading') }}</p>
       }
       @if (statsError(); as failure) {
-        <div class="mb-6 rounded-[12px] border border-[var(--hairline)] bg-[var(--color-surface-bright)] p-4" role="status">
+        <div class="mb-6 rounded-xl border border-[var(--hairline)] bg-[var(--color-surface-bright)] p-4" role="status">
           @if (failure.status === 401) {
             <a class="inline-flex min-h-11 items-center text-sm font-semibold text-[var(--color-brand-600)]" routerLink="/auth" [queryParams]="{ next: '/vocab' }">{{ t('vocabNext.errors.login') }}</a>
           } @else {
@@ -64,25 +64,25 @@ import {
       }
       @if (stats(); as st) {
         @if (st.wordsLearned === 0 && st.dueToday === 0) {
-          <article data-new-learner class="mb-6 rounded-[12px] border border-[var(--color-brand-200)] bg-[var(--color-brand-50)] p-5">
+          <article data-new-learner class="mb-6 rounded-xl border border-[var(--color-brand-200)] bg-[var(--color-brand-50)] p-5">
             <h2 class="font-display text-lg font-semibold text-[var(--color-on-surface)]">{{ t('vocabNext.hub.welcomeTitle') }}</h2>
             <p class="mt-2 text-sm leading-6 text-[var(--color-on-surface-muted)]">{{ t('vocabNext.hub.welcomeNote') }}</p>
           </article>
         } @else {
         <article
-          class="mb-6 flex flex-col gap-4 rounded-[12px] border p-4 sm:flex-row sm:items-center sm:justify-between"
-          [class.border-amber-500/30]="st.dueToday > 0"
-          [class.bg-amber-500/5]="st.dueToday > 0"
-          [class.border-emerald-500/30]="st.dueToday === 0"
-          [class.bg-emerald-500/5]="st.dueToday === 0"
+          class="mb-6 flex flex-col gap-4 rounded-xl border p-4 sm:flex-row sm:items-center sm:justify-between"
+          [class.border-[var(--color-warning-200)]]="st.dueToday > 0"
+          [class.bg-[var(--color-warning-50)]]="st.dueToday > 0"
+          [class.border-[var(--color-success-200)]]="st.dueToday === 0"
+          [class.bg-[var(--color-success-50)]]="st.dueToday === 0"
         >
           <div class="flex items-center gap-3">
             <span
               class="grid h-10 w-10 shrink-0 place-items-center rounded-full"
-              [class.bg-amber-500/10]="st.dueToday > 0"
-              [class.text-amber-700]="st.dueToday > 0"
-              [class.bg-emerald-500/10]="st.dueToday === 0"
-              [class.text-emerald-700]="st.dueToday === 0"
+              [class.bg-[var(--color-warning-50)]]="st.dueToday > 0"
+              [class.text-[var(--color-warning-700)]]="st.dueToday > 0"
+              [class.bg-[var(--color-success-50)]]="st.dueToday === 0"
+              [class.text-[var(--color-success-700)]]="st.dueToday === 0"
               aria-hidden="true"
               ><app-stroke-icon [name]="st.dueToday > 0 ? 'clock' : 'check'" iconClass="h-5 w-5"
             /></span>
@@ -116,11 +116,11 @@ import {
         }
         <div class="mb-7 grid gap-3 sm:grid-cols-3">
           <a
-            class="app-card flex items-center gap-3 rounded-[12px] p-4"
+            class="app-card flex items-center gap-3 rounded-xl p-4"
             routerLink="/vocab/learned"
           >
             <span
-              class="grid h-10 w-10 shrink-0 place-items-center rounded-[10px] bg-[var(--color-brand-100)] text-[var(--color-brand-600)]"
+              class="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-[var(--color-brand-100)] text-[var(--color-brand-600)]"
               aria-hidden="true"
               ><app-stroke-icon name="book" iconClass="h-5 w-5"
             /></span>
@@ -138,9 +138,9 @@ import {
               t('vocabNext.hub.viewAll')
             }}</span>
           </a>
-          <article class="app-card flex items-center gap-3 rounded-[12px] p-4">
+          <article class="app-card flex items-center gap-3 rounded-xl p-4">
             <span
-              class="grid h-10 w-10 shrink-0 place-items-center rounded-[10px] bg-amber-500/10 text-amber-700"
+              class="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-[var(--color-warning-50)] text-[var(--color-warning-700)]"
               aria-hidden="true"
               ><app-stroke-icon name="clock" iconClass="h-5 w-5"
             /></span>
@@ -155,9 +155,9 @@ import {
               </p>
             </div>
           </article>
-          <article class="app-card flex items-center gap-3 rounded-[12px] p-4">
+          <article class="app-card flex items-center gap-3 rounded-xl p-4">
             <span
-              class="grid h-10 w-10 shrink-0 place-items-center rounded-[10px] bg-emerald-500/10 text-emerald-700"
+              class="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-[var(--color-success-50)] text-[var(--color-success-700)]"
               aria-hidden="true"
               ><app-stroke-icon name="award" iconClass="h-5 w-5"
             /></span>
@@ -198,14 +198,14 @@ import {
         </form>
 
         <div
-          class="scrollbar-none flex gap-1 overflow-x-auto overflow-y-hidden overscroll-x-contain rounded-[12px] bg-[var(--color-surface-container)]/70 p-1"
+          class="scrollbar-none flex gap-1 overflow-x-auto overflow-y-hidden overscroll-x-contain rounded-xl bg-[var(--color-surface-container)]/70 p-1"
           role="tablist"
           [attr.aria-label]="t('vocabNext.hub.categoryLabel')"
         >
           <button
             type="button"
             role="tab"
-            class="relative h-8 shrink-0 rounded-[10px] px-4 text-sm font-semibold transition-colors before:absolute before:-inset-2 before:content-['']"
+            class="relative h-8 shrink-0 rounded-xl px-4 text-sm font-semibold transition-colors before:absolute before:-inset-2 before:content-['']"
             [class.bg-[var(--color-brand-500)]]="!category()"
             [class.text-white]="!category()"
             [class.text-[var(--color-on-surface-muted)]]="category()"
@@ -218,7 +218,7 @@ import {
             <button
               type="button"
               role="tab"
-              class="relative h-8 shrink-0 rounded-[10px] px-4 text-sm font-semibold transition-colors before:absolute before:-inset-2 before:content-['']"
+              class="relative h-8 shrink-0 rounded-xl px-4 text-sm font-semibold transition-colors before:absolute before:-inset-2 before:content-['']"
               [class.bg-[var(--color-brand-500)]]="category() === item.slug"
               [class.text-white]="category() === item.slug"
               [class.text-[var(--color-on-surface-muted)]]="category() !== item.slug"
@@ -235,7 +235,7 @@ import {
         <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3" aria-label="Loading">
           @for (item of [1, 2, 3, 4, 5, 6]; track item) {
             <div
-              class="overflow-hidden rounded-[12px] border border-[var(--color-outline)]/15 bg-[var(--color-surface-bright)]"
+              class="overflow-hidden rounded-xl border border-[var(--color-outline)]/15 bg-[var(--color-surface-bright)]"
             >
               <div class="skeleton aspect-[16/8]"></div>
               <div class="space-y-3 p-5">
@@ -254,7 +254,7 @@ import {
           </button>
         </div>
       } @else if (collections().length === 0) {
-        <div class="app-card flex flex-col items-center rounded-[12px] p-10 text-center">
+        <div class="app-card flex flex-col items-center rounded-xl p-10 text-center">
           <app-stroke-icon name="book" iconClass="h-10 w-10 text-[var(--color-brand-600)]" />
           <h2 class="mt-3 font-display text-xl text-[var(--color-on-surface)]">
             {{ t('vocabNext.hub.emptyTitle') }}
@@ -267,7 +267,7 @@ import {
         <ul class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           @for (card of collections(); track card.id) {
             <li
-              class="group overflow-hidden rounded-[12px] border border-[var(--color-outline)]/15 bg-[var(--color-surface-bright)] shadow-sm transition hover:-translate-y-0.5 hover:shadow-[var(--shadow-card-hover)]"
+              class="group overflow-hidden rounded-xl border border-[var(--color-outline)]/15 bg-[var(--color-surface-bright)] shadow-sm transition hover:-translate-y-0.5 hover:shadow-[var(--shadow-card-hover)]"
             >
               <a [routerLink]="['/vocab', card.slug]" class="block h-full">
                 <div
@@ -285,14 +285,14 @@ import {
                     ></div>
                     <div class="absolute inset-0 flex items-center justify-center">
                       <span
-                        class="grid h-16 min-w-16 place-items-center rounded-[18px] bg-[var(--color-surface-bright)]/80 px-3 font-display text-2xl font-bold text-[var(--color-brand-600)] shadow-sm"
+                        class="grid h-16 min-w-16 place-items-center rounded-2xl bg-[var(--color-surface-bright)]/80 px-3 font-display text-2xl font-bold text-[var(--color-brand-600)] shadow-sm"
                         aria-hidden="true"
                         >{{ card.level || 'Aa' }}</span
                       >
                     </div>
                   }
                   <span
-                    class="absolute right-3 top-3 rounded-full px-2.5 py-1 text-[11px] font-bold"
+                    class="absolute right-3 top-3 rounded-full px-2.5 py-1 text-2xs font-bold"
                     [class.bg-[var(--color-premium-dark)]]="card.plan === 'PREMIUM'"
                     [class.text-[var(--color-gold-400)]]="card.plan === 'PREMIUM'"
                     [class.bg-[var(--color-surface-bright)]]="card.plan !== 'PREMIUM'"
@@ -306,7 +306,7 @@ import {
                 <div class="p-5">
                   <div class="flex items-start gap-3">
                     <span
-                      class="grid h-9 w-9 shrink-0 place-items-center rounded-[10px] bg-[var(--color-brand-100)] text-[var(--color-brand-600)]"
+                      class="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-[var(--color-brand-100)] text-[var(--color-brand-600)]"
                       aria-hidden="true"
                       ><app-stroke-icon name="book" iconClass="h-5 w-5"
                     /></span>

@@ -41,16 +41,16 @@ import {
 
       @if (loading()) {
         <div class="mt-6 space-y-5">
-          <div class="skeleton h-32 rounded-[12px]"></div>
+          <div class="skeleton h-32 rounded-xl"></div>
           <div class="grid gap-3 sm:grid-cols-2">
             @for (item of [1, 2, 3, 4]; track item) {
-              <div class="skeleton h-40 rounded-[12px]"></div>
+              <div class="skeleton h-40 rounded-xl"></div>
             }
           </div>
         </div>
       } @else if (error(); as failure) {
         @if (failure.status === 401) {
-          <div class="app-card mt-6 rounded-[12px] p-8 text-center">
+          <div class="app-card mt-6 rounded-xl p-8 text-center">
             <p class="text-[var(--color-on-surface)]">
               {{ t('vocabNext.collection.signInToStudy') }}
             </p>
@@ -80,7 +80,7 @@ import {
         <header class="mt-5 flex flex-col gap-5 lg:flex-row lg:items-start lg:justify-between">
           <div class="flex gap-4">
             <span
-              class="grid h-14 w-14 shrink-0 place-items-center rounded-[14px] bg-[var(--color-brand-100)] text-[var(--color-brand-600)]"
+              class="grid h-14 w-14 shrink-0 place-items-center rounded-2xl bg-[var(--color-brand-100)] text-[var(--color-brand-600)]"
               aria-hidden="true"
               ><app-stroke-icon name="book" iconClass="h-7 w-7"
             /></span>
@@ -93,7 +93,7 @@ import {
                 </h1>
                 @if (card.plan === 'PREMIUM') {
                   <span
-                    class="rounded-full bg-[var(--color-premium-dark)] px-2.5 py-1 text-[11px] font-bold text-[var(--color-gold-400)]"
+                    class="rounded-full bg-[var(--color-premium-dark)] px-2.5 py-1 text-2xs font-bold text-[var(--color-gold-400)]"
                     >{{ t('vocabNext.collection.premium') }}</span
                   >
                 }
@@ -170,10 +170,10 @@ import {
         </div>
 
         <ng-template #wordSetCard let-set let-index="index">
-          <li class="app-card rounded-[12px] p-4">
+          <li class="app-card rounded-xl p-4">
             <div class="flex items-start gap-3">
               <span
-                class="grid h-10 w-10 shrink-0 place-items-center rounded-[10px] bg-[var(--color-surface-container)] font-display font-bold tabular-nums text-[var(--color-brand-600)]"
+                class="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-[var(--color-surface-container)] font-display font-bold tabular-nums text-[var(--color-brand-600)]"
                 >{{ lessonOrder(set, index) }}</span
               >
               <div class="min-w-0">
@@ -229,7 +229,7 @@ import {
         }
         @if (groups().length === 0) {
           <p
-            class="app-card mt-6 rounded-[12px] p-8 text-center text-[var(--color-on-surface-muted)]"
+            class="app-card mt-6 rounded-xl p-8 text-center text-[var(--color-on-surface-muted)]"
           >
             {{ t('vocabNext.collection.empty') }}
           </p>

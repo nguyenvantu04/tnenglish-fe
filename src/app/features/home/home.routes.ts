@@ -3,7 +3,6 @@ import { Routes } from '@angular/router';
 const PLACEHOLDER_HOME_FEATURES = [
     { path: 'speaking', labelKey: 'sidebar.speakingPractice' },
     { path: 'videos', labelKey: 'sidebar.myVideos' },
-    { path: 'wordlist', labelKey: 'sidebar.myWordlist' },
     { path: 'dictionary', labelKey: 'sidebar.aiDictionary' },
     { path: 'leaderboard', labelKey: 'sidebar.leaderboard' },
     { path: 'stats', labelKey: 'sidebar.stats' },
@@ -32,6 +31,12 @@ export const HOME_ROUTES: Routes = [
         path: 'shadowing',
         loadChildren: () =>
             import('../shadowing/shadowing.routes').then((m) => m.SHADOWING_ROUTES),
+    },
+    {
+        path: 'wordlist',
+        loadComponent: () =>
+            import('../wordlist/pages/wordlist-page').then((m) => m.WordlistPage),
+        title: 'Sổ từ của tôi — TN English',
     },
     {
         path: 'premium',

@@ -1,19 +1,20 @@
 import { ShadowingWordStatus } from '../dto/shadowing.dto';
 
 /**
- * Map trạng thái từ → class màu chip, dùng CHUNG bảng màu với dictation
- * (green = đúng, yellow = gần đúng, red = sai, amber = thiếu, xám = thừa).
+ * Map trạng thái từ → class màu chip, dùng CHUNG token semantic với dictation (DESIGN.md §2.13):
+ * success = đúng, warning = gần đúng (viền liền) / thiếu (viền nét đứt), danger = sai, surface = thừa.
+ * Chữ dùng bậc 700/600 để đạt ≥ 4.5:1 trên nền tint 50; icon ✓/⚠/✗ đi kèm nên không chỉ dựa vào màu.
  */
 export function wordStatusChipClass(status: ShadowingWordStatus): string {
   switch (status) {
     case 'correct':
-      return 'border-green-500/30 bg-green-500/10 text-green-600';
+      return 'border-[var(--color-success-200)] bg-[var(--color-success-50)] text-[var(--color-success-700)]';
     case 'partial':
-      return 'border-yellow-500/50 bg-yellow-500/10 text-yellow-700';
+      return 'border-[var(--color-warning-500)] bg-[var(--color-warning-50)] text-[var(--color-warning-700)]';
     case 'substituted':
-      return 'border-red-500/40 bg-red-500/10 text-red-600';
+      return 'border-[var(--color-danger-500)] bg-[var(--color-danger-50)] text-[var(--color-danger-600)]';
     case 'missing':
-      return 'border-amber-500/40 bg-amber-500/10 text-amber-700';
+      return 'border-dashed border-[var(--color-warning-500)] bg-[var(--color-warning-50)] text-[var(--color-warning-700)]';
     case 'extra':
       return 'border-[var(--hairline)] bg-[var(--color-surface-container)] text-[var(--color-on-surface-muted)]';
     default:

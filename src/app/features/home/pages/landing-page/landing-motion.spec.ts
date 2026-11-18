@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createLandingMotion } from './landing-motion';
+import gsap from 'gsap';
 
 /**
  * `createLandingMotion` owns every animation hook on the landing page, so these tests cover the
@@ -55,13 +56,14 @@ function fixture(): HTMLElement {
         <span data-flow-counter>01</span>
         <span data-flow-progress></span>
         <div data-flow-fix></div>
+        <button data-flow-replay>Replay illustration</button>
         <div data-flow-speak></div>
         <div data-flow-state>listen</div>
         <div data-flow-state>write</div>
         <div data-flow-state>check</div>
         <div data-flow-state>repeat</div>
         <span class="flow-word" data-flow-word>I</span>
-        <span class="flow-word" data-flow-word>practise</span>
+        <span class="flow-word" data-flow-word data-flow-word-bad>evry</span>
       </div>
     </div>
   `;
@@ -125,20 +127,66 @@ describe('Landing motion system', () => {
 
     handle = createLandingMotion(root);
 
-    // paint() runs at setup: the first step is highlighted and the states are pinned to it.
+    // The illustration must not add a scroll trap or pointer spotlight listeners.
+    expect(document.querySelectorAll('.pin-spacer')).toHaveLength(0);
+    expect(root.querySelector('.is-spotting')).toBeNull();
+    // Without pinning, ScrollTrigger may sample the current viewport during setup.
+    // The active step and visible state must agree regardless of that initial position.
     expect(root.querySelectorAll('.flow-step.is-active')).toHaveLength(1);
-    expect(q(root, '.flow-step.is-active')?.getAttribute('data-flow-step')).toBe('listen');
+    const active = [...root.querySelectorAll('.flow-step')].findIndex((step) =>
+      step.classList.contains('is-active'),
+    );
+    expect(active).toBeGreaterThanOrEqual(0);
+    expect(active).toBeLessThan(3);
     // The clock is written by paint(), so any 0:0x value proves the setup ran without the
     // exact scroll position of the headless viewport leaking into the assertion.
     expect(q(root, '[data-flow-clock]')?.textContent).toMatch(/^0:0\d$/);
     const states = [...root.querySelectorAll<HTMLElement>('[data-flow-state]')];
-    expect(states.map((el) => el.style.opacity)).toEqual(['1', '0', '0', '0']);
-    // The transcript stays blank (pending placeholders) until the writing step.
-    expect(
-      [...root.querySelectorAll<HTMLElement>('[data-flow-word]')].every((el) =>
-        el.classList.contains('is-pending'),
-      ),
-    ).toBe(true);
+    expect(states.map((el) => el.style.opacity)).toEqual(
+      states.map((_, index) => (index === active ? '1' : '0')),
+    );
+    if (active === 0) {
+      expect(
+        [...root.querySelectorAll<HTMLElement>('[data-flow-word]')].every((el) =>
+          el.classList.contains('is-pending'),
+        ),
+      ).toBe(true);
+    }
+  });
+
+  it('plays listen, type and compare in place and can replay without scrolling', () => {
+    stubMatchMedia({ reduced: false });
+    root = fixture();
+    handle = createLandingMotion(root);
+    const timeline = gsap.globalTimeline
+      .getChildren(true, false, true)
+      .find((animation) => Math.abs(animation.duration() - 5.6) < 0.01);
+    expect(timeline).toBeDefined();
+    timeline!.pause().progress(0);
+    expect(q(root, '.flow-step.is-active')?.dataset['flowStep']).toBe('listen');
+    timeline!.time(3.5);
+    expect(q(root, '.flow-step.is-active')?.dataset['flowStep']).toBe('write');
+    timeline!.progress(1);
+    expect(q(root, '.flow-step.is-active')?.dataset['flowStep']).toBe('check');
+    expect(q(root, '[data-flow-word-bad]')?.classList.contains('is-flagged')).toBe(true);
+    expect(q(root, '[data-flow-fix]')?.style.opacity).toBe('1');
+    q(root, '[data-flow-replay]')?.click();
+    timeline!.pause();
+    expect(q(root, '.flow-step.is-active')?.dataset['flowStep']).toBe('listen');
+    expect(document.querySelectorAll('.pin-spacer')).toHaveLength(0);
+  });
+
+  it('restores static content and removes replay handlers on destroy', () => {
+    stubMatchMedia({ reduced: false });
+    root = fixture();
+    handle = createLandingMotion(root);
+    handle.destroy();
+    handle = null;
+    expect(q(root, '[data-flow-fix]')?.style.opacity).toBe('');
+    expect(q(root, '[data-flow-state]')?.style.opacity).toBe('');
+    expect(q(root, '[data-flow-word]')?.classList.contains('is-pending')).toBe(false);
+    q(root, '[data-flow-replay]')?.click();
+    expect(root.querySelector('.flow-step.is-active')).toBeNull();
   });
 
   it('survives a missing flow stage hook instead of disabling the whole loop', () => {

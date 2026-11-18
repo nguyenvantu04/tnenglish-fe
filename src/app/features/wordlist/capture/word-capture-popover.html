@@ -1,0 +1,154 @@
+<ng-container *transloco="let t">
+  @if (state(); as s) {
+    @if (position(); as pos) {
+      @if (s.mode === 'menu') {
+        <!-- Menu tuỳ chọn của từ (chuột phải / bấm vào từ). Mục lấy từ WordCaptureService.actions(). -->
+        <div
+          #panel
+          role="menu"
+          [attr.aria-label]="t('wordlist.menu.label', { word: s.word })"
+          class="fixed z-50 w-[220px] rounded-xl border border-[var(--hairline)] bg-[var(--color-surface-bright)] p-1 shadow-[var(--shadow-card-hover)]"
+          [style.left.px]="pos.left"
+          [style.top.px]="pos.top"
+          [class.-translate-y-full]="!pos.placeBelow"
+          (keydown)="onMenuKeydown($event)"
+        >
+          <p class="truncate px-3 pb-1 pt-2 font-display text-sm font-semibold text-[var(--color-on-surface)]" aria-hidden="true">
+            {{ s.word }}
+          </p>
+          <div class="my-1 h-px bg-[var(--hairline)]" role="separator"></div>
+          @for (action of actions(); track action.id) {
+            <button
+              type="button"
+              role="menuitem"
+              class="flex h-9 w-full items-center gap-2 rounded-lg px-3 text-left text-sm text-[var(--color-on-surface)] transition-colors duration-[var(--duration-micro)] hover:bg-[var(--color-brand-50)] hover:text-[var(--color-brand-600)] focus-visible:bg-[var(--color-brand-50)]"
+              (mousedown)="$event.preventDefault()"
+              (click)="runAction(action)"
+            >
+              @if (action.id === 'save-to-wordlist' && alreadySaved()) {
+                <app-stroke-icon name="bookmark-check" iconClass="h-4 w-4 text-[var(--color-success-700)]" />
+                <span class="flex-1">{{ t('wordlist.menu.saved') }}</span>
+              } @else {
+                <app-stroke-icon [name]="action.icon" iconClass="h-4 w-4" />
+                <span class="flex-1">{{ t(action.labelKey) }}</span>
+              }
+            </button>
+          }
+        </div>
+      } @else {
+        <section
+          #panel
+          role="dialog"
+          aria-modal="false"
+          aria-labelledby="word-capture-title"
+          class="fixed z-50 w-[min(320px,calc(100vw-24px))] rounded-2xl border border-[var(--hairline)] bg-[var(--color-surface-bright)] p-4 shadow-[var(--shadow-card)]"
+          [style.left.px]="pos.left"
+          [style.top.px]="pos.top"
+          [class.-translate-y-full]="!pos.placeBelow"
+        >
+          <header class="flex items-start gap-3">
+            <div class="min-w-0 flex-1">
+              <p class="text-xs font-medium text-[var(--color-on-surface-muted)]">
+                {{ t('wordlist.capture.title') }}
+              </p>
+              <h2
+                id="word-capture-title"
+                class="mt-1 break-words font-display text-xl font-bold text-[var(--color-on-surface)]"
+              >
+                {{ s.word }}
+              </h2>
+              @if (lookup()?.catalog?.pronunciation || s.pronunciation; as ipa) {
+                <p class="font-ipa text-sm text-[var(--color-on-surface-muted)]">{{ ipa }}</p>
+              }
+            </div>
+            <button
+              type="button"
+              class="relative grid h-8 w-8 shrink-0 place-items-center rounded-lg text-[var(--color-on-surface-muted)] hover:bg-[var(--color-surface-muted)] before:absolute before:-inset-2 before:content-['']"
+              (click)="play()"
+              [attr.aria-label]="t('wordlist.capture.listen')"
+            >
+              <app-stroke-icon name="volume" iconClass="h-4 w-4" />
+            </button>
+            <button
+              type="button"
+              class="relative grid h-8 w-8 shrink-0 place-items-center rounded-lg text-[var(--color-on-surface-muted)] hover:bg-[var(--color-surface-muted)] before:absolute before:-inset-2 before:content-['']"
+              (click)="close()"
+              [attr.aria-label]="t('wordlist.capture.close')"
+            >
+              <app-stroke-icon name="x" iconClass="h-4 w-4" />
+            </button>
+          </header>
+
+          @if (!isAuthenticated()) {
+            <p class="mt-3 text-sm text-[var(--color-on-surface-muted)]">{{ t('wordlist.capture.loginHint') }}</p>
+            <button type="button" class="btn-primary mt-4 w-full" (click)="goLogin()">
+              {{ t('wordlist.capture.login') }}
+            </button>
+          } @else {
+            @if (s.context) {
+              <p
+                class="mt-3 line-clamp-3 rounded-lg bg-[var(--color-surface-muted)] px-3 py-2 text-xs italic leading-relaxed text-[var(--color-on-surface-muted)]"
+              >
+                “{{ s.context }}”
+              </p>
+            }
+
+            @if (alreadySaved()) {
+              <p class="banner-success mt-3 flex items-center gap-2" role="status">
+                <app-stroke-icon name="bookmark-check" iconClass="h-4 w-4" />
+                {{ t('wordlist.capture.inList') }}
+              </p>
+              <div class="mt-4 flex justify-end gap-2">
+                <a
+                  routerLink="/home/wordlist"
+                  class="inline-flex h-9 items-center rounded-xl px-3 text-sm font-semibold text-[var(--color-brand-600)] hover:bg-[var(--color-brand-50)]"
+                  (click)="close()"
+                  >{{ t('wordlist.capture.openList') }}</a
+                >
+              </div>
+            } @else {
+              <form class="mt-3 flex flex-col gap-3" (ngSubmit)="save()">
+                <div>
+                  <label for="word-capture-meaning" class="mb-1 block text-xs font-medium text-[var(--color-on-surface)]">
+                    {{ t('wordlist.fields.meaning') }}
+                  </label>
+                  <input
+                    #meaningInput
+                    id="word-capture-meaning"
+                    name="meaning"
+                    type="text"
+                    maxlength="500"
+                    autocomplete="off"
+                    class="field-control w-full rounded-xl px-3 py-2 text-sm"
+                    [placeholder]="lookupLoading() ? t('wordlist.capture.lookingUp') : t('wordlist.capture.meaningPlaceholder')"
+                    [ngModel]="meaning()"
+                    (ngModelChange)="meaning.set($event)"
+                  />
+                </div>
+                <div>
+                  <label for="word-capture-note" class="mb-1 block text-xs font-medium text-[var(--color-on-surface)]">
+                    {{ t('wordlist.fields.note') }}
+                  </label>
+                  <textarea
+                    id="word-capture-note"
+                    name="note"
+                    rows="2"
+                    maxlength="1000"
+                    class="field-control w-full resize-none rounded-xl px-3 py-2 text-sm"
+                    [placeholder]="t('wordlist.capture.notePlaceholder')"
+                    [ngModel]="note()"
+                    (ngModelChange)="note.set($event)"
+                  ></textarea>
+                </div>
+                <button type="submit" class="btn-primary inline-flex w-full items-center justify-center gap-2" [disabled]="saving()">
+                  <app-stroke-icon name="bookmark" iconClass="h-4 w-4" />
+                  {{ saving() ? t('wordlist.capture.saving') : t('wordlist.capture.save') }}
+                </button>
+              </form>
+            }
+          }
+        </section>
+      }
+    }
+  }
+</ng-container>

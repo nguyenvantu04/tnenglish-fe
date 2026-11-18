@@ -18,6 +18,7 @@ import { InputText } from 'primeng/inputtext';
 import { Subscription } from 'rxjs';
 import { AuthService } from '../../../core/services/auth.service';
 import { StudyIdentity } from '../auth/study-identity';
+import { WordCaptureDirective } from '../../wordlist/capture/word-capture.directive';
 import { VocabularyNextApi } from '../api/vocabulary-next.api';
 import {
   GradeReadingResponseDto,
@@ -37,7 +38,7 @@ interface PassageSegment {
 @Component({
   selector: 'app-vocab-reading',
   standalone: true,
-  imports: [RouterLink, FormsModule, StrokeIcon, TranslocoDirective, ButtonModule, InputText],
+  imports: [RouterLink, FormsModule, StrokeIcon, TranslocoDirective, ButtonModule, InputText, WordCaptureDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="mx-auto max-w-4xl px-4 py-8" *transloco="let t">
@@ -46,7 +47,7 @@ interface PassageSegment {
           t('vocabNext.common.back')
         }}</a>
 
-        <article class="app-card mx-auto mt-6 max-w-lg rounded-[12px] p-6 text-center">
+        <article class="app-card mx-auto mt-6 max-w-lg rounded-xl p-6 text-center">
           <div
             class="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-[var(--color-brand-50)] text-[var(--color-brand-600)]"
           >
@@ -92,7 +93,12 @@ interface PassageSegment {
 
           <div class="flex flex-wrap justify-center gap-3">
             @if (!signedIn()) {
-              <a pButton class="min-h-11" routerLink="/auth" [queryParams]="{ next: readingReturnUrl() }">
+              <a
+                pButton
+                class="min-h-11"
+                routerLink="/auth"
+                [queryParams]="{ next: readingReturnUrl() }"
+              >
                 {{ t('vocabNext.errors.login') }}
               </a>
             } @else {
@@ -100,10 +106,7 @@ interface PassageSegment {
                 {{ t('vocabNext.reading.start') }}
               </button>
             }
-            <a
-              pButton [outlined]="true" class="min-h-11"
-              [routerLink]="backUrl()"
-            >
+            <a pButton [outlined]="true" class="min-h-11" [routerLink]="backUrl()">
               {{ t('vocabNext.reading.cancel') }}
             </a>
           </div>
@@ -137,17 +140,23 @@ interface PassageSegment {
 
             <div class="flex flex-wrap gap-2">
               <button
-                pButton [outlined]="true" size="small" type="button"
+                pButton
+                [outlined]="true"
+                size="small"
+                type="button"
                 class="relative h-8 rounded-full before:absolute before:-inset-2 before:content-['']"
                 [attr.aria-pressed]="showHints()"
                 (click)="showHints.update((v) => !v)"
               >
-                💡
+                <app-stroke-icon name="lightbulb" iconClass="h-4 w-4" />
                 {{ showHints() ? t('vocabNext.reading.hideHints') : t('vocabNext.reading.hints') }}
               </button>
 
               <button
-                pButton [outlined]="true" size="small" type="button"
+                pButton
+                [outlined]="true"
+                size="small"
+                type="button"
                 class="relative h-8 rounded-full before:absolute before:-inset-2 before:content-['']"
                 [attr.aria-pressed]="showWordBank()"
                 (click)="showWordBank.update((v) => !v)"
@@ -161,7 +170,10 @@ interface PassageSegment {
               </button>
 
               <button
-                pButton [outlined]="true" size="small" type="button"
+                pButton
+                [outlined]="true"
+                size="small"
+                type="button"
                 class="relative h-8 rounded-full before:absolute before:-inset-2 before:content-['']"
                 [disabled]="checking()"
                 (click)="generatePassage()"
@@ -183,7 +195,7 @@ interface PassageSegment {
           <!-- WORD BANK DRAWER -->
           @if (showWordBank()) {
             <div
-              class="mb-6 rounded-[12px] border border-[var(--color-outline)] bg-[var(--color-surface-bright)] p-4"
+              class="mb-6 rounded-xl border border-[var(--color-outline)] bg-[var(--color-surface-bright)] p-4"
             >
               <p class="mb-2 text-xs font-bold uppercase text-[var(--color-on-surface-muted)]">
                 {{ t('vocabNext.reading.wordBank') }}
@@ -203,10 +215,11 @@ interface PassageSegment {
           <!-- GRADED SUMMARY BANNER -->
           @if (phase() === 'GRADED' && gradeResult(); as res) {
             <article
-              class="mb-6 rounded-[12px] border border-emerald-500/30 bg-emerald-500/10 p-5 text-center"
+              class="mb-6 rounded-xl border border-[var(--color-success-200)] bg-[var(--color-success-50)] p-5 text-center"
             >
-              <h2 class="font-display text-2xl font-bold text-emerald-700 ">
-                🎉 {{ t('vocabNext.reading.completeTitle') }}
+              <h2 class="font-display text-2xl font-bold text-[var(--color-success-700)] ">
+                <app-stroke-icon name="party" iconClass="inline h-6 w-6 align-[-3px]" />
+                {{ t('vocabNext.reading.completeTitle') }}
               </h2>
               <div class="mt-2 flex justify-center gap-6 text-sm font-medium tabular-nums">
                 <span
@@ -224,7 +237,9 @@ interface PassageSegment {
                 </button>
                 <button
                   type="button"
-                  pButton [outlined]="true" class="min-h-11 text-sm"
+                  pButton
+                  [outlined]="true"
+                  class="min-h-11 text-sm"
                   (click)="generatePassage()"
                 >
                   {{ t('vocabNext.reading.regenerate') }}
@@ -234,31 +249,40 @@ interface PassageSegment {
           }
 
           <!-- PASSAGE CONTENT -->
-          <article class="app-card rounded-[12px] p-6 sm:p-8">
+          <article class="app-card rounded-xl p-6 sm:p-8">
             <p class="text-xs font-bold uppercase tracking-wider text-[var(--color-brand-600)]">
               {{ ex.topic }}
             </p>
             <h1 class="mb-6 mt-1 font-display text-2xl font-bold">{{ ex.title }}</h1>
 
-            <div class="space-y-4 text-base leading-relaxed text-[var(--color-on-surface)]">
+            <div
+              class="space-y-4 text-base leading-relaxed text-[var(--color-on-surface)]"
+              appWordCapture
+              captureSource="READING"
+              [captureRef]="ex.id"
+            >
               @for (seg of segments(); track $index) {
                 @if (seg.type === 'text') {
                   <span>{{ seg.text }}</span>
                 } @else if (seg.type === 'blank' && seg.blank; as b) {
                   <span class="inline-flex flex-col items-center align-middle mx-1 my-1">
                     @if (phase() === 'READING') {
-                        <input pInputText
-                          class="w-28 text-center text-sm font-semibold"
-                          [attr.aria-label]="t('vocabNext.reading.blankLabel', { index: b.index })"
-                          [placeholder]="'[ ' + b.index + ' ]'"
-                          [value]="userAnswers[b.id] || ''"
-                          (input)="onBlankInput(b.id, $event)"
-                          autocomplete="off"
-                          autocapitalize="off"
-                          spellcheck="false"
-                        />
+                      <input
+                        pInputText
+                        class="w-28 text-center text-sm font-semibold"
+                        [attr.aria-label]="t('vocabNext.reading.blankLabel', { index: b.index })"
+                        [placeholder]="'[ ' + b.index + ' ]'"
+                        [value]="userAnswers[b.id] || ''"
+                        (input)="onBlankInput(b.id, $event)"
+                        autocomplete="off"
+                        autocapitalize="off"
+                        spellcheck="false"
+                      />
                       <button
-                        pButton [text]="true" size="small" type="button"
+                        pButton
+                        [text]="true"
+                        size="small"
+                        type="button"
                         class="relative h-8 w-8 before:absolute before:-inset-2 before:content-['']"
                         [attr.aria-pressed]="isRevealed(b.id)"
                         [attr.aria-label]="t('vocabNext.reading.reveal')"
@@ -273,7 +297,7 @@ interface PassageSegment {
                         >
                       }
                       @if (isRevealed(b.id)) {
-                        <span class="text-xs font-semibold text-amber-600"
+                        <span class="text-xs font-semibold text-[var(--color-warning-700)]"
                           >({{ t('vocabNext.reading.revealed') }})</span
                         >
                       }
@@ -281,14 +305,14 @@ interface PassageSegment {
                       @if (getResultFor(b.id); as r) {
                         @if (r.correct) {
                           <span
-                            class="inline-flex items-center rounded-md bg-emerald-500/15 px-2 py-0.5 text-sm font-bold text-emerald-700 "
+                            class="inline-flex items-center rounded-md bg-[var(--color-success-100)] px-2 py-0.5 text-sm font-bold text-[var(--color-success-700)] "
                           >
                             {{ r.expectedWord }}
                             <app-stroke-icon name="check" iconClass="ml-1 h-3.5 w-3.5" />
                           </span>
                         } @else if (r.revealed) {
                           <span
-                            class="inline-flex items-center rounded-md bg-amber-500/15 px-2 py-0.5 text-sm font-semibold text-amber-700 "
+                            class="inline-flex items-center rounded-md bg-[var(--color-warning-100)] px-2 py-0.5 text-sm font-semibold text-[var(--color-warning-700)] "
                           >
                             {{ r.expectedWord }} ({{ t('vocabNext.reading.revealed') }})
                           </span>
@@ -296,9 +320,15 @@ interface PassageSegment {
                           <span
                             class="inline-flex flex-col items-center rounded-md bg-[var(--color-danger-50)] px-2 py-0.5 text-xs font-semibold text-[var(--color-danger-600)]"
                           >
-                            <span class="inline-flex items-center gap-1"><app-stroke-icon name="x" iconClass="h-3.5 w-3.5" />{{ r.expectedWord }}</span>
+                            <span class="inline-flex items-center gap-1"
+                              ><app-stroke-icon name="x" iconClass="h-3.5 w-3.5" />{{
+                                r.expectedWord
+                              }}</span
+                            >
                             @if (r.userAnswer) {
-                              <span class="line-through text-[var(--color-danger-600)]">{{ r.userAnswer }}</span>
+                              <span class="line-through text-[var(--color-danger-600)]">{{
+                                r.userAnswer
+                              }}</span>
                             }
                           </span>
                         }
@@ -313,7 +343,8 @@ interface PassageSegment {
               <div class="mt-8 flex justify-end">
                 <button
                   type="button"
-                  pButton class="min-h-11"
+                  pButton
+                  class="min-h-11"
                   [disabled]="answeredCount() === 0 || checking()"
                   (click)="submitGrade()"
                 >
@@ -335,7 +366,9 @@ export class ReadingPage {
   private readonly identity = inject(StudyIdentity);
   private readonly auth = inject(AuthService);
   readonly signedIn = computed(() => this.auth.isAuthenticated() && !!this.identity.userId());
-  private readonly params = toSignal(this.route.paramMap, { initialValue: this.route.snapshot.paramMap });
+  private readonly params = toSignal(this.route.paramMap, {
+    initialValue: this.route.snapshot.paramMap,
+  });
   private activeContext: string | null = null;
   private request?: Subscription;
   private requestVersion = 0;
@@ -378,8 +411,14 @@ export class ReadingPage {
     const status = this.identity.status();
     const params = this.route.snapshot.paramMap;
     const wordSetId = Number(params.get('wordSetId'));
-    if (!this.auth.isAuthenticated() || !userId || status !== 'ready'
-      || !Number.isSafeInteger(wordSetId) || wordSetId <= 0) return null;
+    if (
+      !this.auth.isAuthenticated() ||
+      !userId ||
+      status !== 'ready' ||
+      !Number.isSafeInteger(wordSetId) ||
+      wordSetId <= 0
+    )
+      return null;
     return JSON.stringify([revision, userId, params.get('slug'), params.get('wordSetId')]);
   }
 

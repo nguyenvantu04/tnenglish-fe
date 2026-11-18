@@ -56,7 +56,7 @@ import { safeMediaUrl } from '../audio/media-url';
           <header class="mt-5 flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
             <div class="flex gap-3">
               <span
-                class="grid h-12 w-12 shrink-0 place-items-center rounded-[12px] bg-[var(--color-brand-100)] text-xl text-[var(--color-brand-600)]"
+                class="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-[var(--color-brand-100)] text-xl text-[var(--color-brand-600)]"
                 aria-hidden="true"
                 ><app-stroke-icon name="book" iconClass="h-6 w-6"
               /></span>
@@ -143,7 +143,7 @@ import { safeMediaUrl } from '../audio/media-url';
             tabindex="0"
           >
             @for (word of words(); track word.id) {
-              <article class="app-card overflow-hidden rounded-[12px]">
+              <article class="app-card overflow-hidden rounded-xl">
                 @if (word.imageUrl) {
                   <div
                     class="flex h-40 w-full items-center justify-center overflow-hidden bg-[var(--color-surface-container)]"
@@ -168,7 +168,7 @@ import { safeMediaUrl } from '../audio/media-url';
                     </div>
                     @if (word.partOfSpeech) {
                       <span
-                        class="rounded-full bg-[var(--color-surface-container)] px-2.5 py-1 text-[11px] font-semibold text-[var(--color-on-surface-muted)]"
+                        class="rounded-full bg-[var(--color-surface-container)] px-2.5 py-1 text-2xs font-semibold text-[var(--color-on-surface-muted)]"
                         >{{ word.partOfSpeech }}</span
                       >
                     }

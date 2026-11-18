@@ -1,106 +1,150 @@
 <div class="flex h-[100dvh] w-full overflow-hidden bg-[var(--color-surface)]" *transloco="let t">
-	<app-home-sidebar [mobileOpen]="drawerOpen()" (closeMobile)="closeDrawer()" id="home-sidebar-dictation-list" />
+  <app-home-sidebar
+    [mobileOpen]="drawerOpen()"
+    (closeMobile)="closeDrawer()"
+    id="home-sidebar-dictation-list"
+  />
 
-	<main class="flex-1 overflow-y-auto">
-		<div class="mx-auto max-w-[1200px] px-4 py-4 sm:px-5 sm:py-5 lg:px-8 lg:py-6">
-			<!-- Header -->
-			<header class="flex items-start gap-3">
-				<button type="button" (click)="openDrawer()"
-					class="mt-1 grid h-10 w-10 shrink-0 place-items-center rounded-[8px] border border-[color:rgba(133,115,119,0.18)] bg-[var(--color-surface-bright)] text-[var(--color-on-surface)] transition hover:bg-[var(--color-surface-container)] lg:hidden"
-					[attr.aria-expanded]="drawerOpen()" aria-controls="home-sidebar-dictation-list">
-					<svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-						stroke-linecap="round" stroke-linejoin="round">
-						<line x1="3" y1="6" x2="21" y2="6" />
-						<line x1="3" y1="12" x2="21" y2="12" />
-						<line x1="3" y1="18" x2="21" y2="18" />
-					</svg>
-				</button>
+  <main class="flex-1 overflow-y-auto">
+    <div class="mx-auto max-w-[1200px] px-4 py-4 sm:px-5 sm:py-5 lg:px-8 lg:py-6">
+      <!-- Header -->
+      <header class="flex items-start gap-3">
+        <button
+          type="button"
+          (click)="openDrawer()"
+          class="mt-1 grid h-10 w-10 shrink-0 place-items-center rounded-lg border border-[var(--hairline)] bg-[var(--color-surface-bright)] text-[var(--color-on-surface)] transition hover:bg-[var(--color-surface-container)] lg:hidden"
+          [attr.aria-label]="t('sidebar.openMenu')"
+          [attr.aria-expanded]="drawerOpen()"
+          aria-controls="home-sidebar-dictation-list"
+        >
+          <svg
+            class="h-5 w-5"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <line x1="3" y1="6" x2="21" y2="6" />
+            <line x1="3" y1="12" x2="21" y2="12" />
+            <line x1="3" y1="18" x2="21" y2="18" />
+          </svg>
+        </button>
 
-				<div class="min-w-0 flex-1">
-					<p class="text-sm font-semibold text-[var(--color-brand-600)]">TN English</p>
-					<h1
-						class="mt-1 font-display text-[1.75rem] font-extrabold tracking-tight text-[var(--color-on-surface)] sm:text-[2rem]">
-						{{ t('dictation.pageTitle') }}
-					</h1>
-					<p class="mt-1 text-sm text-[var(--color-on-surface-muted)]">
-						{{ t('dictation.listSubtitle') }}
-					</p>
-				</div>
-			</header>
+        <div class="min-w-0 flex-1">
+          <p class="text-sm font-semibold text-[var(--color-brand-600)]">TN English</p>
+          <h1
+            class="mt-1 font-display text-3xl font-extrabold tracking-tight text-[var(--color-on-surface)] sm:text-3xl"
+          >
+            {{ t('dictation.pageTitle') }}
+          </h1>
+          <p class="mt-1 text-sm text-[var(--color-on-surface-muted)]">
+            {{ t('dictation.listSubtitle') }}
+          </p>
+        </div>
+      </header>
 
-			<!-- Loading -->
-			<div *ngIf="isLoading()" class="mt-8 flex items-center justify-center py-12">
-				<div class="flex flex-col items-center gap-3 text-[var(--color-on-surface-muted)]">
-					<div
-						class="h-8 w-8 animate-spin rounded-full border-4 border-[var(--color-brand-200)] border-t-[var(--color-brand-500)]">
-					</div>
-					<span class="text-sm">{{ t('common.loading') }}</span>
-				</div>
-			</div>
+      <!-- Loading -->
+      <div *ngIf="isLoading()" class="mt-8 flex items-center justify-center py-12">
+        <div class="flex flex-col items-center gap-3 text-[var(--color-on-surface-muted)]">
+          <div
+            class="h-8 w-8 animate-spin rounded-full border-4 border-[var(--color-brand-200)] border-t-[var(--color-brand-500)]"
+          ></div>
+          <span class="text-sm">{{ t('common.loading') }}</span>
+        </div>
+      </div>
 
-			<!-- Error -->
-			<div *ngIf="error() && !isLoading()"
-				class="mt-6 rounded-xl border border-red-200 bg-red-50 p-4 text-red-700">
-				{{ t(error()!) }}
-				<button (click)="loadLessons()" class="ml-3 underline">{{ t('common.retry') || 'Thử lại' }}</button>
-			</div>
+      <!-- Error -->
+      <div *ngIf="error() && !isLoading()" class="banner-error mt-6" role="alert">
+        {{ t(error()!) }}
+        <button (click)="loadLessons()" class="ml-3 underline">{{ t('common.retry') }}</button>
+      </div>
 
-			<!-- Empty state -->
-			<div *ngIf="!isLoading() && !error() && lessons().length === 0"
-				class="mt-10 flex flex-col items-center justify-center rounded-2xl border border-[color:rgba(133,115,119,0.12)] bg-[var(--color-surface-bright)] p-10 text-center">
-				<div class="mb-4 text-5xl">🎧</div>
-				<h3 class="text-lg font-semibold text-[var(--color-on-surface)]">{{ t('dictation.emptyTitle') }}</h3>
-				<p class="mt-2 max-w-md text-sm text-[var(--color-on-surface-muted)]">
-					Admin chưa xuất bản bài nghe nào. Vui lòng quay lại sau.
-				</p>
-			</div>
+      <!-- Empty state -->
+      <div
+        *ngIf="!isLoading() && !error() && lessons().length === 0"
+        class="mt-10 flex flex-col items-center justify-center rounded-2xl border border-[var(--hairline)] bg-[var(--color-surface-bright)] p-10 text-center"
+      >
+        <div
+          class="mb-4 grid h-14 w-14 place-items-center rounded-2xl bg-[var(--color-brand-50)] text-[var(--color-brand-600)]"
+        >
+          <app-stroke-icon name="headphones" iconClass="h-7 w-7" />
+        </div>
+        <h3 class="text-lg font-semibold text-[var(--color-on-surface)]">
+          {{ t('dictation.emptyTitle') }}
+        </h3>
+        <p class="mt-2 max-w-md text-sm text-[var(--color-on-surface-muted)]">
+          {{ t('dictation.emptyDescription') }}
+        </p>
+      </div>
 
-			<!-- Lessons Grid -->
-			<div *ngIf="!isLoading() && lessons().length > 0"
-				class="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-				<button *ngFor="let lesson of lessons()" (click)="goToLesson(lesson.id)"
-					class="group flex h-full flex-col overflow-hidden rounded-2xl border border-[color:rgba(133,115,119,0.12)] bg-[var(--color-surface-bright)] text-left shadow-sm transition hover:-translate-y-0.5 hover:shadow-md focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-brand-500)]">
-					<!-- Thumbnail -->
-					<div class="relative aspect-video w-full overflow-hidden bg-[var(--color-surface-container)]">
-						<img *ngIf="lesson.thumbnailUrl; else noThumb" [src]="getFullAssetUrl(lesson.thumbnailUrl)"
-							alt="Thumbnail for {{ lesson.title }}"
-							class="h-full w-full object-cover transition group-hover:scale-[1.02]" />
-						<ng-template #noThumb>
-							<div
-								class="flex h-full w-full items-center justify-center bg-gradient-to-br from-[var(--color-brand-100)] to-[var(--color-surface-container)]">
-								<span class="text-4xl opacity-70">🎧</span>
-							</div>
-						</ng-template>
+      <!-- Lessons Grid -->
+      <div
+        *ngIf="!isLoading() && lessons().length > 0"
+        class="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"
+      >
+        <button
+          *ngFor="let lesson of lessons()"
+          (click)="goToLesson(lesson.id)"
+          class="group flex h-full flex-col overflow-hidden rounded-2xl border border-[var(--hairline)] bg-[var(--color-surface-bright)] text-left shadow-sm transition hover:-translate-y-0.5 hover:shadow-md focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-brand-500)]"
+        >
+          <!-- Thumbnail -->
+          <div
+            class="relative aspect-video w-full overflow-hidden bg-[var(--color-surface-container)]"
+          >
+            <img
+              *ngIf="lesson.thumbnailUrl; else noThumb"
+              [src]="getFullAssetUrl(lesson.thumbnailUrl)"
+              alt="Thumbnail for {{ lesson.title }}"
+              class="h-full w-full object-cover transition group-hover:scale-[1.02]"
+            />
+            <ng-template #noThumb>
+              <div
+                class="flex h-full w-full items-center justify-center bg-gradient-to-br from-[var(--color-brand-100)] to-[var(--color-surface-container)]"
+              >
+                <app-stroke-icon
+                  name="headphones"
+                  iconClass="h-10 w-10 text-[var(--color-brand-600)] opacity-70"
+                />
+              </div>
+            </ng-template>
 
-						<!-- Level badge -->
-						<div *ngIf="lesson.level"
-							class="absolute left-3 top-3 rounded-md bg-black/60 px-2 py-0.5 text-xs font-semibold text-white">
-							{{ lesson.level }}
-						</div>
+            <!-- Level badge -->
+            <div
+              *ngIf="lesson.level"
+              class="absolute left-3 top-3 rounded-md bg-black/60 px-2 py-0.5 text-xs font-semibold text-white"
+            >
+              {{ lesson.level }}
+            </div>
 
-						<!-- Sentence count -->
-						<div
-							class="absolute bottom-3 right-3 rounded-md bg-black/60 px-2 py-0.5 text-xs font-medium text-white">
-							{{ lesson.sentenceCount }} {{ t('dictation.sentenceUnit') }}
-						</div>
-					</div>
+            <!-- Sentence count -->
+            <div
+              class="absolute bottom-3 right-3 rounded-md bg-black/60 px-2 py-0.5 text-xs font-medium text-white"
+            >
+              {{ lesson.sentenceCount }} {{ t('dictation.sentenceUnit') }}
+            </div>
+          </div>
 
-					<div class="flex flex-1 flex-col p-4">
-						<h3
-							class="line-clamp-2 font-semibold text-[var(--color-on-surface)] group-hover:text-[var(--color-brand-600)]">
-							{{ lesson.title }}
-						</h3>
-						<p *ngIf="lesson.description"
-							class="mt-1 line-clamp-2 text-sm text-[var(--color-on-surface-muted)]">
-							{{ lesson.description }}
-						</p>
+          <div class="flex flex-1 flex-col p-4">
+            <h3
+              class="line-clamp-2 font-semibold text-[var(--color-on-surface)] group-hover:text-[var(--color-brand-600)]"
+            >
+              {{ lesson.title }}
+            </h3>
+            <p
+              *ngIf="lesson.description"
+              class="mt-1 line-clamp-2 text-sm text-[var(--color-on-surface-muted)]"
+            >
+              {{ lesson.description }}
+            </p>
 
-						<div class="mt-auto pt-4 text-xs text-[var(--color-on-surface-muted)]">
-							{{ t('dictation.updated') }}: {{ lesson.updatedAt | date:'shortDate' }}
-						</div>
-					</div>
-				</button>
-			</div>
-		</div>
-	</main>
+            <div class="mt-auto pt-4 text-xs text-[var(--color-on-surface-muted)]">
+              {{ t('dictation.updated') }}: {{ lesson.updatedAt | date: 'shortDate' }}
+            </div>
+          </div>
+        </button>
+      </div>
+    </div>
+  </main>
 </div>

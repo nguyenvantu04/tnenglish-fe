@@ -1,7 +1,11 @@
 <div *transloco="let t" class="auth-card">
   <aside class="auth-scene" aria-hidden="true">
-    <div class="auth-scene-body">
-      <span class="auth-scene-badge">TN</span>
+    <p class="auth-scene-brand">
+      <span class="auth-scene-mark">TN</span>
+      {{ t('landing.brand') }}
+    </p>
+
+    <div class="auth-scene-copy">
       <p class="auth-scene-eyebrow">{{ t('auth.sceneEyebrow') }}</p>
       <p class="auth-scene-title">
         {{ isLogin() ? t('auth.sceneTitle') : t('auth.registerSceneTitle') }}
@@ -13,29 +17,36 @@
       <ul class="auth-scene-benefits">
         @for (activity of ['dictation', 'shadowing', 'vocabulary']; track activity) {
           <li>
-            <span class="auth-scene-check">
-              <svg
-                width="12"
-                height="12"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="3"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-              >
-                <path d="m5 12 4 4L19 6" />
-              </svg>
-            </span>
+            <app-stroke-icon name="check" iconClass="h-4 w-4" />
             {{ t('landing.activities.' + activity + '.short') }}
           </li>
         }
       </ul>
     </div>
 
-    <div class="auth-scene-assurance">
-      <p class="auth-scene-assurance-title">{{ t('auth.sceneAssuranceTitle') }}</p>
-      <p class="auth-scene-assurance-text">{{ t('auth.sceneAssuranceText') }}</p>
+    <!-- Khoảnh khắc chính của panel: một câu nghe chép thật, đúng thứ người học làm ngay sau khi
+         đăng nhập. Dùng lại nội dung minh hoạ của landing (landing.work), không bịa dữ liệu. -->
+    <div class="auth-dictation">
+      <div class="auth-dictation-head">
+        <span class="auth-dictation-play">
+          <app-stroke-icon name="play" iconClass="h-3 w-3" />
+        </span>
+        <span class="auth-dictation-title">{{ t('landing.work.segment') }}</span>
+        <span class="auth-dictation-meta">{{ t('landing.work.speed') }}</span>
+      </div>
+
+      <div class="auth-dictation-wave">
+        @for (bar of waveform; track $index) {
+          <span [class.is-played]="$index < waveformPlayed" [style.height.px]="bar"></span>
+        }
+      </div>
+
+      <p class="auth-dictation-prompt">{{ t('landing.work.prompt') }}</p>
+      <p class="auth-dictation-sentence" lang="en">
+        {{ t('landing.work.sentenceStart') }}
+        <span class="auth-dictation-blank">{{ t('landing.work.word') }}</span
+        ><span class="auth-dictation-caret"></span>{{ t('landing.work.sentenceEnd') }}
+      </p>
     </div>
   </aside>
 
@@ -81,7 +92,7 @@
       [href]="googleOauthUrl"
       severity="secondary"
       [outlined]="true"
-      class="auth-google min-h-12 w-full gap-3"
+      class="auth-google w-full"
     >
       <svg aria-hidden="true" width="18" height="18" viewBox="0 0 18 18">
         <path
@@ -119,20 +130,9 @@
     >
       @if (serverError()) {
         <p-message severity="error" styleClass="auth-server-error" role="alert"
-          ><svg
-            class="auth-error-icon"
-            aria-hidden="true"
-            width="16"
-            height="16"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="2.2"
-            stroke-linecap="round"
-          >
-            <circle cx="12" cy="12" r="9" />
-            <path d="M12 7.5v5.5M12 16.4h.01" /></svg
-          >{{ serverError() }}</p-message
+          ><app-stroke-icon name="alert-circle" iconClass="auth-error-icon h-4 w-4" />{{
+            serverError()
+          }}</p-message
         >
       }
       <fieldset [disabled]="loading()">
@@ -143,19 +143,7 @@
           <label class="auth-label" for="auth-email">{{ t('auth.email') }}</label>
           <div class="auth-input-shell">
             <span aria-hidden="true" class="auth-input-icon">
-              <svg
-                width="18"
-                height="18"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="1.7"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-              >
-                <rect x="3" y="5" width="18" height="14" rx="3" />
-                <path d="m4 7 8 6 8-6" />
-              </svg>
+              <app-stroke-icon name="mail" iconClass="h-4 w-4" />
             </span>
             <input
               pInputText
@@ -181,20 +169,9 @@
                 severity="error"
                 variant="simple"
                 size="small"
-                ><svg
-                  class="auth-error-icon"
-                  aria-hidden="true"
-                  width="14"
-                  height="14"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="2.2"
-                  stroke-linecap="round"
-                >
-                  <circle cx="12" cy="12" r="9" />
-                  <path d="M12 7.5v5.5M12 16.4h.01" /></svg
-                >{{ fieldError('email') }}</p-message
+                ><app-stroke-icon name="alert-circle" iconClass="auth-error-icon h-4 w-4" />{{
+                  fieldError('email')
+                }}</p-message
               >
             }
             @if (emailServerError()) {
@@ -204,20 +181,9 @@
                 severity="error"
                 variant="simple"
                 size="small"
-                ><svg
-                  class="auth-error-icon"
-                  aria-hidden="true"
-                  width="14"
-                  height="14"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="2.2"
-                  stroke-linecap="round"
-                >
-                  <circle cx="12" cy="12" r="9" />
-                  <path d="M12 7.5v5.5M12 16.4h.01" /></svg
-                >{{ emailServerError() }}</p-message
+                ><app-stroke-icon name="alert-circle" iconClass="auth-error-icon h-4 w-4" />{{
+                  emailServerError()
+                }}</p-message
               >
             }
           </div>
@@ -226,19 +192,7 @@
           <label class="auth-label" for="auth-password">{{ t('auth.password') }}</label>
           <div class="auth-input-shell">
             <span aria-hidden="true" class="auth-input-icon">
-              <svg
-                width="18"
-                height="18"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="1.7"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-              >
-                <rect x="4" y="10" width="16" height="10" rx="2.5" />
-                <path d="M8 10V7a4 4 0 0 1 8 0v3" />
-              </svg>
+              <app-stroke-icon name="lock" iconClass="h-4 w-4" />
             </span>
             <p-password
               inputId="auth-password"
@@ -274,18 +228,7 @@
                   aria-pressed="false"
                   aria-controls="auth-password"
                 >
-                  <svg
-                    aria-hidden="true"
-                    width="18"
-                    height="18"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="1.7"
-                  >
-                    <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z" />
-                    <circle cx="12" cy="12" r="3" />
-                  </svg>
+                  <app-stroke-icon name="eye" iconClass="h-4 w-4" />
                 </button>
               </ng-template>
               <ng-template #hideicon>
@@ -299,19 +242,7 @@
                   aria-pressed="true"
                   aria-controls="auth-password"
                 >
-                  <svg
-                    aria-hidden="true"
-                    width="18"
-                    height="18"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="1.7"
-                  >
-                    <path
-                      d="m3 3 18 18M10 5.2A12 12 0 0 1 12 5c6.5 0 10 7 10 7a20 20 0 0 1-4 4.7M6.3 6.3A21 21 0 0 0 2 12s3.5 7 10 7c1.4 0 2.7-.3 3.8-.8"
-                    />
-                  </svg>
+                  <app-stroke-icon name="eye-off" iconClass="h-4 w-4" />
                 </button>
               </ng-template>
             </p-password>
@@ -324,38 +255,14 @@
                 severity="error"
                 variant="simple"
                 size="small"
-                ><svg
-                  class="auth-error-icon"
-                  aria-hidden="true"
-                  width="14"
-                  height="14"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="2.2"
-                  stroke-linecap="round"
-                >
-                  <circle cx="12" cy="12" r="9" />
-                  <path d="M12 7.5v5.5M12 16.4h.01" /></svg
-                >{{ fieldError('password') }}</p-message
+                ><app-stroke-icon name="alert-circle" iconClass="auth-error-icon h-4 w-4" />{{
+                  fieldError('password')
+                }}</p-message
               >
             } @else if (!isLogin()) {
               <p id="auth-password-hint" class="auth-hint" [class.is-ok]="passwordHintOk()">
                 @if (passwordHintOk()) {
-                  <svg
-                    aria-hidden="true"
-                    class="auth-hint-check"
-                    width="12"
-                    height="12"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="3"
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                  >
-                    <path d="m5 12 4 4L19 6" />
-                  </svg>
+                  <app-stroke-icon name="check" iconClass="auth-hint-check h-4 w-4" />
                 }
                 {{ passwordHintOk() ? t('auth.passwordHintOk') : t('auth.passwordHint') }}
               </p>

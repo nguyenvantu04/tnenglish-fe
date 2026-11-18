@@ -25,6 +25,8 @@ import { HomeSidebarComponent } from '../../../home/components/home-sidebar/home
 import { tokenizeForDisplay } from '../../utils/word-normalization';
 import { paddedSegmentBounds } from '../../utils/segment-padding';
 import { ToastService } from '../../../../shared/services/toast.service';
+import { StrokeIcon } from '../../../../shared/components/stroke-icon/stroke-icon';
+import { WordCaptureDirective } from '../../../wordlist/capture/word-capture.directive';
 
 export type WordSlotState = 'correct' | 'partial' | 'wrong' | 'pending';
 export type SidebarTab = 'transcript' | 'tips';
@@ -64,12 +66,14 @@ export interface TypingSlot {
   selector: 'app-dictation-practice-page',
   standalone: true,
   imports: [
+    StrokeIcon,
     HomeSidebarComponent,
     CommonModule,
     RouterLink,
     TranslocoDirective,
     YoutubePlayerComponent,
     DictationAudioPlayerComponent,
+    WordCaptureDirective,
   ],
   templateUrl: './dictation-practice-page.html',
   styleUrl: './dictation-practice-page.css',

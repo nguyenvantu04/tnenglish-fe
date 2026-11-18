@@ -128,7 +128,9 @@
     "retry": "Thử lại",
     "upload": "Tải lên",
     "orLower": "hoặc",
-    "urlPlaceholder": "Nhập URL..."
+    "urlPlaceholder": "Nhập URL...",
+    "close": "Đóng",
+    "remove": "Gỡ bỏ"
   },
   "access": {
     "loginRequiredTitle": "Cần đăng nhập",
@@ -302,10 +304,11 @@
     "start": "Bắt đầu học",
     "continue": "Tiếp tục học",
     "explore": "Khám phá từ vựng",
-    "eyebrow": "NGHE KỸ HƠN. NÓI TỰ TIN HƠN.",
-    "heroTitle": "Tiếng Anh tiến bộ từ",
-    "heroHighlight": "mỗi lần luyện tập.",
+    "eyebrow": "Nghe kỹ hơn, nói tự tin hơn",
+    "heroTitle": "Nghe rõ từng cụm,",
+    "heroHighlight": "sửa đúng từng từ",
     "description": "Luyện nghe chép chính tả, nói theo từng câu và ôn từ vựng theo chủ đề. Một nơi để biến những gì bạn đã học thành kỹ năng sử dụng hằng ngày.",
+    "heroImageAlt": "Tai nghe đặt trên cuốn vở chép chính tả, vài từ được sửa bằng bút đỏ",
     "heroNote": "Khám phá từ vựng trước. Đăng nhập khi bạn sẵn sàng luyện tập.",
     "work": {
       "title": "Phiên nghe chép · Giao tiếp hằng ngày",
@@ -320,11 +323,11 @@
       "speed": "1.0×",
       "segment": "Câu 2/5",
       "replayIllustration": "Phát lại minh hoạ",
-      "caption": "Minh hoạ giao diện luyện nghe — không phát audio thật."
+      "caption": "Minh hoạ giao diện luyện nghe — không phát audio thật"
     },
     "problem": {
-      "eyebrow": "VÌ SAO NGHE MÃI VẪN KHÔNG VÀO",
-      "title": "Bạn biết từng từ, nhưng không nghe ra cả câu.",
+      "eyebrow": "Từ trên giấy, âm trong tai",
+      "title": "Bạn biết từng từ, nhưng không nghe ra cả câu",
       "description": "Người bản xứ nói nhanh, nối âm và giảm âm. Não bạn đang bận giải mã âm thanh nên không còn chỗ cho nghĩa.",
       "seeLabel": "Câu trên giấy",
       "seeLine": "What do you want to do?",
@@ -350,16 +353,16 @@
       }
     },
     "dictation": {
-      "eyebrow": "KỸ NĂNG 1 · NGHE CHÉP CHÍNH TẢ",
-      "title": "Nghe một câu. Viết lại. Biết mình bỏ lỡ đúng chỗ nào.",
-      "description": "Đây là màn hình luyện tập thật: player, tiến độ từng câu, ô viết tách từng từ và phần đối chiếu tô đúng từ bạn viết sai.",
+      "eyebrow": "01 · Nghe chép chính tả",
+      "title": "Nghe một câu. Viết lại. Biết mình bỏ lỡ đúng chỗ nào",
+      "description": "Phát lại từng câu, viết những gì bạn nghe và đối chiếu từng từ để tìm đúng chỗ cần luyện thêm.",
       "tag": "Minh hoạ đúng giao diện luyện tập",
       "counterLabel": "Câu",
       "wordsLabel": "từ",
       "typed": "I practise English evry day.",
       "correct": "I practise English every day.",
       "fixNote": "Nghe lại đúng vị trí này rồi đọc thành tiếng.",
-      "caption": "Minh hoạ giao diện — bài nghe thật nằm trong ứng dụng.",
+      "caption": "Minh hoạ giao diện — bài nghe thật nằm trong ứng dụng",
       "steps": {
         "listen": {
           "title": "Nghe hết câu",
@@ -390,8 +393,8 @@
       }
     },
     "shadowing": {
-      "eyebrow": "KỸ NĂNG 2 · NÓI THEO",
-      "title": "Thu âm, rồi biết chính xác âm nào chưa đúng.",
+      "eyebrow": "02 · Nói theo",
+      "title": "Thu âm, rồi biết chính xác âm nào chưa đúng",
       "description": "Hệ thống chấm ở mức từng từ và từng âm, chỉ ra chỗ cần đọc lại thay vì chỉ trả về một điểm tổng.",
       "tag": "Minh hoạ bảng điểm",
       "sample": "Bản ghi mẫu",
@@ -401,7 +404,7 @@
       "saidLine": "I practise English every day.",
       "wordsLabel": "Từng từ",
       "phonemeLabel": "Âm cần đọc lại",
-      "caption": "Điểm số và âm trên đây là ví dụ minh hoạ cách bảng điểm hoạt động.",
+      "caption": "Điểm số và âm trên đây là ví dụ minh hoạ cách bảng điểm hoạt động",
       "facts": {
         "words": "Chấm điểm từng từ, không chỉ tổng điểm",
         "phonemes": "Chỉ ra âm yếu cụ thể để đọc lại",
@@ -409,8 +412,8 @@
       }
     },
     "vocabulary": {
-      "eyebrow": "KỸ NĂNG 3 · TỪ VỰNG",
-      "title": "Từ thật, nghĩa thật, ví dụ thật.",
+      "eyebrow": "03 · Từ vựng",
+      "title": "Từ thật, nghĩa thật, ví dụ thật",
       "description": "Bộ từ mở theo khung CEFR: phiên âm, nghĩa tiếng Việt, ví dụ và nghĩa của ví dụ. Học xong thì tự kiểm tra lại bằng chính những từ đó.",
       "source": "Trích nguyên văn từ bộ dữ liệu mở của TN English",
       "attribution": "Bộ từ: Oxford 3000/5000 · FVDP Anh–Việt (Hồ Ngọc Đức, GPL) · ipa-dict · Wiktionary (CC BY-SA)",
@@ -423,8 +426,8 @@
         "next": "Từ tiếp theo"
       }
     },
-    "faqEyebrow": "TRƯỚC KHI BẮT ĐẦU",
-    "faqTitle": "Bạn có thể đang thắc mắc.",
+    "faqEyebrow": "Trước khi bắt đầu",
+    "faqTitle": "Bạn có thể đang thắc mắc",
     "faqDescription": "Một vài thông tin để bắt đầu đúng cách với TN English.",
     "faq": {
       "start": {
@@ -444,8 +447,16 @@
         "answer": "Bạn có thể mở TN English bằng trình duyệt trên điện thoại. Với hoạt động thu âm, hãy cấp quyền micro và dùng tai nghe khi cần để nghe mẫu rõ hơn."
       }
     },
-    "finalTitle": "Bài luyện tiếp theo bắt đầu từ bạn.",
-    "finalDescription": "Chọn một kỹ năng, bắt đầu với một bài vừa sức và quay lại luyện tập theo nhịp của riêng mình.",
+    "finalEyebrow": "Bắt đầu từ đâu?",
+    "finalTitle": "Chọn một kỹ năng và thử ngay",
+    "finalDescription": "Mỗi bài luyện mất khoảng 5–10 phút. Bạn có thể dừng bất cứ lúc nào và quay lại sau.",
+    "finalCta": "Thử bài đầu tiên",
+    "finalNote": "Chọn bài vừa sức, luyện từng câu",
+    "finalPreview": {
+      "dictation": "Nghe và chép lại — so sánh từng từ với bản gốc",
+      "shadowing": "Nói theo và chấm điểm phát âm từng âm tiết",
+      "vocabulary": "Học từ mới qua flashcard và bài kiểm tra nhanh"
+    },
     "footerDescription": "Không gian tự luyện tiếng Anh với dictation, shadowing và từ vựng theo chủ đề.",
     "footerPractice": "Luyện tập",
     "footerLanguage": "Ngôn ngữ",
@@ -471,15 +482,15 @@
     "statsStudents": "Học viên",
     "statsLessons": "Bài học",
     "statsRating": "Đánh giá",
-    "welcomeBack": "Chào mừng quay lại",
+    "welcomeBack": "Đăng nhập để học tiếp",
     "createAccount": "Tạo tài khoản",
     "sceneEyebrow": "Mỗi ngày, một chút tiến bộ",
-    "sceneTitle": "Một góc nhỏ để giỏi tiếng Anh hơn.",
+    "sceneTitle": "Một góc nhỏ để giỏi tiếng Anh hơn",
     "sceneDescription": "Lắng nghe kỹ hơn. Khám phá từ mới. Tìm nhịp học của riêng bạn.",
-    "registerSceneTitle": "Bắt đầu từ một bài vừa sức.",
+    "registerSceneTitle": "Bắt đầu từ một bài vừa sức",
     "registerSceneDescription": "Tạo tài khoản để giữ tiến độ nghe, nói và từ vựng của bạn.",
-    "loginSubtitle": "Tiếp tục hành trình học tiếng Anh của bạn.",
-    "registerSubtitle": "Tạo tài khoản để bắt đầu luyện nghe, nói và từ vựng.",
+    "loginSubtitle": "Tiếp tục luyện nghe, nói và từ vựng",
+    "registerSubtitle": "Tạo tài khoản để bắt đầu luyện nghe, nói và từ vựng",
     "emailRequired": "Vui lòng nhập email.",
     "emailInvalid": "Email không hợp lệ.",
     "emailMaxLength": "Email tối đa 255 ký tự.",
@@ -494,7 +505,7 @@
     "registerSuccess": "Tạo tài khoản thành công. Đang đưa bạn vào ứng dụng.",
     "loginError": "Không thể đăng nhập. Vui lòng thử lại.",
     "registerError": "Không thể tạo tài khoản. Vui lòng thử lại.",
-    "passwordHint": "Tối thiểu 8 ký tự.",
+    "passwordHint": "Tối thiểu 8 ký tự",
     "invalidCredentials": "Email hoặc mật khẩu không đúng.",
     "tooManyAttempts": "Bạn thử quá nhiều lần. Vui lòng đợi một lát rồi thử lại.",
     "registerThenLoginError": "Tài khoản đã được tạo, nhưng chưa đăng nhập được. Hãy thử đăng nhập lại.",
@@ -511,11 +522,9 @@
     "accountCreated": "Tạo tài khoản thành công",
     "googleLoginFailed": "Đăng nhập Google thất bại. Vui lòng thử lại.",
     "loggedOutSuccess": "Bạn đã đăng xuất thành công.",
-    "passwordHintOk": "Đã đủ 8 ký tự.",
+    "passwordHintOk": "Đã đủ 8 ký tự",
     "registerHeading": "Bắt đầu luyện nghe miễn phí",
-    "continueAction": "Tiếp tục",
-    "sceneAssuranceTitle": "Miễn phí để bắt đầu.",
-    "sceneAssuranceText": "Không cần thẻ tín dụng. Đăng nhập bằng Google để vào luyện tập trong vài giây."
+    "continueAction": "Tiếp tục"
   },
   "sidebar": {
     "navigation": "Điều hướng chính",
@@ -1999,6 +2008,130 @@
       "next": "Sau",
       "emptySlot": "Chọn một từ",
       "secondsShort": "giây"
+    }
+  },
+  "wordlist": {
+    "title": "Sổ từ của tôi",
+    "subtitle": "Những từ bạn lưu khi học — xem lại, ghi chú và ôn cho đến khi thuộc.",
+    "howTo": "Mẹo: khi nghe chép, shadowing hay đọc, bấm vào một từ — hoặc bôi đen cụm từ rồi chuột phải — để mở menu, chọn \"Lưu vào sổ từ\".",
+    "badgeAria": "{{count}} từ đang học",
+    "stats": {
+      "total": "Tổng số từ",
+      "learning": "Đang học",
+      "mastered": "Đã thuộc"
+    },
+    "filters": {
+      "all": "Tất cả",
+      "learning": "Đang học",
+      "mastered": "Đã thuộc",
+      "search": "Tìm theo từ, nghĩa hoặc ghi chú",
+      "searchLabel": "Tìm trong sổ từ",
+      "source": "Nguồn",
+      "sort": "Sắp xếp",
+      "recent": "Mới lưu",
+      "alphabetical": "A → Z",
+      "status": "Trạng thái"
+    },
+    "source": {
+      "ALL": "Mọi nguồn",
+      "MANUAL": "Tự thêm",
+      "DICTATION": "Nghe chép",
+      "SHADOWING": "Shadowing",
+      "READING": "Bài đọc",
+      "VOCABULARY": "Học từ vựng",
+      "OTHER": "Khác"
+    },
+    "fields": {
+      "word": "Từ hoặc cụm từ",
+      "meaning": "Nghĩa",
+      "pronunciation": "Phiên âm",
+      "note": "Ghi chú",
+      "context": "Ngữ cảnh"
+    },
+    "actions": {
+      "add": "Thêm từ",
+      "practice": "Ôn tập",
+      "edit": "Sửa",
+      "delete": "Xoá",
+      "save": "Lưu",
+      "cancel": "Huỷ",
+      "listen": "Nghe phát âm",
+      "markMastered": "Đánh dấu đã thuộc",
+      "markLearning": "Học lại",
+      "confirmDelete": "Xoá \"{{word}}\" khỏi sổ từ?",
+      "prev": "Trang trước",
+      "next": "Trang sau",
+      "retry": "Thử lại"
+    },
+    "add": {
+      "title": "Thêm từ mới",
+      "wordRequired": "Hãy nhập từ hoặc cụm từ (tối đa 6 từ)."
+    },
+    "list": {
+      "noMeaning": "Chưa có nghĩa — bấm Sửa để thêm",
+      "savedAt": "Lưu {{date}}",
+      "reviews": "Đã ôn {{count}} lần",
+      "page": "Trang {{page}}/{{total}}"
+    },
+    "empty": {
+      "title": "Sổ từ còn trống",
+      "body": "Bôi đen một từ bạn chưa hiểu trong bài nghe chép, shadowing hoặc bài đọc để lưu lại, hoặc thêm thủ công.",
+      "filtered": "Không có từ nào khớp bộ lọc."
+    },
+    "guest": {
+      "title": "Đăng nhập để dùng sổ từ",
+      "body": "Sổ từ được lưu theo tài khoản để bạn ôn ở mọi thiết bị.",
+      "login": "Đăng nhập"
+    },
+    "practice": {
+      "title": "Ôn từ đã lưu",
+      "progress": "Từ {{current}}/{{total}}",
+      "prompt": "Bạn có nhớ nghĩa của từ này?",
+      "reveal": "Hiện nghĩa",
+      "know": "Đã nhớ",
+      "forgot": "Chưa nhớ",
+      "doneTitle": "Xong lượt ôn!",
+      "doneBody": "Bạn nhớ {{correct}}/{{total}} từ. Từ trả lời đúng {{streak}} lần liên tiếp sẽ chuyển sang \"Đã thuộc\".",
+      "again": "Ôn lượt mới",
+      "back": "Về sổ từ",
+      "nothing": "Không còn từ nào cần ôn. Tuyệt vời!",
+      "exit": "Thoát ôn tập"
+    },
+    "capture": {
+      "title": "Lưu vào sổ từ",
+      "saveChip": "Lưu từ",
+      "savedChip": "Đã lưu",
+      "saveWordAria": "Lưu \"{{word}}\" vào sổ từ",
+      "listen": "Nghe phát âm",
+      "close": "Đóng",
+      "loginHint": "Đăng nhập để lưu từ này vào sổ từ của bạn.",
+      "login": "Đăng nhập",
+      "inList": "Từ này đã có trong sổ từ.",
+      "openList": "Mở sổ từ",
+      "meaningPlaceholder": "Nghĩa bạn hiểu (không bắt buộc)",
+      "notePlaceholder": "Ghi chú riêng (không bắt buộc)",
+      "lookingUp": "Đang tra từ…",
+      "save": "Lưu từ",
+      "saving": "Đang lưu…",
+      "saved": "Đã lưu \"{{word}}\" vào sổ từ",
+      "alreadySaved": "\"{{word}}\" đã có trong sổ từ"
+    },
+    "errors": {
+      "load": "Không tải được sổ từ. Kiểm tra kết nối rồi thử lại.",
+      "save": "Chưa lưu được từ. Vui lòng thử lại.",
+      "full": "Sổ từ đã đầy. Hãy xoá bớt từ đã thuộc.",
+      "auth": "Phiên đăng nhập đã hết hạn. Hãy đăng nhập lại.",
+      "delete": "Chưa xoá được từ. Vui lòng thử lại.",
+      "update": "Chưa cập nhật được từ. Vui lòng thử lại."
+    },
+    "toast": {
+      "deleted": "Đã xoá \"{{word}}\"",
+      "updated": "Đã cập nhật \"{{word}}\""
+    },
+    "menu": {
+      "label": "Tuỳ chọn cho \"{{word}}\"",
+      "save": "Lưu vào sổ từ",
+      "saved": "Đã có trong sổ từ"
     }
   }
 }

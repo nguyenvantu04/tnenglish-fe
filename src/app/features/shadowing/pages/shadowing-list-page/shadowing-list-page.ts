@@ -18,12 +18,13 @@ import { DictationService } from '../../../dictation/services/dictation.service'
 import { DictationLessonResponse } from '../../../dictation/dto/dictation-lesson.dto';
 import { PageResponse } from '../../../../core/dto/page-response.dto';
 import { API_CONFIG } from '../../../../core/config/api.config';
+import { StrokeIcon } from '../../../../shared/components/stroke-icon/stroke-icon';
 
 /** Danh sách bài luyện shadowing — dùng lại nội dung bài dictation đã publish. */
 @Component({
 	selector: 'app-shadowing-list-page',
 	standalone: true,
-	imports: [CommonModule, HomeSidebarComponent, TranslocoDirective],
+	imports: [StrokeIcon, CommonModule, HomeSidebarComponent, TranslocoDirective],
 	templateUrl: './shadowing-list-page.html',
 	styleUrl: './shadowing-list-page.css',
 	changeDetection: ChangeDetectionStrategy.OnPush,

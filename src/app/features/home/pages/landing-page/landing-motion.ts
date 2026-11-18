@@ -13,8 +13,6 @@ function registerPlugins(): void {
 const EXPO = 'expo.out';
 /** Stages of the illustrated dictation round: listen → type → compare. */
 const DICTATION_STAGES = 3;
-/** Scroll distance the pinned dictation screen consumes per stage. */
-const DICTATION_PIN_PER_STAGE = 620;
 /** Illustration length of the sample clip, in seconds. */
 const CLIP_SECONDS = 8;
 
@@ -33,8 +31,10 @@ function revealCount(stage: number, local: number, total: number): number {
 
 /** Waveform energy per stage: the clip plays, settles for typing, then marks the miss. */
 function waveEnergy(stage: number, local: number): number {
-  if (stage === 0) return 0.3 + 0.6 * Math.abs(Math.sin(local * Math.PI * 3));
-  if (stage === 2) return 0.2 + 0.35 * Math.abs(Math.sin(local * Math.PI * 4));
+  // Higher-frequency term breaks the pure-sine regularity so the waveform looks organic.
+  const noise = 0.08 * Math.sin(local * Math.PI * 11);
+  if (stage === 0) return 0.3 + 0.6 * Math.abs(Math.sin(local * Math.PI * 3)) + noise;
+  if (stage === 2) return 0.2 + 0.35 * Math.abs(Math.sin(local * Math.PI * 4)) + noise;
   return 0.12;
 }
 
@@ -56,24 +56,35 @@ export function createLandingMotion(root: El): LandingMotionHandle {
     {
       reduce: '(prefers-reduced-motion: reduce)',
       motion: '(prefers-reduced-motion: no-preference)',
-      desktop: '(min-width: 1024px)',
     },
     (context) => {
-      const conditions = context.conditions as { reduce: boolean; desktop: boolean };
+      const conditions = context.conditions as { reduce: boolean };
       // Reduced motion keeps the DOM's final state: nothing is hidden, nothing is pinned.
       if (conditions.reduce) return;
 
       rails();
       heroEntrance();
       heroDemo();
-      reveals();
-      spotlight();
+      sectionEntrances();
       problemChunks();
-      dictationLoop(conditions.desktop);
+      dictationLoop();
       shadowPanel();
       quizFeedback();
-      magnetics();
       scrollSpy();
+      // Match-media changes must remove listeners as well as revert GSAP styles.
+      return () => {
+        teardown.splice(0).forEach((off) => off());
+        demoPlay = null;
+        qa('[data-flow-word]').forEach((word) =>
+          word.classList.remove('is-pending', 'is-flagged', 'is-said'),
+        );
+        qa('[data-flow-step], [data-flow-segment]').forEach((el) =>
+          el.classList.remove('is-active'),
+        );
+        q('[data-flow-stage]')?.removeAttribute('data-stage');
+        q('[data-flow-audio]')?.classList.remove('is-playing');
+        qa('[data-sharpen]').forEach((el) => el.classList.remove('is-sharp'));
+      };
     },
   );
 
@@ -104,19 +115,15 @@ export function createLandingMotion(root: El): LandingMotionHandle {
     const lines = qa('[data-hero-line]');
     const fades = qa('[data-hero-fade]');
     const panel = q('[data-hero-panel]');
-    const panelItems = qa('[data-hero-item]');
-
-    if (lines.length) gsap.set(lines, { yPercent: 112 });
-    if (fades.length) gsap.set(fades, { opacity: 0, y: 18 });
-    if (panel) gsap.set(panel, { opacity: 0, y: 32, scale: 0.985 });
-    if (panelItems.length) gsap.set(panelItems, { opacity: 0, y: 14 });
+    // One coordinated entrance, not separate fly-ins for every word and chip.
+    if (lines.length) gsap.set(lines, { opacity: 0, y: 12 });
+    if (fades.length) gsap.set(fades, { opacity: 0, y: 8 });
+    if (panel) gsap.set(panel, { opacity: 0, y: 12 });
 
     const timeline = gsap.timeline({ defaults: { ease: EXPO } });
-    timeline.to(lines, { yPercent: 0, duration: 0.95, stagger: 0.09 });
-    if (fades.length) timeline.to(fades, { opacity: 1, y: 0, duration: 0.7, stagger: 0.07 }, 0.18);
-    if (panel) timeline.to(panel, { opacity: 1, y: 0, scale: 1, duration: 0.9 }, 0.26);
-    if (panelItems.length)
-      timeline.to(panelItems, { opacity: 1, y: 0, duration: 0.6, stagger: 0.08 }, 0.55);
+    if (lines.length) timeline.to(lines, { opacity: 1, y: 0, duration: 0.5 }, 0);
+    if (fades.length) timeline.to(fades, { opacity: 1, y: 0, duration: 0.45, stagger: 0.04 }, 0.06);
+    if (panel) timeline.to(panel, { opacity: 1, y: 0, duration: 0.55 }, 0.12);
   }
 
   /* ----------------------------------------- hero screen: clip plays, then replays on demand */
@@ -144,13 +151,30 @@ export function createLandingMotion(root: El): LandingMotionHandle {
     const timeline = gsap.timeline({
       paused: true,
       onUpdate: paint,
-      onComplete: () => setEnergy(0.18),
+      onComplete: () => {
+        setEnergy(0.18);
+        // The replay label is the affordance; no attention-seeking bounce.
+      },
     });
     timeline.fromTo(clock, { seconds: 0 }, { seconds: CLIP_SECONDS, duration: 4.2, ease: 'none' });
     if (underline) timeline.to(underline, { scaleX: 1, duration: 0.5, ease: EXPO }, 3.1);
 
+    if (progress) gsap.set(progress, { scaleX: 0 });
+    gsap.set(wave, { '--energy': 0 });
     paint();
-    gsap.delayedCall(1.1, () => timeline.restart());
+    ScrollTrigger.create({
+      trigger: panel,
+      start: 'top 80%',
+      end: 'bottom top',
+      onEnter: () => {
+        if (timeline.progress() < 1) timeline.play();
+      },
+      onEnterBack: () => {
+        if (timeline.progress() < 1) timeline.play();
+      },
+      onLeave: () => timeline.pause(),
+      onLeaveBack: () => timeline.pause(),
+    });
 
     demoPlay = () => {
       clock.seconds = 0;
@@ -165,72 +189,33 @@ export function createLandingMotion(root: El): LandingMotionHandle {
     }
   }
 
-  /* ------------------------------------------------------------------ section reveals */
-
-  function reveals(): void {
+  /** Reveal whole content groups once; never hide a focused control. */
+  function sectionEntrances(): void {
     qa('[data-reveal]').forEach((group) => {
-      const items = group.querySelectorAll<El>('[data-reveal-item]');
-      const targets: El[] = items.length ? Array.from(items) : [group];
-      gsap.fromTo(
-        targets,
-        { opacity: 0, y: 26 },
+      if (group.closest('[data-reveal]') !== group || group.querySelector('[data-score-panel]'))
+        return;
+      const bounds = group.getBoundingClientRect();
+      if (bounds.top < window.innerHeight * 0.9) return;
+      const tween = gsap.fromTo(
+        group,
+        { opacity: 0, y: 12 },
         {
           opacity: 1,
           y: 0,
-          duration: 0.75,
+          duration: 0.45,
           ease: EXPO,
-          stagger: 0.09,
-          scrollTrigger: { trigger: group, start: 'top 84%', once: true },
+          paused: true,
         },
       );
-    });
-  }
-
-  /* ------------------------------------------------- pointer spotlight on the vocab rail */
-
-  function spotlight(): void {
-    const zone = q('[data-spot-zone]');
-    if (!zone) return;
-    let pending: PointerEvent | null = null;
-    let current: El | null = null;
-    let frame = 0;
-
-    const paint = () => {
-      frame = 0;
-      if (!pending) return;
-      const card = (pending.target as El | null)?.closest?.<El>('[data-spot]');
-      if (card && card !== current) {
-        current?.classList.remove('is-spotting');
-        current = card;
-        card.classList.add('is-spotting');
-      }
-      if (!card) return;
-      const rect = card.getBoundingClientRect();
-      card.style.setProperty(
-        '--mx',
-        `${(((pending.clientX - rect.left) / rect.width) * 100).toFixed(2)}%`,
-      );
-      card.style.setProperty(
-        '--my',
-        `${(((pending.clientY - rect.top) / rect.height) * 100).toFixed(2)}%`,
-      );
-    };
-
-    const onMove = (event: PointerEvent) => {
-      pending = event;
-      if (!frame) frame = requestAnimationFrame(paint);
-    };
-    const onLeave = () => {
-      current?.classList.remove('is-spotting');
-      current = null;
-    };
-
-    zone.addEventListener('pointermove', onMove);
-    zone.addEventListener('pointerleave', onLeave);
-    teardown.push(() => {
-      zone.removeEventListener('pointermove', onMove);
-      zone.removeEventListener('pointerleave', onLeave);
-      if (frame) cancelAnimationFrame(frame);
+      ScrollTrigger.create({
+        trigger: group,
+        start: 'top 90%',
+        once: true,
+        onEnter: () => tween.play(),
+      });
+      const showFocused = () => tween.progress(1);
+      group.addEventListener('focusin', showFocused);
+      teardown.push(() => group.removeEventListener('focusin', showFocused));
     });
   }
 
@@ -252,7 +237,8 @@ export function createLandingMotion(root: El): LandingMotionHandle {
               scale: 1,
               duration: 0.5,
               ease: EXPO,
-              delay: index * 0.14,
+              // Accelerating gaps mirror how connected speech 'clicks' — fast then settling.
+              delay: [0, 0.18, 0.34][index] ?? index * 0.14,
               onStart: () => chunk.classList.add('is-sharp'),
             },
           ),
@@ -262,7 +248,7 @@ export function createLandingMotion(root: El): LandingMotionHandle {
 
   /* -------------------------------------- signature: the dictation screen, driven by scroll */
 
-  function dictationLoop(isDesktop: boolean): void {
+  function dictationLoop(): void {
     const pin = q('[data-flow-pin]');
     if (!pin) return;
     const stage = q('[data-flow-stage]');
@@ -327,59 +313,43 @@ export function createLandingMotion(root: El): LandingMotionHandle {
       if (wave) wave.style.setProperty('--energy', waveEnergy(index, local).toFixed(3));
     };
 
+    // Register inline properties with the media context so switching to reduced motion
+    // restores the static CSS, including comparison feedback and translated state labels.
+    states.forEach((chip) => gsap.set(chip, { opacity: 0 }));
+    if (fixRow) gsap.set(fixRow, { opacity: 1 });
+    if (progress) gsap.set(progress, { scaleX: 1 });
+    if (rail) gsap.set(rail, { scaleY: 1 });
+    if (wave) gsap.set(wave, { '--energy': 0 });
     paint();
 
-    if (isDesktop) {
-      ScrollTrigger.create({
-        trigger: pin,
-        start: 'top top+=92',
-        end: `+=${DICTATION_STAGES * DICTATION_PIN_PER_STAGE}`,
-        pin: true,
-        pinSpacing: true,
-        anticipatePin: 1,
-        invalidateOnRefresh: true,
-        onUpdate: (self) => {
-          state.t = self.progress;
-          paint();
-        },
-      });
-      return;
-    }
-
-    // Small screens: the screen stays sticky and each stage drives the illustration as it enters.
-    const glide = (target: number) =>
-      gsap.to(state, {
-        t: target,
-        duration: 0.45,
-        ease: 'power2.out',
-        overwrite: true,
-        onUpdate: paint,
-      });
-
-    const screenHeight = stage?.getBoundingClientRect().height ?? 0;
-    // A stage becomes active near the bottom of the band the sticky screen leaves free, so the
-    // stage that just switched stays readable instead of hiding behind it.
-    const activateAt = Math.max(Math.round(screenHeight) + 112, window.innerHeight - 110);
-    const list = q('.flow-list') ?? pin;
-    let active = -1;
-
-    // One geometry-driven trigger replaces overlapping ranges: overlapping callbacks could
-    // re-fire on any layout change, which left two stages half-applied at the same time.
+    // A six-second explanation runs in place: no pin, scroll scrub or infinite loop.
+    const timeline = gsap.timeline({ paused: true, onUpdate: paint });
+    timeline.to(state, { t: 0.3332, duration: 2.2, ease: 'none' });
+    timeline.to(state, { t: 0.6665, duration: 2.2, ease: 'none' });
+    timeline.to(state, { t: 0.9999, duration: 1.2, ease: EXPO });
     ScrollTrigger.create({
-      trigger: list,
-      start: 'top bottom',
-      end: 'bottom top',
-      onUpdate: () => {
-        let index = 0;
-        steps.forEach((step, position) => {
-          if (step.getBoundingClientRect().top <= activateAt) index = position;
-        });
-        if (index === active) return;
-        active = index;
-        // `paint` takes overall progress (0–1), so the stage index is normalised here.
-        glide((index + 0.999) / DICTATION_STAGES);
+      trigger: stage ?? pin,
+      start: 'top 78%',
+      end: 'bottom top+=80',
+      onEnter: () => {
+        if (timeline.progress() < 1) timeline.play();
       },
+      onEnterBack: () => {
+        if (timeline.progress() < 1) timeline.play();
+      },
+      onLeave: () => timeline.pause(),
+      onLeaveBack: () => timeline.pause(),
     });
+    const replay = q<HTMLButtonElement>('[data-flow-replay]');
+    if (replay) {
+      const restart = () => {
+        state.t = 0;
+        paint();
+        timeline.restart();
+      };
+      replay.addEventListener('click', restart);
+      teardown.push(() => replay.removeEventListener('click', restart));
+    }
   }
 
   /* ------------------------------------- shadowing: the score panel resolves as it enters */
@@ -406,15 +376,16 @@ export function createLandingMotion(root: El): LandingMotionHandle {
       timeline.to(arc, { strokeDashoffset: offset, duration: 1.1, ease: EXPO }, 0);
     }
     if (value && Number.isFinite(target)) {
+      // Starts after the arc so the eye follows ring → number; power2 keeps early digits readable.
       timeline.to(
         counter,
         {
           value: target,
-          duration: 1.1,
-          ease: EXPO,
+          duration: 1.2,
+          ease: 'power2.out',
           onUpdate: () => (value.textContent = String(Math.round(counter.value))),
         },
-        0,
+        0.25,
       );
     }
     if (words.length)
@@ -429,56 +400,60 @@ export function createLandingMotion(root: El): LandingMotionHandle {
     const quiz = q('[data-quiz]');
     if (!quiz) return;
 
+    let frame = 0;
+    const motionContext = gsap.context(() => undefined, quiz);
     const react = (event: Event) => {
       const option = (event.target as El | null)?.closest?.<El>('.vocab-option');
       if (!option || option.hasAttribute('disabled')) return;
       // Angular owns the answer state; animate once the microtask that swaps it in has run.
-      requestAnimationFrame(() => {
-        const feedback = quiz.querySelector<El>('[data-quiz-feedback]');
-        if (feedback) {
-          gsap.fromTo(
-            feedback,
-            { opacity: 0, y: 10, scale: 0.985 },
-            { opacity: 1, y: 0, scale: 1, duration: 0.42, ease: EXPO, overwrite: true },
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() =>
+        motionContext.add(() => {
+          const feedback = quiz.querySelector<El>('[data-quiz-feedback]');
+          if (feedback) {
+            gsap.fromTo(
+              feedback,
+              { opacity: 0, y: 10, scale: 0.985 },
+              { opacity: 1, y: 0, scale: 1, duration: 0.22, ease: EXPO, overwrite: true },
+            );
+          }
+          const answered = quiz.querySelector<El>(
+            '.vocab-option.is-wrong, .vocab-option.is-correct',
           );
-        }
-        const answered = quiz.querySelector<El>('.vocab-option.is-wrong, .vocab-option.is-correct');
-        if (answered)
-          gsap.fromTo(
-            answered,
-            { scale: 0.98 },
-            { scale: 1, duration: 0.35, ease: EXPO, overwrite: true },
-          );
-      });
+          if (answered)
+            gsap.fromTo(
+              answered,
+              { scale: 0.98 },
+              { scale: 1, duration: 0.18, ease: EXPO, overwrite: true },
+            );
+        }),
+      );
+    };
+
+    // Exit animation on the "next" button: collapse the feedback before Angular swaps it out.
+    const onNext = (event: Event) => {
+      const button = (event.target as El | null)?.closest?.<El>('.vocab-next');
+      if (!button) return;
+      const feedback = quiz.querySelector<El>('[data-quiz-feedback]');
+      if (feedback) {
+        gsap.to(feedback, {
+          opacity: 0,
+          y: -6,
+          scale: 0.98,
+          duration: 0.22,
+          ease: 'power2.in',
+          overwrite: true,
+        });
+      }
     };
 
     quiz.addEventListener('click', react);
-    teardown.push(() => quiz.removeEventListener('click', react));
-  }
-
-  /* ------------------------------------------------------------------- magnetic CTAs */
-
-  function magnetics(): void {
-    if (typeof window.matchMedia !== 'function') return;
-    if (!window.matchMedia('(hover: hover) and (pointer: fine)').matches) return;
-    qa('[data-magnetic]').forEach((element) => {
-      const moveX = gsap.quickTo(element, 'x', { duration: 0.45, ease: 'power3.out' });
-      const moveY = gsap.quickTo(element, 'y', { duration: 0.45, ease: 'power3.out' });
-      const onMove = (event: PointerEvent) => {
-        const rect = element.getBoundingClientRect();
-        moveX((event.clientX - (rect.left + rect.width / 2)) * 0.16);
-        moveY((event.clientY - (rect.top + rect.height / 2)) * 0.26);
-      };
-      const onLeave = () => {
-        moveX(0);
-        moveY(0);
-      };
-      element.addEventListener('pointermove', onMove);
-      element.addEventListener('pointerleave', onLeave);
-      teardown.push(() => {
-        element.removeEventListener('pointermove', onMove);
-        element.removeEventListener('pointerleave', onLeave);
-      });
+    quiz.addEventListener('click', onNext);
+    teardown.push(() => {
+      quiz.removeEventListener('click', react);
+      quiz.removeEventListener('click', onNext);
+      cancelAnimationFrame(frame);
+      motionContext.revert();
     });
   }
 

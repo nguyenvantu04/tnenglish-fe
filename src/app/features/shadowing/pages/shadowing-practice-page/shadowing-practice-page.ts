@@ -41,6 +41,7 @@ import {
   ShadowingRecording,
 } from '../../components/shadowing-recorder/shadowing-recorder';
 import { ShadowingScorePanelComponent } from '../../components/shadowing-score-panel/shadowing-score-panel';
+import { WordCaptureDirective } from '../../../wordlist/capture/word-capture.directive';
 
 type PlaybackMode = 'video' | 'audio';
 
@@ -63,6 +64,7 @@ const PLAYBACK_MODE_KEY = 'tnenglish.shadowing.playbackMode';
     YoutubePlayerComponent,
     ShadowingRecorderComponent,
     ShadowingScorePanelComponent,
+    WordCaptureDirective,
   ],
   templateUrl: './shadowing-practice-page.html',
   styleUrl: './shadowing-practice-page.css',
@@ -520,9 +522,9 @@ export class ShadowingPracticePageComponent implements OnInit {
   }
 
   scoreToneClass(score: number): string {
-    if (score >= 80) return 'bg-emerald-50 text-emerald-700';
-    if (score >= 60) return 'bg-amber-50 text-amber-800';
-    return 'bg-rose-50 text-rose-600';
+    if (score >= 80) return 'bg-[var(--color-success-50)] text-[var(--color-success-700)]';
+    if (score >= 60) return 'bg-[var(--color-warning-50)] text-[var(--color-warning-700)]';
+    return 'bg-[var(--color-danger-50)] text-[var(--color-danger-600)]';
   }
 
   deleteAttempt(attempt: ShadowingAttempt): void {

@@ -12,7 +12,7 @@ class Loader implements TranslocoLoader {
       auth: {
         signIn: 'Sign in',
         createAccount: 'Create account',
-        welcomeBack: 'Welcome back',
+        welcomeBack: 'Sign in to keep practising',
         registerHeading: 'Start practicing for free',
         continueAction: 'Continue',
         registerSuccess: 'Registered',
@@ -299,7 +299,7 @@ describe('Auth dialog form', () => {
     expect(fixture.nativeElement.querySelector('.auth-scene')).toBeTruthy();
     // Tiêu đề không được lặp lại nhãn của tab đang chọn.
     expect(fixture.nativeElement.querySelector('.auth-title')?.textContent).toContain(
-      'Welcome back',
+      'Sign in to keep practising',
     );
     expect(
       fixture.nativeElement.querySelector('.auth-segmented .is-active')?.textContent,

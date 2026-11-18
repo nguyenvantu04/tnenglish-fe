@@ -102,7 +102,7 @@ import {
         <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3" aria-busy="true">
           @for (item of [1, 2, 3, 4, 5, 6]; track item) {
             <div
-              class="overflow-hidden rounded-[12px] border border-[var(--color-outline)]/15 bg-[var(--color-surface-bright)]"
+              class="overflow-hidden rounded-xl border border-[var(--color-outline)]/15 bg-[var(--color-surface-bright)]"
             >
               <div class="skeleton aspect-[16/8]"></div>
               <div class="space-y-3 p-5">
@@ -120,7 +120,7 @@ import {
           </button>
         </div>
       } @else if (collections().length === 0) {
-        <div class="app-card flex flex-col items-center rounded-[12px] p-10 text-center">
+        <div class="app-card flex flex-col items-center rounded-xl p-10 text-center">
           <app-stroke-icon name="gamepad" iconClass="h-10 w-10 text-[var(--color-brand-600)]" />
           <h2 class="mt-3 font-display text-xl text-[var(--color-on-surface)]">
             {{ t('vocabNext.gameHub.emptyTitle') }}
@@ -133,13 +133,13 @@ import {
         <ul class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           @for (card of collections(); track card.id) {
             <li
-              class="group overflow-hidden rounded-[12px] border border-[var(--color-outline)]/15 bg-[var(--color-surface-bright)] shadow-sm transition duration-200 motion-reduce:transition-none hover:-translate-y-0.5 hover:shadow-[var(--shadow-card-hover)] motion-reduce:hover:translate-y-0"
+              class="group overflow-hidden rounded-xl border border-[var(--color-outline)]/15 bg-[var(--color-surface-bright)] shadow-sm transition duration-200 motion-reduce:transition-none hover:-translate-y-0.5 hover:shadow-[var(--shadow-card-hover)] motion-reduce:hover:translate-y-0"
             >
               <a [routerLink]="['/vocab', card.slug, 'games']" class="block h-full">
                 <div class="p-5">
                   <div class="flex items-start gap-3">
                     <span
-                      class="grid h-9 w-9 shrink-0 place-items-center rounded-[10px] bg-[var(--color-brand-100)] text-[var(--color-brand-600)]"
+                      class="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-[var(--color-brand-100)] text-[var(--color-brand-600)]"
                       aria-hidden="true"
                     >
                       <app-stroke-icon name="gamepad" iconClass="h-5 w-5" />

@@ -17,7 +17,7 @@ import { SessionFeedback } from './session-feedback';
       <app-study-flashcard [card]="card()" [revealed]="revealed()" [disabled]="disabled()"
         (reveal)="requestReveal()" (play)="play.emit($event)" />
     } @else {
-    <article class="app-card mt-6 rounded-[12px] p-6 sm:p-10">
+    <article class="app-card mt-6 rounded-xl p-6 sm:p-10">
       <p class="mb-4 text-sm font-semibold text-[var(--color-brand-600)]">{{ t('vocabNext.modes.' + mode()) }}</p>
       @if (mode() === 'LISTENING') {
         <div class="mb-4 flex flex-wrap items-center gap-3">
@@ -62,7 +62,7 @@ import { SessionFeedback } from './session-feedback';
           <p class="mt-2 text-sm">{{ card().example }}</p>
         }
         @if (card().imageUrl) {
-          <div class="mt-3 flex h-40 w-full items-center justify-center overflow-hidden rounded-[8px] bg-[var(--color-surface-container)]">
+          <div class="mt-3 flex h-40 w-full items-center justify-center overflow-hidden rounded-lg bg-[var(--color-surface-container)]">
             <img class="max-h-36 max-w-full object-contain" [src]="card().imageUrl" alt="" />
           </div>
         }

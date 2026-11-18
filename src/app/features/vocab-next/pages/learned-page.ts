@@ -166,11 +166,11 @@ export class LearnedPage {
 
   statusBadgeClass(status: string): string {
     if (status === 'MASTERED') {
-      return 'rounded-full px-2.5 py-0.5 text-xs font-semibold bg-emerald-500/15 text-emerald-700';
+      return 'rounded-full px-2.5 py-0.5 text-xs font-semibold bg-[var(--color-success-100)] text-[var(--color-success-700)]';
     }
     if (status === 'REVIEWING') {
-      return 'rounded-full px-2.5 py-0.5 text-xs font-semibold bg-blue-500/15 text-blue-700';
+      return 'rounded-full px-2.5 py-0.5 text-xs font-semibold bg-[var(--color-info-100)] text-[var(--color-info-700)]';
     }
-    return 'rounded-full px-2.5 py-0.5 text-xs font-semibold bg-amber-500/15 text-amber-700';
+    return 'rounded-full px-2.5 py-0.5 text-xs font-semibold bg-[var(--color-warning-100)] text-[var(--color-warning-700)]';
   }
 }

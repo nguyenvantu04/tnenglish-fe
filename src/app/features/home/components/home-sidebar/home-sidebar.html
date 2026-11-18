@@ -27,12 +27,12 @@
       @if (!isCompactDisplay()) {
         <a routerLink="/home" class="flex items-center gap-2.5 pl-2">
           <span
-            class="grid h-9 w-9 place-items-center rounded-[10px] cta-glow text-white text-sm font-bold tracking-tight"
+            class="grid h-9 w-9 place-items-center rounded-xl cta-glow text-white text-sm font-bold tracking-tight"
           >
             TN
           </span>
           <span
-            class="font-display text-[1.1rem] font-bold tracking-tight text-[var(--color-on-surface)]"
+            class="font-display text-lg font-bold tracking-tight text-[var(--color-on-surface)]"
           >
             TN ENGLISH
           </span>
@@ -42,7 +42,7 @@
       <button
         type="button"
         (click)="toggleCollapse()"
-        class="hidden lg:grid h-8 w-8 place-items-center rounded-[8px] text-[var(--color-on-surface-muted)] hover:bg-[var(--color-surface-container)] hover:text-[var(--color-brand-600)] transition"
+        class="hidden lg:grid h-8 w-8 place-items-center rounded-lg text-[var(--color-on-surface-muted)] hover:bg-[var(--color-surface-container)] hover:text-[var(--color-brand-600)] transition"
         [attr.aria-label]="collapsed() ? t('sidebar.expand') : t('sidebar.collapse')"
         [attr.title]="collapsed() ? t('sidebar.expand') : t('sidebar.collapse')"
       >
@@ -63,7 +63,7 @@
       <button
         type="button"
         (click)="closeMobile.emit()"
-        class="grid lg:hidden h-8 w-8 place-items-center rounded-[8px] text-[var(--color-on-surface-muted)] hover:bg-[var(--color-surface-container)] hover:text-[var(--color-brand-600)] transition"
+        class="grid lg:hidden h-8 w-8 place-items-center rounded-lg text-[var(--color-on-surface-muted)] hover:bg-[var(--color-surface-container)] hover:text-[var(--color-brand-600)] transition"
         [attr.aria-label]="t('sidebar.closeMenu')"
       >
         <svg
@@ -87,7 +87,7 @@
         <div class="mt-3">
           @if (group.titleKey && !isCompactDisplay()) {
             <p
-              class="px-3 pt-3 pb-1.5 text-[0.68rem] font-bold uppercase tracking-[0.18em] text-[var(--color-on-surface-muted)]"
+              class="px-3 pt-3 pb-1.5 text-2xs font-bold uppercase tracking-[0.18em] text-[var(--color-on-surface-muted)]"
             >
               {{ t(group.titleKey) }}
             </p>
@@ -98,7 +98,7 @@
                 <button
                   type="button"
                   (click)="setActive(item.route)"
-                  class="group flex w-full items-center gap-3 rounded-[8px] py-2.5 text-sm font-semibold transition"
+                  class="group flex w-full items-center gap-3 rounded-lg py-2.5 text-sm font-semibold transition"
                   [class.px-3]="!isCompactDisplay()"
                   [class.justify-center]="isCompactDisplay()"
                   [class.px-0]="isCompactDisplay()"
@@ -281,12 +281,15 @@
                   <span class="flex-1 text-left" [class.hidden]="isCompactDisplay()">{{
                     t(item.labelKey)
                   }}</span>
-                  @if (item.badge && !isCompactDisplay()) {
-                    <span
-                      class="rounded-full bg-[var(--color-brand-100)] px-2 py-0.5 text-[0.7rem] font-bold text-[var(--color-brand-600)]"
-                    >
-                      {{ item.badge }}
-                    </span>
+                  @if (badgeFor(item); as badge) {
+                    @if (!isCompactDisplay()) {
+                      <span
+                        class="rounded-full bg-[var(--color-brand-100)] px-2 py-0.5 text-2xs font-bold tabular-nums text-[var(--color-brand-600)]"
+                        [attr.aria-label]="t('wordlist.badgeAria', { count: badge })"
+                      >
+                        {{ badge > 99 ? '99+' : badge }}
+                      </span>
+                    }
                   }
                 </button>
               </li>
@@ -305,7 +308,7 @@
         <div
           id="home-sidebar-profile-menu"
           role="menu"
-          class="absolute z-20 overflow-hidden rounded-[10px] border border-[var(--hairline)] bg-[var(--color-surface-bright)] py-1.5 shadow-lg"
+          class="absolute z-20 overflow-hidden rounded-xl border border-[var(--hairline)] bg-[var(--color-surface-bright)] py-1.5 shadow-lg"
           [class]="
             isCompactDisplay()
               ? 'bottom-2 left-full ml-2 w-56'
@@ -398,7 +401,7 @@
               />
             </svg>
             <span class="flex-1 text-left">{{ t('userMenu.language') }}</span>
-            <span class="text-[0.7rem] font-bold uppercase text-[var(--color-on-surface-muted)]">{{
+            <span class="text-2xs font-bold uppercase text-[var(--color-on-surface-muted)]">{{
               currentLang()
             }}</span>
           </button>
@@ -430,7 +433,7 @@
       <button
         type="button"
         (click)="toggleMenu()"
-        class="relative z-20 flex w-full items-center gap-3 rounded-[8px] px-2 py-2 hover:bg-[var(--color-surface-container)] transition"
+        class="relative z-20 flex w-full items-center gap-3 rounded-lg px-2 py-2 hover:bg-[var(--color-surface-container)] transition"
         [class.justify-center]="isCompactDisplay()"
         [attr.title]="isCompactDisplay() ? (user()?.userName ?? '') : null"
         [attr.aria-expanded]="menuOpen()"
@@ -456,7 +459,7 @@
             <p class="text-sm font-bold text-[var(--color-on-surface)]">
               {{ user()?.userName ?? t('home.free') }}
             </p>
-            <p class="text-[0.7rem] font-semibold text-[var(--color-on-surface-muted)]">
+            <p class="text-2xs font-semibold text-[var(--color-on-surface-muted)]">
               {{ user()?.email ?? t('home.free') }}
             </p>
           </div>

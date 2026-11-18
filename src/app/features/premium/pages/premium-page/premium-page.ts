@@ -9,6 +9,7 @@ import { UserService } from '../../../user/services/user-service';
 import { UserResponse } from '../../../user/dto/user.dto';
 import { PremiumService } from '../../services/premium.service';
 import { PremiumPackageType } from '../../dto/premium.dto';
+import { StrokeIcon } from '../../../../shared/components/stroke-icon/stroke-icon';
 
 interface PremiumPackageOption {
   readonly type: PremiumPackageType;
@@ -26,7 +27,7 @@ const ALLOWED_PAYMENT_HOSTS = new Set(['pay.payos.vn']);
 @Component({
   selector: 'app-premium-page',
   standalone: true,
-  imports: [TranslocoDirective, NgClass, HomeSidebarComponent, SpinnerComponent],
+  imports: [StrokeIcon, TranslocoDirective, NgClass, HomeSidebarComponent, SpinnerComponent],
   templateUrl: './premium-page.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

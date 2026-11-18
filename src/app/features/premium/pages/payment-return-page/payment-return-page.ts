@@ -103,14 +103,14 @@ export class PaymentReturnPageComponent implements OnInit {
   statusToneClass(): string {
     switch (this.state()) {
       case 'success':
-        return 'bg-emerald-50 text-emerald-700 border-emerald-200';
+        return 'bg-[var(--color-success-50)] text-[var(--color-success-700)] border-[var(--color-success-200)]';
       case 'pending':
-        return 'bg-amber-50 text-amber-700 border-amber-200';
+        return 'bg-[var(--color-warning-50)] text-[var(--color-warning-700)] border-[var(--color-warning-200)]';
       case 'failed':
       case 'invalid':
-        return 'bg-red-50 text-[var(--color-error,#dc2626)] border-red-200';
+        return 'bg-[var(--color-danger-50)] text-[var(--color-danger-600)] border-[var(--color-danger-200)]';
       default:
-        return 'bg-[var(--color-brand-50)] text-[var(--color-brand-600)] border-[color:rgba(217,45,125,0.22)]';
+        return 'bg-[var(--color-brand-50)] text-[var(--color-brand-600)] border-[var(--color-brand-200)]';
     }
   }
 

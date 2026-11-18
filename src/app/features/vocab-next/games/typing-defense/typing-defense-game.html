@@ -1,6 +1,6 @@
 <section class="w-full" *transloco="let t">
   @if (screen() === 'CONFIG') {
-    <article class="app-card relative mx-auto max-w-2xl rounded-[16px] p-5 text-center sm:p-6">
+    <article class="app-card relative mx-auto max-w-2xl rounded-2xl p-5 text-center sm:p-6">
       <button
         type="button"
         class="absolute right-5 top-5 grid h-8 w-8 place-items-center rounded-full text-[var(--color-on-surface-muted)] hover:bg-[var(--color-brand-50)]"
@@ -30,14 +30,14 @@
       </span>
 
       <div
-        class="mt-4 grid grid-cols-2 gap-1 rounded-[12px] bg-[var(--color-surface-container)] p-1"
+        class="mt-4 grid grid-cols-2 gap-1 rounded-xl bg-[var(--color-surface-container)] p-1"
         role="radiogroup"
         [attr.aria-label]="t('vocabNext.games.typingDefense.modeLabel')"
       >
         <button
           type="button"
           role="radio"
-          class="min-h-11 rounded-[10px] px-3 text-sm font-bold"
+          class="min-h-11 rounded-xl px-3 text-sm font-bold"
           [attr.aria-checked]="mode() === 'PRACTICE'"
           [class.bg-[var(--color-surface-bright)]]="mode() === 'PRACTICE'"
           [class.text-[var(--color-brand-700)]]="mode() === 'PRACTICE'"
@@ -49,7 +49,7 @@
         <button
           type="button"
           role="radio"
-          class="min-h-11 rounded-[10px] px-3 text-sm font-bold"
+          class="min-h-11 rounded-xl px-3 text-sm font-bold"
           [attr.aria-checked]="mode() === 'SURVIVAL'"
           [class.bg-[var(--color-surface-bright)]]="mode() === 'SURVIVAL'"
           [class.text-[var(--color-brand-700)]]="mode() === 'SURVIVAL'"
@@ -117,7 +117,7 @@
         </button>
         <button
           type="button"
-          class="relative min-h-12 rounded-[12px] border border-[var(--color-outline)] px-5 text-sm font-semibold text-[var(--color-brand-700)] hover:bg-[var(--color-brand-50)]"
+          class="relative min-h-12 rounded-xl border border-[var(--color-outline)] px-5 text-sm font-semibold text-[var(--color-brand-700)] hover:bg-[var(--color-brand-50)]"
           (click)="openHowTo()"
         >
           {{ t('vocabNext.games.howToPlay') }}
@@ -133,7 +133,7 @@
           (click)="closeHowTo()"
         >
           <div
-            class="w-full max-w-2xl rounded-[16px] border border-[var(--hairline-strong)] bg-[var(--color-surface-bright)] p-5 shadow-[var(--shadow-card)] sm:p-6"
+            class="w-full max-w-2xl rounded-2xl border border-[var(--hairline-strong)] bg-[var(--color-surface-bright)] p-5 shadow-[var(--shadow-card)] sm:p-6"
             (click)="$event.stopPropagation()"
           >
             <div class="flex items-center justify-between gap-3">
@@ -152,7 +152,7 @@
             </div>
 
             <div
-              class="mt-4 overflow-hidden rounded-[14px] border border-[var(--color-outline)] bg-[var(--color-premium-dark)] select-none"
+              class="mt-4 overflow-hidden rounded-2xl border border-[var(--color-outline)] bg-[var(--color-premium-dark)] select-none"
               aria-hidden="true"
             >
               <div class="relative h-40 overflow-hidden">
@@ -165,12 +165,12 @@
                     [variant]="1"
                   />
                   <span
-                    class="relative z-10 whitespace-nowrap rounded-[8px] bg-[color-mix(in_srgb,var(--color-premium-dark)_86%,transparent)] px-2 py-0.5 text-[11px] font-bold text-[var(--color-surface-bright)]"
+                    class="relative z-10 whitespace-nowrap rounded-lg bg-[color-mix(in_srgb,var(--color-premium-dark)_86%,transparent)] px-2 py-0.5 text-2xs font-bold text-[var(--color-surface-bright)]"
                   >
                     bình tĩnh
                   </span>
                   <span
-                    class="absolute -bottom-6 whitespace-nowrap rounded-full bg-[color-mix(in_srgb,var(--color-premium-dark)_90%,transparent)] px-2.5 py-0.5 font-display text-[11px] font-bold tracking-widest text-[var(--color-surface-bright)]"
+                    class="absolute -bottom-6 whitespace-nowrap rounded-full bg-[color-mix(in_srgb,var(--color-premium-dark)_90%,transparent)] px-2.5 py-0.5 font-display text-2xs font-bold tracking-widest text-[var(--color-surface-bright)]"
                   >
                     <span class="guide-typing-c1 text-[var(--color-brand-200)]">c</span
                     ><span class="guide-typing-m1 text-[var(--color-premium-muted)]">_ </span
@@ -192,7 +192,7 @@
                     [variant]="0"
                   />
                   <span
-                    class="relative z-10 whitespace-nowrap rounded-[8px] bg-[color-mix(in_srgb,var(--color-premium-dark)_84%,transparent)] px-2 py-0.5 text-[10px] font-bold text-[var(--color-surface-bright)]"
+                    class="relative z-10 whitespace-nowrap rounded-lg bg-[color-mix(in_srgb,var(--color-premium-dark)_84%,transparent)] px-2 py-0.5 text-2xs font-bold text-[var(--color-surface-bright)]"
                   >
                     sống động
                   </span>
@@ -219,7 +219,7 @@
                   <span class="text-[var(--color-on-surface-muted)]">· adj · /kɑːm/</span>
                 </span>
                 <span
-                  class="min-w-20 rounded-[8px] border border-[var(--color-brand-400)] bg-[var(--color-brand-50)] px-2.5 py-1 text-center font-display font-bold tracking-widest text-[var(--color-brand-700)]"
+                  class="min-w-20 rounded-lg border border-[var(--color-brand-400)] bg-[var(--color-brand-50)] px-2.5 py-1 text-center font-display font-bold tracking-widest text-[var(--color-brand-700)]"
                 >
                   <span class="guide-typing-c1">c</span><span class="guide-typing-c2">a</span
                   ><span class="guide-typing-c3">l</span><span class="guide-typing-c4">m</span>|
@@ -230,7 +230,7 @@
             <ol class="mt-4 grid gap-3 sm:grid-cols-3">
               @for (step of [1, 2, 3]; track step) {
                 <li
-                  class="rounded-[12px] border border-[var(--hairline-strong)] bg-[var(--color-surface)] p-3.5 text-sm leading-6 text-[var(--color-on-surface)]"
+                  class="rounded-xl border border-[var(--hairline-strong)] bg-[var(--color-surface)] p-3.5 text-sm leading-6 text-[var(--color-on-surface)]"
                 >
                   <span
                     class="mb-2 grid h-7 w-7 place-items-center rounded-full bg-[var(--color-brand-100)] font-bold tabular-nums text-[var(--color-brand-700)]"
@@ -263,7 +263,7 @@
       </div>
     </div>
   } @else if (screen() === 'RESULT') {
-    <article class="app-card mx-auto max-w-3xl rounded-[16px] p-6 sm:p-8">
+    <article class="app-card mx-auto max-w-3xl rounded-2xl p-6 sm:p-8">
       <div class="text-center">
         <h1 class="font-display text-3xl font-extrabold text-[var(--color-on-surface)]">
           {{ t('vocabNext.games.gameComplete') }}
@@ -273,13 +273,13 @@
         </p>
       </div>
       <div class="mt-6 grid grid-cols-2 gap-3 tabular-nums sm:grid-cols-5">
-        <div class="rounded-[12px] bg-[var(--color-surface)] p-3 text-center">
+        <div class="rounded-xl bg-[var(--color-surface)] p-3 text-center">
           <span class="text-xs text-[var(--color-on-surface-muted)]">{{
             t('vocabNext.games.score')
           }}</span>
           <strong class="mt-1 block font-display text-xl">{{ score() }}</strong>
         </div>
-        <div class="rounded-[12px] bg-[var(--color-surface)] p-3 text-center">
+        <div class="rounded-xl bg-[var(--color-surface)] p-3 text-center">
           <span class="text-xs text-[var(--color-on-surface-muted)]">{{
             t('vocabNext.games.typingDefense.recallAccuracy')
           }}</span>
@@ -291,7 +291,7 @@
             }}
           </strong>
         </div>
-        <div class="rounded-[12px] bg-[var(--color-surface)] p-3 text-center">
+        <div class="rounded-xl bg-[var(--color-surface)] p-3 text-center">
           <span class="text-xs text-[var(--color-on-surface-muted)]">{{
             t('vocabNext.games.typingDefense.characterAccuracy')
           }}</span>
@@ -303,14 +303,14 @@
             }}
           </strong>
         </div>
-        <div class="rounded-[12px] bg-[var(--color-surface)] p-3 text-center">
+        <div class="rounded-xl bg-[var(--color-surface)] p-3 text-center">
           <span class="text-xs text-[var(--color-on-surface-muted)]">WPM</span>
           <strong class="mt-1 block font-display text-xl">
             {{ wpm() === null ? t('vocabNext.games.typingDefense.notEnoughData') : wpm() }}
           </strong>
         </div>
         <div
-          class="col-span-2 rounded-[12px] bg-[var(--color-surface)] p-3 text-center sm:col-span-1"
+          class="col-span-2 rounded-xl bg-[var(--color-surface)] p-3 text-center sm:col-span-1"
         >
           <span class="text-xs text-[var(--color-on-surface-muted)]">{{
             t('vocabNext.games.typingDefense.perfectWords')
@@ -320,7 +320,7 @@
       </div>
       <div class="mt-4 grid grid-cols-3 gap-2 text-center tabular-nums">
         <p
-          class="rounded-[10px] bg-[var(--color-brand-50)] px-3 py-2 text-xs text-[var(--color-on-surface-muted)]"
+          class="rounded-xl bg-[var(--color-brand-50)] px-3 py-2 text-xs text-[var(--color-on-surface-muted)]"
         >
           {{ t('vocabNext.games.typingDefense.independentRecall') }}
           <strong class="mt-1 block font-display text-base text-[var(--color-brand-700)]">{{
@@ -328,7 +328,7 @@
           }}</strong>
         </p>
         <p
-          class="rounded-[10px] bg-[var(--color-brand-50)] px-3 py-2 text-xs text-[var(--color-on-surface-muted)]"
+          class="rounded-xl bg-[var(--color-brand-50)] px-3 py-2 text-xs text-[var(--color-on-surface-muted)]"
         >
           {{ t('vocabNext.games.typingDefense.needsReviewCount') }}
           <strong class="mt-1 block font-display text-base text-[var(--color-brand-700)]">{{
@@ -336,7 +336,7 @@
           }}</strong>
         </p>
         <p
-          class="rounded-[10px] bg-[var(--color-brand-50)] px-3 py-2 text-xs text-[var(--color-on-surface-muted)]"
+          class="rounded-xl bg-[var(--color-brand-50)] px-3 py-2 text-xs text-[var(--color-on-surface-muted)]"
         >
           {{ t('vocabNext.games.typingDefense.hintsUsed') }}
           <strong class="mt-1 block font-display text-base text-[var(--color-brand-700)]">{{
@@ -345,11 +345,11 @@
         </p>
       </div>
       @if (reviewWords().length !== 0) {
-        <div class="mt-6 rounded-[12px] border border-rose-300 bg-rose-500/10 p-4">
-          <h2 class="font-display font-bold text-rose-700">
+        <div class="mt-6 rounded-xl border border-[var(--color-danger-300)] bg-[var(--color-danger-50)] p-4">
+          <h2 class="font-display font-bold text-[var(--color-danger-600)]">
             {{ t('vocabNext.games.summary.needsReviewTitle') }}
           </h2>
-          <div class="mt-3 divide-y divide-rose-300/50">
+          <div class="mt-3 divide-y divide-[var(--color-danger-200)]">
             @for (item of reviewWords(); track item.word.id) {
               <div class="flex items-center justify-between gap-3 py-2 text-sm">
                 <span class="font-bold text-[var(--color-on-surface)]">{{ item.word.word }}</span>
@@ -365,7 +365,7 @@
         </button>
         <button
           type="button"
-          class="min-h-11 rounded-[12px] border border-[var(--color-outline)] px-5 font-semibold"
+          class="min-h-11 rounded-xl border border-[var(--color-outline)] px-5 font-semibold"
           (click)="requestLeave()"
         >
           {{ t('vocabNext.games.changeGame') }}
@@ -374,7 +374,7 @@
     </article>
   } @else {
     <header
-      class="mb-2 flex flex-wrap items-center justify-between gap-2 rounded-[12px] border border-[var(--hairline-strong)] bg-[var(--color-surface-bright)] px-3 py-1.5 shadow-[var(--shadow-admin-surface)]"
+      class="mb-2 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--hairline-strong)] bg-[var(--color-surface-bright)] px-3 py-1.5 shadow-[var(--shadow-admin-surface)]"
     >
       <div class="flex items-center gap-2">
         <button
@@ -397,13 +397,13 @@
         >
           {{ t('vocabNext.games.score') }}: {{ score() }}
         </span>
-        <span class="inline-flex items-center gap-1 text-[var(--color-gold-600)]">
+        <span class="inline-flex items-center gap-1 text-[var(--color-gold-700)]">
           <app-stroke-icon name="award" iconClass="h-4 w-4" />
           x{{ combo() }}
         </span>
         @if (mode() === 'SURVIVAL') {
           <span
-            class="inline-flex items-center gap-1 rounded-full bg-rose-500/10 px-2.5 py-1 text-rose-700"
+            class="inline-flex items-center gap-1 rounded-full bg-[var(--color-danger-50)] px-2.5 py-1 text-[var(--color-danger-600)]"
           >
             <app-stroke-icon name="heart" iconClass="h-3.5 w-3.5" />
             {{ lives() }}
@@ -428,12 +428,12 @@
     </header>
 
     <article
-      class="overflow-hidden rounded-[16px] border border-[var(--color-outline)] bg-[var(--color-premium-dark)] shadow-[var(--shadow-card)]"
+      class="overflow-hidden rounded-2xl border border-[var(--color-outline)] bg-[var(--color-premium-dark)] shadow-[var(--shadow-card)]"
     >
       <div class="relative h-[calc(100dvh-238px)] min-h-[340px] max-h-[580px] overflow-hidden">
         @if (tutorialActive()) {
           <div
-            class="absolute inset-x-4 top-3 z-30 mx-auto max-w-lg rounded-[12px] border border-[var(--color-brand-300)] bg-[color-mix(in_srgb,var(--color-premium-dark)_84%,transparent)] px-4 py-2.5 text-center text-xs text-[var(--color-surface-bright)] backdrop-blur-sm sm:text-sm"
+            class="absolute inset-x-4 top-3 z-30 mx-auto max-w-lg rounded-xl border border-[var(--color-brand-300)] bg-[color-mix(in_srgb,var(--color-premium-dark)_84%,transparent)] px-4 py-2.5 text-center text-xs text-[var(--color-surface-bright)] backdrop-blur-sm sm:text-sm"
           >
             <strong class="font-display text-sm sm:text-base">{{
               t('vocabNext.games.typingDefense.tutorialTitle')
@@ -478,7 +478,7 @@
               [variant]="meteorVariant(meteor.id)"
             />
             <span
-              class="relative z-10 max-w-[126px] rounded-[10px] border border-[color-mix(in_srgb,var(--color-brand-200)_28%,transparent)] bg-[color-mix(in_srgb,var(--color-premium-dark)_84%,transparent)] px-2.5 py-1 text-xs font-bold leading-snug text-[var(--color-surface-bright)] shadow-xs backdrop-blur-xs"
+              class="relative z-10 max-w-[126px] rounded-xl border border-[color-mix(in_srgb,var(--color-brand-200)_28%,transparent)] bg-[color-mix(in_srgb,var(--color-premium-dark)_84%,transparent)] px-2.5 py-1 text-xs font-bold leading-snug text-[var(--color-surface-bright)] shadow-xs backdrop-blur-xs"
             >
               {{ meteor.word.meaning }}
             </span>
@@ -498,7 +498,7 @@
           <span
             class="meaning-projectile pointer-events-none absolute z-20 h-3 w-3 rounded-full"
             [class.bg-[var(--color-brand-300)]]="currentShot.hit"
-            [class.bg-rose-400]="!currentShot.hit"
+            [class.bg-[var(--color-danger-500)]]="!currentShot.hit"
             [style.--shot-x.%]="currentShot.x"
             [style.--shot-y.%]="currentShot.y"
           ></span>
@@ -514,7 +514,7 @@
               ></span>
             } @else {
               <span
-                class="meaning-wrong-ring absolute -inset-6 rounded-full border-2 border-rose-400"
+                class="meaning-wrong-ring absolute -inset-6 rounded-full border-2 border-[var(--color-danger-500)]"
               ></span>
             }
           </div>
@@ -538,7 +538,7 @@
             class="absolute inset-0 z-40 grid place-items-center bg-[color-mix(in_srgb,var(--color-premium-dark)_68%,transparent)] p-4"
           >
             <div
-              class="w-full max-w-md rounded-[16px] bg-[var(--color-surface-bright)] p-6 text-center text-[var(--color-on-surface)] shadow-[var(--shadow-card)]"
+              class="w-full max-w-md rounded-2xl bg-[var(--color-surface-bright)] p-6 text-center text-[var(--color-on-surface)] shadow-[var(--shadow-card)]"
             >
               <p class="text-xs font-bold uppercase tracking-wider text-[var(--color-brand-700)]">
                 {{ t('vocabNext.games.typingDefense.answerReveal') }}
@@ -586,7 +586,7 @@
             [attr.aria-label]="t('vocabNext.games.shooter.exitTitle')"
           >
             <div
-              class="w-full max-w-sm rounded-[16px] bg-[var(--color-surface-bright)] p-6 text-[var(--color-on-surface)] shadow-[var(--shadow-card)]"
+              class="w-full max-w-sm rounded-2xl bg-[var(--color-surface-bright)] p-6 text-[var(--color-on-surface)] shadow-[var(--shadow-card)]"
             >
               <h2 class="font-display text-xl font-extrabold">
                 {{ t('vocabNext.games.shooter.exitTitle') }}
@@ -600,7 +600,7 @@
                 </button>
                 <button
                   type="button"
-                  class="min-h-11 rounded-[12px] border border-[var(--color-outline)] px-5 font-semibold"
+                  class="min-h-11 rounded-xl border border-[var(--color-outline)] px-5 font-semibold"
                   (click)="confirmLeave()"
                 >
                   {{ t('vocabNext.games.shooter.confirmExit') }}
@@ -615,7 +615,7 @@
             class="absolute inset-0 z-40 grid place-items-center bg-[color-mix(in_srgb,var(--color-premium-dark)_72%,transparent)] p-4"
           >
             <div
-              class="rounded-[16px] bg-[var(--color-surface-bright)] p-6 text-center text-[var(--color-on-surface)] shadow-[var(--shadow-card)]"
+              class="rounded-2xl bg-[var(--color-surface-bright)] p-6 text-center text-[var(--color-on-surface)] shadow-[var(--shadow-card)]"
             >
               <h2 class="font-display text-xl font-extrabold">
                 {{ t('vocabNext.games.shooter.paused') }}
@@ -637,7 +637,7 @@
           <div class="min-w-0">
             <div class="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
               <span
-                class="text-[11px] font-bold uppercase tracking-wider text-[var(--color-brand-700)]"
+                class="text-2xs font-bold uppercase tracking-wider text-[var(--color-brand-700)]"
               >
                 {{ t('vocabNext.games.typingDefense.clueLabel') }}:
               </span>

@@ -129,8 +129,8 @@ export class ShadowingScorePanelComponent {
   }
 
   chipTone(status: string): string {
-    if (status === 'correct') return 'border-green-500/30 bg-green-500/10 text-green-600';
-    return 'border-red-500/40 bg-red-500/10 text-red-600';
+    if (status === 'correct') return 'border-[var(--color-success-200)] bg-[var(--color-success-50)] text-[var(--color-success-700)]';
+    return 'border-[var(--color-danger-500)] bg-[var(--color-danger-50)] text-[var(--color-danger-600)]';
   }
 
   displayScore(score: number | null | undefined): string {

@@ -1,4 +1,5 @@
-import { afterRenderEffect, ChangeDetectionStrategy, Component, computed, effect, ElementRef, input, output, signal, viewChild } from '@angular/core';
+import { afterRenderEffect, ChangeDetectionStrategy, Component, computed, effect, ElementRef, inject, input, output, signal, viewChild } from '@angular/core';
+import { WordCaptureService } from '../../wordlist/capture/word-capture.service';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { NebularFlipCard } from '../../../shared/vendor/nebular-flip-card/flip-card';
 import { ButtonModule } from 'primeng/button';
@@ -55,7 +56,7 @@ import { SessionViewDto } from '../api/vocabulary-next.models';
                       <span class="mt-6 max-w-lg text-base leading-relaxed text-[var(--color-on-surface-muted)]">{{ card().example }}</span>
                     }
                     @if (card().imageUrl) {
-                      <img class="mt-5 max-h-32 max-w-full rounded-[12px] object-contain" [src]="card().imageUrl" alt="" />
+                      <img class="mt-5 max-h-32 max-w-full rounded-xl object-contain" [src]="card().imageUrl" alt="" />
                     }
                     <span class="mt-8 inline-flex items-center gap-2 text-sm text-[var(--color-on-surface-muted)]">
                       <app-stroke-icon name="refresh" />{{ t('vocabNext.player.backToQuestion') }}
@@ -68,6 +69,13 @@ import { SessionViewDto } from '../api/vocabulary-next.models';
                       <app-stroke-icon name="volume" />
                     </button>
                   }
+                  <button pButton [text]="true" [rounded]="true" type="button" size="small"
+                    class="absolute left-4 top-4 h-8 w-8 before:absolute before:-inset-2 before:content-['']" [disabled]="disabled()"
+                    [attr.aria-label]="t('wordlist.capture.saveWordAria', { word: cardWord() })"
+                    [title]="t('wordlist.capture.saveChip')"
+                    (click)="saveToWordlist($event)">
+                    <app-stroke-icon name="bookmark" />
+                  </button>
                 }
               </div>
           </div>
@@ -88,6 +96,28 @@ export class StudyFlashcard {
   readonly showFront = signal(false);
   readonly flipped = computed(() => this.revealed() && !this.showFront());
   private readonly flipCard = viewChild<ElementRef<HTMLElement>>('flashcardHost');
+  private readonly capture = inject(WordCaptureService);
+  private readonly isReverse = computed(() => (this.card().itemMode ?? this.card().mode) === 'REVERSE');
+  /** Từ tiếng Anh của thẻ: FLASHCARD hỏi từ → nghĩa, REVERSE hỏi nghĩa → từ. */
+  readonly cardWord = computed(() => (this.isReverse() ? this.card().answer : this.card().prompt) ?? '');
+  private readonly cardMeaning = computed(() => (this.isReverse() ? this.card().prompt : this.card().answer) ?? null);
+
+  saveToWordlist(event: MouseEvent): void {
+    event.stopPropagation();
+    const target = event.currentTarget as HTMLElement | null;
+    const rect = target?.getBoundingClientRect();
+    this.capture.open({
+      word: this.cardWord(),
+      meaning: this.cardMeaning(),
+      pronunciation: this.card().ipa,
+      context: this.card().example,
+      source: 'VOCABULARY',
+      sourceRef: this.card().vocabularyId === null ? null : String(this.card().vocabularyId),
+      anchor: rect ? { x: rect.left + rect.width / 2, y: rect.top, bottom: rect.bottom } : null,
+      mode: 'card',
+      returnFocus: target,
+    });
+  }
 
   constructor() {
     effect(() => {

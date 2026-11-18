@@ -12,7 +12,7 @@
   </header>
 
   @if (!identity.userId() || error()?.status === 401) {
-    <article class="app-card mx-auto max-w-md rounded-[12px] p-6 text-center">
+    <article class="app-card mx-auto max-w-md rounded-xl p-6 text-center">
       <a pButton class="min-h-11" routerLink="/auth" [queryParams]="{ next: '/vocab/learned' }">
         {{ t('vocabNext.errors.login') }}
       </a>
@@ -73,7 +73,7 @@
       </button>
     </div>
   } @else if (words().length === 0) {
-    <article class="app-card mx-auto max-w-md rounded-[12px] p-8 text-center">
+    <article class="app-card mx-auto max-w-md rounded-xl p-8 text-center">
       <app-stroke-icon name="book" iconClass="h-10 w-10 text-[var(--color-brand-600)]" />
       <h2 class="mt-4 font-display text-xl font-bold">
         {{ t('vocabNext.learned.empty.title') }}
@@ -89,7 +89,7 @@
     <div class="space-y-3">
       @for (item of words(); track item.progressId) {
         <article
-          class="app-card flex flex-wrap items-center justify-between gap-4 rounded-[12px] p-4 transition hover:shadow-sm"
+          class="app-card flex flex-wrap items-center justify-between gap-4 rounded-xl p-4 transition hover:shadow-sm"
         >
           <div class="min-w-0 flex-1">
             <div class="flex flex-wrap items-center gap-3">

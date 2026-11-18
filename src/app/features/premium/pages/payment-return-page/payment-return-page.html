@@ -3,7 +3,7 @@
     <main class="flex-1">
       <div class="mx-auto flex min-h-full max-w-[760px] items-center px-4 py-8 sm:px-5 lg:px-8">
         <section
-          class="w-full rounded-[20px] border border-[color:rgba(133,115,119,0.18)] bg-[var(--color-surface-bright)] p-6 text-center shadow-[0_18px_60px_-38px_rgba(33,26,28,0.35)] sm:p-8">
+          class="w-full rounded-3xl border border-[var(--hairline)] bg-[var(--color-surface-bright)] p-6 text-center shadow-[var(--shadow-card)] sm:p-8">
           <div class="mx-auto grid h-16 w-16 place-items-center rounded-full border text-2xl font-black" [ngClass]="statusToneClass()">
             @if (state() === 'loading') {
             <app-spinner size="lg" />
@@ -12,7 +12,7 @@
             }
           </div>
 
-          <p class="mt-5 text-[0.72rem] font-black uppercase tracking-[0.22em] text-[var(--color-brand-600)]">
+          <p class="mt-5 text-xs font-black uppercase tracking-[0.22em] text-[var(--color-brand-600)]">
             {{ t('premium.return.eyebrow') }}
           </p>
           <h1 class="mt-2 text-2xl font-black text-[var(--color-on-surface)] sm:text-3xl">
@@ -31,29 +31,29 @@
           <div class="mt-7 flex flex-col justify-center gap-3 sm:flex-row">
             @if (state() === 'success') {
             <a routerLink="/home"
-              class="inline-flex items-center justify-center rounded-[10px] bg-[var(--color-brand-600)] px-5 py-3 text-sm font-black text-white transition hover:bg-[var(--color-brand-700,#be2e6b)]">
+              class="inline-flex items-center justify-center rounded-xl bg-[var(--color-brand-600)] px-5 py-3 text-sm font-black text-white transition hover:bg-[var(--color-brand-700)]">
               {{ t('premium.actions.goToDashboard') }}
             </a>
             <a routerLink="/vocab"
-              class="inline-flex items-center justify-center rounded-[10px] border border-[color:rgba(217,45,125,0.25)] bg-[var(--color-surface-container)] px-5 py-3 text-sm font-black text-[var(--color-brand-600)] transition hover:bg-[var(--color-brand-100)]">
+              class="inline-flex items-center justify-center rounded-xl border border-[var(--color-brand-200)] bg-[var(--color-surface-container)] px-5 py-3 text-sm font-black text-[var(--color-brand-600)] transition hover:bg-[var(--color-brand-100)]">
               {{ t('premium.actions.goToVocab') }}
             </a>
             } @else if (state() === 'pending') {
             <button type="button" (click)="checkAgain()"
-              class="inline-flex items-center justify-center rounded-[10px] bg-[var(--color-brand-600)] px-5 py-3 text-sm font-black text-white transition hover:bg-[var(--color-brand-700,#be2e6b)]">
+              class="inline-flex items-center justify-center rounded-xl bg-[var(--color-brand-600)] px-5 py-3 text-sm font-black text-white transition hover:bg-[var(--color-brand-700)]">
               {{ t('premium.actions.checkAgain') }}
             </button>
             <a routerLink="/home"
-              class="inline-flex items-center justify-center rounded-[10px] border border-[color:rgba(133,115,119,0.22)] px-5 py-3 text-sm font-black text-[var(--color-on-surface-muted)] transition hover:bg-[var(--color-surface-container)]">
+              class="inline-flex items-center justify-center rounded-xl border border-[var(--hairline-strong)] px-5 py-3 text-sm font-black text-[var(--color-on-surface-muted)] transition hover:bg-[var(--color-surface-container)]">
               {{ t('premium.actions.goToDashboard') }}
             </a>
             } @else if (state() !== 'loading') {
             <a routerLink="/home/premium"
-              class="inline-flex items-center justify-center rounded-[10px] bg-[var(--color-brand-600)] px-5 py-3 text-sm font-black text-white transition hover:bg-[var(--color-brand-700,#be2e6b)]">
+              class="inline-flex items-center justify-center rounded-xl bg-[var(--color-brand-600)] px-5 py-3 text-sm font-black text-white transition hover:bg-[var(--color-brand-700)]">
               {{ t('premium.actions.backToPremium') }}
             </a>
             <a routerLink="/home"
-              class="inline-flex items-center justify-center rounded-[10px] border border-[color:rgba(133,115,119,0.22)] px-5 py-3 text-sm font-black text-[var(--color-on-surface-muted)] transition hover:bg-[var(--color-surface-container)]">
+              class="inline-flex items-center justify-center rounded-xl border border-[var(--hairline-strong)] px-5 py-3 text-sm font-black text-[var(--color-on-surface-muted)] transition hover:bg-[var(--color-surface-container)]">
               {{ t('premium.actions.goToDashboard') }}
             </a>
             }

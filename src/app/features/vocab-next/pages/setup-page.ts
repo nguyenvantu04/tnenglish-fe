@@ -28,7 +28,7 @@ const MODES = ['FLASHCARD', 'TYPING', 'LISTENING', 'REVERSE', 'CLOZE', 'MIXED'] 
         <div class="mt-3 grid gap-3 sm:grid-cols-2">
           @for (mode of activeModes; track mode) {
             <label
-              class="app-card flex min-h-11 items-start gap-3 rounded-[12px] p-3"
+              class="app-card flex min-h-11 items-start gap-3 rounded-xl p-3"
               [class.opacity-60]="!available(mode)"
             >
               <p-radiobutton name="studyMode" [value]="mode" [(ngModel)]="selectedMode"

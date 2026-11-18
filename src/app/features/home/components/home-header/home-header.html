@@ -12,7 +12,7 @@
     <button
       type="button"
       (click)="menuClick.emit()"
-      class="mt-1 grid h-10 w-10 shrink-0 place-items-center rounded-[8px] border border-[var(--hairline)] bg-[var(--color-surface-bright)] text-[var(--color-on-surface)] transition hover:bg-[var(--color-surface-container)] lg:hidden"
+      class="mt-1 grid h-10 w-10 shrink-0 place-items-center rounded-lg border border-[var(--hairline)] bg-[var(--color-surface-bright)] text-[var(--color-on-surface)] transition hover:bg-[var(--color-surface-container)] lg:hidden"
       [attr.aria-label]="t('sidebar.openMenu')"
     >
       <svg
@@ -32,7 +32,7 @@
     @if (!compact()) {
       <div class="min-w-0">
         <h1
-          class="font-display flex items-center gap-2 text-[1.35rem] font-bold tracking-tight text-[var(--color-on-surface)] sm:text-[1.5rem] lg:text-[1.75rem]"
+          class="font-display flex items-center gap-2 text-xl font-bold tracking-tight text-[var(--color-on-surface)] sm:text-2xl lg:text-3xl"
         >
           <span class="truncate">{{
             t('home.greeting', { name: userName() || t('home.free') })

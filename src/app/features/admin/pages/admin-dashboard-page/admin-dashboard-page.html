@@ -397,7 +397,7 @@
             [subtitle]="
               t('admin.dashboard.premium.revenueTotalSubtitle', { count: s.premiumPayments })
             "
-            accentClass="bg-emerald-50 text-emerald-700"
+            accentClass="bg-[var(--color-success-50)] text-[var(--color-success-700)]"
           />
           <app-admin-stat-card
             variant="pro"
@@ -410,7 +410,7 @@
                 count: s.premiumPaymentsThisMonth,
               })
             "
-            accentClass="bg-amber-50 text-amber-700"
+            accentClass="bg-[var(--color-warning-50)] text-[var(--color-warning-700)]"
           />
           <app-admin-stat-card
             variant="pro"
@@ -421,7 +421,7 @@
             [subtitle]="
               t('admin.dashboard.premium.activeUsersSubtitle', { count: s.expiredPremiumUsers })
             "
-            accentClass="bg-violet-50 text-violet-700"
+            accentClass="bg-[var(--color-brand-50)] text-[var(--color-brand-700)]"
           />
         </div>
       </section>

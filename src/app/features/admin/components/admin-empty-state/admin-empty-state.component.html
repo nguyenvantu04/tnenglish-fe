@@ -1,12 +1,12 @@
-<div *transloco="let t" class="rounded-xl border border-dashed border-slate-200 bg-white p-8 text-center">
-  <div class="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-lg bg-slate-100 text-slate-500">
+<div *transloco="let t" class="rounded-xl border border-dashed border-[var(--hairline-strong)] bg-[var(--color-surface-bright)] p-8 text-center">
+  <div class="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-lg bg-[var(--color-surface-muted)] text-[var(--color-on-surface-muted)]">
     <svg class="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
       <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
       <polyline points="14 2 14 8 20 8" />
     </svg>
   </div>
-  <h3 class="font-display text-base font-semibold text-slate-900">{{ title() || t('admin.common.noData') }}</h3>
-  <p class="mx-auto mt-1.5 max-w-md text-sm text-slate-500">{{ description() || t('admin.common.noDataDesc') }}</p>
+  <h3 class="font-display text-base font-semibold text-[var(--color-on-surface)]">{{ title() || t('admin.common.noData') }}</h3>
+  <p class="mx-auto mt-1.5 max-w-md text-sm text-[var(--color-on-surface-muted)]">{{ description() || t('admin.common.noDataDesc') }}</p>
   @if (actionLabel()) {
     <button
       type="button"

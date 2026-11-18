@@ -27,6 +27,7 @@ import { API_CONFIG } from '../../../../core/config/api.config';
 import { AuthService } from '../../../../core/services/auth.service';
 import { ToastService } from '../../../../shared/services/toast.service';
 import { safeInternalNext } from '../../../../core/navigation/safe-internal-next';
+import { StrokeIcon } from '../../../../shared/components/stroke-icon/stroke-icon';
 
 export type AuthMode = 'login' | 'register';
 
@@ -42,6 +43,7 @@ export type AuthMode = 'login' | 'register';
     ButtonModule,
     MessageModule,
     DividerModule,
+    StrokeIcon,
   ],
   templateUrl: './auth-page.html',
   styleUrl: './auth-page.css',
@@ -57,6 +59,12 @@ export class AuthPageComponent implements AfterViewInit {
   private readonly destroyRef = inject(DestroyRef);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
 
+  /** Chiều cao (px, bội số 4) các vạch sóng âm trong thẻ nghe chép minh hoạ ở panel trái. */
+  readonly waveform = [
+    8, 12, 20, 16, 28, 24, 12, 20, 32, 24, 16, 8, 12, 24, 28, 20, 12, 16, 24, 12, 8, 16, 20, 12, 8,
+  ];
+  /** Số vạch đã phát — phần đầu câu đã nghe, tô brand; phần còn lại trung tính. */
+  readonly waveformPlayed = 14;
   readonly initialMode = input<AuthMode>('login');
   readonly modeChange = output<AuthMode>();
   readonly mode = signal<AuthMode>('login');

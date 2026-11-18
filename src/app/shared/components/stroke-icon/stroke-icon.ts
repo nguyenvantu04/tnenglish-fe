@@ -24,7 +24,22 @@ export type StrokeIconName =
   | 'keyboard'
   | 'shuffle'
   | 'flag'
-  | 'delete';
+  | 'delete'
+  | 'headphones'
+  | 'mic'
+  | 'mic-off'
+  | 'trophy'
+  | 'lightbulb'
+  | 'party'
+  | 'mail'
+  | 'lock'
+  | 'eye'
+  | 'eye-off'
+  | 'bookmark'
+  | 'bookmark-check'
+  | 'plus'
+  | 'list'
+  | 'alert-circle';
 
 @Component({
   selector: 'app-stroke-icon',

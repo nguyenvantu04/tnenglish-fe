@@ -1,7 +1,7 @@
 <div class="recorder-card" *transloco="let t">
   <!-- Trạng thái: xin quyền bị từ chối -->
   <div *ngIf="state() === 'denied'" class="denied-box" role="alert">
-    <span class="denied-icon" aria-hidden="true">🎤</span>
+    <span class="denied-icon" aria-hidden="true"><app-stroke-icon name="mic-off" iconClass="h-7 w-7" /></span>
     <p class="denied-title">{{ t('shadowing.recorder.denied') }}</p>
     <p class="denied-help">{{ t('shadowing.recorder.deniedHelp') }}</p>
   </div>

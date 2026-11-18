@@ -16,7 +16,7 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      color: var(--color-brand-500, #d92d7d);
+      color: var(--color-brand-500);
       animation: appSpinnerRotate 0.75s linear infinite;
     }
     .spinner-sm svg { width: 1rem; height: 1rem; }

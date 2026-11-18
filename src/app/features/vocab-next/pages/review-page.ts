@@ -53,9 +53,11 @@ const REVIEW_MODES = ['FLASHCARD', 'REVERSE'] as const;
         </div>
       } @else if (stats(); as st) {
         @if (st.dueToday > 0) {
-          <article class="app-card rounded-[12px] p-6 text-center">
+          <article class="app-card rounded-xl p-6 text-center">
             <app-stroke-icon name="clock" iconClass="h-10 w-10 text-[var(--color-brand-600)]" />
-            <h2 class="mt-3 font-display text-2xl font-bold tabular-nums text-[var(--color-on-surface)]">
+            <h2
+              class="mt-3 font-display text-2xl font-bold tabular-nums text-[var(--color-on-surface)]"
+            >
               {{ t('vocabNext.review.dueCount', { count: st.dueToday }) }}
             </h2>
             <p class="mt-1 text-sm text-[var(--color-on-surface-muted)]">
@@ -69,21 +71,31 @@ const REVIEW_MODES = ['FLASHCARD', 'REVERSE'] as const;
               <div class="mt-3 grid gap-2 sm:grid-cols-2">
                 @for (m of modes; track m) {
                   <label
-                    class="flex min-h-11 items-center gap-3 rounded-[10px] border border-[var(--color-outline)] p-3 cursor-pointer"
+                    class="flex min-h-11 items-center gap-3 rounded-xl border border-[var(--color-outline)] p-3 cursor-pointer"
                   >
-                    <p-radiobutton name="reviewMode" [value]="m" [(ngModel)]="selectedMode"
-                      [ariaLabel]="t('vocabNext.modes.' + m)" />
+                    <p-radiobutton
+                      name="reviewMode"
+                      [value]="m"
+                      [(ngModel)]="selectedMode"
+                      [ariaLabel]="t('vocabNext.modes.' + m)"
+                    />
                     <span>
                       <span class="block text-sm font-medium">{{ t('vocabNext.modes.' + m) }}</span>
-                      <span class="mt-1 block text-sm text-[var(--color-on-surface-muted)]">{{ t('vocabNext.setup.descriptions.' + m) }}</span>
+                      <span class="mt-1 block text-sm text-[var(--color-on-surface-muted)]">{{
+                        t('vocabNext.setup.descriptions.' + m)
+                      }}</span>
                     </span>
                   </label>
                 }
               </div>
             </fieldset>
 
-            <p class="mb-4 text-sm text-[var(--color-on-surface-muted)]">{{ t('vocabNext.setup.srsNote') }}</p>
-            <button pButton data-start-review
+            <p class="mb-4 text-sm text-[var(--color-on-surface-muted)]">
+              {{ t('vocabNext.setup.srsNote') }}
+            </p>
+            <button
+              pButton
+              data-start-review
               type="button"
               class="min-h-11 w-full sm:w-auto px-8"
               [disabled]="starting()"
@@ -94,10 +106,13 @@ const REVIEW_MODES = ['FLASHCARD', 'REVERSE'] as const;
           </article>
         } @else {
           <article
-            class="app-card mx-auto max-w-md rounded-[12px] border-emerald-500/30 bg-emerald-500/5 p-8 text-center"
+            class="app-card mx-auto max-w-md rounded-xl border-[var(--color-success-200)] bg-[var(--color-success-50)] p-8 text-center"
           >
-            <span class="text-4xl">🎉</span>
-            <h2 class="mt-3 font-display text-2xl font-bold text-emerald-700 ">
+            <span
+              class="mx-auto grid h-14 w-14 place-items-center rounded-2xl bg-[var(--color-success-50)] text-[var(--color-success-700)]"
+              ><app-stroke-icon name="party" iconClass="h-7 w-7"
+            /></span>
+            <h2 class="mt-3 font-display text-2xl font-bold text-[var(--color-success-700)] ">
               {{ t('vocabNext.review.allCaughtUp') }}
             </h2>
             <p class="mt-2 text-sm text-[var(--color-on-surface-muted)]">
@@ -108,10 +123,7 @@ const REVIEW_MODES = ['FLASHCARD', 'REVERSE'] as const;
               <a pButton class="min-h-11" routerLink="/vocab">
                 {{ t('vocabNext.review.exploreBtn') }}
               </a>
-              <a
-                pButton [outlined]="true" class="min-h-11"
-                routerLink="/vocab/learned"
-              >
+              <a pButton [outlined]="true" class="min-h-11" routerLink="/vocab/learned">
                 {{ t('vocabNext.hub.learned') }}
               </a>
             </div>

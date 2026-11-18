@@ -4,7 +4,7 @@
   }
 
   <aside
-    class="admin-sidebar flex h-full shrink-0 flex-col border-r border-[var(--color-outline)]/10 bg-[color:rgba(255,255,255,0.98)] transition-[width,transform] duration-300 max-lg:fixed max-lg:inset-y-0 max-lg:left-0 max-lg:z-40 max-lg:h-dvh lg:relative lg:z-auto"
+    class="admin-sidebar flex h-full shrink-0 flex-col border-r border-[var(--color-outline)]/10 bg-[var(--color-surface-bright)] transition-[width,transform] duration-300 max-lg:fixed max-lg:inset-y-0 max-lg:left-0 max-lg:z-40 max-lg:h-dvh lg:relative lg:z-auto"
     [class.w-[248px]]="mobileOpen() || !collapsed()"
     [class.w-[72px]]="collapsed() && !mobileOpen()"
     [class.max-lg:-translate-x-full]="!mobileOpen()"
@@ -22,7 +22,7 @@
             <p class="truncate text-sm font-semibold text-[var(--color-on-surface)]">
               {{ t('admin.brand.title') }}
             </p>
-            <p class="text-[11px] text-[var(--color-on-surface-muted)]">
+            <p class="text-2xs text-[var(--color-on-surface-muted)]">
               {{ t('admin.brand.workspace') }}
             </p>
           </div>
@@ -209,7 +209,7 @@
               <p class="truncate text-sm font-semibold text-[var(--color-on-surface)]">
                 {{ userName() ?? 'Admin' }}
               </p>
-              <p class="truncate text-[11px] text-[var(--color-on-surface-muted)]">
+              <p class="truncate text-2xs text-[var(--color-on-surface-muted)]">
                 {{ userEmail() ?? '' }}
               </p>
             </div>
@@ -218,6 +218,7 @@
               (click)="logout()"
               class="shrink-0 rounded-lg p-2 text-[var(--color-on-surface-muted)] transition-colors hover:bg-[var(--color-surface-bright)] hover:text-[var(--color-danger-600)]"
               [title]="t('common.logout')"
+          [attr.aria-label]="t('common.logout')"
             >
               <svg
                 class="h-4 w-4"
@@ -239,6 +240,7 @@
               (click)="logout()"
               class="ml-auto shrink-0 rounded-lg p-1.5 text-[var(--color-on-surface-muted)] transition-colors hover:bg-[var(--color-surface-bright)] hover:text-[var(--color-danger-600)]"
               [title]="t('common.logout')"
+          [attr.aria-label]="t('common.logout')"
             >
               <svg
                 class="h-3.5 w-3.5"

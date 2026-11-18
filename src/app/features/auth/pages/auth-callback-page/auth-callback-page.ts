@@ -9,7 +9,7 @@ import { AuthService } from '../../../../core/services/auth.service';
   standalone: true,
   template: `
     <div class="aurora-bg flex min-h-screen items-center justify-center px-6">
-      <div class="glass w-full max-w-md rounded-[20px] p-8 text-center">
+      <div class="glass w-full max-w-md rounded-3xl p-8 text-center">
         <p class="text-sm font-medium text-[var(--color-brand-600)]">Đăng nhập Google</p>
         <h1 class="mt-2 font-display text-3xl font-semibold text-[var(--color-on-surface)]">
           Đang hoàn tất đăng nhập...

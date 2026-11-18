@@ -11,6 +11,7 @@ import {
 import { CommonModule } from '@angular/common';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { pickRecorderMime } from '../../utils/recorder-mime';
+import { StrokeIcon } from '../../../../shared/components/stroke-icon/stroke-icon';
 
 export interface ShadowingRecording {
 	blob: Blob;
@@ -28,7 +29,7 @@ type RecorderState = 'idle' | 'recording' | 'recorded' | 'denied' | 'error';
 @Component({
 	selector: 'app-shadowing-recorder',
 	standalone: true,
-	imports: [CommonModule, TranslocoDirective],
+	imports: [StrokeIcon, CommonModule, TranslocoDirective],
 	templateUrl: './shadowing-recorder.html',
 	styleUrl: './shadowing-recorder.css',
 	changeDetection: ChangeDetectionStrategy.OnPush,

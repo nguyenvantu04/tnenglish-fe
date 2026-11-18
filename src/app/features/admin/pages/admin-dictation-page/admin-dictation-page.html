@@ -333,6 +333,8 @@
               >
             </div>
             <button
+              type="button"
+              [attr.aria-label]="t('common.close')"
               (click)="detailItem.set(null)"
               class="shrink-0 rounded-lg p-2 text-[var(--color-on-surface-muted)] hover:bg-[var(--color-surface)]"
             >
@@ -353,7 +355,7 @@
 
           @if (detail.status === 'PROCESSING') {
             <p
-              class="mt-4 flex items-center gap-2 rounded-xl bg-blue-50 px-4 py-3 text-sm text-blue-700"
+              class="mt-4 flex items-center gap-2 rounded-xl bg-[var(--color-info-50)] px-4 py-3 text-sm text-[var(--color-info-700)]"
             >
               <span
                 class="h-4 w-4 shrink-0 animate-spin rounded-full border-2 border-current border-t-transparent"
@@ -362,7 +364,7 @@
               {{ t('admin.dictation.processingNote') }}
             </p>
           } @else if (detail.status === 'FAILED') {
-            <p class="mt-4 rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700">
+            <p class="mt-4 rounded-xl bg-[var(--color-danger-50)] px-4 py-3 text-sm text-[var(--color-danger-600)]">
               {{ t('admin.dictation.failedNote') }}
             </p>
           }

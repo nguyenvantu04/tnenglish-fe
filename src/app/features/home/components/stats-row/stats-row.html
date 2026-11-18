@@ -37,7 +37,7 @@
         </span>
         <div class="flex-1 min-w-0">
             <div class="flex items-baseline gap-1.5">
-                <span class="font-display text-[1.35rem] font-bold leading-none text-[var(--color-on-surface)]">{{
+                <span class="font-display text-xl font-bold leading-none text-[var(--color-on-surface)]">{{
                     s.value }}</span>
                 @if (s.unitKey) {
                 <span class="text-xs font-semibold text-[var(--color-on-surface-muted)]">{{ t(s.unitKey) }}</span>
@@ -51,7 +51,7 @@
             </div>
             }
             @if (s.progressCurrent !== undefined && s.progressGoal !== undefined) {
-            <p class="mt-1 text-[0.7rem] font-semibold text-[var(--color-on-surface-muted)]">
+            <p class="mt-1 text-2xs font-semibold text-[var(--color-on-surface-muted)]">
                 {{ s.progressCurrent }}/{{ s.progressGoal }} {{ t('statsRow.minutes') }}
             </p>
             }
