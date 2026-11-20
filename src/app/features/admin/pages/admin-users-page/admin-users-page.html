@@ -10,112 +10,74 @@
         </p>
       </div>
       <div
-        class="shrink-0 self-start rounded-full bg-white px-4 py-2 text-sm font-medium text-[var(--color-on-surface-muted)] shadow-[var(--shadow-admin-surface)]"
+        class="shrink-0 self-start rounded-full bg-[var(--color-surface-bright)] px-4 py-2 text-sm font-medium text-[var(--color-on-surface-muted)] shadow-[var(--shadow-admin-surface)]"
       >
         {{ t('admin.users.totalUsers', { count: totalElements() }) }}
       </div>
     </div>
 
-    <div class="admin-toolbar-card">
-      <div class="grid gap-4 xl:grid-cols-[minmax(260px,1fr)_minmax(420px,auto)_auto] xl:items-end">
-        <label
-          class="field flex min-h-11 w-full min-w-0 items-center gap-3 rounded-xl bg-white px-4 py-3"
+    <app-admin-search-filters
+      [title]="t('admin.users.filters.title')"
+      [description]="t('admin.users.filters.description')"
+      [searchPlaceholder]="t('admin.users.searchPlaceholder')"
+      [(keyword)]="keyword"
+      [searchDisabled]="actionBusy()"
+      [activeFilters]="activeFilterChips()"
+      (search)="search()"
+      (removeFilter)="removeFilter($event)"
+      (resetAll)="resetFilters()"
+    >
+      <div filters class="contents">
+        <ng-select
+          class="w-full sm:w-44"
+          [items]="roleOptions()"
+          bindLabel="label"
+          bindValue="value"
+          [ngModel]="roleFilter()"
+          (ngModelChange)="roleFilter.set($event); search()"
+          [disabled]="actionBusy()"
+          [clearable]="false"
+          [searchable]="false"
+          [ariaLabel]="t('admin.users.filters.role')"
+        />
+
+        <ng-select
+          class="w-full sm:w-44"
+          [items]="planOptions()"
+          bindLabel="label"
+          bindValue="value"
+          [ngModel]="planFilter()"
+          (ngModelChange)="planFilter.set($event); search()"
+          [disabled]="actionBusy()"
+          [clearable]="false"
+          [searchable]="false"
+          [ariaLabel]="t('admin.users.filters.plan')"
+        />
+
+        <ng-select
+          class="w-full sm:w-44"
+          [items]="statusOptions()"
+          bindLabel="label"
+          bindValue="value"
+          [ngModel]="statusFilter()"
+          (ngModelChange)="statusFilter.set($event); search()"
+          [disabled]="actionBusy()"
+          [clearable]="false"
+          [searchable]="false"
+          [ariaLabel]="t('admin.users.filters.status')"
+        />
+
+        <button
+          type="button"
+          (click)="search()"
+          [disabled]="actionBusy()"
+          class="inline-flex h-10 items-center gap-2 rounded-xl bg-[var(--color-brand-500)] px-4 text-sm font-semibold text-white transition-colors hover:bg-[var(--color-brand-600)] focus-visible:outline-2 focus-visible:outline-[var(--color-brand-500)] disabled:cursor-not-allowed disabled:opacity-50"
         >
-          <svg
-            class="h-4 w-4 shrink-0 text-[var(--color-on-surface-muted)]"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="2"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-          >
-            <circle cx="11" cy="11" r="8" />
-            <path d="M21 21l-4.35-4.35" />
-          </svg>
-          <input
-            type="text"
-            [placeholder]="t('admin.users.searchPlaceholder')"
-            class="w-full bg-transparent text-sm outline-none"
-            [ngModel]="keyword()"
-            (ngModelChange)="keyword.set($event)"
-            (keyup.enter)="search()"
-            [disabled]="actionBusy()"
-          />
-        </label>
-
-        <div class="grid gap-3 sm:grid-cols-3">
-          <div>
-            <span class="block text-xs font-semibold text-[var(--color-on-surface-muted)]">
-              {{ t('admin.users.filters.role') }}
-            </span>
-            <ng-select
-              class="mt-1"
-              appendTo="body"
-              [items]="roleOptions()"
-              bindLabel="label"
-              bindValue="value"
-              [ngModel]="roleFilter()"
-              (ngModelChange)="roleFilter.set($event ?? '')"
-              [clearable]="false"
-              [searchable]="false"
-              [disabled]="actionBusy()"
-            ></ng-select>
-          </div>
-          <div>
-            <span class="block text-xs font-semibold text-[var(--color-on-surface-muted)]">
-              {{ t('admin.users.filters.plan') }}
-            </span>
-            <ng-select
-              class="mt-1"
-              appendTo="body"
-              [items]="planOptions()"
-              bindLabel="label"
-              bindValue="value"
-              [ngModel]="planFilter()"
-              (ngModelChange)="planFilter.set($event ?? '')"
-              [clearable]="false"
-              [searchable]="false"
-              [disabled]="actionBusy()"
-            ></ng-select>
-          </div>
-          <div>
-            <span class="block text-xs font-semibold text-[var(--color-on-surface-muted)]">
-              {{ t('admin.users.filters.status') }}
-            </span>
-            <ng-select
-              class="mt-1"
-              appendTo="body"
-              [items]="statusOptions()"
-              bindLabel="label"
-              bindValue="value"
-              [ngModel]="statusFilter()"
-              (ngModelChange)="statusFilter.set($event ?? '')"
-              [clearable]="false"
-              [searchable]="false"
-              [disabled]="actionBusy()"
-            ></ng-select>
-          </div>
-        </div>
-
-        <div class="grid grid-cols-2 gap-2 sm:flex sm:justify-end">
-          <button
-            (click)="search()"
-            [disabled]="actionBusy()"
-            class="min-h-11 whitespace-nowrap rounded-xl bg-[var(--color-brand-500)] px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[var(--color-brand-600)] disabled:cursor-not-allowed disabled:opacity-50"
-          >
-            {{ t('admin.common.search') }}
-          </button>
-          <button
-            (click)="resetFilters()"
-            [disabled]="actionBusy()"
-            class="min-h-11 whitespace-nowrap rounded-xl border border-[var(--color-outline)]/12 bg-white px-5 py-2.5 text-sm font-semibold text-[var(--color-on-surface)] transition-colors hover:bg-[var(--color-surface)] disabled:cursor-not-allowed disabled:opacity-50"
-          >
-            {{ t('admin.common.reset') }}
-          </button>
-        </div>
+          <app-stroke-icon name="search" iconClass="h-4 w-4" />
+          <span>{{ t('admin.common.search') }}</span>
+        </button>
       </div>
-    </div>
+    </app-admin-search-filters>
 
     @if (loading()) {
       <div class="space-y-3">
@@ -366,7 +328,11 @@
           [currentPage]="page()"
           [totalPages]="totalPages()"
           [totalElements]="totalElements()"
+          [pageSize]="size()"
+          [showPageSize]="true"
+          [busy]="loading() || actionBusy()"
           (pageChange)="onPageChange($event)"
+          (pageSizeChange)="onPageSizeChange($event)"
         />
       </div>
     }
@@ -401,6 +367,7 @@
               class="mt-2"
               appendTo="body"
               [items]="packageOptions()"
+              [ariaLabel]="t('admin.users.premiumPackageLabel')"
               bindLabel="label"
               bindValue="value"
               [ngModel]="selectedPackage()"

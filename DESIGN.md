@@ -25,7 +25,7 @@
 | R5  | **Reduced-motion**                    | Animation/transition mới phải được tắt trong khối `@media (prefers-reduced-motion: reduce)` của `styles.css`.                                                                                                                       |
 | R6  | **tabular-nums**                      | KPI, bảng số, giá, thời lượng, điểm, đồng hồ đếm.                                                                                                                                                                                   |
 | R7  | **Semantic chỉ cho trạng thái**       | `danger/success/warning/info` chỉ cho feedback & trạng thái. CẤM `rose-*` (gần brand hồng), CẤM `slate/gray/zinc` (lệch tông ấm).                                                                                                   |
-| R8  | **Cascade Layers**                    | Mọi rule toàn cục nằm trong `@theme` / `@layer base` / `@layer components` / `@utility`. Ngoại lệ duy nhất: override ng-select (xem §6).                                                                                            |
+| R8  | **Cascade Layers**                    | Mọi rule toàn cục nằm trong `@theme` / `@layer base` / `@layer components` / `@utility`. Vendor ng-select ở layer `primeng`, adapter ở `components`.                                                                                |
 | R9  | **i18n transloco**                    | Mọi chuỗi UI qua transloco; không hard-code, không `t('key') \|\| 'fallback'`.                                                                                                                                                      |
 | R10 | **Light-only + isolation**            | `color-scheme: light`; field trong glass/aurora dùng `isolation: isolate`.                                                                                                                                                          |
 | R11 | **Form Controls**                     | Pattern A wrapper `.field` (con headless) · Pattern B standalone `field-control`. CẤM `.field` trên `<input>`.                                                                                                                      |
@@ -289,7 +289,7 @@ Thứ bậc: tối đa **1 nút primary** mỗi nhóm hành động; nút phụ 
 ### 2.2 Form controls (R11)
 
 - **Pattern A** `.field`: container `rgba(255,255,255,.85)`, viền `outline`, radius 12px, `min-h-11`; `:focus-within` → viền `brand-500` + `--focus-ring-field`. Con: `w-full bg-transparent outline-none border-none shadow-none`.
-- **Pattern B** `field-control` / `select-styled`: tự sở hữu viền + ring qua `:focus-visible`.
+- **Pattern B** `field-control`: input/textarea độc lập tự sở hữu viền + ring qua `:focus-visible`; dropdown dùng contract §2.2.1.
 - Label luôn hiển thị phía trên (không dùng placeholder thay label). Lỗi: chữ `danger-600` dưới field + `aria-describedby`, viền `danger-600`; placeholder giữ màu muted.
 
 ```html
@@ -304,6 +304,14 @@ Thứ bậc: tối đa **1 nút primary** mỗi nhóm hành động; nút phụ 
   />
 </div>
 ```
+
+### 2.2.1 Dropdown chọn giá trị — chuẩn thống nhất toàn ứng dụng
+
+- Dùng `ng-select` cho bộ lọc, form và dropdown chọn trang/số dòng; không dùng native `<select>` hoặc `p-select` song song.
+- Trigger mặc định **40px**, bo **12px** (`--radius-token`), viền `outline`; popup bo **12px**, viền `hairline-strong`, shadow `--shadow-card-hover`, cách trigger **8px**; option cao tối thiểu **36px**, bo **8px**.
+- Hover dùng `surface-muted`; selected dùng `brand-50` / `brand-700`; option focused có viền trong brand-500; trigger sở hữu một focus ring `--focus-ring-field`; disabled không tương tác.
+- Gắn label bằng `labelForId` hoặc `ariaLabel`, giữ Arrow/Enter/Escape/Tab của thư viện; dùng `DropdownDefaultsDirective` để dịch thông báo/ARIA và đưa popup ra body tránh clipping.
+- Vendor theme nhập bằng `@import ... layer(primeng)` trong `styles.css`; adapter nằm trong `@layer components`, không thêm override unlayered.
 
 ### 2.3 Banner (đã có trong `styles.css`)
 
@@ -423,7 +431,7 @@ Icon đứng một mình trong nút: nút phải có `aria-label` (qua transloco
 
 | Mục                                                              | Trạng thái                                                                                                                                                     |
 | ---------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Override ng-select (~24 rule) unlayered cuối `styles.css`        | **Cố ý**: `default.theme.css` của ng-select nạp unlayered qua `angular.json`, rule layered không thể thắng. Gỡ khi bỏ theme mặc định.                          |
+| Adapter ng-select trong `styles.css`                             | Đã chuẩn hóa: vendor theme ở layer `primeng`, adapter ở layer `components`; không còn ngoại lệ unlayered.                                                      |
 | `!important` trong adapter Nebular/PrimeNG & khối reduced-motion | Cố ý (thắng style inline/unlayered của thư viện). Không thêm mới ngoài 2 vùng này.                                                                             |
 | `landing-page/*` (trang marketing)                               | Được loại khỏi W6–W9 của lint: đang có người khác refactor riêng theo `docs/landing-art-direction-v2.md`. Khi xong, bỏ loại trừ trong `tools/design-lint.cjs`. |
 | Spacing lẻ (`py-2.5`, `px-3.5`, `gap-1.5`)                       | Chấp nhận trong control compact (cân thị giác); không dùng cho layout/section.                                                                                 |

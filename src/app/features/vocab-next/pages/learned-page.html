@@ -1,24 +1,156 @@
 <section class="vocab-page space-y-6" *transloco="let t">
-  <header><a pButton [text]="true" size="small" routerLink="/vocab"><app-stroke-icon name="arrow-left" iconClass="h-4 w-4" />{{ t('vocabNext.common.back') }}</a><h1 class="mt-3 font-display text-3xl font-semibold">{{ t('vocabNext.learned.title') }}</h1>@if (identity.userId() && !loading() && !error()) { <p class="mt-2 text-sm tabular-nums text-[var(--color-on-surface-muted)]">{{ t('vocabNext.learned.subtitle', { count: totalWords() }) }}</p> }</header>
-  @if (!identity.userId() || error()?.status === 401) { <p-card styleClass="text-center"><a pButton routerLink="/auth" [queryParams]="{ next: '/vocab/learned' }">{{ t('vocabNext.errors.login') }}</a></p-card> }
-  @else {
+  <header>
+    <a pButton [text]="true" size="small" routerLink="/vocab"
+      ><app-stroke-icon name="arrow-left" iconClass="h-4 w-4" />{{ t('vocabNext.common.back') }}</a
+    >
+    <h1 class="mt-3 font-display text-3xl font-semibold">{{ t('vocabNext.learned.title') }}</h1>
+    @if (identity.userId() && !loading() && !error()) {
+      <p class="mt-2 text-sm tabular-nums text-[var(--color-on-surface-muted)]">
+        {{ t('vocabNext.learned.subtitle', { count: totalWords() }) }}
+      </p>
+    }
+  </header>
+  @if (!identity.userId() || error()?.status === 401) {
+    <p-card styleClass="text-center"
+      ><a pButton routerLink="/auth" [queryParams]="{ next: '/vocab/learned' }">{{
+        t('vocabNext.errors.login')
+      }}</a></p-card
+    >
+  } @else {
     <div class="flex flex-wrap items-end justify-between gap-4">
-      <div class="min-w-0"><p id="learned-filter-label" class="mb-2 text-sm font-medium">{{ t('vocabNext.learned.statusLabel') }}</p><p-selectbutton [options]="filterTabs" optionValue="key" optionLabel="key" [ngModel]="filter()" (ngModelChange)="setFilter($event)" [allowEmpty]="false" ariaLabelledBy="learned-filter-label"><ng-template #item let-tab><span class="text-xs sm:text-sm">{{ t('vocabNext.learned.status.' + tab.key) }}</span></ng-template></p-selectbutton></div>
-      <div class="w-full sm:w-48"><label class="mb-2 block text-sm font-medium" for="learned-sort">{{ t('vocabNext.learned.sort.label') }}</label><p-select inputId="learned-sort" class="w-full" [options]="sortOptions()" optionLabel="label" optionValue="value" [ngModel]="sort()" (ngModelChange)="setSort($event)" /></div>
+      <div class="min-w-0">
+        <p id="learned-filter-label" class="mb-2 text-sm font-medium">
+          {{ t('vocabNext.learned.statusLabel') }}
+        </p>
+        <p-selectbutton
+          [options]="filterTabs"
+          optionValue="key"
+          optionLabel="key"
+          [ngModel]="filter()"
+          (ngModelChange)="setFilter($event)"
+          [allowEmpty]="false"
+          ariaLabelledBy="learned-filter-label"
+          ><ng-template #item let-tab
+            ><span class="text-xs sm:text-sm">{{
+              t('vocabNext.learned.status.' + tab.key)
+            }}</span></ng-template
+          ></p-selectbutton
+        >
+      </div>
+      <div class="w-full sm:w-48">
+        <label class="mb-2 block text-sm font-medium" for="learned-sort">{{
+          t('vocabNext.learned.sort.label')
+        }}</label
+        ><ng-select
+          labelForId="learned-sort"
+          class="w-full"
+          [items]="sortOptions()"
+          bindLabel="label"
+          bindValue="value"
+          [ngModel]="sort()"
+          (ngModelChange)="setSort($event)"
+          [clearable]="false"
+          [searchable]="false"
+        />
+      </div>
     </div>
-    @if (loading()) { <p role="status">{{ t('vocabNext.common.loading') }}</p> }
-    @else if (error()) { <div class="banner-error" role="alert"><p>{{ t('vocabNext.errors.generic') }}</p><button pButton type="button" class="mt-3" (click)="load()">{{ t('vocabNext.player.retry') }}</button></div> }
-    @else {
+    @if (loading()) {
+      <p role="status">{{ t('vocabNext.common.loading') }}</p>
+    } @else if (error()) {
+      <div class="banner-error" role="alert">
+        <p>{{ t('vocabNext.errors.generic') }}</p>
+        <button pButton type="button" class="mt-3" (click)="load()">
+          {{ t('vocabNext.player.retry') }}
+        </button>
+      </div>
+    } @else {
       <p-dataview [value]="words()">
-        <ng-template #list let-items><div class="divide-y divide-[var(--hairline)]">@for (item of items; track item.progressId) {
-          <article class="flex flex-wrap items-center justify-between gap-4 p-5">
-            <div class="min-w-0 flex-1"><div class="flex flex-wrap items-center gap-3"><h2 class="break-words font-display text-lg font-semibold">{{ item.word }}</h2>@if (item.pronunciation) { <span class="font-ipa text-sm text-[var(--color-on-surface-muted)]">{{ item.pronunciation }}</span> }@if (item.partOfSpeech) { <span class="text-xs lowercase text-[var(--color-on-surface-muted)]">{{ item.partOfSpeech }}</span> }<span [class]="statusBadgeClass(item.status)">{{ t('vocabNext.learned.status.' + item.status) }}</span></div><p class="mt-2 text-base">{{ item.meaning }}</p><p class="mt-2 text-xs text-[var(--color-on-surface-muted)]">{{ item.collectionName }} / {{ item.wordSetName }}</p></div>
-            @if (item.audioUrl) { <button pButton type="button" size="small" [outlined]="true" (click)="playAudio(item.audioUrl)"><app-stroke-icon name="volume" iconClass="h-4 w-4" />{{ t('vocabNext.player.play') }}</button> }
-          </article>
-        }</div></ng-template>
-        <ng-template #emptymessage><p-card styleClass="text-center"><div class="py-6"><app-stroke-icon name="book" iconClass="mx-auto h-10 w-10 text-[var(--color-brand-600)]" /><h2 class="mt-4 font-display text-xl font-semibold">{{ t('vocabNext.learned.empty.title') }}</h2><p class="mt-2 text-sm text-[var(--color-on-surface-muted)]">{{ t('vocabNext.learned.empty.description') }}</p><a pButton class="mt-6" routerLink="/vocab">{{ t('vocabNext.learned.empty.cta') }}</a></div></p-card></ng-template>
+        <ng-template #list let-items
+          ><div class="divide-y divide-[var(--hairline)]">
+            @for (item of items; track item.progressId) {
+              <article class="flex flex-wrap items-center justify-between gap-4 p-5">
+                <div class="min-w-0 flex-1">
+                  <div class="flex flex-wrap items-center gap-3">
+                    <h2 class="break-words font-display text-lg font-semibold">{{ item.word }}</h2>
+                    @if (item.pronunciation) {
+                      <span class="font-ipa text-sm text-[var(--color-on-surface-muted)]">{{
+                        item.pronunciation
+                      }}</span>
+                    }
+                    @if (item.partOfSpeech) {
+                      <span class="text-xs lowercase text-[var(--color-on-surface-muted)]">{{
+                        item.partOfSpeech
+                      }}</span>
+                    }
+                    <span [class]="statusBadgeClass(item.status)">{{
+                      t('vocabNext.learned.status.' + item.status)
+                    }}</span>
+                  </div>
+                  <p class="mt-2 text-base">{{ item.meaning }}</p>
+                  <p class="mt-2 text-xs text-[var(--color-on-surface-muted)]">
+                    {{ item.collectionName }} / {{ item.wordSetName }}
+                  </p>
+                </div>
+                @if (item.audioUrl) {
+                  <button
+                    pButton
+                    type="button"
+                    size="small"
+                    [outlined]="true"
+                    (click)="playAudio(item.audioUrl)"
+                  >
+                    <app-stroke-icon name="volume" iconClass="h-4 w-4" />{{
+                      t('vocabNext.player.play')
+                    }}
+                  </button>
+                }
+              </article>
+            }
+          </div></ng-template
+        >
+        <ng-template #emptymessage
+          ><p-card styleClass="text-center"
+            ><div class="py-6">
+              <app-stroke-icon
+                name="book"
+                iconClass="mx-auto h-10 w-10 text-[var(--color-brand-600)]"
+              />
+              <h2 class="mt-4 font-display text-xl font-semibold">
+                {{ t('vocabNext.learned.empty.title') }}
+              </h2>
+              <p class="mt-2 text-sm text-[var(--color-on-surface-muted)]">
+                {{ t('vocabNext.learned.empty.description') }}
+              </p>
+              <a pButton class="mt-6" routerLink="/vocab">{{ t('vocabNext.learned.empty.cta') }}</a>
+            </div></p-card
+          ></ng-template
+        >
       </p-dataview>
-      @if (totalPages() > 1) { <nav class="flex items-center justify-center gap-3" [attr.aria-label]="t('vocabNext.hub.pagination')"><button pButton type="button" [outlined]="true" [disabled]="!hasPrevious()" (click)="setPage(page()-1)">{{ t('vocabNext.common.prev') }}</button><span class="tabular-nums text-sm">{{ page()+1 }} / {{ totalPages() }}</span><button pButton type="button" [outlined]="true" [disabled]="!hasNext()" (click)="setPage(page()+1)">{{ t('vocabNext.common.next') }}</button></nav> }
+      @if (totalPages() > 1) {
+        <nav
+          class="flex items-center justify-center gap-3"
+          [attr.aria-label]="t('vocabNext.hub.pagination')"
+        >
+          <button
+            pButton
+            type="button"
+            [outlined]="true"
+            [disabled]="!hasPrevious()"
+            (click)="setPage(page() - 1)"
+          >
+            {{ t('vocabNext.common.prev') }}</button
+          ><span class="tabular-nums text-sm">{{ page() + 1 }} / {{ totalPages() }}</span
+          ><button
+            pButton
+            type="button"
+            [outlined]="true"
+            [disabled]="!hasNext()"
+            (click)="setPage(page() + 1)"
+          >
+            {{ t('vocabNext.common.next') }}
+          </button>
+        </nav>
+      }
     }
   }
 </section>

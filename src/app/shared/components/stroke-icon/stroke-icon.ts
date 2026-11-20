@@ -38,8 +38,15 @@ export type StrokeIconName =
   | 'bookmark'
   | 'bookmark-check'
   | 'plus'
+  | 'chevron-down'
+  | 'chevron-left'
+  | 'chevron-right'
   | 'list'
-  | 'alert-circle';
+  | 'alert-circle'
+  | 'more-horizontal'
+  | 'columns'
+  | 'upload'
+  | 'image';
 
 @Component({
   selector: 'app-stroke-icon',

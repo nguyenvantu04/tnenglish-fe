@@ -1,6 +1,7 @@
 /* PrimeNG follows the reset; project components and utilities can override it. */
 @layer theme, base, primeng, components, utilities;
 @import 'tailwindcss';
+@import '@ng-select/ng-select/themes/default.theme.css' layer(primeng);
 @import './app/features/vocab-next/vocabulary-workspace.css';
 
 @layer components {
@@ -1585,7 +1586,6 @@
     .field,
     .field-control,
     .tab-indicator,
-    .select-styled,
     .ng-select .ng-select-container,
     .ng-select .ng-arrow-wrapper .ng-arrow,
     :where(.transition, [class*='transition-']) {
@@ -1720,227 +1720,178 @@
   }
 }
 
-/* ===== Custom styled native <select> — triệt tiêu mũi tên OS, thêm chevron SVG ===== */
-@utility select-styled {
-  appearance: none;
-  -webkit-appearance: none;
-  min-height: 44px;
-  width: 100%;
-  border: 1px solid var(--color-outline);
-  border-radius: var(--radius-token, 12px);
-  background-color: var(--color-surface-bright);
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%236c5b5f' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
-  background-repeat: no-repeat;
-  background-position: right 0.75rem center;
-  background-size: 1rem;
-  padding: 0.625rem 2.5rem 0.625rem 0.75rem;
-  font-size: 0.875rem;
-  color: var(--color-on-surface);
-  cursor: pointer;
-  transition:
-    border-color var(--duration-micro, 180ms) ease,
-    box-shadow var(--duration-micro, 180ms) ease;
-
-  &:hover:not(:disabled) {
-    border-color: var(--color-brand-400);
-  }
-
-  /* Single ring focus theo R3 & R11 — triệt tiêu outline ngoài để không bị viền kép / hộp lồng hộp */
-  &:focus,
-  &:focus-visible {
-    outline: none;
-    outline-offset: 0;
-    border-color: var(--color-brand-500);
-    box-shadow: 0 0 0 4px rgba(217, 45, 125, 0.15);
-  }
-
-  &:disabled {
-    background-color: var(--color-surface);
-    opacity: 0.6;
-    cursor: not-allowed;
-  }
-}
-
 /* ===== Hide native scrollbar while keeping scroll ===== */
 @utility scrollbar-none {
   -ms-overflow-style: none;
   scrollbar-width: none;
-
   &::-webkit-scrollbar {
     display: none;
   }
 }
 
-@layer base {
+/* Shared dropdown: 40px trigger, 36px options, 12px panel, 8px option corners. */
+@layer components {
+  /* ng-select's appendTo="body" offsets are relative to the body rectangle.
+     Make that same element the absolute-position containing block, too. */
+  body {
+    position: relative;
+  }
+
   .ng-select {
     display: block;
-    width: 100%;
+    min-width: 0;
+    color: var(--color-on-surface);
+    font-size: 0.875rem;
   }
-}
-
-/* ===== ng-select (thư viện combobox): đặt unlayered để thắng default.theme.css (unlayered trong angular.json) ===== */
-.ng-select.ng-select .ng-input input,
-.ng-select.ng-select .ng-input input:focus,
-.ng-select.ng-select .ng-input input:focus-visible {
-  outline: none;
-  box-shadow: none;
-  border: none;
-  background: transparent;
-}
-.ng-select.ng-select.ng-select-single .ng-select-container,
-.ng-select.ng-select.ng-select-multiple .ng-select-container {
-  min-height: 44px;
-  border: 1px solid var(--color-outline);
-  border-radius: var(--radius-token, 12px);
-  background-color: var(--color-surface-bright);
-  box-shadow: none;
-  font-size: 0.875rem;
-  align-items: center;
-  cursor: pointer;
-  transition:
-    border-color var(--duration-micro, 180ms) ease,
-    box-shadow var(--duration-micro, 180ms) ease;
-}
-.ng-select.ng-select.ng-select-single .ng-select-container {
-  height: 44px;
-}
-.ng-select.ng-select .ng-select-container:hover {
-  border-color: var(--color-brand-400);
-  box-shadow: none;
-}
-/* Giữ bo góc 12px kể cả khi đang mở (thắng rule cắt góc vuông 4px 4px 0 0 của default.theme.css) */
-.ng-select.ng-select.ng-select-opened.ng-select-bottom > .ng-select-container,
-.ng-select.ng-select.ng-select-opened.ng-select-top > .ng-select-container,
-.ng-select.ng-select.ng-select-opened.ng-select-left > .ng-select-container,
-.ng-select.ng-select.ng-select-opened.ng-select-right > .ng-select-container {
-  border-radius: var(--radius-token, 12px);
-  border-color: var(--color-brand-500);
-  background-color: var(--color-surface-bright);
-}
-/* Focus: viền đơn + glow hồng chuẩn R3/R11 */
-.ng-select.ng-select.ng-select-focused:not(.ng-select-opened) > .ng-select-container,
-.ng-select.ng-select.ng-select-focused.ng-select-opened > .ng-select-container {
-  border-color: var(--color-brand-500);
-  box-shadow: 0 0 0 4px color-mix(in srgb, var(--color-brand-500) 15%, transparent);
-  background-color: var(--color-surface-bright);
-}
-.ng-select.ng-select .ng-select-container .ng-value-container {
-  padding-left: 0.75rem;
-  padding-right: 0.25rem;
-}
-/* Căn giữa ô input/label theo chiều dọc khớp container cao 44px */
-.ng-select.ng-select.ng-select-single .ng-select-container .ng-value-container .ng-input {
-  top: 50%;
-  transform: translateY(-50%);
-  padding-right: 0.75rem;
-}
-.ng-select.ng-select .ng-placeholder {
-  color: var(--color-on-surface-muted);
-}
-.ng-select.ng-select .ng-value {
-  color: var(--color-on-surface);
-}
-
-/* Triệt tiêu hoàn toàn tam giác border mặc định (specificity 0,4,0 thắng runtime style 0,3,0 của ng-select) */
-.ng-select.ng-select .ng-arrow-wrapper {
-  width: 30px;
-  padding-right: 0.5rem;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-}
-.ng-select.ng-select .ng-arrow-wrapper .ng-arrow,
-.ng-select.ng-select.ng-select-opened > .ng-select-container .ng-arrow {
-  top: 0;
-  border: 0;
-  border-width: 0;
-  border-style: none;
-  border-color: transparent;
-  width: 16px;
-  height: 16px;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%236c5b5f' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
-  background-repeat: no-repeat;
-  background-position: center;
-  background-size: 16px 16px;
-  transition: transform var(--duration-micro, 180ms) ease;
-}
-.ng-select.ng-select.ng-select-opened > .ng-select-container .ng-arrow {
-  transform: rotate(180deg);
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23d92d7d' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
-}
-.ng-select.ng-select .ng-clear-wrapper {
-  color: var(--color-on-surface-muted);
-}
-.ng-select.ng-select .ng-clear-wrapper:hover .ng-clear {
-  color: var(--color-brand-600);
-}
-
-/* Popup danh sách xổ ra: tách khoảng thở 6px khỏi vòng glow focus + phân biệt rõ Selected (hồng + dấu tích) và Hover (xám ấm nhẹ) */
-.ng-dropdown-panel.ng-dropdown-panel,
-.ng-dropdown-panel.ng-dropdown-panel.ng-select-top,
-.ng-dropdown-panel.ng-dropdown-panel.ng-select-bottom,
-.ng-dropdown-panel.ng-dropdown-panel.ng-select-left,
-.ng-dropdown-panel.ng-dropdown-panel.ng-select-right {
-  min-width: 100%;
-  width: max-content;
-  border: 1px solid var(--hairline-strong);
-  border-radius: 14px;
-  background-color: var(--color-surface-bright);
-  box-shadow: var(--shadow-card-hover);
-  overflow: hidden;
-}
-.ng-dropdown-panel.ng-dropdown-panel.ng-select-bottom {
-  top: calc(100% + 6px);
-  margin-top: 0;
-  border-top-color: var(--hairline-strong);
-  border-bottom-right-radius: 14px;
-  border-bottom-left-radius: 14px;
-}
-body > .ng-dropdown-panel.ng-dropdown-panel.ng-select-bottom {
-  margin-top: 6px;
-}
-.ng-dropdown-panel.ng-dropdown-panel.ng-select-top {
-  bottom: calc(100% + 6px);
-  margin-bottom: 0;
-  border-bottom-color: var(--hairline-strong);
-  border-top-right-radius: 14px;
-  border-top-left-radius: 14px;
-}
-body > .ng-dropdown-panel.ng-dropdown-panel.ng-select-top {
-  margin-bottom: 6px;
-}
-.ng-dropdown-panel.ng-dropdown-panel .ng-dropdown-panel-items {
-  padding: 0.25rem;
-}
-.ng-dropdown-panel.ng-dropdown-panel .ng-dropdown-panel-items .ng-option {
-  margin: 2px 0;
-  padding: 0.5rem 2rem 0.5rem 0.75rem;
-  border-radius: 9px;
-  white-space: nowrap;
-  font-size: 0.875rem;
-  color: var(--color-on-surface);
-  background-color: transparent;
-  transition:
-    background-color var(--duration-micro, 180ms) ease,
-    color var(--duration-micro, 180ms) ease;
-}
-/* Hover trên mục chưa chọn: nền xám ấm dịu để KHÔNG bị nhầm là đang chọn 2 mục cùng lúc */
-.ng-dropdown-panel.ng-dropdown-panel
-  .ng-dropdown-panel-items
-  .ng-option.ng-option-marked:not(.ng-option-selected) {
-  background-color: color-mix(in srgb, var(--color-on-surface) 6%, var(--color-surface-bright));
-  color: var(--color-on-surface);
-}
-/* Mục đang chọn: nền hồng thương hiệu + chữ đậm + icon dấu tích ✓ bên phải */
-.ng-dropdown-panel.ng-dropdown-panel .ng-dropdown-panel-items .ng-option.ng-option-selected,
-.ng-dropdown-panel.ng-dropdown-panel
-  .ng-dropdown-panel-items
-  .ng-option.ng-option-selected.ng-option-marked {
-  background-color: var(--color-brand-100);
-  color: var(--color-brand-700);
-  font-weight: 700;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='15' height='15' viewBox='0 0 24 24' fill='none' stroke='%2394174a' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='20 6 9 17 4 12'/%3E%3C/svg%3E");
-  background-repeat: no-repeat;
-  background-position: right 0.625rem center;
-  background-size: 15px 15px;
+  .ng-select .ng-input input,
+  .ng-select .ng-input input:focus,
+  .ng-select .ng-input input:focus-visible {
+    outline: none;
+    box-shadow: none;
+    border: none;
+    background: transparent;
+  }
+  .ng-select .ng-select-container {
+    min-height: 40px;
+    border: 1px solid var(--color-outline);
+    border-radius: var(--radius-token);
+    background: var(--color-surface-bright);
+    color: var(--color-on-surface);
+    box-shadow: none;
+    align-items: center;
+    cursor: pointer;
+  }
+  .ng-select.ng-select-single .ng-select-container {
+    height: 40px;
+  }
+  .ng-select:not(.ng-select-disabled) .ng-select-container:hover {
+    border-color: var(--color-brand-600);
+    box-shadow: none;
+  }
+  .ng-select.ng-select-opened:not(.ng-select-disabled) > .ng-select-container,
+  .ng-select.ng-select-focused:not(.ng-select-disabled) > .ng-select-container {
+    border-radius: var(--radius-token);
+    border-color: var(--color-brand-500);
+    background: var(--color-surface-bright);
+    box-shadow: var(--focus-ring-field);
+  }
+  .ng-select .ng-select-container .ng-value-container {
+    min-width: 0;
+    padding-left: 0.75rem;
+    padding-right: 0.25rem;
+  }
+  .ng-select.ng-select-single .ng-select-container .ng-value-container .ng-input {
+    top: 50%;
+    transform: translateY(-50%);
+    padding-right: 2.5rem;
+  }
+  .ng-select .ng-placeholder {
+    color: var(--color-on-surface-muted);
+  }
+  .ng-select.ng-select-disabled > .ng-select-container {
+    background: var(--color-surface-muted);
+    border-color: var(--color-outline);
+    color: var(--color-on-surface-muted);
+    box-shadow: none;
+    opacity: 0.65;
+    cursor: not-allowed;
+  }
+  .ng-select.ng-select-disabled .ng-arrow-wrapper,
+  .ng-select.ng-select-disabled .ng-value-container {
+    cursor: not-allowed;
+  }
+  .ng-select .ng-arrow-wrapper {
+    width: 32px;
+    height: 32px;
+    padding: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--color-on-surface-muted);
+  }
+  .ng-select .ng-arrow-wrapper .ng-arrow {
+    visibility: hidden;
+  }
+  .ng-select .ng-arrow-wrapper::after {
+    content: '';
+    position: absolute;
+    top: calc(50% - 6px);
+    left: calc(50% - 4px);
+    width: 8px;
+    height: 8px;
+    border: solid currentColor;
+    border-width: 0 2px 2px 0;
+    transform: rotate(45deg);
+  }
+  .ng-select.ng-select-opened .ng-arrow-wrapper::after {
+    top: calc(50% - 2px);
+    color: var(--color-brand-600);
+    transform: rotate(225deg);
+  }
+  .ng-select .ng-clear-wrapper {
+    width: 24px;
+    color: var(--color-on-surface-muted);
+  }
+  .ng-select .ng-clear-wrapper:hover .ng-clear {
+    color: var(--color-brand-600);
+  }
+  .ng-dropdown-panel {
+    z-index: 1050;
+    width: 100%;
+    border: 1px solid var(--hairline-strong);
+    border-radius: var(--radius-token);
+    background: var(--color-surface-bright);
+    box-shadow: var(--shadow-card-hover);
+    overflow: hidden;
+    color: var(--color-on-surface);
+  }
+  .ng-dropdown-panel.ng-select-bottom {
+    top: 100%;
+    margin-top: 8px;
+    border-top-color: var(--hairline-strong);
+    border-radius: var(--radius-token);
+  }
+  .ng-dropdown-panel.ng-select-top {
+    bottom: 100%;
+    margin-bottom: 8px;
+    border-bottom-color: var(--hairline-strong);
+    border-radius: var(--radius-token);
+  }
+  .ng-dropdown-panel .ng-dropdown-panel-items {
+    padding: 4px;
+  }
+  .ng-dropdown-panel .ng-dropdown-panel-items .ng-option {
+    min-height: 36px;
+    padding: 8px 12px;
+    border-radius: 8px;
+    background: var(--color-surface-bright);
+    color: var(--color-on-surface);
+    font-size: 0.875rem;
+    line-height: 20px;
+  }
+  .ng-dropdown-panel .ng-dropdown-panel-items .ng-option.ng-option-marked,
+  .ng-dropdown-panel .ng-dropdown-panel-items .ng-option:not(.ng-option-disabled):hover {
+    background: var(--color-surface-muted);
+    color: var(--color-on-surface);
+  }
+  .ng-dropdown-panel .ng-dropdown-panel-items .ng-option.ng-option-selected {
+    background: var(--color-brand-50);
+    color: var(--color-brand-700);
+    font-weight: 600;
+  }
+  .ng-dropdown-panel .ng-dropdown-panel-items .ng-option.ng-option-marked {
+    box-shadow: inset 0 0 0 2px var(--color-brand-500);
+  }
+  .ng-dropdown-panel .ng-dropdown-panel-items .ng-option.ng-option-disabled {
+    background: var(--color-surface-bright);
+    color: var(--color-on-surface-muted);
+    box-shadow: none;
+    opacity: 0.6;
+    cursor: not-allowed;
+  }
+  .ng-select.ng-select-multiple .ng-select-container .ng-value-container .ng-value {
+    border-radius: 8px;
+    background: var(--color-brand-50);
+    color: var(--color-brand-700);
+  }
 }

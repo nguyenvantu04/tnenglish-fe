@@ -8,7 +8,8 @@ import { Subject, catchError, combineLatest, map, merge, of, switchMap, tap } fr
 import { ButtonModule } from 'primeng/button';
 import { CardModule } from 'primeng/card';
 import { TableModule } from 'primeng/table';
-import { SelectModule } from 'primeng/select';
+import { NgSelectComponent } from '@ng-select/ng-select';
+import { DropdownDefaultsDirective } from '../../../shared/directives/dropdown-defaults';
 import { FormsModule } from '@angular/forms';
 import { TagModule } from 'primeng/tag';
 import { StudyIdentity } from '../auth/study-identity';
@@ -25,7 +26,19 @@ import {
 @Component({
   selector: 'app-vocab-collection',
   standalone: true,
-  imports: [NgTemplateOutlet, RouterLink, StrokeIcon, TranslocoDirective, ButtonModule, CardModule, TableModule, SelectModule, FormsModule, TagModule],
+  imports: [
+    DropdownDefaultsDirective,
+    NgTemplateOutlet,
+    RouterLink,
+    StrokeIcon,
+    TranslocoDirective,
+    ButtonModule,
+    CardModule,
+    TableModule,
+    NgSelectComponent,
+    FormsModule,
+    TagModule,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './collection-page.html',
 })
@@ -135,12 +148,18 @@ export class CollectionPage {
     );
   }
   startSet(): WordSetDto | null {
-    return this.orderedSets().find(set => set.wordCount > 0) ?? null;
+    return this.orderedSets().find((set) => set.wordCount > 0) ?? null;
   }
   browseContext() {
     const query = this.route.snapshot.queryParamMap;
     const page = Number(query.get('browsePage') ?? 0);
-    return { keyword: query.get('keyword'), category: query.get('category'), topic: query.get('topic'), level: query.get('level'), page: Number.isSafeInteger(page) && page >= 0 ? page : 0 };
+    return {
+      keyword: query.get('keyword'),
+      category: query.get('category'),
+      topic: query.get('topic'),
+      level: query.get('level'),
+      page: Number.isSafeInteger(page) && page >= 0 ? page : 0,
+    };
   }
   loginNext(): string {
     const slug = this.slug() || this.route.snapshot.paramMap.get('slug') || '';

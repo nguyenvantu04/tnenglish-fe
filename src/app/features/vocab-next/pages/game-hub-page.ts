@@ -1,11 +1,12 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { DropdownDefaultsDirective } from '../../../shared/directives/dropdown-defaults';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { ButtonModule } from 'primeng/button';
 import { CardModule } from 'primeng/card';
-import { SelectModule } from 'primeng/select';
+import { NgSelectComponent } from '@ng-select/ng-select';
 import { InputTextModule } from 'primeng/inputtext';
 import { FormsModule } from '@angular/forms';
 import { StrokeIcon } from '../../../shared/components/stroke-icon/stroke-icon';
@@ -37,9 +38,22 @@ import {
 @Component({
   selector: 'app-game-hub',
   standalone: true,
-  imports: [RouterLink, ReactiveFormsModule, StrokeIcon, TranslocoDirective, ButtonModule, ContentTopicFilter, CardModule, SelectModule, InputTextModule, FormsModule],
+  imports: [
+    DropdownDefaultsDirective,
+    RouterLink,
+    ReactiveFormsModule,
+    StrokeIcon,
+    TranslocoDirective,
+    ButtonModule,
+    ContentTopicFilter,
+    CardModule,
+    NgSelectComponent,
+    InputTextModule,
+    FormsModule,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  templateUrl: './game-hub-page.html',})
+  templateUrl: './game-hub-page.html',
+})
 export class GameHubPage {
   private readonly api = inject(VocabularyNextApi);
   private readonly route = inject(ActivatedRoute);

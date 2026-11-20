@@ -7,6 +7,7 @@ import {
   signal,
 } from '@angular/core';
 import { DatePipe } from '@angular/common';
+import { DropdownDefaultsDirective } from '../../../../shared/directives/dropdown-defaults';
 import { FormsModule } from '@angular/forms';
 import { finalize } from 'rxjs';
 import { TranslocoDirective } from '@jsverse/transloco';
@@ -14,8 +15,13 @@ import { TranslocoDirective } from '@jsverse/transloco';
 import { PageResponse } from '../../../../core/dto/page-response.dto';
 import { ToastService } from '../../../../shared/services/toast.service';
 import { NgSelectComponent } from '@ng-select/ng-select';
+import { StrokeIcon } from '../../../../shared/components/stroke-icon/stroke-icon';
 import { AdminConfirmDialogComponent } from '../../components/admin-confirm-dialog/admin-confirm-dialog';
 import { AdminPaginationComponent } from '../../components/admin-pagination/admin-pagination';
+import {
+  AdminActiveFilterChip,
+  AdminSearchFiltersComponent,
+} from '../../components/admin-search-filters/admin-search-filters';
 import { AdminI18nService } from '../../services/admin-i18n.service';
 import { AdminUserService } from '../../services/admin-user.service';
 import {
@@ -30,12 +36,15 @@ import {
   selector: 'app-admin-users-page',
   standalone: true,
   imports: [
+    DropdownDefaultsDirective,
     TranslocoDirective,
     FormsModule,
     DatePipe,
     NgSelectComponent,
+    StrokeIcon,
     AdminConfirmDialogComponent,
     AdminPaginationComponent,
+    AdminSearchFiltersComponent,
   ],
   templateUrl: './admin-users-page.html',
   styleUrl: '../../styles/admin-shells.css',
@@ -51,7 +60,7 @@ export class AdminUsersPageComponent implements OnInit {
   readonly planFilter = signal<AdminPlan | ''>('');
   readonly statusFilter = signal<AdminUserStatus | ''>('');
   readonly page = signal(0);
-  readonly size = 20;
+  readonly size = signal(20);
   readonly loading = signal(true);
   readonly actionBusy = signal(false);
   readonly pageData = signal<PageResponse<AdminUserResponse> | null>(null);
@@ -101,6 +110,55 @@ export class AdminUsersPageComponent implements OnInit {
     })),
   );
 
+  readonly activeFilterChips = computed<AdminActiveFilterChip[]>(() => {
+    const chips: AdminActiveFilterChip[] = [];
+    const kw = this.keyword().trim();
+    if (kw) {
+      chips.push({
+        id: 'keyword',
+        label: this.i18n.t('admin.common.search'),
+        valueLabel: `"${kw}"`,
+      });
+    }
+    const role = this.roleFilter();
+    if (role) {
+      chips.push({
+        id: 'role',
+        label: this.i18n.t('admin.users.filters.role'),
+        valueLabel: this.roleLabel(role),
+      });
+    }
+    const plan = this.planFilter();
+    if (plan) {
+      chips.push({
+        id: 'plan',
+        label: this.i18n.t('admin.users.filters.plan'),
+        valueLabel: this.planLabel(plan),
+      });
+    }
+    const status = this.statusFilter();
+    if (status) {
+      chips.push({
+        id: 'status',
+        label: this.i18n.t('admin.users.filters.status'),
+        valueLabel:
+          status === 'active'
+            ? this.i18n.t('admin.common.active')
+            : this.i18n.t('admin.common.deactivated'),
+      });
+    }
+    return chips;
+  });
+
+  removeFilter(id: string): void {
+    if (this.actionBusy()) return;
+    if (id === 'keyword') this.keyword.set('');
+    else if (id === 'role') this.roleFilter.set('');
+    else if (id === 'plan') this.planFilter.set('');
+    else if (id === 'status') this.statusFilter.set('');
+    this.search();
+  }
+
   ngOnInit(): void {
     this.loadUsers();
   }
@@ -126,6 +184,13 @@ export class AdminUsersPageComponent implements OnInit {
     if (this.actionBusy()) return;
 
     this.page.set(p);
+    this.loadUsers();
+  }
+
+  onPageSizeChange(size: number): void {
+    if (this.loading() || this.actionBusy()) return;
+    this.size.set(size);
+    this.page.set(0);
     this.loadUsers();
   }
 
@@ -298,7 +363,7 @@ export class AdminUsersPageComponent implements OnInit {
         plan: this.planFilter(),
         status: this.statusFilter(),
         page: this.page(),
-        size: this.size,
+        size: this.size(),
       })
       .pipe(finalize(() => this.loading.set(false)))
       .subscribe({

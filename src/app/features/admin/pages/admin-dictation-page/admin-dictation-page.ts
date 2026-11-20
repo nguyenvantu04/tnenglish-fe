@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { DropdownDefaultsDirective } from '../../../../shared/directives/dropdown-defaults';
 import { FormsModule } from '@angular/forms';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { NgSelectComponent } from '@ng-select/ng-select';
@@ -20,13 +21,24 @@ import {
   VideoNotificationWebSocketService,
 } from '../../../../core/services/video-notification-websocket.service';
 import { AdminI18nService } from '../../services/admin-i18n.service';
+import { AdminSearchFiltersComponent } from '../../components/admin-search-filters/admin-search-filters';
+import { StrokeIcon } from '../../../../shared/components/stroke-icon/stroke-icon';
 
 const LEVEL_OPTIONS: Exclude<DictationLevel, null>[] = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'];
 
 @Component({
   selector: 'app-admin-dictation-page',
   standalone: true,
-  imports: [FormsModule, TranslocoDirective, NgSelectComponent, AdminConfirmDialogComponent, AdminPaginationComponent],
+  imports: [
+    DropdownDefaultsDirective,
+    FormsModule,
+    TranslocoDirective,
+    NgSelectComponent,
+    AdminConfirmDialogComponent,
+    AdminPaginationComponent,
+    AdminSearchFiltersComponent,
+    StrokeIcon,
+  ],
   templateUrl: './admin-dictation-page.html',
   styleUrl: '../../styles/admin-shells.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -50,6 +62,7 @@ export class AdminDictationPageComponent {
   readonly page = signal<PageResponse<AdminDictationLessonResponse> | undefined>(undefined);
   readonly loading = signal(true);
   readonly currentPage = signal(0);
+  readonly pageSize = signal(20);
 
   // Create-auto form
   readonly showForm = signal(false);
@@ -74,7 +87,7 @@ export class AdminDictationPageComponent {
 
   loadData(): void {
     this.loading.set(true);
-    const sub = this.service.getAll({ page: this.currentPage(), size: 20 }).subscribe({
+    const sub = this.service.getAll({ page: this.currentPage(), size: this.pageSize() }).subscribe({
       next: (res) => {
         this.page.set(res.data);
         this.loading.set(false);
@@ -88,6 +101,13 @@ export class AdminDictationPageComponent {
   }
 
   refresh(): void {
+    this.loadData();
+  }
+
+  onPageSizeChange(size: number): void {
+    if (this.loading()) return;
+    this.pageSize.set(size);
+    this.currentPage.set(0);
     this.loadData();
   }
 
@@ -106,7 +126,10 @@ export class AdminDictationPageComponent {
       .subscribe({
         next: (res) =>
           this.categoryOptions.set(
-            (res.data?.items ?? []).map((item: { id: number; name: string }) => ({ id: item.id, name: item.name })),
+            (res.data?.items ?? []).map((item: { id: number; name: string }) => ({
+              id: item.id,
+              name: item.name,
+            })),
           ),
         error: () => this.categoryOptions.set([]),
       });
@@ -154,7 +177,8 @@ export class AdminDictationPageComponent {
     // List endpoint omits sentences; fetch full record for the detail view.
     this.service.getById(item.id).subscribe({
       next: (res) => this.detailItem.set(res.data ?? item),
-      error: (err) => this.toast.error(err?.error?.message ?? this.i18n.t('admin.dictation.loadError')),
+      error: (err) =>
+        this.toast.error(err?.error?.message ?? this.i18n.t('admin.dictation.loadError')),
     });
   }
 
@@ -166,7 +190,8 @@ export class AdminDictationPageComponent {
         this.toast.success(this.i18n.t('admin.dictation.publishedSuccess'));
         this.loadData();
       },
-      error: (err) => this.toast.error(err?.error?.message ?? this.i18n.t('admin.common.actionError')),
+      error: (err) =>
+        this.toast.error(err?.error?.message ?? this.i18n.t('admin.common.actionError')),
     });
   }
 
@@ -176,7 +201,8 @@ export class AdminDictationPageComponent {
         this.toast.success(this.i18n.t('admin.dictation.unpublishedSuccess'));
         this.loadData();
       },
-      error: (err) => this.toast.error(err?.error?.message ?? this.i18n.t('admin.common.actionError')),
+      error: (err) =>
+        this.toast.error(err?.error?.message ?? this.i18n.t('admin.common.actionError')),
     });
   }
 
@@ -195,7 +221,8 @@ export class AdminDictationPageComponent {
         this.toast.success(this.i18n.t('admin.dictation.deleted'));
         this.loadData();
       },
-      error: (err) => this.toast.error(err?.error?.message ?? this.i18n.t('admin.common.actionError')),
+      error: (err) =>
+        this.toast.error(err?.error?.message ?? this.i18n.t('admin.common.actionError')),
     });
   }
 
@@ -241,7 +268,7 @@ export class AdminDictationPageComponent {
       case 'FAILED':
         return 'bg-[var(--color-danger-100)] text-[var(--color-danger-600)]';
       default:
-        return 'bg-gray-100 text-gray-500';
+        return 'bg-[var(--color-surface-muted)] text-[var(--color-on-surface-muted)]';
     }
   }
 

@@ -76,7 +76,7 @@
             {{ t('vocabNext.games.wordCount') }}
           </label>
           <ng-select
-            id="typing-word-count"
+            labelForId="typing-word-count"
             class="mt-1.5 font-semibold tabular-nums"
             dropdownPosition="bottom"
             [items]="wordCountOptions"
@@ -96,7 +96,7 @@
             {{ t('vocabNext.games.shooter.meaning.speed') }}
           </label>
           <ng-select
-            id="typing-pace"
+            labelForId="typing-pace"
             class="mt-1.5 font-semibold"
             dropdownPosition="bottom"
             [items]="paceOptions()"
@@ -309,9 +309,7 @@
             {{ wpm() === null ? t('vocabNext.games.typingDefense.notEnoughData') : wpm() }}
           </strong>
         </div>
-        <div
-          class="col-span-2 rounded-xl bg-[var(--color-surface)] p-3 text-center sm:col-span-1"
-        >
+        <div class="col-span-2 rounded-xl bg-[var(--color-surface)] p-3 text-center sm:col-span-1">
           <span class="text-xs text-[var(--color-on-surface-muted)]">{{
             t('vocabNext.games.typingDefense.perfectWords')
           }}</span>
@@ -345,7 +343,9 @@
         </p>
       </div>
       @if (reviewWords().length !== 0) {
-        <div class="mt-6 rounded-xl border border-[var(--color-danger-300)] bg-[var(--color-danger-50)] p-4">
+        <div
+          class="mt-6 rounded-xl border border-[var(--color-danger-300)] bg-[var(--color-danger-50)] p-4"
+        >
           <h2 class="font-display font-bold text-[var(--color-danger-600)]">
             {{ t('vocabNext.games.summary.needsReviewTitle') }}
           </h2>

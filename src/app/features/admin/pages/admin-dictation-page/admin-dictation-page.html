@@ -1,6 +1,6 @@
 <ng-container *transloco="let t">
-  <section class="space-y-6">
-    <div class="rise flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
+  <section class="flex flex-col">
+    <div class="rise mb-6 flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
       <div class="min-w-0">
         <h1 class="text-3xl font-semibold text-[var(--color-on-surface)]">
           {{ t('admin.dictation.title') }}
@@ -9,29 +9,31 @@
           {{ t('admin.dictation.description') }}
         </p>
       </div>
-      <div class="flex shrink-0 items-center gap-2">
-        <button
-          type="button"
-          (click)="refresh()"
-          class="min-h-11 rounded-xl border border-[var(--color-outline)]/12 bg-white px-5 py-2.5 text-sm font-semibold text-[var(--color-on-surface)] transition-colors hover:bg-[var(--color-surface)]"
-        >
-          {{ t('admin.dictation.refresh') }}
-        </button>
-        <button
-          type="button"
-          (click)="openCreateForm()"
-          class="min-h-11 rounded-xl bg-[var(--color-brand-500)] px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[var(--color-brand-600)]"
-        >
-          {{ t('admin.dictation.createAuto') }}
-        </button>
-      </div>
     </div>
 
-    <div class="admin-toolbar-card">
-      <p class="text-sm text-[var(--color-on-surface-muted)]">
-        {{ t('admin.dictation.refreshHint') }}
-      </p>
-    </div>
+    <app-admin-search-filters
+      [title]="t('admin.dictation.controlsTitle')"
+      [description]="t('admin.dictation.refreshHint')"
+      [showSearch]="false"
+    >
+      <button
+        type="button"
+        (click)="refresh()"
+        [disabled]="loading()"
+        class="inline-flex min-h-10 items-center gap-2 rounded-xl border border-[var(--color-outline)] bg-[var(--color-surface-bright)] px-4 text-sm font-semibold text-[var(--color-on-surface)] hover:bg-[var(--color-surface)] disabled:cursor-not-allowed disabled:opacity-50"
+      >
+        <app-stroke-icon name="refresh" iconClass="h-4 w-4" />
+        {{ t('admin.dictation.refresh') }}
+      </button>
+      <button
+        type="button"
+        (click)="openCreateForm()"
+        class="inline-flex min-h-10 items-center gap-2 rounded-xl bg-[var(--color-brand-500)] px-4 text-sm font-semibold text-[var(--color-surface-bright)] hover:bg-[var(--color-brand-600)]"
+      >
+        <app-stroke-icon name="plus" iconClass="h-4 w-4" />
+        {{ t('admin.dictation.createAuto') }}
+      </button>
+    </app-admin-search-filters>
 
     <div class="admin-table-shell overflow-hidden">
       @if (loading()) {
@@ -214,7 +216,11 @@
             [currentPage]="currentPage()"
             [totalPages]="page()!.totalPages"
             [totalElements]="page()!.totalElements"
+            [pageSize]="pageSize()"
+            [showPageSize]="true"
+            [busy]="loading()"
             (pageChange)="onPageChange($event)"
+            (pageSizeChange)="onPageSizeChange($event)"
           />
         </div>
       }
@@ -259,6 +265,7 @@
                 class="mt-1"
                 appendTo="body"
                 [items]="levelOptions"
+                [ariaLabel]="t('admin.dictation.levelLabel')"
                 [ngModel]="formLevel()"
                 (ngModelChange)="formLevel.set($event)"
                 [placeholder]="t('admin.dictation.levelAuto')"
@@ -273,6 +280,7 @@
                 class="mt-1"
                 appendTo="body"
                 [items]="categoryOptions()"
+                [ariaLabel]="t('admin.dictation.categoryLabel')"
                 bindLabel="name"
                 bindValue="id"
                 [ngModel]="formCategoryId()"
@@ -364,7 +372,9 @@
               {{ t('admin.dictation.processingNote') }}
             </p>
           } @else if (detail.status === 'FAILED') {
-            <p class="mt-4 rounded-xl bg-[var(--color-danger-50)] px-4 py-3 text-sm text-[var(--color-danger-600)]">
+            <p
+              class="mt-4 rounded-xl bg-[var(--color-danger-50)] px-4 py-3 text-sm text-[var(--color-danger-600)]"
+            >
               {{ t('admin.dictation.failedNote') }}
             </p>
           }

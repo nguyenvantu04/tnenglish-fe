@@ -1,25 +1,93 @@
-@if (totalPages() > 1) {
-  <div *transloco="let t" class="flex flex-col gap-3 border-t border-[var(--color-outline)]/10 px-1 pt-4 sm:flex-row sm:items-center sm:justify-between">
-    <span class="text-xs font-medium text-[var(--color-on-surface-muted)]">
-      {{ t('admin.common.page') }} {{ currentPage() + 1 }} / {{ totalPages() }} · {{ totalElements() }} {{ t('admin.common.records') }}
-    </span>
-    <div class="grid grid-cols-2 gap-2 sm:flex sm:items-center">
-      <button
-        type="button"
-        (click)="goTo(currentPage() - 1)"
-        [disabled]="!hasPrev()"
-        class="rounded-xl border border-[var(--color-outline)]/12 bg-white px-3 py-2 text-xs font-semibold text-[var(--color-on-surface)] transition-colors hover:bg-[var(--color-surface)] disabled:cursor-not-allowed disabled:opacity-40"
-      >
-        ← {{ t('admin.common.previous') }}
-      </button>
-      <button
-        type="button"
-        (click)="goTo(currentPage() + 1)"
-        [disabled]="!hasNext()"
-        class="rounded-xl border border-[var(--color-outline)]/12 bg-white px-3 py-2 text-xs font-semibold text-[var(--color-on-surface)] transition-colors hover:bg-[var(--color-surface)] disabled:cursor-not-allowed disabled:opacity-40"
-      >
-        {{ t('admin.common.next') }} →
-      </button>
+<div
+  *transloco="let t"
+  [attr.aria-busy]="busy()"
+  class="grid min-w-0 grid-cols-1 items-center gap-4 border-t border-[var(--hairline)] py-4 lg:grid-cols-[1fr_auto_1fr]"
+>
+  <p
+    role="status"
+    aria-live="polite"
+    aria-atomic="true"
+    class="text-center text-xs font-medium tabular-nums text-[var(--color-on-surface-muted)] lg:text-left"
+  >
+    {{
+      t('admin.common.pagination.range', {
+        from: rangeStart(),
+        to: rangeEnd(),
+        total: totalElements(),
+      })
+    }}
+  </p>
+
+  <nav
+    [attr.aria-label]="t('admin.common.pagination.label')"
+    class="flex min-w-0 items-center justify-center gap-1"
+  >
+    <button
+      type="button"
+      (click)="goTo(currentPage() - 1)"
+      [disabled]="busy() || !hasPrev()"
+      [attr.aria-label]="t('admin.common.pagination.previous')"
+      class="inline-flex size-9 shrink-0 items-center justify-center rounded-lg border border-[var(--hairline-strong)] bg-[var(--color-surface-bright)] text-[var(--color-on-surface-muted)] enabled:hover:bg-[var(--color-surface-muted)] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--color-brand-500)] disabled:cursor-not-allowed disabled:opacity-40"
+    >
+      <app-stroke-icon name="chevron-left" iconClass="h-4 w-4" />
+    </button>
+
+    <div class="flex min-w-0 flex-wrap justify-center gap-1">
+      @for (page of pageNumbers(); track page) {
+        @if (typeof page === 'number') {
+          <button
+            type="button"
+            (click)="goTo(page)"
+            [disabled]="busy()"
+            [attr.aria-current]="page === currentPage() ? 'page' : null"
+            [attr.aria-label]="t('admin.common.pagination.goToPage', { page: page + 1 })"
+            class="inline-flex size-9 shrink-0 items-center justify-center rounded-lg border text-sm tabular-nums focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--color-brand-500)] disabled:cursor-not-allowed disabled:opacity-40"
+            [class]="
+              page === currentPage()
+                ? 'border-[var(--color-brand-300)] bg-[var(--color-brand-50)] font-semibold text-[var(--color-brand-700)]'
+                : 'border-transparent text-[var(--color-on-surface-muted)] enabled:hover:bg-[var(--color-surface-muted)]'
+            "
+          >
+            {{ page + 1 }}
+          </button>
+        } @else {
+          <span
+            aria-hidden="true"
+            class="inline-flex size-9 shrink-0 items-center justify-center text-sm text-[var(--color-on-surface-muted)]"
+            >…</span
+          >
+        }
+      }
     </div>
+
+    <button
+      type="button"
+      (click)="goTo(currentPage() + 1)"
+      [disabled]="busy() || !hasNext()"
+      [attr.aria-label]="t('admin.common.pagination.next')"
+      class="inline-flex size-9 shrink-0 items-center justify-center rounded-lg border border-[var(--hairline-strong)] bg-[var(--color-surface-bright)] text-[var(--color-on-surface-muted)] enabled:hover:bg-[var(--color-surface-muted)] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--color-brand-500)] disabled:cursor-not-allowed disabled:opacity-40"
+    >
+      <app-stroke-icon name="chevron-right" iconClass="h-4 w-4" />
+    </button>
+  </nav>
+
+  <div class="flex items-center justify-center gap-2 lg:justify-end">
+    @if (showPageSize()) {
+      <span class="text-xs font-medium text-[var(--color-on-surface-muted)]">{{
+        t('admin.common.pagination.perPage')
+      }}</span>
+      <ng-select
+        class="h-9 w-20 rounded-lg text-xs font-semibold tabular-nums [&_.ng-select-container]:h-9 [&_.ng-select-container]:min-h-9 [&_.ng-select-container]:rounded-lg"
+        [ngClass]="'mx-0 text-xs font-semibold tabular-nums'"
+        dropdownPosition="top"
+        [items]="pageSizeOptions()"
+        [ngModel]="pageSize()"
+        (ngModelChange)="resize($event)"
+        [clearable]="false"
+        [searchable]="false"
+        [disabled]="busy()"
+        [ariaLabel]="t('admin.common.pagination.perPage')"
+      />
+    }
   </div>
-}
+</div>

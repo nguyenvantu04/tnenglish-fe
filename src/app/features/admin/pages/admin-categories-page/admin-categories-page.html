@@ -1,6 +1,6 @@
 <ng-container *transloco="let t">
-  <section class="space-y-6">
-    <div class="rise flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
+  <section class="flex flex-col">
+    <div class="rise mb-6 flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
       <div class="min-w-0">
         <h1 class="text-3xl font-semibold text-[var(--color-on-surface)]">
           {{ t('admin.categories.title') }}
@@ -20,7 +20,7 @@
     </div>
 
     @if (reloadRequired()) {
-      <p-message severity="warn" role="alert">
+      <p-message severity="warn" role="alert" class="mb-5">
         {{ t('admin.categories.reloadRequired') }}
         <button pButton type="button" (click)="loadData()" [disabled]="loading() || saving()">
           {{ t('admin.categories.reload') }}
@@ -28,40 +28,28 @@
       </p-message>
     }
 
-    <div class="admin-toolbar-card">
-      <div
-        class="grid gap-3 lg:grid-cols-[minmax(260px,420px)_auto] lg:items-center lg:justify-between"
+    <app-admin-search-filters
+      [title]="t('admin.categories.filters.title')"
+      [description]="t('admin.categories.filters.description')"
+      [searchLabel]="t('admin.categories.searchButton')"
+      [searchPlaceholder]="t('admin.categories.searchPlaceholder')"
+      [(keyword)]="keyword"
+      [searchDisabled]="saving()"
+      [activeFilters]="activeFilterChips()"
+      (search)="search()"
+      (removeFilter)="resetFilters()"
+      (resetAll)="resetFilters()"
+    >
+      <button
+        type="button"
+        (click)="search()"
+        [disabled]="saving()"
+        class="inline-flex min-h-10 items-center gap-2 rounded-xl bg-[var(--color-brand-500)] px-4 text-sm font-semibold text-[var(--color-surface-bright)] hover:bg-[var(--color-brand-600)] disabled:cursor-not-allowed disabled:opacity-50"
       >
-        <label class="field flex min-h-11 w-full items-center gap-3 rounded-xl bg-white px-4 py-3">
-          <svg
-            class="h-4 w-4 shrink-0 text-[var(--color-on-surface-muted)]"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="2"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-          >
-            <circle cx="11" cy="11" r="8" />
-            <path d="M21 21l-4.35-4.35" />
-          </svg>
-          <input
-            class="w-full bg-transparent text-sm outline-none"
-            [placeholder]="t('admin.categories.searchPlaceholder')"
-            [ngModel]="keyword()"
-            (ngModelChange)="keyword.set($event)"
-            (keyup.enter)="search()"
-          />
-        </label>
-        <button
-          type="button"
-          (click)="search()"
-          class="min-h-11 rounded-xl bg-[var(--color-brand-500)] px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[var(--color-brand-600)]"
-        >
-          {{ t('admin.categories.searchButton') }}
-        </button>
-      </div>
-    </div>
+        <app-stroke-icon name="search" iconClass="h-4 w-4" />
+        {{ t('admin.categories.searchButton') }}
+      </button>
+    </app-admin-search-filters>
 
     <div class="admin-table-shell overflow-hidden">
       @if (loading()) {
@@ -151,7 +139,12 @@
                   </td>
                   <td class="px-4 py-4 text-right">
                     <div class="flex items-center justify-end gap-2">
-                      <button type="button" (click)="openEditForm(item)" [disabled]="saving() || reloadRequired()" class="btn-table">
+                      <button
+                        type="button"
+                        (click)="openEditForm(item)"
+                        [disabled]="saving() || reloadRequired()"
+                        class="btn-table"
+                      >
                         {{ t('admin.common.edit') }}
                       </button>
                       <button
@@ -174,7 +167,11 @@
             [currentPage]="currentPage()"
             [totalPages]="page()!.totalPages"
             [totalElements]="page()!.totalElements"
+            [pageSize]="pageSize()"
+            [showPageSize]="true"
+            [busy]="loading() || saving() || reloadRequired()"
             (pageChange)="onPageChange($event)"
+            (pageSizeChange)="onPageSizeChange($event)"
           />
         </div>
       }
@@ -184,11 +181,17 @@
       [visible]="showForm()"
       (visibleChange)="!$event && closeEditor()"
       [header]="editingItem() ? t('admin.categories.editTitle') : t('admin.categories.createTitle')"
-      [modal]="true" [focusTrap]="true" [blockScroll]="true"
-      [draggable]="false" [resizable]="false" [dismissableMask]="false"
-      [closable]="!saving()" [closeOnEscape]="false"
+      [modal]="true"
+      [focusTrap]="true"
+      [blockScroll]="true"
+      [draggable]="false"
+      [resizable]="false"
+      [dismissableMask]="false"
+      [closable]="!saving()"
+      [closeOnEscape]="false"
       [closeAriaLabel]="t('admin.common.cancel')"
-      [motionOptions]="{ disabled: true }" [maskMotionOptions]="{ disabled: true }"
+      [motionOptions]="{ disabled: true }"
+      [maskMotionOptions]="{ disabled: true }"
       [style]="{ width: '30rem', maxWidth: 'calc(100vw - 2rem)', maxHeight: 'calc(100dvh - 2rem)' }"
     >
       @if (showForm()) {
@@ -197,25 +200,52 @@
             <label for="category-name" class="text-sm font-medium text-[var(--color-on-surface)]">
               {{ t('admin.common.name') }} {{ t('admin.common.requiredMark') }}
             </label>
-            <input pInputText id="category-name" name="categoryName" class="w-full"
-              required maxlength="100" [disabled]="saving()"
-              [ngModel]="formName()" (ngModelChange)="formName.set($event)" />
+            <input
+              pInputText
+              id="category-name"
+              name="categoryName"
+              class="w-full"
+              required
+              maxlength="100"
+              [disabled]="saving()"
+              [ngModel]="formName()"
+              (ngModelChange)="formName.set($event)"
+            />
           </div>
           <div class="grid gap-2">
-            <label for="category-description" class="text-sm font-medium text-[var(--color-on-surface)]">
+            <label
+              for="category-description"
+              class="text-sm font-medium text-[var(--color-on-surface)]"
+            >
               {{ t('admin.common.description') }}
             </label>
-            <textarea pTextarea id="category-description" name="categoryDescription"
-              class="w-full resize-none" rows="3" maxlength="500" [disabled]="saving()"
-              [ngModel]="formDescription()" (ngModelChange)="formDescription.set($event)"
+            <textarea
+              pTextarea
+              id="category-description"
+              name="categoryDescription"
+              class="w-full resize-none"
+              rows="3"
+              maxlength="500"
+              [disabled]="saving()"
+              [ngModel]="formDescription()"
+              (ngModelChange)="formDescription.set($event)"
             ></textarea>
           </div>
           <div class="flex flex-wrap justify-end gap-3 pt-2">
-            <button pButton type="button" [outlined]="true" [disabled]="saving()"
-              (click)="closeEditor()">
+            <button
+              pButton
+              type="button"
+              [outlined]="true"
+              [disabled]="saving()"
+              (click)="closeEditor()"
+            >
               {{ t('admin.common.cancel') }}
             </button>
-            <button pButton type="submit" [disabled]="!formName().trim() || saving() || reloadRequired()">
+            <button
+              pButton
+              type="submit"
+              [disabled]="!formName().trim() || saving() || reloadRequired()"
+            >
               {{ t('admin.common.save') }}
             </button>
           </div>

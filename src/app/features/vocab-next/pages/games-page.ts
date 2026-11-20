@@ -13,13 +13,14 @@ import {
   viewChild,
 } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
+import { DropdownDefaultsDirective } from '../../../shared/directives/dropdown-defaults';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink, convertToParamMap } from '@angular/router';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { NgSelectComponent } from '@ng-select/ng-select';
 import { CardModule } from 'primeng/card';
 import { ButtonModule } from 'primeng/button';
-import { SelectModule } from 'primeng/select';
+
 import { of, switchMap } from 'rxjs';
 import { StrokeIcon } from '../../../shared/components/stroke-icon/stroke-icon';
 import { VocabularyNextApi } from '../api/vocabulary-next.api';
@@ -204,12 +205,14 @@ export type QuizPace = 'practice' | 'challenge8' | 'challenge12';
   selector: 'app-vocab-games',
   standalone: true,
   imports: [
+    DropdownDefaultsDirective,
     RouterLink,
     FormsModule,
     TranslocoDirective,
     StrokeIcon,
     NgSelectComponent,
-    CardModule, ButtonModule, SelectModule,
+    CardModule,
+    ButtonModule,
     TypingDefenseGame,
     ArcadeMeteor,
     ArcadeShip,

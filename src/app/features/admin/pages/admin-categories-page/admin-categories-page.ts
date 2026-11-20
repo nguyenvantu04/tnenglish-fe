@@ -1,4 +1,13 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, effect, inject, signal, untracked } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  computed,
+  effect,
+  inject,
+  signal,
+  untracked,
+} from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { HttpErrorResponse } from '@angular/common/http';
 import { ButtonModule } from 'primeng/button';
@@ -16,11 +25,28 @@ import { AdminConfirmDialogComponent } from '../../components/admin-confirm-dial
 import { AdminPaginationComponent } from '../../components/admin-pagination/admin-pagination';
 import { ToastService } from '../../../../shared/services/toast.service';
 import { AdminI18nService } from '../../services/admin-i18n.service';
+import {
+  AdminActiveFilterChip,
+  AdminSearchFiltersComponent,
+} from '../../components/admin-search-filters/admin-search-filters';
+import { StrokeIcon } from '../../../../shared/components/stroke-icon/stroke-icon';
 
 @Component({
   selector: 'app-admin-categories-page',
   standalone: true,
-  imports: [FormsModule, TranslocoDirective, ButtonModule, MessageModule, DialogModule, InputTextModule, TextareaModule, AdminConfirmDialogComponent, AdminPaginationComponent],
+  imports: [
+    FormsModule,
+    TranslocoDirective,
+    ButtonModule,
+    MessageModule,
+    DialogModule,
+    InputTextModule,
+    TextareaModule,
+    AdminConfirmDialogComponent,
+    AdminPaginationComponent,
+    AdminSearchFiltersComponent,
+    StrokeIcon,
+  ],
   templateUrl: './admin-categories-page.html',
   styleUrl: '../../styles/admin-shells.css',
   host: { '(document:keydown.escape)': 'onEditorEscape($event)' },
@@ -44,7 +70,14 @@ export class AdminCategoriesPageComponent {
   readonly page = signal<PageResponse<AdminCategoryResponse> | undefined>(undefined);
   readonly loading = signal(true);
   readonly currentPage = signal(0);
+  readonly pageSize = signal(20);
   readonly keyword = signal('');
+  readonly activeFilterChips = computed<AdminActiveFilterChip[]>(() => {
+    const keyword = this.keyword().trim();
+    return keyword
+      ? [{ id: 'keyword', label: this.i18n.t('admin.common.search'), valueLabel: keyword }]
+      : [];
+  });
 
   readonly showForm = signal(false);
   readonly editingItem = signal<AdminCategoryResponse | null>(null);
@@ -117,7 +150,11 @@ export class AdminCategoriesPageComponent {
     this.page.set(undefined);
     this.loading.set(true);
     this.read = this.service
-      .getAll({ keyword: this.keyword() || undefined, page: this.currentPage(), size: 20 })
+      .getAll({
+        keyword: this.keyword() || undefined,
+        page: this.currentPage(),
+        size: this.pageSize(),
+      })
       .subscribe({
         next: (res) => {
           if (this.currentSession() !== revision || version !== this.readVersion) return;
@@ -153,8 +190,28 @@ export class AdminCategoriesPageComponent {
     }
   }
 
-  search(): void { this.currentPage.set(0); this.loadData(); }
-  onPageChange(p: number): void { this.currentPage.set(p); this.loadData(); }
+  search(): void {
+    if (this.saving()) return;
+    this.currentPage.set(0);
+    this.loadData();
+  }
+
+  resetFilters(): void {
+    if (this.saving()) return;
+    this.keyword.set('');
+    this.search();
+  }
+  onPageSizeChange(size: number): void {
+    if (this.loading() || this.saving() || this.reloadRequired()) return;
+    this.pageSize.set(size);
+    this.currentPage.set(0);
+    this.loadData();
+  }
+
+  onPageChange(p: number): void {
+    this.currentPage.set(p);
+    this.loadData();
+  }
 
   openCreateForm(): void {
     if (this.currentSession() === null || this.saving() || this.reloadRequired()) return;
@@ -174,7 +231,14 @@ export class AdminCategoriesPageComponent {
 
   saveForm(): void {
     const revision = this.currentSession();
-    if (revision === null || this.saving() || this.reloadRequired() || !this.showForm() || !this.formName().trim()) return;
+    if (
+      revision === null ||
+      this.saving() ||
+      this.reloadRequired() ||
+      !this.showForm() ||
+      !this.formName().trim()
+    )
+      return;
     const version = ++this.writeVersion;
     this.saving.set(true);
     const payload: CategoryCreateRequest = {

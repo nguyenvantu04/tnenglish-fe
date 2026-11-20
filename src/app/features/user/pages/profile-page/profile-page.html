@@ -171,6 +171,7 @@
                 class="mt-1.5"
                 appendTo="body"
                 [items]="levels"
+                [ariaLabel]="t('profile.level')"
                 [ngModel]="draft().level"
                 (ngModelChange)="patchDraft({ level: $event })"
                 name="level"

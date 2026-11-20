@@ -1,0 +1,60 @@
+<div
+  *transloco="let t"
+  [attr.aria-busy]="busy()"
+  class="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--hairline)] py-3 text-sm"
+>
+  <p
+    role="status"
+    aria-live="polite"
+    aria-atomic="true"
+    class="tabular-nums text-[var(--color-on-surface-muted)]"
+  >
+    {{ t('common.pagination.range', { from: from(), to: to(), total: total() }) }}
+  </p>
+  <fieldset
+    [disabled]="busy()"
+    [attr.inert]="busy() ? '' : null"
+    class="flex min-w-0 flex-wrap items-center gap-2 border-0 p-0"
+    [attr.aria-label]="t('common.pagination.label')"
+  >
+    <ng-select
+      class="w-24 tabular-nums"
+      [items]="sizes"
+      [ngModel]="size()"
+      (ngModelChange)="resize($event)"
+      [clearable]="false"
+      [searchable]="false"
+      [disabled]="busy()"
+      [ariaLabel]="t('common.pagination.rowsPerPage')"
+    />
+    @if (totalPages() > 1) {
+      <ng-select
+        class="w-24 tabular-nums"
+        [items]="pageOptions()"
+        bindLabel="label"
+        bindValue="value"
+        [ngModel]="page()"
+        (ngModelChange)="goTo($event)"
+        [clearable]="false"
+        [searchable]="true"
+        [disabled]="busy()"
+        [virtualScroll]="true"
+        [ariaLabel]="t('common.pagination.page')"
+      />
+    }
+    <p-paginator
+      [first]="page() * size()"
+      [rows]="size()"
+      [totalRecords]="total()"
+      [currentPageReportTemplate]="'{currentPage} / {totalPages}'"
+      [pt]="{
+        prev: { 'aria-label': t('common.pagination.previous') },
+        next: { 'aria-label': t('common.pagination.next') },
+      }"
+      [showPageLinks]="false"
+      [showFirstLastIcon]="false"
+      [showJumpToPageDropdown]="false"
+      (onPageChange)="changePage($event)"
+    />
+  </fieldset>
+</div>

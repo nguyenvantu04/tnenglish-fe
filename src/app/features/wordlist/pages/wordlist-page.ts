@@ -9,7 +9,9 @@ import {
   untracked,
 } from '@angular/core';
 import { DatePipe } from '@angular/common';
+import { DropdownDefaultsDirective } from '../../../shared/directives/dropdown-defaults';
 import { FormsModule } from '@angular/forms';
+import { NgOptionComponent, NgSelectComponent } from '@ng-select/ng-select';
 import { NavigationEnd, Router } from '@angular/router';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { Subject, Subscription, debounceTime, filter } from 'rxjs';
@@ -45,7 +47,17 @@ type PracticePhase = 'idle' | 'loading' | 'question' | 'revealed' | 'done' | 'em
 @Component({
   selector: 'app-wordlist-page',
   standalone: true,
-  imports: [FormsModule, DatePipe, TranslocoDirective, StrokeIcon, HomeSidebarComponent, WordCaptureDirective],
+  imports: [
+    DropdownDefaultsDirective,
+    FormsModule,
+    DatePipe,
+    TranslocoDirective,
+    StrokeIcon,
+    HomeSidebarComponent,
+    WordCaptureDirective,
+    NgSelectComponent,
+    NgOptionComponent,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './wordlist-page.html',
 })
@@ -263,7 +275,9 @@ export class WordlistPage {
           this.adding.set(false);
           this.toast.error(
             this.transloco.translate(
-              error.domainCode === 'WORDLIST_FULL' ? 'wordlist.errors.full' : 'wordlist.errors.save',
+              error.domainCode === 'WORDLIST_FULL'
+                ? 'wordlist.errors.full'
+                : 'wordlist.errors.save',
             ),
           );
         },
@@ -302,7 +316,9 @@ export class WordlistPage {
           this.busyId.set(null);
           this.editingId.set(null);
           this.replace(updated);
-          this.toast.success(this.transloco.translate('wordlist.toast.updated', { word: updated.word }));
+          this.toast.success(
+            this.transloco.translate('wordlist.toast.updated', { word: updated.word }),
+          );
         },
         error: () => {
           this.busyId.set(null);
@@ -333,7 +349,9 @@ export class WordlistPage {
   remove(word: SavedWordDto): void {
     const ok =
       typeof window === 'undefined' ||
-      window.confirm(this.transloco.translate('wordlist.actions.confirmDelete', { word: word.word }));
+      window.confirm(
+        this.transloco.translate('wordlist.actions.confirmDelete', { word: word.word }),
+      );
     if (!ok) return;
     this.busyId.set(word.id);
     this.api.remove(word.id).subscribe({
