@@ -12,7 +12,10 @@ import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
-import { NgSelectComponent } from '@ng-select/ng-select';
+import { SelectModule } from 'primeng/select';
+import { CardModule } from 'primeng/card';
+import { DataViewModule } from 'primeng/dataview';
+import { SelectButtonModule } from 'primeng/selectbutton';
 import { ButtonModule } from 'primeng/button';
 import { Subscription } from 'rxjs';
 import { StrokeIcon } from '../../../shared/components/stroke-icon/stroke-icon';
@@ -28,7 +31,7 @@ export type LearnedSort = 'RECENT' | 'ALPHABETICAL';
 @Component({
   selector: 'app-vocab-learned',
   standalone: true,
-  imports: [RouterLink, FormsModule, NgSelectComponent, StrokeIcon, TranslocoDirective, ButtonModule],
+  imports: [RouterLink, FormsModule, SelectModule, CardModule, DataViewModule, SelectButtonModule, StrokeIcon, TranslocoDirective, ButtonModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './learned-page.html',
 })
@@ -49,12 +52,12 @@ export class LearnedPage {
     initialValue: this.transloco.getActiveLang(),
   });
 
-  readonly filterTabs = [
+  readonly filterTabs: { key: LearnedFilter }[] = [
     { key: 'ALL' },
     { key: 'LEARNING' },
     { key: 'REVIEWING' },
     { key: 'MASTERED' },
-  ] as const;
+  ];
 
   readonly sortOptions = computed(() => {
     this.activeLang();

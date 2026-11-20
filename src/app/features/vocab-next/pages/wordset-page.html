@@ -1,0 +1,38 @@
+<section class="vocab-page space-y-6" *transloco="let t">
+  <a pButton [text]="true" size="small" [routerLink]="['/vocab', slug()]"><app-stroke-icon name="arrow-left" iconClass="h-4 w-4" />{{ t('vocabNext.wordset.backToCollection') }}</a>
+  @if (loading()) { <div class="space-y-4" aria-busy="true"><div class="skeleton h-24 rounded-xl"></div><div class="skeleton h-64 rounded-xl"></div></div> }
+  @else if (error()) { <div class="banner-error" role="alert"><p>{{ t(error()?.status === 404 ? 'vocabNext.errors.notFound' : error()?.status === 401 ? 'vocabNext.errors.login' : 'vocabNext.errors.generic') }}</p><button pButton type="button" class="mt-3" (click)="reload()">{{ t('vocabNext.player.retry') }}</button></div> }
+  @else {
+    @if (set(); as current) {
+      <header class="flex flex-wrap items-start justify-between gap-4"><div><h1 class="font-display text-3xl font-semibold">{{ current.name }}</h1><p class="mt-2 text-sm tabular-nums text-[var(--color-on-surface-muted)]">{{ t('vocabNext.hub.wordCount', { count: current.wordCount }) }}</p></div><a pButton [routerLink]="['/vocab', slug(), current.id, 'setup']">{{ t('vocabNext.wordset.startPractice') }}<app-stroke-icon name="arrow-left" iconClass="h-4 w-4 rotate-180" /></a></header>
+      <div class="flex flex-wrap gap-3"><a pButton [outlined]="true" [routerLink]="['/vocab', slug(), current.id, 'games']"><app-stroke-icon name="gamepad" iconClass="h-4 w-4" />{{ t('vocabNext.games.title') }}</a><a pButton [outlined]="true" [routerLink]="['/vocab', slug(), current.id, 'reading']"><app-stroke-icon name="book" iconClass="h-4 w-4" />{{ t('vocabNext.reading.title') }}</a></div>
+    }
+    <div><h2 class="font-display text-xl font-semibold">{{ t('vocabNext.redesign.wordsInLesson') }}</h2><p class="mt-2 text-xs leading-6 text-[var(--color-on-surface-muted)]">{{ t('vocabNext.redesign.pronunciationNote') }}</p></div>
+    <p-tabs [value]="view()" (valueChange)="setView($event === 'table' ? 'table' : 'card')">
+      <p-tablist [attr.aria-label]="t('vocabNext.wordset.viewLabel')"><p-tab value="card">{{ t('vocabNext.wordset.cards') }}</p-tab><p-tab value="table">{{ t('vocabNext.wordset.table') }}</p-tab></p-tablist>
+      <p-tabpanels>
+        <p-tabpanel value="card">
+          <div class="grid gap-4 lg:grid-cols-2">
+            @for (word of words(); track word.id) {
+              <p-card styleClass="h-full">
+                <div class="flex items-start justify-between gap-4"><div class="min-w-0"><h3 class="break-words font-display text-xl font-medium">{{ word.word }}</h3><p class="mt-2 font-ipa text-sm text-[var(--color-on-surface-muted)]">{{ word.pronunciation }} @if (word.partOfSpeech) { <span class="ml-2 font-sans lowercase">{{ word.partOfSpeech }}</span> }</p><p class="mt-3 text-base">{{ word.meaning }}</p></div>@if (safe(word.imageUrl); as image) { <img class="h-20 w-20 shrink-0 rounded-lg object-contain" [src]="image" [alt]="word.word" loading="lazy" /> }</div>
+                @if (word.definitionEn) { <p class="mt-3 text-sm leading-6 text-[var(--color-on-surface-muted)]">{{ word.definitionEn }}</p> }
+                @if (word.exampleSentence) { <p class="mt-4 border-l-2 border-[var(--hairline-strong)] pl-3 text-base leading-7 text-[var(--color-on-surface-muted)]">{{ word.exampleSentence }}</p> }
+                <ng-template #footer><div class="flex gap-2"><button pButton [outlined]="true" size="small" type="button" (click)="play(word, 'us')" [attr.aria-label]="t('vocabNext.redesign.playUs', { word: word.word })"><app-stroke-icon name="volume" iconClass="h-4 w-4" />US</button><button pButton [outlined]="true" size="small" type="button" (click)="play(word, 'uk')" [attr.aria-label]="t('vocabNext.redesign.playUk', { word: word.word })"><app-stroke-icon name="volume" iconClass="h-4 w-4" />UK</button></div></ng-template>
+              </p-card>
+            }
+          </div>
+        </p-tabpanel>
+        <p-tabpanel value="table">
+          <p-table [value]="words()" [rowHover]="true" [scrollable]="true" [tableStyle]="{ 'min-width': '30rem' }">
+            <ng-template #header><tr><th>{{ t('vocabNext.wordset.word') }}</th><th>{{ t('vocabNext.wordset.ipa') }}</th><th>{{ t('vocabNext.wordset.meaning') }}</th></tr></ng-template>
+            <ng-template #body let-word><tr><td class="font-medium">{{ word.word }}</td><td class="font-ipa">{{ word.pronunciation }}</td><td>{{ word.meaning }}</td></tr></ng-template>
+            <ng-template #emptymessage><tr><td colspan="3">{{ t('vocabNext.wordset.empty') }}</td></tr></ng-template>
+          </p-table>
+        </p-tabpanel>
+      </p-tabpanels>
+    </p-tabs>
+    @if (words().length === 0 && view() === 'card') { <p-card><p>{{ t('vocabNext.wordset.empty') }}</p></p-card> }
+    @if (hasPrevious() || hasNext()) { <nav class="flex items-center justify-center gap-4" [attr.aria-label]="t('vocabNext.hub.pagination')"><button pButton [outlined]="true" type="button" [disabled]="!hasPrevious()" (click)="setPage(page()-1)">{{ t('vocabNext.common.prev') }}</button><span class="tabular-nums">{{ page()+1 }}</span><button pButton [outlined]="true" type="button" [disabled]="!hasNext()" (click)="setPage(page()+1)">{{ t('vocabNext.common.next') }}</button></nav> }
+  }
+</section>

@@ -14,6 +14,8 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { StrokeIcon } from '../../../shared/components/stroke-icon/stroke-icon';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { ButtonModule } from 'primeng/button';
+import { CardModule } from 'primeng/card';
+import { PanelModule } from 'primeng/panel';
 import { InputText } from 'primeng/inputtext';
 import { Subscription } from 'rxjs';
 import { AuthService } from '../../../core/services/auth.service';
@@ -38,18 +40,18 @@ interface PassageSegment {
 @Component({
   selector: 'app-vocab-reading',
   standalone: true,
-  imports: [RouterLink, FormsModule, StrokeIcon, TranslocoDirective, ButtonModule, InputText, WordCaptureDirective],
+  imports: [RouterLink, FormsModule, StrokeIcon, TranslocoDirective, ButtonModule, InputText, WordCaptureDirective, CardModule, PanelModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <section class="mx-auto max-w-4xl px-4 py-8" *transloco="let t">
+    <section class="vocab-page mx-auto max-w-4xl" *transloco="let t">
       @if (phase() === 'INTRO') {
         <a class="text-sm text-[var(--color-brand-600)]" [routerLink]="backUrl()">{{
           t('vocabNext.common.back')
         }}</a>
 
-        <article class="app-card mx-auto mt-6 max-w-lg rounded-xl p-6 text-center">
+        <p-card styleClass="mx-auto mt-6 max-w-2xl">
           <div
-            class="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-[var(--color-brand-50)] text-[var(--color-brand-600)]"
+            class="mb-6 flex h-12 w-12 items-center justify-center rounded-lg bg-[var(--color-surface-muted)] text-[var(--color-on-surface-muted)]"
           >
             <app-stroke-icon name="book" iconClass="h-7 w-7" />
           </div>
@@ -110,7 +112,7 @@ interface PassageSegment {
               {{ t('vocabNext.reading.cancel') }}
             </a>
           </div>
-        </article>
+        </p-card>
       }
 
       @if (phase() === 'GENERATING') {
@@ -249,7 +251,7 @@ interface PassageSegment {
           }
 
           <!-- PASSAGE CONTENT -->
-          <article class="app-card rounded-xl p-6 sm:p-8">
+          <p-card>
             <p class="text-xs font-bold uppercase tracking-wider text-[var(--color-brand-600)]">
               {{ ex.topic }}
             </p>
@@ -352,7 +354,7 @@ interface PassageSegment {
                 </button>
               </div>
             }
-          </article>
+          </p-card>
         }
       }
     </section>

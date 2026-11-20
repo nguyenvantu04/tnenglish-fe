@@ -5,6 +5,7 @@ import { TranslocoDirective } from '@jsverse/transloco';
 import { RadioButton } from 'primeng/radiobutton';
 import { SelectButton } from 'primeng/selectbutton';
 import { ButtonModule } from 'primeng/button';
+import { CardModule } from 'primeng/card';
 import { StudyIdentity } from '../auth/study-identity';
 import { SessionStudyStore } from '../session/session-study.store';
 
@@ -14,21 +15,22 @@ const MODES = ['FLASHCARD', 'TYPING', 'LISTENING', 'REVERSE', 'CLOZE', 'MIXED'] 
   selector: 'app-vocab-setup',
   standalone: true,
   providers: [SessionStudyStore],
-  imports: [FormsModule, RouterLink, TranslocoDirective, RadioButton, SelectButton, ButtonModule],
+  imports: [FormsModule, RouterLink, TranslocoDirective, RadioButton, SelectButton, ButtonModule, CardModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <section class="mx-auto max-w-3xl px-4 py-8" *transloco="let t">
+    <section class="vocab-page mx-auto max-w-3xl" *transloco="let t">
       <a class="text-sm text-[var(--color-brand-600)]" [routerLink]="backLink()">{{
         t('vocabNext.common.back')
       }}</a>
       <h1 class="mt-3 font-display text-3xl">{{ t('vocabNext.setup.title') }}</h1>
-      <p class="mt-2 text-[var(--color-on-surface-muted)]">{{ t('vocabNext.setup.limitNote') }}</p>
-      <fieldset class="mt-6">
+      <p class="mt-2 max-w-prose text-sm leading-6 text-[var(--color-on-surface-muted)]">{{ t('vocabNext.redesign.setupNote') }}</p>
+      <p-card styleClass="mt-6">
+      <fieldset>
         <legend class="font-display text-lg">{{ t('vocabNext.setup.mode') }}</legend>
         <div class="mt-3 grid gap-3 sm:grid-cols-2">
           @for (mode of activeModes; track mode) {
             <label
-              class="app-card flex min-h-11 items-start gap-3 rounded-xl p-3"
+              class="flex cursor-pointer items-start gap-3 rounded-lg border border-[var(--hairline-strong)] p-4 has-checked:border-[var(--color-brand-600)] has-checked:bg-[var(--color-brand-50)]"
               [class.opacity-60]="!available(mode)"
             >
               <p-radiobutton name="studyMode" [value]="mode" [(ngModel)]="selectedMode"
@@ -66,7 +68,7 @@ const MODES = ['FLASHCARD', 'TYPING', 'LISTENING', 'REVERSE', 'CLOZE', 'MIXED'] 
         <p class="mt-2 text-sm text-[var(--color-on-surface-muted)]">{{ t('vocabNext.setup.batchNote') }}</p>
       </fieldset>
       @if (!identity.userId()) {
-        <a class="btn-primary mt-6 inline-flex min-h-11 items-center justify-center" routerLink="/auth" [queryParams]="{ next: loginNext() }">{{ t('vocabNext.errors.login') }}</a>
+        <a pButton class="mt-6" routerLink="/auth" [queryParams]="{ next: loginNext() }">{{ t('vocabNext.errors.login') }}</a>
       }
       <button pButton
         type="button"
@@ -117,11 +119,12 @@ const MODES = ['FLASHCARD', 'TYPING', 'LISTENING', 'REVERSE', 'CLOZE', 'MIXED'] 
           }}
         </p>
         @if (store.state().domainCode !== 'INSUFFICIENT_ELIGIBLE_WORDS') {
-          <button type="button" class="btn-primary mt-3 min-h-11" (click)="store.retry()">
+          <button pButton type="button" class="mt-3" (click)="store.retry()">
             {{ t('vocabNext.player.retry') }}
           </button>
         }
       }
+      </p-card>
     </section>
   `,
 })
@@ -152,7 +155,8 @@ export class SetupPage {
 
   backLink(): string[] {
     const slug = this.route.snapshot.paramMap.get('slug');
-    return slug ? ['/vocab', slug] : ['/vocab'];
+    const id = this.route.snapshot.paramMap.get('wordSetId');
+    return slug && id ? ['/vocab', slug, id] : slug ? ['/vocab', slug] : ['/vocab'];
   }
 
   loginNext(): string {

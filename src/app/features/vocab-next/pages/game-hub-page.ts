@@ -4,6 +4,10 @@ import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { ButtonModule } from 'primeng/button';
+import { CardModule } from 'primeng/card';
+import { SelectModule } from 'primeng/select';
+import { InputTextModule } from 'primeng/inputtext';
+import { FormsModule } from '@angular/forms';
 import { StrokeIcon } from '../../../shared/components/stroke-icon/stroke-icon';
 import {
   Subject,
@@ -18,6 +22,7 @@ import {
 } from 'rxjs';
 import { VocabularyNextApi } from '../api/vocabulary-next.api';
 import { visibleCatalogDescription } from '../catalog/catalog-copy';
+import { ContentTopicFilter, parseTopicId } from '../components/content-topic-filter';
 import {
   CategoryDto,
   CollectionCardDto,
@@ -32,182 +37,9 @@ import {
 @Component({
   selector: 'app-game-hub',
   standalone: true,
-  imports: [RouterLink, ReactiveFormsModule, StrokeIcon, TranslocoDirective, ButtonModule],
+  imports: [RouterLink, ReactiveFormsModule, StrokeIcon, TranslocoDirective, ButtonModule, ContentTopicFilter, CardModule, SelectModule, InputTextModule, FormsModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  template: `
-    <section class="mx-auto max-w-6xl px-4 py-7 sm:px-6 lg:px-8" *transloco="let t">
-      <header class="mb-7 max-w-2xl">
-        <p class="text-sm font-bold uppercase tracking-[0.14em] text-[var(--color-brand-600)]">
-          {{ t('vocabNext.gameHub.eyebrow') }}
-        </p>
-        <h1
-          class="mt-1 font-display text-3xl font-bold tracking-tight text-[var(--color-on-surface)] sm:text-4xl"
-        >
-          {{ t('vocabNext.gameHub.title') }}
-        </h1>
-        <p class="mt-2 text-sm leading-6 text-[var(--color-on-surface-muted)] sm:text-base">
-          {{ t('vocabNext.gameHub.subtitle') }}
-        </p>
-      </header>
-
-      <div class="mb-6 space-y-4">
-        <label class="block">
-          <span class="sr-only">{{ t('vocabNext.gameHub.search') }}</span>
-          <span class="field flex min-h-11 items-center gap-2 px-4 py-2">
-            <app-stroke-icon
-              name="search"
-              iconClass="h-4 w-4 text-[var(--color-on-surface-muted)]"
-            />
-            <input
-              class="w-full border-none bg-transparent text-sm text-[var(--color-on-surface)] shadow-none outline-none"
-              type="search"
-              [formControl]="keyword"
-              [attr.placeholder]="t('vocabNext.gameHub.searchPlaceholder')"
-            />
-          </span>
-        </label>
-        <div
-          class="flex gap-2 overflow-x-auto pb-1"
-          role="group"
-          [attr.aria-label]="t('vocabNext.gameHub.categoryLabel')"
-        >
-          <button
-            pButton
-            type="button"
-            size="small"
-            [class.p-button-outlined]="category() !== null"
-            class="relative h-8 shrink-0 before:absolute before:-inset-2 before:content-['']"
-            [attr.aria-pressed]="category() === null"
-            (click)="setCategory(null)"
-          >
-            {{ t('vocabNext.hub.all') }}
-          </button>
-          @for (item of categories(); track item.id) {
-            <button
-              pButton
-              type="button"
-              size="small"
-              [class.p-button-outlined]="category() !== item.slug"
-              class="relative h-8 shrink-0 before:absolute before:-inset-2 before:content-['']"
-              [attr.aria-pressed]="category() === item.slug"
-              (click)="setCategory(item.slug)"
-            >
-              {{ categoryName(item) }}
-            </button>
-          }
-        </div>
-      </div>
-
-      @if (loading()) {
-        <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3" aria-busy="true">
-          @for (item of [1, 2, 3, 4, 5, 6]; track item) {
-            <div
-              class="overflow-hidden rounded-xl border border-[var(--color-outline)]/15 bg-[var(--color-surface-bright)]"
-            >
-              <div class="skeleton aspect-[16/8]"></div>
-              <div class="space-y-3 p-5">
-                <div class="skeleton h-5 w-2/3 rounded"></div>
-                <div class="skeleton h-3 w-full rounded"></div>
-              </div>
-            </div>
-          }
-        </div>
-      } @else if (error()) {
-        <div class="banner-error" role="alert">
-          <p>{{ t(errorKey()) }}</p>
-          <button pButton type="button" class="mt-3 min-h-11" (click)="reload()">
-            {{ t('vocabNext.player.retry') }}
-          </button>
-        </div>
-      } @else if (collections().length === 0) {
-        <div class="app-card flex flex-col items-center rounded-xl p-10 text-center">
-          <app-stroke-icon name="gamepad" iconClass="h-10 w-10 text-[var(--color-brand-600)]" />
-          <h2 class="mt-3 font-display text-xl text-[var(--color-on-surface)]">
-            {{ t('vocabNext.gameHub.emptyTitle') }}
-          </h2>
-          <p class="mt-1 text-sm text-[var(--color-on-surface-muted)]">
-            {{ t('vocabNext.gameHub.empty') }}
-          </p>
-        </div>
-      } @else {
-        <ul class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          @for (card of collections(); track card.id) {
-            <li
-              class="group overflow-hidden rounded-xl border border-[var(--color-outline)]/15 bg-[var(--color-surface-bright)] shadow-sm transition duration-200 motion-reduce:transition-none hover:-translate-y-0.5 hover:shadow-[var(--shadow-card-hover)] motion-reduce:hover:translate-y-0"
-            >
-              <a [routerLink]="['/vocab', card.slug, 'games']" class="block h-full">
-                <div class="p-5">
-                  <div class="flex items-start gap-3">
-                    <span
-                      class="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-[var(--color-brand-100)] text-[var(--color-brand-600)]"
-                      aria-hidden="true"
-                    >
-                      <app-stroke-icon name="gamepad" iconClass="h-5 w-5" />
-                    </span>
-                    <div class="min-w-0">
-                      <h2
-                        class="line-clamp-2 font-display text-lg font-semibold leading-6 text-[var(--color-on-surface)] group-hover:text-[var(--color-brand-600)]"
-                      >
-                        {{ card.name }}
-                      </h2>
-                      <p
-                        class="mt-1 line-clamp-2 min-h-10 text-sm leading-5 text-[var(--color-on-surface-muted)]"
-                      >
-                        {{ visibleDescription(card) || t('recommendations.vocabFallback') }}
-                      </p>
-                    </div>
-                  </div>
-                  <p class="mt-4 tabular-nums text-xs text-[var(--color-on-surface-muted)]">
-                    {{ t('vocabNext.hub.unitCount', { count: card.wordSetCount }) }}
-                    <span class="mx-1.5" aria-hidden="true">•</span>
-                    {{ t('vocabNext.hub.wordCount', { count: card.totalWords }) }}
-                  </p>
-                  <span
-                    class="mt-4 inline-flex min-h-10 items-center text-sm font-semibold text-[var(--color-brand-600)]"
-                  >
-                    {{ t('vocabNext.gameHub.play') }}
-                  </span>
-                </div>
-              </a>
-            </li>
-          }
-        </ul>
-        @if (totalPages() > 1) {
-          <nav
-            class="mt-6 flex items-center justify-center gap-3"
-            [attr.aria-label]="t('vocabNext.gameHub.pagination')"
-          >
-            <button
-              pButton
-              type="button"
-              size="small"
-              [outlined]="true"
-              class="relative h-8 before:absolute before:-inset-2 before:content-['']"
-              [disabled]="!hasPrevious()"
-              (click)="setPage(page() - 1)"
-            >
-              {{ t('vocabNext.common.prev') }}
-            </button>
-            <span class="tabular-nums text-sm text-[var(--color-on-surface-muted)]"
-              >{{ page() + 1 }} / {{ totalPages() }}</span
-            >
-            <button
-              pButton
-              type="button"
-              size="small"
-              [outlined]="true"
-              class="relative h-8 before:absolute before:-inset-2 before:content-['']"
-              [disabled]="!hasNext()"
-              (click)="setPage(page() + 1)"
-            >
-              {{ t('vocabNext.common.next') }}
-            </button>
-          </nav>
-        }
-      }
-    </section>
-  `,
-})
+  templateUrl: './game-hub-page.html',})
 export class GameHubPage {
   private readonly api = inject(VocabularyNextApi);
   private readonly route = inject(ActivatedRoute);
@@ -256,6 +88,7 @@ export class GameHubPage {
               params.get('category'),
               normalizeCatalogPage(params.get('page')),
               12,
+              parseTopicId(params.get('topic')),
             )
             .pipe(catchError((error: VocabularyApiError) => of(error))),
         ),

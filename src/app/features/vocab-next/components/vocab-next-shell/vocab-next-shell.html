@@ -1,5 +1,5 @@
 <div
-  class="flex h-[100dvh] w-full overflow-hidden bg-[var(--color-surface)] text-[var(--color-on-surface)]"
+  class="vocab-workspace flex h-[100dvh] w-full overflow-hidden bg-[var(--color-surface)] text-[var(--color-on-surface)]"
   *transloco="let t"
 >
   <app-home-sidebar
@@ -10,7 +10,7 @@
 
   <main class="min-w-0 flex-1 overflow-y-auto [scrollbar-gutter:stable]">
     <div class="mx-auto max-w-[1280px] px-4 py-4 sm:px-5 sm:py-5 lg:px-8 lg:py-6">
-      <app-home-header [compact]="compactHeader()" (menuClick)="openDrawer()" />
+      <app-home-header [compact]="true" (menuClick)="openDrawer()" />
       <router-outlet />
     </div>
   </main>

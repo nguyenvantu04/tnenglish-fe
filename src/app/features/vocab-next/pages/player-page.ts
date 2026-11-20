@@ -32,7 +32,7 @@ import { SessionStudyStore } from '../session/session-study.store';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section
-      class="mx-auto flex min-h-[70vh] max-w-3xl flex-col px-4 py-6 pb-[max(1.5rem,env(safe-area-inset-bottom))]"
+      class="vocab-page mx-auto flex min-h-[70vh] max-w-3xl flex-col pb-[max(1.5rem,env(safe-area-inset-bottom))]"
       *transloco="let t"
       [attr.data-phase]="store.state().phase"
     >
@@ -66,19 +66,19 @@ import { SessionStudyStore } from '../session/session-study.store';
       }
       @if (store.state().phase === 'DEPENDENCY') {
         <p class="banner-error mt-4" role="alert">{{ t('vocabNext.errors.dependency') }}</p>
-        <button type="button" class="btn-primary mt-3 min-h-11" (click)="store.retry()">
+        <button type="button" pButton class=" mt-3 min-h-11" (click)="store.retry()">
           {{ t('vocabNext.player.retry') }}
         </button>
       }
       @if (store.state().phase === 'CONFLICT') {
         <p class="banner-error mt-4" role="alert">{{ t('vocabNext.player.conflict') }}</p>
-        <button type="button" class="btn-primary mt-3 min-h-11" (click)="store.reload()">
+        <button type="button" pButton class=" mt-3 min-h-11" (click)="store.reload()">
           {{ t('vocabNext.player.reload') }}
         </button>
       }
       @if (store.state().phase === 'ERROR') {
         <p class="banner-error mt-4" role="alert">{{ t('vocabNext.errors.generic') }}</p>
-        <button type="button" class="btn-primary mt-3 min-h-11" (click)="store.retry()">
+        <button type="button" pButton class=" mt-3 min-h-11" (click)="store.retry()">
           {{ t('vocabNext.player.retry') }}
         </button>
       }
@@ -104,7 +104,7 @@ import { SessionStudyStore } from '../session/session-study.store';
           @if (isTypingMode(view()?.itemMode ?? view()?.mode)) {
             <button
               type="button"
-              class="btn-primary min-h-11"
+              pButton class="min-h-11"
               data-check
               [disabled]="!typedInput().trim() || pending()"
               (click)="submitCheck()"
@@ -127,7 +127,7 @@ import { SessionStudyStore } from '../session/session-study.store';
         }
         @if (store.state().phase === 'READY_TO_COMPLETE') {
           <p class="w-full text-center text-sm text-[var(--color-on-surface-muted)]">{{ t('vocabNext.player.queueFinished') }}</p>
-          <button type="button" class="btn-primary min-h-11" (click)="store.complete()">
+          <button pButton type="button" class="min-h-11" (click)="store.complete()">
             {{ t('vocabNext.player.complete') }}
           </button>
         }

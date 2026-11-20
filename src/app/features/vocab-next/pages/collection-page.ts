@@ -6,6 +6,11 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { Subject, catchError, combineLatest, map, merge, of, switchMap, tap } from 'rxjs';
 import { ButtonModule } from 'primeng/button';
+import { CardModule } from 'primeng/card';
+import { TableModule } from 'primeng/table';
+import { SelectModule } from 'primeng/select';
+import { FormsModule } from '@angular/forms';
+import { TagModule } from 'primeng/tag';
 import { StudyIdentity } from '../auth/study-identity';
 import { VocabularyNextApi } from '../api/vocabulary-next.api';
 import { CollectionCardDto, VocabularyApiError, WordSetDto } from '../api/vocabulary-next.models';
@@ -20,245 +25,9 @@ import {
 @Component({
   selector: 'app-vocab-collection',
   standalone: true,
-  imports: [NgTemplateOutlet, RouterLink, StrokeIcon, TranslocoDirective, ButtonModule],
+  imports: [NgTemplateOutlet, RouterLink, StrokeIcon, TranslocoDirective, ButtonModule, CardModule, TableModule, SelectModule, FormsModule, TagModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  template: `
-    <section class="mx-auto max-w-6xl px-4 py-7 sm:px-6 lg:px-8" *transloco="let t">
-      <nav
-        class="flex flex-wrap items-center gap-2 text-sm"
-        [attr.aria-label]="t('vocabNext.collection.breadcrumb')"
-      >
-        <a
-          class="inline-flex min-h-8 items-center text-[var(--color-on-surface-muted)] hover:text-[var(--color-brand-600)]"
-          routerLink="/vocab"
-          >{{ t('vocabNext.collection.breadcrumbVocab') }}</a
-        >
-        @if (collection(); as crumb) {
-          <span class="text-[var(--color-on-surface-muted)]" aria-hidden="true">/</span>
-          <span class="font-semibold text-[var(--color-on-surface)]">{{ crumb.name }}</span>
-        }
-      </nav>
-
-      @if (loading()) {
-        <div class="mt-6 space-y-5">
-          <div class="skeleton h-32 rounded-xl"></div>
-          <div class="grid gap-3 sm:grid-cols-2">
-            @for (item of [1, 2, 3, 4]; track item) {
-              <div class="skeleton h-40 rounded-xl"></div>
-            }
-          </div>
-        </div>
-      } @else if (error(); as failure) {
-        @if (failure.status === 401) {
-          <div class="app-card mt-6 rounded-xl p-8 text-center">
-            <p class="text-[var(--color-on-surface)]">
-              {{ t('vocabNext.collection.signInToStudy') }}
-            </p>
-            <a pButton class="mt-4" routerLink="/auth" [queryParams]="{ next: loginNext() }">
-              {{ t('common.login') }}
-            </a>
-          </div>
-        } @else {
-          <div class="banner-error mt-4" role="alert">
-            <p>
-              {{
-                t(
-                  failure.status === 404
-                    ? 'vocabNext.errors.notFound'
-                    : failure.status === 403
-                      ? 'vocabNext.errors.premium'
-                      : 'vocabNext.errors.generic'
-                )
-              }}
-            </p>
-            <button pButton type="button" class="mt-3" (click)="reload()">
-              {{ t('vocabNext.player.retry') }}
-            </button>
-          </div>
-        }
-      } @else if (collection(); as card) {
-        <header class="mt-5 flex flex-col gap-5 lg:flex-row lg:items-start lg:justify-between">
-          <div class="flex gap-4">
-            <span
-              class="grid h-14 w-14 shrink-0 place-items-center rounded-2xl bg-[var(--color-brand-100)] text-[var(--color-brand-600)]"
-              aria-hidden="true"
-              ><app-stroke-icon name="book" iconClass="h-7 w-7"
-            /></span>
-            <div class="max-w-3xl">
-              <div class="flex flex-wrap items-center gap-2">
-                <h1
-                  class="font-display text-3xl font-bold tracking-tight text-[var(--color-on-surface)]"
-                >
-                  {{ card.name }}
-                </h1>
-                @if (card.plan === 'PREMIUM') {
-                  <span
-                    class="rounded-full bg-[var(--color-premium-dark)] px-2.5 py-1 text-2xs font-bold text-[var(--color-gold-400)]"
-                    >{{ t('vocabNext.collection.premium') }}</span
-                  >
-                }
-              </div>
-              @if (visibleDescription(card); as description) {
-                <p class="mt-2 text-sm leading-6 text-[var(--color-on-surface-muted)]">
-                  {{ description }}
-                </p>
-              }
-              <p class="mt-3 tabular-nums text-sm text-[var(--color-on-surface-muted)]">
-                {{ t('vocabNext.hub.unitCount', { count: card.wordSetCount }) }}
-                <span class="mx-2">•</span>
-                {{ t('vocabNext.hub.wordCount', { count: card.totalWords }) }}
-                @if (card.level) {
-                  <span class="mx-2">•</span>
-                  {{ card.level }}
-                }
-              </p>
-              @if (startSet(); as first) {
-                <p class="mt-3 text-sm text-[var(--color-on-surface-muted)]">
-                  {{ t('vocabNext.collection.startHint', { order: lessonOrder(first) }) }}
-                </p>
-              }
-            </div>
-          </div>
-          <div class="flex flex-wrap gap-2">
-            @if (startSet(); as first) {
-              <a pButton [routerLink]="['/vocab', slug(), first.id, 'setup']">
-                {{ t('vocabNext.collection.startCta', { order: lessonOrder(first) }) }}
-              </a>
-            }
-            <a
-              pButton [outlined]="true"
-              [routerLink]="['/vocab', slug(), 'games']"
-            >
-              <app-stroke-icon name="gamepad" />{{ t('vocabNext.games.title') }}
-            </a>
-          </div>
-        </header>
-
-        <div class="mt-7 flex flex-col gap-4">
-          <h2 class="font-display text-2xl font-semibold text-[var(--color-on-surface)]">
-            {{ t('vocabNext.collection.wordSets') }}
-          </h2>
-          @if (groupChrome()) {
-            <div
-              class="scrollbar-none flex gap-1 overflow-x-auto overflow-y-hidden pb-2"
-              role="group"
-              [attr.aria-label]="t('vocabNext.collection.groupFilter')"
-            >
-              <!-- pButton's outlined input is init-only in this version; bind its library class reactively. -->
-              <button
-                type="button"
-                pButton size="small" [rounded]="true" [class.p-button-outlined]="!!activeGroup()"
-                class="relative h-8 shrink-0 before:absolute before:-inset-2 before:content-['']"
-                [attr.aria-pressed]="!activeGroup()"
-                (click)="activeGroup.set(null)"
-              >
-                {{ t('vocabNext.hub.all') }}
-              </button>
-              @for (group of groups(); track group.key) {
-                <button
-                  type="button"
-                  pButton size="small" [rounded]="true" [class.p-button-outlined]="activeGroup() !== group.key"
-                  class="relative h-8 shrink-0 before:absolute before:-inset-2 before:content-['']"
-                  [attr.aria-pressed]="activeGroup() === group.key"
-                  (click)="activeGroup.set(group.key)"
-                >
-                  {{ group.label }}
-                </button>
-              }
-            </div>
-          }
-        </div>
-
-        <ng-template #wordSetCard let-set let-index="index">
-          <li class="app-card rounded-xl p-4">
-            <div class="flex items-start gap-3">
-              <span
-                class="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-[var(--color-surface-container)] font-display font-bold tabular-nums text-[var(--color-brand-600)]"
-                >{{ lessonOrder(set, index) }}</span
-              >
-              <div class="min-w-0">
-                <h4 class="font-display font-semibold leading-5 text-[var(--color-on-surface)]">
-                  {{ set.name }}
-                </h4>
-                <p class="mt-1 tabular-nums text-xs text-[var(--color-on-surface-muted)]">
-                  {{ t('vocabNext.hub.wordCount', { count: set.wordCount }) }}
-                </p>
-              </div>
-            </div>
-            <a
-              pButton [outlined]="true" class="mt-4 w-full"
-              [routerLink]="['/vocab', slug(), set.id]"
-              ><app-stroke-icon name="play" />{{ t('vocabNext.collection.openSet') }}</a
-            >
-          </li>
-        </ng-template>
-
-        @if (groupChrome()) {
-          @for (group of visibleGroups(); track group.key) {
-            <section class="mt-3">
-              <div
-                class="flex flex-wrap items-center gap-2 border-b border-[var(--color-outline)]/15 pb-3"
-              >
-                <h3 class="font-display text-base font-semibold text-[var(--color-on-surface)]">
-                  {{ group.label }}
-                </h3>
-                <span class="tabular-nums text-xs text-[var(--color-on-surface-muted)]">{{
-                  t('vocabNext.collection.groupSummary', {
-                    sets: group.items.length,
-                    words: groupWordCount(group),
-                  })
-                }}</span>
-              </div>
-              <ul class="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                @for (set of group.items; track set.id; let index = $index) {
-                  <ng-container
-                    *ngTemplateOutlet="wordSetCard; context: { $implicit: set, index: index }"
-                  ></ng-container>
-                }
-              </ul>
-            </section>
-          }
-        } @else if (orderedSets().length > 0) {
-          <ul class="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            @for (set of orderedSets(); track set.id; let index = $index) {
-              <ng-container
-                *ngTemplateOutlet="wordSetCard; context: { $implicit: set, index: index }"
-              ></ng-container>
-            }
-          </ul>
-        }
-        @if (groups().length === 0) {
-          <p
-            class="app-card mt-6 rounded-xl p-8 text-center text-[var(--color-on-surface-muted)]"
-          >
-            {{ t('vocabNext.collection.empty') }}
-          </p>
-        }
-        @if (hasPrevious() || hasNext()) {
-          <nav class="mt-6 flex justify-center gap-3">
-            <button
-              type="button"
-              pButton size="small" [outlined]="true"
-              class="relative h-8 before:absolute before:-inset-2 before:content-['']"
-              [disabled]="!hasPrevious()"
-              (click)="setPage(page() - 1)"
-            >
-              {{ t('vocabNext.common.prev') }}
-            </button>
-            <button
-              type="button"
-              pButton size="small" [outlined]="true"
-              class="relative h-8 before:absolute before:-inset-2 before:content-['']"
-              [disabled]="!hasNext()"
-              (click)="setPage(page() + 1)"
-            >
-              {{ t('vocabNext.common.next') }}
-            </button>
-          </nav>
-        }
-      }
-    </section>
-  `,
+  templateUrl: './collection-page.html',
 })
 export class CollectionPage {
   private readonly api = inject(VocabularyNextApi);
@@ -366,7 +135,12 @@ export class CollectionPage {
     );
   }
   startSet(): WordSetDto | null {
-    return this.orderedSets()[0] ?? null;
+    return this.orderedSets().find(set => set.wordCount > 0) ?? null;
+  }
+  browseContext() {
+    const query = this.route.snapshot.queryParamMap;
+    const page = Number(query.get('browsePage') ?? 0);
+    return { keyword: query.get('keyword'), category: query.get('category'), topic: query.get('topic'), level: query.get('level'), page: Number.isSafeInteger(page) && page >= 0 ? page : 0 };
   }
   loginNext(): string {
     const slug = this.slug() || this.route.snapshot.paramMap.get('slug') || '';

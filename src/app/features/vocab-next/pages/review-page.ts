@@ -14,6 +14,7 @@ import { RouterLink } from '@angular/router';
 import { Subscription } from 'rxjs';
 import { RadioButton } from 'primeng/radiobutton';
 import { ButtonModule } from 'primeng/button';
+import { CardModule } from 'primeng/card';
 import { StrokeIcon } from '../../../shared/components/stroke-icon/stroke-icon';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { VocabularyNextApi } from '../api/vocabulary-next.api';
@@ -27,10 +28,10 @@ const REVIEW_MODES = ['FLASHCARD', 'REVERSE'] as const;
   selector: 'app-vocab-review',
   standalone: true,
   providers: [SessionStudyStore],
-  imports: [RouterLink, FormsModule, StrokeIcon, TranslocoDirective, RadioButton, ButtonModule],
+  imports: [RouterLink, FormsModule, StrokeIcon, TranslocoDirective, RadioButton, ButtonModule, CardModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <section class="mx-auto max-w-3xl px-4 py-8" *transloco="let t">
+    <section class="vocab-page mx-auto max-w-3xl" *transloco="let t">
       <header class="mb-6">
         <a class="text-sm text-[var(--color-brand-600)]" routerLink="/vocab">{{
           t('vocabNext.common.back')
@@ -53,7 +54,7 @@ const REVIEW_MODES = ['FLASHCARD', 'REVERSE'] as const;
         </div>
       } @else if (stats(); as st) {
         @if (st.dueToday > 0) {
-          <article class="app-card rounded-xl p-6 text-center">
+          <p-card styleClass="text-center">
             <app-stroke-icon name="clock" iconClass="h-10 w-10 text-[var(--color-brand-600)]" />
             <h2
               class="mt-3 font-display text-2xl font-bold tabular-nums text-[var(--color-on-surface)]"
@@ -71,7 +72,7 @@ const REVIEW_MODES = ['FLASHCARD', 'REVERSE'] as const;
               <div class="mt-3 grid gap-2 sm:grid-cols-2">
                 @for (m of modes; track m) {
                   <label
-                    class="flex min-h-11 items-center gap-3 rounded-xl border border-[var(--color-outline)] p-3 cursor-pointer"
+                    class="flex cursor-pointer items-center gap-3 rounded-lg border border-[var(--hairline-strong)] p-4 has-checked:border-[var(--color-brand-600)] has-checked:bg-[var(--color-brand-50)]"
                   >
                     <p-radiobutton
                       name="reviewMode"
@@ -103,14 +104,12 @@ const REVIEW_MODES = ['FLASHCARD', 'REVERSE'] as const;
             >
               {{ t('vocabNext.review.startBtn') }}
             </button>
-          </article>
+          </p-card>
         } @else {
-          <article
-            class="app-card mx-auto max-w-md rounded-xl border-[var(--color-success-200)] bg-[var(--color-success-50)] p-8 text-center"
-          >
+          <p-card styleClass="mx-auto max-w-md text-center">
             <span
               class="mx-auto grid h-14 w-14 place-items-center rounded-2xl bg-[var(--color-success-50)] text-[var(--color-success-700)]"
-              ><app-stroke-icon name="party" iconClass="h-7 w-7"
+              ><app-stroke-icon name="check" iconClass="h-7 w-7"
             /></span>
             <h2 class="mt-3 font-display text-2xl font-bold text-[var(--color-success-700)] ">
               {{ t('vocabNext.review.allCaughtUp') }}
@@ -127,7 +126,7 @@ const REVIEW_MODES = ['FLASHCARD', 'REVERSE'] as const;
                 {{ t('vocabNext.hub.learned') }}
               </a>
             </div>
-          </article>
+          </p-card>
         }
 
         @if (hasStartError()) {

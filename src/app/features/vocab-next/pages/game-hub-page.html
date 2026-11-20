@@ -1,0 +1,17 @@
+<section class="vocab-page space-y-6" *transloco="let t">
+  <header><h1 class="font-display text-3xl font-semibold">{{ t('vocabNext.gameHub.title') }}</h1><p class="mt-2 max-w-prose text-sm leading-6 text-[var(--color-on-surface-muted)]">{{ t('vocabNext.gameHub.subtitle') }}</p></header>
+  <p-card><div class="grid items-end gap-4 sm:grid-cols-2 lg:grid-cols-3">
+    <div><label for="game-search" class="mb-2 block text-sm font-medium">{{ t('vocabNext.gameHub.search') }}</label><input pInputText id="game-search" type="search" class="w-full" [formControl]="keyword" [placeholder]="t('vocabNext.gameHub.searchPlaceholder')" /></div>
+    <div><label for="game-category" class="mb-2 block text-sm font-medium">{{ t('vocabNext.gameHub.categoryLabel') }}</label><p-select inputId="game-category" class="w-full" [options]="categories()" optionLabel="name" optionValue="slug" [ngModel]="category()" (ngModelChange)="setCategory($event)" [showClear]="true" [placeholder]="t('vocabNext.hub.all')" /></div>
+    <app-content-topic-filter />
+  </div></p-card>
+  @if (loading()) { <div class="grid gap-6 sm:grid-cols-2 xl:grid-cols-3" aria-busy="true">@for (item of [1,2,3,4,5,6]; track item) { <div class="skeleton h-64 rounded-xl"></div> }</div> }
+  @else if (error()) { <div class="banner-error" role="alert"><p>{{ t(errorKey()) }}</p><button pButton type="button" class="mt-3" (click)="reload()">{{ t('vocabNext.player.retry') }}</button></div> }
+  @else if (collections().length === 0) { <p-card styleClass="text-center"><app-stroke-icon name="gamepad" iconClass="mx-auto h-10 w-10 text-[var(--color-brand-600)]" /><h2 class="mt-3 font-display text-xl">{{ t('vocabNext.gameHub.emptyTitle') }}</h2><p class="mt-2 text-sm">{{ t('vocabNext.gameHub.empty') }}</p></p-card> }
+  @else {
+    <div class="grid gap-6 sm:grid-cols-2 xl:grid-cols-3">@for (card of collections(); track card.id) {
+      <p-card styleClass="h-full overflow-hidden"><ng-template #header>@if (card.thumbnailUrl) { <img class="aspect-video w-full object-cover" [src]="card.thumbnailUrl" [alt]="card.name" loading="lazy" /> }</ng-template><ng-template #title><h2 class="text-lg font-semibold">{{ card.name }}</h2></ng-template><ng-template #subtitle><p class="text-sm tabular-nums">{{ t('vocabNext.hub.unitCount', { count: card.wordSetCount }) }} · {{ t('vocabNext.hub.wordCount', { count: card.totalWords }) }}</p></ng-template>@if (visibleDescription(card); as description) { <p class="text-sm leading-6 text-[var(--color-on-surface-muted)]">{{ description }}</p> }<ng-template #footer><a pButton [outlined]="true" class="w-full" [routerLink]="['/vocab', card.slug, 'games']"><app-stroke-icon name="gamepad" iconClass="h-4 w-4" />{{ t('vocabNext.gameHub.play') }}</a></ng-template></p-card>
+    }</div>
+    @if (totalPages() > 1) { <nav class="flex items-center justify-center gap-3" [attr.aria-label]="t('vocabNext.gameHub.pagination')"><button pButton type="button" [outlined]="true" [disabled]="!hasPrevious()" (click)="setPage(page()-1)">{{ t('vocabNext.common.prev') }}</button><span class="tabular-nums">{{ page()+1 }} / {{ totalPages() }}</span><button pButton type="button" [outlined]="true" [disabled]="!hasNext()" (click)="setPage(page()+1)">{{ t('vocabNext.common.next') }}</button></nav> }
+  }
+</section>

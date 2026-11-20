@@ -1,399 +1,23 @@
-<section
-  class="mx-auto max-w-5xl px-3 sm:px-4"
-  [class.py-8]="gameKind() === 'MENU'"
-  [class.py-2]="gameKind() !== 'MENU'"
-  *transloco="let t"
->
+<section class="vocab-page mx-auto max-w-5xl" [class.py-8]="gameKind() === 'MENU'" [class.py-2]="gameKind() !== 'MENU'" *transloco="let t">
   @if (gameKind() === 'MENU') {
-    <!-- ================= ARCADE LOBBY HEADER ================= -->
-    <header class="mb-6 flex flex-wrap items-start justify-between gap-4">
-      <div>
-        <a
-          class="inline-flex items-center gap-1.5 text-sm font-medium text-[var(--color-brand-600)] transition hover:text-[var(--color-brand-700)]"
-          [routerLink]="backUrl()"
-        >
-          <app-stroke-icon name="arrow-left" iconClass="h-4 w-4" />
-          <span>{{ t('vocabNext.common.back') }}</span>
-        </a>
-        <div class="mt-3 flex flex-wrap items-center gap-2.5">
-          <span
-            class="inline-flex items-center gap-1.5 rounded-full bg-[var(--color-brand-50)] px-3 py-1 text-xs font-bold tracking-wider uppercase text-[var(--color-brand-600)]"
-          >
-            <app-stroke-icon name="gamepad" iconClass="h-3.5 w-3.5" />
-            <span>{{ t('vocabNext.games.arcadeBadge') }}</span>
-          </span>
-          @if (!loading() && isPositive(pool().length)) {
-            <span
-              class="rounded-full border border-[var(--hairline-strong)] bg-[var(--color-surface-bright)] px-3 py-1 text-xs font-semibold tabular-nums text-[var(--color-on-surface-muted)]"
-            >
-              {{ t('vocabNext.games.availablePool', { count: pool().length }) }}
-            </span>
-          }
-        </div>
-        <h1
-          class="mt-2 font-display text-3xl font-extrabold tracking-tight text-[var(--color-on-surface)] sm:text-4xl"
-        >
-          {{ t('vocabNext.games.title') }}
-        </h1>
-        <p class="mt-1 text-sm text-[var(--color-on-surface-muted)]">
-          {{ t('vocabNext.games.subtitle') }}
-        </p>
-      </div>
-
-      <!-- Audio & Auto-Pronounce Quick Controls -->
-      <div class="flex flex-wrap items-center gap-2">
-        <button
-          type="button"
-          class="relative inline-flex h-8 items-center gap-1.5 rounded-full border px-3.5 text-xs font-semibold transition before:absolute before:-inset-2 before:content-['']"
-          [class.border-[var(--color-brand-500)]]="soundEnabled()"
-          [class.bg-[var(--color-brand-50)]]="soundEnabled()"
-          [class.text-[var(--color-brand-700)]]="soundEnabled()"
-          [class.border-[var(--color-outline)]]="!soundEnabled()"
-          [class.bg-[var(--color-surface-bright)]]="!soundEnabled()"
-          [class.text-[var(--color-on-surface-muted)]]="!soundEnabled()"
-          (click)="toggleSound()"
-        >
-          <app-stroke-icon
-            [name]="soundEnabled() ? 'volume' : 'volume-x'"
-            iconClass="h-3.5 w-3.5"
-          />
-          <span>{{
-            soundEnabled() ? t('vocabNext.games.soundOn') : t('vocabNext.games.soundOff')
-          }}</span>
-        </button>
-
-        <button
-          type="button"
-          class="relative inline-flex h-8 items-center gap-1.5 rounded-full border px-3.5 text-xs font-semibold transition before:absolute before:-inset-2 before:content-['']"
-          [class.border-[var(--color-brand-500)]]="autoSpeak()"
-          [class.bg-[var(--color-brand-50)]]="autoSpeak()"
-          [class.text-[var(--color-brand-700)]]="autoSpeak()"
-          [class.border-[var(--color-outline)]]="!autoSpeak()"
-          [class.bg-[var(--color-surface-bright)]]="!autoSpeak()"
-          [class.text-[var(--color-on-surface-muted)]]="!autoSpeak()"
-          (click)="toggleAutoSpeak()"
-        >
-          <app-stroke-icon name="speech" iconClass="h-3.5 w-3.5" />
-          <span>{{
-            autoSpeak() ? t('vocabNext.games.autoSpeakOn') : t('vocabNext.games.autoSpeakOff')
-          }}</span>
-        </button>
+    <header class="mb-6 space-y-4">
+      <a pButton [text]="true" size="small" [routerLink]="backUrl()"><app-stroke-icon name="arrow-left" iconClass="h-4 w-4" />{{ t('vocabNext.common.back') }}</a>
+      <div class="flex flex-wrap items-start justify-between gap-4"><div><h1 class="font-display text-3xl font-semibold">{{ t('vocabNext.games.title') }}</h1><p class="mt-2 text-sm text-[var(--color-on-surface-muted)]">{{ t('vocabNext.games.subtitle') }}</p>@if (!loading() && isPositive(pool().length)) { <p class="mt-2 text-xs tabular-nums text-[var(--color-on-surface-muted)]">{{ t('vocabNext.games.availablePool', { count: pool().length }) }}</p> }</div>
+        <div class="flex flex-wrap gap-2"><button pButton type="button" size="small" [outlined]="true" [attr.aria-pressed]="soundEnabled()" (click)="toggleSound()"><app-stroke-icon [name]="soundEnabled() ? 'volume' : 'volume-x'" iconClass="h-4 w-4" />{{ soundEnabled() ? t('vocabNext.games.soundOn') : t('vocabNext.games.soundOff') }}</button><button pButton type="button" size="small" [outlined]="true" [attr.aria-pressed]="autoSpeak()" (click)="toggleAutoSpeak()"><app-stroke-icon name="speech" iconClass="h-4 w-4" />{{ autoSpeak() ? t('vocabNext.games.autoSpeakOn') : t('vocabNext.games.autoSpeakOff') }}</button></div>
       </div>
     </header>
-
-    @if (loading()) {
-      <div class="grid gap-4 sm:grid-cols-2">
-        @for (item of [1, 2, 3, 4]; track item) {
-          <div class="app-card rounded-xl p-6">
-            <div class="skeleton mb-4 h-12 w-12 rounded-xl"></div>
-            <div class="skeleton mb-2 h-6 w-2/5 rounded-md"></div>
-            <div class="skeleton h-4 w-4/5 rounded-md"></div>
-          </div>
-        }
-      </div>
-    } @else if (error(); as apiError) {
-      <div class="banner-error" role="alert">
-        <p>{{ t(errorMessageKey(apiError)) }}</p>
-        <button type="button" class="btn-primary mt-3 min-h-11" (click)="loadPool()">
-          {{ t('vocabNext.player.retry') }}
-        </button>
-      </div>
-    } @else if (!isAtLeast(pool().length, 4)) {
-      <p class="banner-error" role="alert">{{ t('vocabNext.games.notEnoughWords') }}</p>
-    } @else {
-      <!-- ================= TIER 1: FEATURED SPACE ARCADE MISSIONS (2 COLUMNS) ================= -->
-      <div class="mb-8">
-        <div class="mb-3 flex flex-wrap items-baseline justify-between gap-2">
-          <h2
-            class="font-display text-base font-extrabold tracking-tight text-[var(--color-on-surface)] sm:text-lg"
-          >
-            {{ t('vocabNext.games.sections.spaceTitle') }}
-          </h2>
-          <p class="text-xs font-medium text-[var(--color-on-surface-muted)]">
-            {{ t('vocabNext.games.sections.spaceLead') }}
-          </p>
-        </div>
-
-        <ul class="grid gap-4 sm:grid-cols-2">
-          @for (game of spaceGames; track game.kind) {
-            <li
-              class="app-card flex h-full flex-col overflow-hidden rounded-2xl p-0 transition duration-200 motion-reduce:transition-none hover:-translate-y-0.5 hover:shadow-[var(--shadow-card-hover)] motion-reduce:hover:translate-y-0"
-            >
-              <!-- Mini Space Visual Banner -->
-              <div
-                class="relative flex h-24 items-center justify-between overflow-hidden bg-[var(--color-premium-dark)] px-5 py-3 select-none"
-                aria-hidden="true"
-              >
-                <span
-                  class="pointer-events-none absolute -left-8 -top-12 h-36 w-36 rounded-full border border-[var(--hairline-strong)] opacity-25"
-                ></span>
-                <span
-                  class="pointer-events-none absolute left-[42%] top-[28%] h-1.5 w-1.5 rounded-full bg-[var(--color-brand-300)] opacity-60"
-                ></span>
-                <span
-                  class="pointer-events-none absolute left-[58%] top-[68%] h-1 w-1 rounded-full bg-[var(--color-surface-bright)] opacity-50"
-                ></span>
-                <div class="z-10 flex flex-wrap items-center gap-2">
-                  <span
-                    class="rounded-full border border-[color-mix(in_srgb,var(--color-brand-300)_45%,transparent)] bg-[color-mix(in_srgb,var(--color-premium-dark)_75%,transparent)] px-2.5 py-0.5 text-2xs font-bold text-[var(--color-brand-200)]"
-                  >
-                    {{ t(game.skillKey) }}
-                  </span>
-                  @if (game.badge === 'featured') {
-                    <span
-                      class="rounded-full bg-[var(--color-brand-500)] px-2.5 py-0.5 text-2xs font-bold uppercase tracking-wide text-[var(--color-surface-bright)]"
-                    >
-                      {{ t('vocabNext.games.badges.featured') }}
-                    </span>
-                  } @else if (game.badge === 'new') {
-                    <span
-                      class="rounded-full bg-[var(--color-gold-400)] px-2.5 py-0.5 text-2xs font-bold uppercase tracking-wide text-[var(--color-premium-dark)]"
-                    >
-                      {{ t('vocabNext.games.badges.new') }}
-                    </span>
-                  }
-                </div>
-
-                <div class="relative z-10 flex items-center gap-3">
-                  <div class="h-12 w-12">
-                    <app-arcade-meteor
-                      class="block h-full w-full"
-                      [seed]="game.kind === 'SHOOTER' ? 11 : 29"
-                      [variant]="game.kind === 'SHOOTER' ? 0 : 1"
-                    />
-                  </div>
-                  <div class="h-12 w-12 -rotate-12">
-                    <app-arcade-ship class="block h-full w-full" [active]="true" [firing]="false" />
-                  </div>
-                </div>
-              </div>
-
-              <div class="flex flex-1 flex-col p-5">
-                <div class="flex items-start gap-3">
-                  <span
-                    class="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-[var(--color-brand-100)] text-[var(--color-brand-700)]"
-                    aria-hidden="true"
-                  >
-                    <app-stroke-icon [name]="game.icon" iconClass="h-5 w-5" />
-                  </span>
-                  <div class="min-w-0 flex-1">
-                    <h3
-                      class="font-display text-lg font-bold leading-6 text-[var(--color-on-surface)]"
-                      [id]="'game-title-' + game.kind"
-                    >
-                      {{ t(game.titleKey) }}
-                    </h3>
-                    <p class="mt-1 text-sm leading-5 text-[var(--color-on-surface-muted)]">
-                      {{ t(game.blurbKey) }}
-                    </p>
-                  </div>
-                </div>
-
-                <div
-                  class="mt-4 flex flex-wrap items-center justify-between gap-2 text-xs font-semibold text-[var(--color-on-surface-muted)]"
-                >
-                  <span>{{ t(game.metaKey) }}</span>
-                  <span
-                    class="inline-flex items-center gap-1 tabular-nums text-[var(--color-gold-700)]"
-                  >
-                    <app-stroke-icon name="award" iconClass="h-3.5 w-3.5" />
-                    {{ t('vocabNext.games.bestScore') }}: {{ lobbyBest(game.kind) }}
-                  </span>
-                </div>
-
-                <div
-                  class="mt-4 flex items-center justify-end gap-2 border-t border-[var(--hairline)] pt-3"
-                >
-                  <button
-                    type="button"
-                    class="relative inline-flex h-8 items-center rounded-lg px-3 text-sm font-semibold text-[var(--color-brand-700)] before:absolute before:-inset-2 before:content-[''] hover:bg-[var(--color-brand-50)]"
-                    (click)="openHowTo(game.kind)"
-                  >
-                    {{ t('vocabNext.games.howToPlay') }}
-                  </button>
-                  <button
-                    type="button"
-                    class="btn-primary relative min-h-10 px-4 text-sm before:absolute before:-inset-1 before:content-['']"
-                    [attr.aria-describedby]="'game-title-' + game.kind"
-                    (click)="launchGame(game.kind)"
-                  >
-                    {{ t('vocabNext.games.playNow') }}
-                  </button>
-                </div>
-              </div>
-            </li>
-          }
-        </ul>
-      </div>
-
-      <!-- ================= TIER 2: QUICK CONTEXT & PATTERN DRILLS (3 COLUMNS) ================= -->
-      <div>
-        <div class="mb-3 flex flex-wrap items-baseline justify-between gap-2">
-          <h2
-            class="font-display text-base font-extrabold tracking-tight text-[var(--color-on-surface)] sm:text-lg"
-          >
-            {{ t('vocabNext.games.sections.drillTitle') }}
-          </h2>
-          <p class="text-xs font-medium text-[var(--color-on-surface-muted)]">
-            {{ t('vocabNext.games.sections.drillLead') }}
-          </p>
-        </div>
-
-        <!-- Scoped Quick Configuration Bar for Fast Drills -->
-        <div
-          class="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--hairline-strong)] bg-[var(--color-surface-bright)] p-3.5 shadow-xs"
-        >
-          <div class="flex flex-wrap items-center gap-4">
-            <div class="flex items-center gap-2">
-              <label
-                class="shrink-0 whitespace-nowrap text-sm font-semibold text-[var(--color-on-surface)]"
-                for="word-count"
-              >
-                {{ t('vocabNext.games.wordCount') }}:
-              </label>
-              <ng-select
-                id="word-count"
-                class="w-24 shrink-0 font-semibold tabular-nums"
-                dropdownPosition="bottom"
-                [items]="wordCountOptions"
-                bindLabel="label"
-                bindValue="value"
-                [(ngModel)]="wordsPerGame"
-                [clearable]="false"
-                [searchable]="false"
-              ></ng-select>
-            </div>
-
-            <div class="flex items-center gap-2">
-              <label
-                class="shrink-0 whitespace-nowrap text-sm font-semibold text-[var(--color-on-surface)]"
-                for="direction"
-              >
-                {{ t('vocabNext.games.direction') }}:
-              </label>
-              <ng-select
-                id="direction"
-                class="w-44 shrink-0 font-semibold"
-                dropdownPosition="bottom"
-                [items]="directionOptions()"
-                bindLabel="label"
-                bindValue="value"
-                [(ngModel)]="direction"
-                [clearable]="false"
-                [searchable]="false"
-              ></ng-select>
-            </div>
-
-            <div class="flex items-center gap-2">
-              <label
-                class="shrink-0 whitespace-nowrap text-sm font-semibold text-[var(--color-on-surface)]"
-                for="quiz-pace"
-              >
-                {{ t('vocabNext.games.quiz.paceLabel') }}:
-              </label>
-              <ng-select
-                id="quiz-pace"
-                class="w-52 shrink-0 font-semibold"
-                dropdownPosition="bottom"
-                [items]="quizPaceOptions()"
-                bindLabel="label"
-                bindValue="value"
-                [(ngModel)]="quizPace"
-                [clearable]="false"
-                [searchable]="false"
-                [attr.aria-label]="t('vocabNext.games.quiz.paceLabel')"
-              ></ng-select>
-            </div>
-          </div>
-
-          <p
-            class="inline-flex items-center gap-1.5 text-xs font-medium text-[var(--color-on-surface-muted)]"
-          >
-            <app-stroke-icon
-              name="keyboard"
-              iconClass="h-4 w-4 shrink-0 text-[var(--color-brand-600)]"
-            />
-            <span>{{ t('vocabNext.games.keyboardHint') }}</span>
-          </p>
-        </div>
-
-        <ul class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          @for (game of drillGames; track game.kind) {
-            <li
-              class="app-card flex h-full flex-col rounded-2xl p-5 transition duration-200 motion-reduce:transition-none hover:-translate-y-0.5 hover:shadow-[var(--shadow-card-hover)] motion-reduce:hover:translate-y-0"
-            >
-              <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
-                <span
-                  class="rounded-full bg-[var(--color-surface-container)] px-2.5 py-0.5 text-2xs font-bold text-[var(--color-brand-700)]"
-                >
-                  {{ t(game.skillKey) }}
-                </span>
-                @if (game.badge === 'new') {
-                  <span
-                    class="rounded-full bg-[color-mix(in_srgb,var(--color-gold-500)_18%,white)] px-2.5 py-0.5 text-2xs font-bold uppercase tracking-wide text-[var(--color-gold-700)]"
-                  >
-                    {{ t('vocabNext.games.badges.new') }}
-                  </span>
-                }
-              </div>
-
-              <div class="flex items-start gap-3">
-                <span
-                  class="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-[var(--color-brand-100)] text-[var(--color-brand-700)]"
-                  aria-hidden="true"
-                >
-                  <app-stroke-icon [name]="game.icon" iconClass="h-5 w-5" />
-                </span>
-                <div class="min-w-0 flex-1">
-                  <h3
-                    class="font-display text-lg font-bold leading-6 text-[var(--color-on-surface)]"
-                    [id]="'game-title-' + game.kind"
-                  >
-                    {{ t(game.titleKey) }}
-                  </h3>
-                  <p class="mt-1 text-sm leading-5 text-[var(--color-on-surface-muted)]">
-                    {{ t(game.blurbKey) }}
-                  </p>
-                </div>
-              </div>
-
-              <div class="mt-auto pt-4">
-                <div
-                  class="flex flex-wrap items-center justify-between gap-2 text-xs font-semibold text-[var(--color-on-surface-muted)]"
-                >
-                  <span>{{ t(game.metaKey) }}</span>
-                  <span
-                    class="inline-flex items-center gap-1 tabular-nums text-[var(--color-gold-700)]"
-                  >
-                    <app-stroke-icon name="award" iconClass="h-3.5 w-3.5" />
-                    {{ t('vocabNext.games.bestScore') }}: {{ lobbyBest(game.kind) }}
-                  </span>
-                </div>
-
-                <div
-                  class="mt-3 flex items-center justify-end gap-2 border-t border-[var(--hairline)] pt-3"
-                >
-                  <button
-                    type="button"
-                    class="relative inline-flex h-8 items-center rounded-lg px-3 text-sm font-semibold text-[var(--color-brand-700)] before:absolute before:-inset-2 before:content-[''] hover:bg-[var(--color-brand-50)]"
-                    (click)="openHowTo(game.kind)"
-                  >
-                    {{ t('vocabNext.games.howToPlay') }}
-                  </button>
-                  <button
-                    type="button"
-                    class="btn-primary relative min-h-10 px-4 text-sm before:absolute before:-inset-1 before:content-['']"
-                    [attr.aria-describedby]="'game-title-' + game.kind"
-                    (click)="launchGame(game.kind)"
-                  >
-                    {{ t('vocabNext.games.playNow') }}
-                  </button>
-                </div>
-              </div>
-            </li>
-          }
-        </ul>
-      </div>
+    @if (loading()) { <div class="grid gap-4 sm:grid-cols-2" aria-busy="true">@for (item of [1,2,3,4]; track item) { <div class="skeleton h-48 rounded-xl"></div> }</div> }
+    @else if (error(); as apiError) { <div class="banner-error" role="alert"><p>{{ t(errorMessageKey(apiError)) }}</p><button pButton type="button" class="mt-3" (click)="loadPool()">{{ t('vocabNext.player.retry') }}</button></div> }
+    @else if (!isAtLeast(pool().length, 4)) { <p class="banner-error" role="alert">{{ t('vocabNext.games.notEnoughWords') }}</p> }
+    @else {
+      <section class="mb-6 space-y-4"><div><h2 class="font-display text-xl font-semibold">{{ t('vocabNext.games.sections.spaceTitle') }}</h2><p class="mt-1 text-sm text-[var(--color-on-surface-muted)]">{{ t('vocabNext.games.sections.spaceLead') }}</p></div>
+        <div class="grid gap-4 sm:grid-cols-2">@for (game of spaceGames; track game.kind) { <p-card styleClass="h-full"><ng-template #title><div class="flex items-center gap-3"><app-stroke-icon [name]="game.icon" iconClass="h-6 w-6 text-[var(--color-brand-600)]" /><h3 class="text-lg font-semibold" [id]="'game-title-' + game.kind">{{ t(game.titleKey) }}</h3></div></ng-template><ng-template #subtitle>{{ t(game.skillKey) }}</ng-template><p class="text-sm leading-6 text-[var(--color-on-surface-muted)]">{{ t(game.blurbKey) }}</p><p class="mt-3 text-xs tabular-nums">{{ t(game.metaKey) }} · {{ t('vocabNext.games.bestScore') }}: {{ lobbyBest(game.kind) }}</p><ng-template #footer><div class="flex flex-wrap justify-end gap-2"><button pButton [text]="true" size="small" type="button" (click)="openHowTo(game.kind)">{{ t('vocabNext.games.howToPlay') }}</button><button pButton size="small" type="button" [attr.aria-describedby]="'game-title-' + game.kind" (click)="launchGame(game.kind)">{{ t('vocabNext.games.playNow') }}</button></div></ng-template></p-card> }</div>
+      </section>
+      <section class="space-y-4"><div><h2 class="font-display text-xl font-semibold">{{ t('vocabNext.games.sections.drillTitle') }}</h2><p class="mt-1 text-sm text-[var(--color-on-surface-muted)]">{{ t('vocabNext.games.sections.drillLead') }}</p></div>
+        <p-card><div class="grid gap-4 sm:grid-cols-3"><div><label for="word-count" class="mb-2 block text-sm font-medium">{{ t('vocabNext.games.wordCount') }}</label><p-select inputId="word-count" class="w-full" [options]="wordCountOptions" optionLabel="label" optionValue="value" [(ngModel)]="wordsPerGame" /></div><div><label for="direction" class="mb-2 block text-sm font-medium">{{ t('vocabNext.games.direction') }}</label><p-select inputId="direction" class="w-full" [options]="directionOptions()" optionLabel="label" optionValue="value" [(ngModel)]="direction" /></div><div><label for="quiz-pace" class="mb-2 block text-sm font-medium">{{ t('vocabNext.games.quiz.paceLabel') }}</label><p-select inputId="quiz-pace" class="w-full" [options]="quizPaceOptions()" optionLabel="label" optionValue="value" [(ngModel)]="quizPace" /></div></div><p class="mt-4 text-xs text-[var(--color-on-surface-muted)]">{{ t('vocabNext.games.keyboardHint') }}</p></p-card>
+        <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">@for (game of drillGames; track game.kind) { <p-card styleClass="h-full"><ng-template #title><div class="flex items-center gap-3"><app-stroke-icon [name]="game.icon" iconClass="h-6 w-6 text-[var(--color-brand-600)]" /><h3 class="text-lg font-semibold" [id]="'game-title-' + game.kind">{{ t(game.titleKey) }}</h3></div></ng-template><ng-template #subtitle>{{ t(game.skillKey) }}</ng-template><p class="text-sm leading-6 text-[var(--color-on-surface-muted)]">{{ t(game.blurbKey) }}</p><p class="mt-3 text-xs tabular-nums">{{ t(game.metaKey) }} · {{ t('vocabNext.games.bestScore') }}: {{ lobbyBest(game.kind) }}</p><ng-template #footer><div class="flex flex-wrap justify-end gap-2"><button pButton [text]="true" size="small" type="button" (click)="openHowTo(game.kind)">{{ t('vocabNext.games.howToPlay') }}</button><button pButton size="small" type="button" [attr.aria-describedby]="'game-title-' + game.kind" (click)="launchGame(game.kind)">{{ t('vocabNext.games.playNow') }}</button></div></ng-template></p-card> }</div>
+      </section>
+    }
 
       @if (guideGame(); as guide) {
         <dialog
@@ -408,11 +32,11 @@
             <div class="flex items-start justify-between gap-4">
               <div>
                 <p
-                  class="text-xs font-bold uppercase tracking-[0.14em] text-[var(--color-brand-600)]"
+                  class="text-xs font-semibold  text-[var(--color-brand-600)]"
                 >
                   {{ t('vocabNext.games.howToPlay') }}
                 </p>
-                <h2 id="howto-title" class="mt-1 font-display text-xl font-bold sm:text-2xl">
+                <h2 id="howto-title" class="mt-1 font-display text-xl font-semibold sm:text-2xl">
                   {{ t(guide.titleKey) }}
                 </h2>
               </div>
@@ -444,7 +68,7 @@
                     class="relative h-48 overflow-hidden bg-[var(--color-premium-dark)] select-none"
                   >
                     <div
-                      class="bg-[color-mix(in_srgb,var(--color-brand-700)_84%,var(--color-premium-dark))] px-3 py-1.5 text-center font-display text-lg font-extrabold text-[var(--color-surface-bright)]"
+                      class="bg-[color-mix(in_srgb,var(--color-brand-700)_84%,var(--color-premium-dark))] px-3 py-1.5 text-center font-display text-lg font-semibold text-[var(--color-surface-bright)]"
                     >
                       resilient
                       <div
@@ -463,7 +87,7 @@
                         [variant]="0"
                       />
                       <span
-                        class="relative z-10 rounded-lg bg-[color-mix(in_srgb,var(--color-premium-dark)_84%,transparent)] px-2 py-0.5 text-2xs font-bold text-[var(--color-surface-bright)]"
+                        class="relative z-10 rounded-lg bg-[color-mix(in_srgb,var(--color-premium-dark)_84%,transparent)] px-2 py-0.5 text-2xs font-semibold text-[var(--color-surface-bright)]"
                       >
                         tạm thời
                       </span>
@@ -478,7 +102,7 @@
                         [variant]="2"
                       />
                       <span
-                        class="relative z-10 rounded-lg bg-[color-mix(in_srgb,var(--color-premium-dark)_84%,transparent)] px-2 py-0.5 text-2xs font-bold text-[var(--color-surface-bright)]"
+                        class="relative z-10 rounded-lg bg-[color-mix(in_srgb,var(--color-premium-dark)_84%,transparent)] px-2 py-0.5 text-2xs font-semibold text-[var(--color-surface-bright)]"
                       >
                         hào phóng
                       </span>
@@ -493,7 +117,7 @@
                         [variant]="1"
                       />
                       <span
-                        class="relative z-10 whitespace-nowrap rounded-lg border border-[var(--color-brand-300)] bg-[color-mix(in_srgb,var(--color-premium-dark)_86%,transparent)] px-2 py-0.5 text-2xs font-bold text-[var(--color-surface-bright)]"
+                        class="relative z-10 whitespace-nowrap rounded-lg border border-[var(--color-brand-300)] bg-[color-mix(in_srgb,var(--color-premium-dark)_86%,transparent)] px-2 py-0.5 text-2xs font-semibold text-[var(--color-surface-bright)]"
                       >
                         kiên cường
                       </span>
@@ -506,7 +130,7 @@
                       class="guide-shooter-shockwave absolute left-[70%] top-[48%] z-20 h-14 w-14 rounded-full border-2 border-[var(--color-brand-300)]"
                     ></span>
                     <span
-                      class="guide-shooter-points absolute left-[70%] top-[34%] z-30 font-display text-sm font-extrabold tabular-nums text-[var(--color-brand-200)]"
+                      class="guide-shooter-points absolute left-[70%] top-[34%] z-30 font-display text-sm font-semibold tabular-nums text-[var(--color-brand-200)]"
                     >
                       +10
                     </span>
@@ -534,12 +158,12 @@
                           [variant]="1"
                         />
                         <span
-                          class="relative z-10 whitespace-nowrap rounded-lg bg-[color-mix(in_srgb,var(--color-premium-dark)_86%,transparent)] px-2 py-0.5 text-2xs font-bold text-[var(--color-surface-bright)]"
+                          class="relative z-10 whitespace-nowrap rounded-lg bg-[color-mix(in_srgb,var(--color-premium-dark)_86%,transparent)] px-2 py-0.5 text-2xs font-semibold text-[var(--color-surface-bright)]"
                         >
                           bình tĩnh
                         </span>
                         <span
-                          class="absolute -bottom-6 whitespace-nowrap rounded-full bg-[color-mix(in_srgb,var(--color-premium-dark)_90%,transparent)] px-2.5 py-0.5 font-display text-2xs font-bold tracking-widest text-[var(--color-surface-bright)]"
+                          class="absolute -bottom-6 whitespace-nowrap rounded-full bg-[color-mix(in_srgb,var(--color-premium-dark)_90%,transparent)] px-2.5 py-0.5 font-display text-2xs font-semibold tracking-widest text-[var(--color-surface-bright)]"
                         >
                           <span class="guide-typing-c1 text-[var(--color-brand-200)]">c</span
                           ><span class="guide-typing-m1 text-[var(--color-premium-muted)]">_ </span
@@ -561,7 +185,7 @@
                           [variant]="0"
                         />
                         <span
-                          class="relative z-10 whitespace-nowrap rounded-lg bg-[color-mix(in_srgb,var(--color-premium-dark)_84%,transparent)] px-2 py-0.5 text-2xs font-bold text-[var(--color-surface-bright)]"
+                          class="relative z-10 whitespace-nowrap rounded-lg bg-[color-mix(in_srgb,var(--color-premium-dark)_84%,transparent)] px-2 py-0.5 text-2xs font-semibold text-[var(--color-surface-bright)]"
                         >
                           sống động
                         </span>
@@ -593,7 +217,7 @@
                         <span class="text-[var(--color-on-surface-muted)]">· adj · /kɑːm/</span>
                       </span>
                       <span
-                        class="min-w-20 rounded-lg border border-[var(--color-brand-400)] bg-[var(--color-brand-50)] px-2.5 py-1 text-center font-display font-bold tracking-widest text-[var(--color-brand-700)]"
+                        class="min-w-20 rounded-lg border border-[var(--color-brand-400)] bg-[var(--color-brand-50)] px-2.5 py-1 text-center font-display font-semibold tracking-widest text-[var(--color-brand-700)]"
                       >
                         <span class="guide-typing-c1">c</span><span class="guide-typing-c2">a</span
                         ><span class="guide-typing-c3">l</span
@@ -605,7 +229,7 @@
                 @case ('QUIZ') {
                   <div class="bg-[var(--color-surface)] p-4 select-none">
                     <p
-                      class="text-center font-display text-sm font-bold text-[var(--color-on-surface)]"
+                      class="text-center font-display text-sm font-semibold text-[var(--color-on-surface)]"
                     >
                       "She remained <span class="text-[var(--color-brand-600)]">_____</span> through
                       every challenge."
@@ -617,7 +241,7 @@
                         1. fragile
                       </div>
                       <div
-                        class="guide-quiz-pick flex items-center justify-between rounded-xl border px-3 py-2 font-bold"
+                        class="guide-quiz-pick flex items-center justify-between rounded-xl border px-3 py-2 font-semibold"
                       >
                         <span>2. resilient</span>
                         <app-stroke-icon name="check" iconClass="h-3.5 w-3.5" />
@@ -640,7 +264,7 @@
                     class="grid grid-cols-2 gap-2.5 bg-[var(--color-surface)] p-4 text-xs font-semibold select-none"
                   >
                     <div class="space-y-2">
-                      <div class="guide-match-pair rounded-xl border px-3 py-2 font-bold">
+                      <div class="guide-match-pair rounded-xl border px-3 py-2 font-semibold">
                         1. resilient
                       </div>
                       <div
@@ -655,7 +279,7 @@
                       >
                         6. sống động
                       </div>
-                      <div class="guide-match-pair rounded-xl border px-3 py-2 font-bold">
+                      <div class="guide-match-pair rounded-xl border px-3 py-2 font-semibold">
                         7. kiên cường
                       </div>
                     </div>
@@ -668,7 +292,7 @@
                       <strong class="text-[var(--color-on-surface)]">con mèo · /kæt/</strong>
                     </p>
                     <div
-                      class="mt-2.5 flex justify-center gap-2 font-display text-sm font-extrabold"
+                      class="mt-2.5 flex justify-center gap-2 font-display text-sm font-semibold"
                     >
                       <span
                         class="guide-scramble-slot grid h-9 w-9 place-items-center rounded-xl border-2 border-[var(--color-brand-500)] bg-[var(--color-brand-50)] text-[var(--color-brand-700)]"
@@ -694,7 +318,7 @@
                   class="rounded-xl border border-[var(--hairline-strong)] bg-[var(--color-surface)] p-3.5 text-sm leading-6"
                 >
                   <span
-                    class="mb-2 grid h-7 w-7 place-items-center rounded-full bg-[var(--color-brand-100)] font-bold tabular-nums text-[var(--color-brand-700)]"
+                    class="mb-2 grid h-7 w-7 place-items-center rounded-full bg-[var(--color-brand-100)] font-semibold tabular-nums text-[var(--color-brand-700)]"
                     aria-hidden="true"
                   >
                     {{ stepIndex + 1 }}
@@ -725,7 +349,6 @@
           </div>
         </dialog>
       }
-    }
   }
 
   @if (gameKind() === 'TYPING') {
@@ -760,7 +383,7 @@
         <h2
           #shooterConfigHeading
           tabindex="-1"
-          class="mt-5 text-center font-display text-3xl font-extrabold text-[var(--color-on-surface)] outline-none"
+          class="mt-5 text-center font-display text-3xl font-semibold text-[var(--color-on-surface)] outline-none"
         >
           {{ t('vocabNext.games.shooter.title') }}
         </h2>
@@ -781,7 +404,7 @@
               class="w-full max-w-xl rounded-2xl border border-[var(--hairline-strong)] bg-[var(--color-surface-bright)] p-5 text-left shadow-[var(--shadow-card)] sm:p-6"
             >
               <div class="flex items-center justify-between gap-3">
-                <h3 class="font-display text-xl font-extrabold text-[var(--color-on-surface)]">
+                <h3 class="font-display text-xl font-semibold text-[var(--color-on-surface)]">
                   {{ t('vocabNext.games.shooter.customizeTitle') }}
                 </h3>
                 <button
@@ -976,7 +599,7 @@
               class="w-full max-w-3xl rounded-2xl border border-[var(--hairline-strong)] bg-[var(--color-surface-bright)] p-5 shadow-[var(--shadow-card)] sm:p-6"
             >
               <div class="flex items-center justify-between gap-3">
-                <h3 class="font-display text-xl font-extrabold text-[var(--color-on-surface)]">
+                <h3 class="font-display text-xl font-semibold text-[var(--color-on-surface)]">
                   {{ t('vocabNext.games.howToPlay') }} —
                   {{ t('vocabNext.games.shooter.title') }}
                 </h3>
@@ -997,7 +620,7 @@
                   class="relative h-48 overflow-hidden bg-[var(--color-premium-dark)] select-none"
                 >
                   <div
-                    class="bg-[color-mix(in_srgb,var(--color-brand-700)_84%,var(--color-premium-dark))] px-3 py-1.5 text-center font-display text-lg font-extrabold text-[var(--color-surface-bright)]"
+                    class="bg-[color-mix(in_srgb,var(--color-brand-700)_84%,var(--color-premium-dark))] px-3 py-1.5 text-center font-display text-lg font-semibold text-[var(--color-surface-bright)]"
                   >
                     resilient
                     <div
@@ -1016,7 +639,7 @@
                       [variant]="0"
                     />
                     <span
-                      class="relative z-10 rounded-lg bg-[color-mix(in_srgb,var(--color-premium-dark)_84%,transparent)] px-2 py-0.5 text-2xs font-bold text-[var(--color-surface-bright)]"
+                      class="relative z-10 rounded-lg bg-[color-mix(in_srgb,var(--color-premium-dark)_84%,transparent)] px-2 py-0.5 text-2xs font-semibold text-[var(--color-surface-bright)]"
                     >
                       tạm thời
                     </span>
@@ -1031,7 +654,7 @@
                       [variant]="2"
                     />
                     <span
-                      class="relative z-10 rounded-lg bg-[color-mix(in_srgb,var(--color-premium-dark)_84%,transparent)] px-2 py-0.5 text-2xs font-bold text-[var(--color-surface-bright)]"
+                      class="relative z-10 rounded-lg bg-[color-mix(in_srgb,var(--color-premium-dark)_84%,transparent)] px-2 py-0.5 text-2xs font-semibold text-[var(--color-surface-bright)]"
                     >
                       hào phóng
                     </span>
@@ -1046,7 +669,7 @@
                       [variant]="1"
                     />
                     <span
-                      class="relative z-10 whitespace-nowrap rounded-lg border border-[var(--color-brand-300)] bg-[color-mix(in_srgb,var(--color-premium-dark)_86%,transparent)] px-2 py-0.5 text-2xs font-bold text-[var(--color-surface-bright)]"
+                      class="relative z-10 whitespace-nowrap rounded-lg border border-[var(--color-brand-300)] bg-[color-mix(in_srgb,var(--color-premium-dark)_86%,transparent)] px-2 py-0.5 text-2xs font-semibold text-[var(--color-surface-bright)]"
                     >
                       kiên cường
                     </span>
@@ -1059,7 +682,7 @@
                     class="guide-shooter-shockwave absolute left-[70%] top-[48%] z-20 h-14 w-14 rounded-full border-2 border-[var(--color-brand-300)]"
                   ></span>
                   <span
-                    class="guide-shooter-points absolute left-[70%] top-[34%] z-30 font-display text-sm font-extrabold tabular-nums text-[var(--color-brand-200)]"
+                    class="guide-shooter-points absolute left-[70%] top-[34%] z-30 font-display text-sm font-semibold tabular-nums text-[var(--color-brand-200)]"
                   >
                     +10
                   </span>
@@ -1077,7 +700,7 @@
                     class="rounded-xl border border-[var(--hairline-strong)] bg-[var(--color-surface)] p-4 text-sm leading-6 text-[var(--color-on-surface)]"
                   >
                     <span
-                      class="mb-3 grid h-8 w-8 place-items-center rounded-full bg-[var(--color-brand-100)] font-bold tabular-nums text-[var(--color-brand-700)]"
+                      class="mb-3 grid h-8 w-8 place-items-center rounded-full bg-[var(--color-brand-100)] font-semibold tabular-nums text-[var(--color-brand-700)]"
                       >{{ step }}</span
                     >
                     {{ t('vocabNext.games.shooter.meaning.steps.' + step) }}

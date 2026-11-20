@@ -1,0 +1,7 @@
+/* Vocabulary page frame only. PrimeNG Aura owns component appearance and focus. */
+@layer components {
+  .vocab-workspace .vocab-page { max-width: 1080px; margin-inline: auto; padding-block: 24px 48px; }
+  @media (max-width: 639px) {
+    .vocab-workspace .vocab-page { padding-block: 16px 32px; }
+  }
+}
