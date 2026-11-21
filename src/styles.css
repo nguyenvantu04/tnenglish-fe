@@ -305,6 +305,10 @@
     --duration-rise: 700ms;
   }
 
+  html {
+    scrollbar-gutter: stable;
+  }
+
   html,
   body {
     background: var(--color-surface);

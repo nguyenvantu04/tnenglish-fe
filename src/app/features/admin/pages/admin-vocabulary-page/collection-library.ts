@@ -93,19 +93,26 @@ type Column = 'lessons' | 'words' | 'level' | 'status' | 'updated';
       </div>
       @if (selected().size) {
         <div
-          class="sticky top-4 z-20 flex flex-wrap items-center gap-3 rounded-xl border border-[var(--color-brand-200)] bg-[var(--color-brand-50)] p-3 shadow-[var(--shadow-card-hover)]"
+          class="fixed bottom-6 left-1/2 z-40 flex -translate-x-1/2 items-center gap-3 rounded-2xl border border-[var(--color-brand-200)] bg-[var(--color-surface-bright)] px-5 py-3 shadow-[var(--shadow-card)]"
           role="region"
           [attr.aria-label]="t('adminVocab.collections.bulkActions')"
         >
-          <p
-            class="mr-auto text-sm font-semibold text-[var(--color-brand-700)] tabular-nums"
-            role="status"
-          >
-            {{ t('adminVocab.collections.selected', { count: selected().size }) }}
-          </p>
+          <div class="flex items-center gap-2 border-r border-[var(--hairline)] pr-3">
+            <span
+              class="flex h-6 w-6 items-center justify-center rounded-full bg-[var(--color-brand-50)] text-xs font-bold text-[var(--color-brand-700)] tabular-nums"
+            >
+              {{ selected().size }}
+            </span>
+            <p
+              class="text-xs font-semibold text-[var(--color-on-surface)]"
+              role="status"
+            >
+              {{ t('adminVocab.collections.selected', { count: selected().size }) }}
+            </p>
+          </div>
           <button
             type="button"
-            class="min-h-8 rounded-lg px-3 text-sm font-semibold text-[var(--color-brand-700)] hover:bg-[var(--color-brand-100)] disabled:opacity-50"
+            class="min-h-8 rounded-lg bg-[var(--color-brand-500)] px-3 text-xs font-semibold text-white hover:bg-[var(--color-brand-600)] transition disabled:opacity-50"
             [disabled]="busy() || working()"
             (click)="bulkPublication(true)"
           >
@@ -113,7 +120,7 @@ type Column = 'lessons' | 'words' | 'level' | 'status' | 'updated';
           </button>
           <button
             type="button"
-            class="min-h-8 rounded-lg px-3 text-sm font-semibold text-[var(--color-brand-700)] hover:bg-[var(--color-brand-100)] disabled:opacity-50"
+            class="min-h-8 rounded-lg border border-[var(--hairline-strong)] bg-[var(--color-surface-bright)] px-3 text-xs font-medium text-[var(--color-on-surface)] hover:bg-[var(--color-surface-muted)] transition disabled:opacity-50"
             [disabled]="busy() || working()"
             (click)="bulkPublication(false)"
           >
@@ -121,7 +128,7 @@ type Column = 'lessons' | 'words' | 'level' | 'status' | 'updated';
           </button>
           <button
             type="button"
-            class="min-h-8 rounded-lg px-3 text-sm text-[var(--color-on-surface-muted)] disabled:opacity-50"
+            class="min-h-8 rounded-lg px-2 text-xs font-medium text-[var(--color-on-surface-muted)] hover:bg-[var(--color-surface-muted)] hover:text-[var(--color-on-surface)] transition disabled:opacity-50"
             [disabled]="working()"
             (click)="selected.set(emptySelection)"
           >
