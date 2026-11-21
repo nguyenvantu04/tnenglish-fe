@@ -848,11 +848,15 @@
       "mainContent": "Nội dung admin"
     },
     "nav": {
+      "overviewGroup": "Tổng quan",
+      "contentGroup": "Nội dung học",
+      "peopleGroup": "Người dùng",
       "groups": {
         "overview": "Tổng quan",
         "operations": "Vận hành",
         "content": "Nội dung học",
-        "extensions": "Mở rộng"
+        "extensions": "Mở rộng",
+        "people": "Người dùng"
       },
       "dashboard": "Dashboard",
       "users": "Người dùng",

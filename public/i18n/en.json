@@ -848,11 +848,15 @@
       "mainContent": "Admin content"
     },
     "nav": {
+      "overviewGroup": "Overview",
+      "contentGroup": "Learning content",
+      "peopleGroup": "Users",
       "groups": {
         "overview": "Overview",
         "operations": "Operations",
         "content": "Learning content",
-        "extensions": "Extensions"
+        "extensions": "Extensions",
+        "people": "Users"
       },
       "dashboard": "Dashboard",
       "users": "Users",
