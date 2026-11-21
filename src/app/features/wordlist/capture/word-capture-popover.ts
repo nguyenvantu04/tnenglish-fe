@@ -82,16 +82,21 @@ export class WordCapturePopover {
     const vw = window.innerWidth;
     const vh = window.innerHeight;
     if (!s.anchor) {
-      return { left: Math.max(MARGIN, (vw - CARD_WIDTH) / 2), top: Math.max(MARGIN, vh * 0.2), placeBelow: true };
+      return {
+        left: Math.round(Math.max(MARGIN, (vw - CARD_WIDTH) / 2)),
+        top: Math.round(Math.max(MARGIN, vh * 0.2)),
+        placeBelow: true,
+      };
     }
     const width = s.mode === 'menu' ? MENU_WIDTH : Math.min(CARD_WIDTH, vw - MARGIN * 2);
-    const left = Math.min(Math.max(MARGIN, s.anchor.x - width / 2), vw - width - MARGIN);
+    const left = Math.round(Math.min(Math.max(MARGIN, s.anchor.x - width / 2), vw - width - MARGIN));
     const estimatedHeight = s.mode === 'menu' ? 56 + this.actions().length * 40 : 340;
     const placeBelow = s.anchor.y - estimatedHeight - 8 < MARGIN;
-    const top = placeBelow
+    const rawTop = placeBelow
       ? Math.min(s.anchor.bottom + 8, vh - estimatedHeight - MARGIN)
       : s.anchor.y - 8;
-    return { left, top: Math.max(MARGIN, top), placeBelow };
+    const top = Math.round(Math.max(MARGIN, rawTop));
+    return { left, top, placeBelow };
   });
 
   private lookupSub?: Subscription;

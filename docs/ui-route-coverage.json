@@ -1,0 +1,959 @@
+{
+  "method": "Read-only DOM observations; viewport reapplied after navigation; no claim of session/payment completion; practice ID 1 observations superseded by separate actual ID 44 checks documented in ui-craft-audit.md",
+  "observations": [
+    {
+      "requested": "/vocab/senglish-oxford-5000/24",
+      "actual": "/vocab/senglish-oxford-5000/24",
+      "width": 1440,
+      "title": "Nhóm từ — TN English",
+      "headings": [
+        "Unit 1 – A1 - Part 1",
+        "a",
+        "about",
+        "above",
+        "across",
+        "action",
+        "activity",
+        "actor",
+        "actress",
+        "add",
+        "address",
+        "adult",
+        "advice",
+        "afraid",
+        "after",
+        "afternoon",
+        "again",
+        "age",
+        "ago",
+        "agree",
+        "air"
+      ],
+      "documentOverflow": false,
+      "captureError": null
+    },
+    {
+      "requested": "/vocab/senglish-oxford-5000/24/setup",
+      "actual": "/vocab/senglish-oxford-5000/24/setup",
+      "width": 1440,
+      "title": "Thiết lập học — TN English",
+      "headings": [
+        "Chọn chế độ học"
+      ],
+      "documentOverflow": false,
+      "captureError": null
+    },
+    {
+      "requested": "/vocab/senglish-oxford-5000/24/games",
+      "actual": "/vocab/senglish-oxford-5000/24/games",
+      "width": 1440,
+      "title": "Trò chơi — TN English",
+      "headings": [
+        "Trò chơi",
+        "Chiến Dịch Không Gian",
+        "Luyện Phản Xạ & Ngữ Cảnh Nhanh"
+      ],
+      "documentOverflow": false,
+      "captureError": null
+    },
+    {
+      "requested": "/vocab/senglish-oxford-5000/24/reading",
+      "actual": "/vocab/senglish-oxford-5000/24/reading",
+      "width": 1440,
+      "title": "Bài đọc — TN English",
+      "headings": [
+        "Bài đọc ngữ cảnh"
+      ],
+      "documentOverflow": false,
+      "captureError": null
+    },
+    {
+      "requested": "/vocab/senglish-oxford-5000/games",
+      "actual": "/vocab/senglish-oxford-5000/games",
+      "width": 1440,
+      "title": "Trò chơi — TN English",
+      "headings": [
+        "Trò chơi",
+        "Chiến Dịch Không Gian",
+        "Luyện Phản Xạ & Ngữ Cảnh Nhanh"
+      ],
+      "documentOverflow": false,
+      "captureError": null
+    },
+    {
+      "requested": "/home/dictation/1",
+      "actual": "/home/dictation/1",
+      "width": 1440,
+      "title": "Luyện nghe — TN English",
+      "headings": [
+        "Đang tải..."
+      ],
+      "documentOverflow": false,
+      "captureError": null
+    },
+    {
+      "requested": "/home/shadowing/1",
+      "actual": "/home/shadowing/1",
+      "width": 1440,
+      "title": "Luyện shadowing — TN English",
+      "headings": [
+        "Đang tải..."
+      ],
+      "documentOverflow": false,
+      "captureError": null
+    },
+    {
+      "requested": "/",
+      "actual": "/",
+      "width": 1440,
+      "title": "TN English — Luyện nghe, nói và từ vựng mỗi ngày",
+      "headings": [
+        "Nghe rõ từng cụm,sửa đúng từng từ",
+        "Bạn biết từng từ, nhưng không nghe ra cả câu",
+        "Nghe một câu. Viết lại. Biết mình bỏ lỡ đúng chỗ nào",
+        "Thu âm, rồi biết chính xác âm nào chưa đúng",
+        "Từ thật, nghĩa thật, ví dụ thật",
+        "Bạn có thể đang thắc mắc",
+        "Chọn một kỹ năng và thử ngay"
+      ],
+      "documentOverflow": false,
+      "captureError": null
+    },
+    {
+      "requested": "/auth",
+      "actual": "/home",
+      "width": 1440,
+      "title": "Trang chủ — TN English",
+      "headings": [
+        "Việc học của bạn",
+        "Bộ từ vựng",
+        "Nghe chép chính tả"
+      ],
+      "documentOverflow": false,
+      "captureError": null
+    },
+    {
+      "requested": "/auth/register",
+      "actual": "/home",
+      "width": 1440,
+      "title": "Trang chủ — TN English",
+      "headings": [
+        "Việc học của bạn",
+        "Bộ từ vựng",
+        "Nghe chép chính tả"
+      ],
+      "documentOverflow": false,
+      "captureError": null
+    },
+    {
+      "requested": "/home",
+      "actual": "/home",
+      "width": 1440,
+      "title": "Trang chủ — TN English",
+      "headings": [
+        "Việc học của bạn",
+        "Bộ từ vựng",
+        "Nghe chép chính tả"
+      ],
+      "documentOverflow": false,
+      "captureError": null
+    },
+    {
+      "requested": "/home/profile",
+      "actual": "/home/profile",
+      "width": 1440,
+      "title": "Hồ sơ — TN English",
+      "headings": [
+        "Hồ sơ của tôi"
+      ],
+      "documentOverflow": false,
+      "captureError": null
+    },
+    {
+      "requested": "/home/dictation",
+      "actual": "/home/dictation",
+      "width": 1440,
+      "title": "Nghe chép chính tả — TN English",
+      "headings": [
+        "Nghe chép chính tả"
+      ],
+      "documentOverflow": false,
+      "captureError": null
+    },
+    {
+      "requested": "/home/shadowing",
+      "actual": "/home/shadowing",
+      "width": 1440,
+      "title": "Shadowing — TN English",
+      "headings": [
+        "Shadowing"
+      ],
+      "documentOverflow": false,
+      "captureError": null
+    },
+    {
+      "requested": "/home/wordlist",
+      "actual": "/home/wordlist",
+      "width": 1440,
+      "title": "Sổ từ của tôi — TN English",
+      "headings": [
+        "Sổ từ của tôi",
+        "Sổ từ còn trống"
+      ],
+      "documentOverflow": false,
+      "captureError": null
+    },
+    {
+      "requested": "/home/premium",
+      "actual": "/home/premium",
+      "width": 1440,
+      "title": "Premium — TN English",
+      "headings": [
+        "Mở khóa toàn bộ nội dung Premium"
+      ],
+      "documentOverflow": false,
+      "captureError": null
+    },
+    {
+      "requested": "/vocab",
+      "actual": "/vocab",
+      "width": 1440,
+      "title": "Từ vựng — TN English",
+      "headings": [
+        "Việc học của bạn",
+        "Học từ vựng",
+        "Khám phá bộ từ",
+        "Oxford 5000",
+        "Destination B1",
+        "Destination B2",
+        "600 Essential Words for the TOEIC",
+        "IELTS Cambridge 11",
+        "IELTS Cambridge 10"
+      ],
+      "documentOverflow": false,
+      "captureError": null
+    },
+    {
+      "requested": "/vocab/senglish-oxford-5000",
+      "actual": "/vocab/senglish-oxford-5000",
+      "width": 1440,
+      "title": "Bộ sưu tập — TN English",
+      "headings": [
+        "Oxford 5000",
+        "Các bài trong bộ từ"
+      ],
+      "documentOverflow": false,
+      "captureError": null
+    },
+    {
+      "requested": "/vocab/learned",
+      "actual": "/vocab/learned",
+      "width": 1440,
+      "title": "Từ đã học — TN English",
+      "headings": [
+        "Từ đã học",
+        "age",
+        "again",
+        "afternoon",
+        "after",
+        "afraid",
+        "advice",
+        "adult",
+        "address",
+        "agree",
+        "ago",
+        "add",
+        "actress",
+        "actor",
+        "activity",
+        "action",
+        "across",
+        "above",
+        "about",
+        "a"
+      ],
+      "documentOverflow": false,
+      "captureError": null
+    },
+    {
+      "requested": "/vocab/review",
+      "actual": "/vocab/review",
+      "width": 1440,
+      "title": "Ôn tập hôm nay — TN English",
+      "headings": [
+        "Ôn tập hôm nay",
+        "19 từ cần ôn hôm nay"
+      ],
+      "documentOverflow": false,
+      "captureError": null
+    },
+    {
+      "requested": "/vocab/daily/setup",
+      "actual": "/vocab/daily/setup",
+      "width": 1440,
+      "title": "Thiết lập học — TN English",
+      "headings": [
+        "Chọn chế độ học"
+      ],
+      "documentOverflow": false,
+      "captureError": null
+    },
+    {
+      "requested": "/vocab/games",
+      "actual": "/vocab/games",
+      "width": 1440,
+      "title": "Trò chơi — TN English",
+      "headings": [
+        "Trò chơi",
+        "Oxford 5000",
+        "Destination B1",
+        "Destination B2",
+        "600 Essential Words for the TOEIC",
+        "IELTS Cambridge 11",
+        "IELTS Cambridge 10"
+      ],
+      "documentOverflow": false,
+      "captureError": null
+    },
+    {
+      "requested": "/admin/dashboard",
+      "actual": "/admin/dashboard",
+      "width": 1440,
+      "title": "Dashboard — TN English Admin",
+      "headings": [
+        "Bảng điều khiển",
+        "Tổng quan hệ thống",
+        "Nội dung học tập",
+        "Hoạt động người dùng",
+        "Truy cập nhanh",
+        "Premium & doanh thu"
+      ],
+      "documentOverflow": false,
+      "captureError": null
+    },
+    {
+      "requested": "/admin/users",
+      "actual": "/admin/users",
+      "width": 1440,
+      "title": "Users — TN English Admin",
+      "headings": [
+        "Bảng điều khiển",
+        "Quản lý người dùng",
+        "ADMIN"
+      ],
+      "documentOverflow": false,
+      "captureError": null
+    },
+    {
+      "requested": "/admin/topics",
+      "actual": "/admin/topics",
+      "width": 1440,
+      "title": "Topics — TN English Admin",
+      "headings": [
+        "Bảng điều khiển",
+        "Chủ đề nội dung",
+        "Du lịch",
+        "Đồng bộ sang nội dung"
+      ],
+      "documentOverflow": false,
+      "captureError": null
+    },
+    {
+      "requested": "/admin/categories",
+      "actual": "/admin/categories",
+      "width": 1440,
+      "title": "Categories — TN English Admin",
+      "headings": [
+        "Bảng điều khiển",
+        "Nhóm bài nghe cũ",
+        "Nghe chép chính tả hằng ngày",
+        "Hội thoại hằng ngày",
+        "Phỏng vấn xin việc",
+        "Học tập & trường lớp"
+      ],
+      "documentOverflow": false,
+      "captureError": null
+    },
+    {
+      "requested": "/admin/vocabulary",
+      "actual": "/admin/vocabulary",
+      "width": 1440,
+      "title": "Vocabulary — TN English Admin",
+      "headings": [
+        "Bảng điều khiển",
+        "Nội dung từ vựng",
+        "Oxford 5000",
+        "Destination B1",
+        "Destination B2",
+        "600 Essential Words for the TOEIC",
+        "IELTS Cambridge 11",
+        "IELTS Cambridge 10"
+      ],
+      "documentOverflow": false,
+      "captureError": null
+    },
+    {
+      "requested": "/admin/dictation",
+      "actual": "/admin/dictation",
+      "width": 1440,
+      "title": "Dictation — TN English Admin",
+      "headings": [
+        "Bảng điều khiển",
+        "Bài nghe Dictation",
+        "Daily Dictation 3 - Nghe Chép Chính Tả - LEVEL A1 - Easy Learning English",
+        "Daily Dictation 1 - Nghe Chép Chính Tả - LEVEL A1 - Easy Learning English",
+        "Daily Dictation 1 - Nghe Chép Chính Tả - LEVEL A1 - Easy Learning English"
+      ],
+      "documentOverflow": false,
+      "captureError": null
+    },
+    {
+      "requested": "/admin/forbidden",
+      "actual": "/admin/forbidden",
+      "width": 1440,
+      "title": "TN English — Học tiếng Anh thông minh",
+      "headings": [
+        "Bạn không có quyền truy cập Admin"
+      ],
+      "documentOverflow": false,
+      "captureError": null
+    },
+    {
+      "requested": "/home/speaking",
+      "actual": "/home/speaking",
+      "width": 1440,
+      "title": "Tính năng đang phát triển — TN English",
+      "headings": [
+        "Luyện nói",
+        "Luyện nói đang phát triển"
+      ],
+      "documentOverflow": false,
+      "captureError": null
+    },
+    {
+      "requested": "/home/videos",
+      "actual": "/home/videos",
+      "width": 1440,
+      "title": "Tính năng đang phát triển — TN English",
+      "headings": [
+        "Video của tôi",
+        "Video của tôi đang phát triển"
+      ],
+      "documentOverflow": false,
+      "captureError": null
+    },
+    {
+      "requested": "/home/dictionary",
+      "actual": "/home/dictionary",
+      "width": 1440,
+      "title": "Tính năng đang phát triển — TN English",
+      "headings": [
+        "Từ điển AI",
+        "Từ điển AI đang phát triển"
+      ],
+      "documentOverflow": false,
+      "captureError": null
+    },
+    {
+      "requested": "/home/leaderboard",
+      "actual": "/home/leaderboard",
+      "width": 1440,
+      "title": "Tính năng đang phát triển — TN English",
+      "headings": [
+        "Bảng xếp hạng",
+        "Bảng xếp hạng đang phát triển"
+      ],
+      "documentOverflow": false,
+      "captureError": null
+    },
+    {
+      "requested": "/home/stats",
+      "actual": "/home/stats",
+      "width": 1440,
+      "title": "Tính năng đang phát triển — TN English",
+      "headings": [
+        "Thống kê",
+        "Thống kê đang phát triển"
+      ],
+      "documentOverflow": false,
+      "captureError": null
+    },
+    {
+      "requested": "/vocab/senglish-oxford-5000/24",
+      "actual": "/vocab/senglish-oxford-5000/24",
+      "width": 375,
+      "title": "Nhóm từ — TN English",
+      "headings": [
+        "Unit 1 – A1 - Part 1",
+        "a",
+        "about",
+        "above",
+        "across",
+        "action",
+        "activity",
+        "actor",
+        "actress",
+        "add",
+        "address",
+        "adult",
+        "advice",
+        "afraid",
+        "after",
+        "afternoon",
+        "again",
+        "age",
+        "ago",
+        "agree",
+        "air"
+      ],
+      "documentOverflow": false,
+      "captureError": null
+    },
+    {
+      "requested": "/vocab/senglish-oxford-5000/24/setup",
+      "actual": "/vocab/senglish-oxford-5000/24/setup",
+      "width": 375,
+      "title": "Thiết lập học — TN English",
+      "headings": [
+        "Chọn chế độ học"
+      ],
+      "documentOverflow": false,
+      "captureError": null
+    },
+    {
+      "requested": "/vocab/senglish-oxford-5000/24/games",
+      "actual": "/vocab/senglish-oxford-5000/24/games",
+      "width": 375,
+      "title": "Trò chơi — TN English",
+      "headings": [
+        "Trò chơi",
+        "Chiến Dịch Không Gian",
+        "Luyện Phản Xạ & Ngữ Cảnh Nhanh"
+      ],
+      "documentOverflow": false,
+      "captureError": null
+    },
+    {
+      "requested": "/vocab/senglish-oxford-5000/24/reading",
+      "actual": "/vocab/senglish-oxford-5000/24/reading",
+      "width": 375,
+      "title": "Bài đọc — TN English",
+      "headings": [
+        "Bài đọc ngữ cảnh"
+      ],
+      "documentOverflow": false,
+      "captureError": null
+    },
+    {
+      "requested": "/vocab/senglish-oxford-5000/games",
+      "actual": "/vocab/senglish-oxford-5000/games",
+      "width": 375,
+      "title": "Trò chơi — TN English",
+      "headings": [
+        "Trò chơi",
+        "Chiến Dịch Không Gian",
+        "Luyện Phản Xạ & Ngữ Cảnh Nhanh"
+      ],
+      "documentOverflow": false,
+      "captureError": null
+    },
+    {
+      "requested": "/home/dictation/1",
+      "actual": "/home/dictation/1",
+      "width": 375,
+      "title": "Luyện nghe — TN English",
+      "headings": [
+        "Đang tải..."
+      ],
+      "documentOverflow": false,
+      "captureError": null
+    },
+    {
+      "requested": "/home/shadowing/1",
+      "actual": "/home/shadowing/1",
+      "width": 375,
+      "title": "Luyện shadowing — TN English",
+      "headings": [
+        "Đang tải..."
+      ],
+      "documentOverflow": false,
+      "captureError": null
+    },
+    {
+      "requested": "/",
+      "actual": "/",
+      "width": 375,
+      "title": "TN English — Luyện nghe, nói và từ vựng mỗi ngày",
+      "headings": [
+        "Nghe rõ từng cụm,sửa đúng từng từ",
+        "Bạn biết từng từ, nhưng không nghe ra cả câu",
+        "Nghe một câu. Viết lại. Biết mình bỏ lỡ đúng chỗ nào",
+        "Thu âm, rồi biết chính xác âm nào chưa đúng",
+        "Từ thật, nghĩa thật, ví dụ thật",
+        "Bạn có thể đang thắc mắc",
+        "Chọn một kỹ năng và thử ngay"
+      ],
+      "documentOverflow": false,
+      "captureError": null
+    },
+    {
+      "requested": "/auth",
+      "actual": "/home",
+      "width": 375,
+      "title": "Trang chủ — TN English",
+      "headings": [
+        "Việc học của bạn",
+        "Bộ từ vựng",
+        "Nghe chép chính tả"
+      ],
+      "documentOverflow": false,
+      "captureError": null
+    },
+    {
+      "requested": "/auth/register",
+      "actual": "/home",
+      "width": 375,
+      "title": "Trang chủ — TN English",
+      "headings": [
+        "Việc học của bạn",
+        "Bộ từ vựng",
+        "Nghe chép chính tả"
+      ],
+      "documentOverflow": false,
+      "captureError": null
+    },
+    {
+      "requested": "/home",
+      "actual": "/home",
+      "width": 375,
+      "title": "Trang chủ — TN English",
+      "headings": [
+        "Việc học của bạn",
+        "Bộ từ vựng",
+        "Nghe chép chính tả"
+      ],
+      "documentOverflow": false,
+      "captureError": null
+    },
+    {
+      "requested": "/home/profile",
+      "actual": "/home/profile",
+      "width": 375,
+      "title": "Hồ sơ — TN English",
+      "headings": [
+        "Hồ sơ của tôi"
+      ],
+      "documentOverflow": false,
+      "captureError": null
+    },
+    {
+      "requested": "/home/dictation",
+      "actual": "/home/dictation",
+      "width": 375,
+      "title": "Nghe chép chính tả — TN English",
+      "headings": [
+        "Nghe chép chính tả"
+      ],
+      "documentOverflow": false,
+      "captureError": null
+    },
+    {
+      "requested": "/home/shadowing",
+      "actual": "/home/shadowing",
+      "width": 375,
+      "title": "Shadowing — TN English",
+      "headings": [
+        "Shadowing"
+      ],
+      "documentOverflow": false,
+      "captureError": null
+    },
+    {
+      "requested": "/home/wordlist",
+      "actual": "/home/wordlist",
+      "width": 375,
+      "title": "Sổ từ của tôi — TN English",
+      "headings": [
+        "Sổ từ của tôi",
+        "Sổ từ còn trống"
+      ],
+      "documentOverflow": false,
+      "captureError": null
+    },
+    {
+      "requested": "/home/premium",
+      "actual": "/home/premium",
+      "width": 375,
+      "title": "Premium — TN English",
+      "headings": [
+        "Mở khóa toàn bộ nội dung Premium"
+      ],
+      "documentOverflow": false,
+      "captureError": null
+    },
+    {
+      "requested": "/vocab",
+      "actual": "/vocab",
+      "width": 375,
+      "title": "Từ vựng — TN English",
+      "headings": [
+        "Việc học của bạn",
+        "Học từ vựng",
+        "Khám phá bộ từ",
+        "Oxford 5000",
+        "Destination B1",
+        "Destination B2",
+        "600 Essential Words for the TOEIC",
+        "IELTS Cambridge 11",
+        "IELTS Cambridge 10"
+      ],
+      "documentOverflow": false,
+      "captureError": null
+    },
+    {
+      "requested": "/vocab/senglish-oxford-5000",
+      "actual": "/vocab/senglish-oxford-5000",
+      "width": 375,
+      "title": "Bộ sưu tập — TN English",
+      "headings": [
+        "Oxford 5000",
+        "Các bài trong bộ từ"
+      ],
+      "documentOverflow": false,
+      "captureError": null
+    },
+    {
+      "requested": "/vocab/learned",
+      "actual": "/vocab/learned",
+      "width": 375,
+      "title": "Từ đã học — TN English",
+      "headings": [
+        "Từ đã học",
+        "age",
+        "again",
+        "afternoon",
+        "after",
+        "afraid",
+        "advice",
+        "adult",
+        "address",
+        "agree",
+        "ago",
+        "add",
+        "actress",
+        "actor",
+        "activity",
+        "action",
+        "across",
+        "above",
+        "about",
+        "a"
+      ],
+      "documentOverflow": false,
+      "captureError": null
+    },
+    {
+      "requested": "/vocab/review",
+      "actual": "/vocab/review",
+      "width": 375,
+      "title": "Ôn tập hôm nay — TN English",
+      "headings": [
+        "Ôn tập hôm nay",
+        "19 từ cần ôn hôm nay"
+      ],
+      "documentOverflow": false,
+      "captureError": null
+    },
+    {
+      "requested": "/vocab/daily/setup",
+      "actual": "/vocab/daily/setup",
+      "width": 375,
+      "title": "Thiết lập học — TN English",
+      "headings": [
+        "Chọn chế độ học"
+      ],
+      "documentOverflow": false,
+      "captureError": null
+    },
+    {
+      "requested": "/vocab/games",
+      "actual": "/vocab/games",
+      "width": 375,
+      "title": "Trò chơi — TN English",
+      "headings": [
+        "Trò chơi",
+        "Oxford 5000",
+        "Destination B1",
+        "Destination B2",
+        "600 Essential Words for the TOEIC",
+        "IELTS Cambridge 11",
+        "IELTS Cambridge 10"
+      ],
+      "documentOverflow": false,
+      "captureError": null
+    },
+    {
+      "requested": "/admin/dashboard",
+      "actual": "/admin/dashboard",
+      "width": 375,
+      "title": "Dashboard — TN English Admin",
+      "headings": [
+        "Bảng điều khiển",
+        "Tổng quan hệ thống",
+        "Nội dung học tập",
+        "Hoạt động người dùng",
+        "Truy cập nhanh",
+        "Premium & doanh thu"
+      ],
+      "documentOverflow": false,
+      "captureError": null
+    },
+    {
+      "requested": "/admin/users",
+      "actual": "/admin/users",
+      "width": 375,
+      "title": "Users — TN English Admin",
+      "headings": [
+        "Bảng điều khiển",
+        "Quản lý người dùng",
+        "ADMIN"
+      ],
+      "documentOverflow": false,
+      "captureError": null
+    },
+    {
+      "requested": "/admin/topics",
+      "actual": "/admin/topics",
+      "width": 375,
+      "title": "Topics — TN English Admin",
+      "headings": [
+        "Bảng điều khiển",
+        "Chủ đề nội dung",
+        "Du lịch",
+        "Đồng bộ sang nội dung"
+      ],
+      "documentOverflow": false,
+      "captureError": null
+    },
+    {
+      "requested": "/admin/categories",
+      "actual": "/admin/categories",
+      "width": 375,
+      "title": "Categories — TN English Admin",
+      "headings": [
+        "Bảng điều khiển",
+        "Nhóm bài nghe cũ",
+        "Nghe chép chính tả hằng ngày",
+        "Hội thoại hằng ngày",
+        "Phỏng vấn xin việc",
+        "Học tập & trường lớp"
+      ],
+      "documentOverflow": false,
+      "captureError": null
+    },
+    {
+      "requested": "/admin/vocabulary",
+      "actual": "/admin/vocabulary",
+      "width": 375,
+      "title": "Vocabulary — TN English Admin",
+      "headings": [
+        "Bảng điều khiển",
+        "Nội dung từ vựng",
+        "Oxford 5000",
+        "Destination B1",
+        "Destination B2",
+        "600 Essential Words for the TOEIC",
+        "IELTS Cambridge 11",
+        "IELTS Cambridge 10"
+      ],
+      "documentOverflow": false,
+      "captureError": null
+    },
+    {
+      "requested": "/admin/dictation",
+      "actual": "/admin/dictation",
+      "width": 375,
+      "title": "Dictation — TN English Admin",
+      "headings": [
+        "Bảng điều khiển",
+        "Bài nghe Dictation",
+        "Daily Dictation 3 - Nghe Chép Chính Tả - LEVEL A1 - Easy Learning English",
+        "Daily Dictation 1 - Nghe Chép Chính Tả - LEVEL A1 - Easy Learning English",
+        "Daily Dictation 1 - Nghe Chép Chính Tả - LEVEL A1 - Easy Learning English"
+      ],
+      "documentOverflow": false,
+      "captureError": null
+    },
+    {
+      "requested": "/admin/forbidden",
+      "actual": "/admin/forbidden",
+      "width": 375,
+      "title": "TN English — Học tiếng Anh thông minh",
+      "headings": [
+        "Bạn không có quyền truy cập Admin"
+      ],
+      "documentOverflow": false,
+      "captureError": null
+    },
+    {
+      "requested": "/home/speaking",
+      "actual": "/home/speaking",
+      "width": 375,
+      "title": "Tính năng đang phát triển — TN English",
+      "headings": [
+        "Luyện nói",
+        "Luyện nói đang phát triển"
+      ],
+      "documentOverflow": false,
+      "captureError": null
+    },
+    {
+      "requested": "/home/videos",
+      "actual": "/home/videos",
+      "width": 375,
+      "title": "Tính năng đang phát triển — TN English",
+      "headings": [
+        "Video của tôi",
+        "Video của tôi đang phát triển"
+      ],
+      "documentOverflow": false,
+      "captureError": null
+    },
+    {
+      "requested": "/home/dictionary",
+      "actual": "/home/dictionary",
+      "width": 375,
+      "title": "Tính năng đang phát triển — TN English",
+      "headings": [
+        "Từ điển AI",
+        "Từ điển AI đang phát triển"
+      ],
+      "documentOverflow": false,
+      "captureError": null
+    },
+    {
+      "requested": "/home/leaderboard",
+      "actual": "/home/leaderboard",
+      "width": 375,
+      "title": "Tính năng đang phát triển — TN English",
+      "headings": [
+        "Bảng xếp hạng",
+        "Bảng xếp hạng đang phát triển"
+      ],
+      "documentOverflow": false,
+      "captureError": null
+    },
+    {
+      "requested": "/home/stats",
+      "actual": "/home/stats",
+      "width": 375,
+      "title": "Tính năng đang phát triển — TN English",
+      "headings": [
+        "Thống kê",
+        "Thống kê đang phát triển"
+      ],
+      "documentOverflow": false,
+      "captureError": null
+    }
+  ]
+}

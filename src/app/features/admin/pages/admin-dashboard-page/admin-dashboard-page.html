@@ -152,19 +152,14 @@
               }
             }
           </div>
-          <span class="admin-dash-kpi-ratio">{{ kpi.ratio(s) }}%</span>
+
         </div>
         <p class="admin-dash-label mt-4">{{ t(kpi.labelKey) }}</p>
         <p class="admin-dash-value mt-1">{{ kpi.value(s) }}</p>
         <p class="admin-dash-kpi-meta mt-1">
           {{ t(kpi.metaKey, { count: kpiMetaCount(s, kpi.metaKey) }) }}
         </p>
-        <div class="admin-dash-kpi-track mt-4">
-          <span
-            class="admin-dash-kpi-track-fill admin-dash-kpi-track-fill--{{ kpi.tone }}"
-            [style.width.%]="kpi.ratio(s)"
-          ></span>
-        </div>
+
       </ng-template>
 
       <!-- Analytics bento -->
@@ -174,48 +169,6 @@
             <div>
               <h2 class="admin-dash-panel-title">{{ t('admin.dashboard.sections.content') }}</h2>
               <p class="admin-dash-panel-desc">{{ t('admin.dashboard.content.subtitle') }}</p>
-            </div>
-          </div>
-
-          <div
-            class="admin-dash-column-chart mt-5"
-            role="img"
-            [attr.aria-label]="t('admin.dashboard.content.chartAria', { max: chartMaxValue(s) })"
-          >
-            <div class="admin-dash-column-chart-axis" aria-hidden="true">
-              @for (line of chartGridLines; track line) {
-                <span class="admin-dash-column-chart-tick">{{
-                  chartTick(chartMaxValue(s), line)
-                }}</span>
-              }
-            </div>
-
-            <div class="admin-dash-column-chart-plot">
-              <div class="admin-dash-column-chart-grid" aria-hidden="true">
-                @for (line of chartGridLines; track line) {
-                  <span class="admin-dash-column-chart-gridline"></span>
-                }
-              </div>
-
-              <div class="admin-dash-column-chart-bars">
-                @for (col of contentColumns(s); track col.key) {
-                  <div class="admin-dash-column">
-                    <div class="admin-dash-column-track">
-                      <div class="admin-dash-column-bar" [style.height.%]="col.pct">
-                        <span
-                          class="admin-dash-column-fill admin-dash-column-fill--{{ col.tone }}"
-                        ></span>
-                      </div>
-                    </div>
-                    <div class="admin-dash-column-meta">
-                      <span class="admin-dash-column-label">{{
-                        t('admin.dashboard.content.bars.' + col.key)
-                      }}</span>
-                      <span class="admin-dash-column-value">{{ col.value.toLocaleString() }}</span>
-                    </div>
-                  </div>
-                }
-              </div>
             </div>
           </div>
 
@@ -241,25 +194,21 @@
                 <p class="admin-dash-label">{{ t('admin.dashboard.users.newToday') }}</p>
                 <p class="admin-dash-value mt-1 text-xl">+{{ s.newUsersToday }}</p>
               </div>
-              <span class="admin-dash-delta admin-dash-delta--brand">+{{ s.newUsersToday }}</span>
+
             </div>
             <div class="admin-dash-row">
               <div>
                 <p class="admin-dash-label">{{ t('admin.dashboard.users.newWeek') }}</p>
                 <p class="admin-dash-value mt-1 text-xl">+{{ s.newUsersThisWeek }}</p>
               </div>
-              <span class="admin-dash-delta admin-dash-delta--emerald"
-                >+{{ s.newUsersThisWeek }}</span
-              >
+
             </div>
             <div class="admin-dash-row">
               <div>
                 <p class="admin-dash-label">{{ t('admin.dashboard.users.newMonth') }}</p>
                 <p class="admin-dash-value mt-1 text-xl">+{{ s.newUsersThisMonth }}</p>
               </div>
-              <span class="admin-dash-delta admin-dash-delta--amber"
-                >+{{ s.newUsersThisMonth }}</span
-              >
+
             </div>
           </div>
         </section>

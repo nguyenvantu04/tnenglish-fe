@@ -40,7 +40,7 @@
 
         <span
           *ngIf="lesson()?.level as lvl"
-          class="shrink-0 rounded-xl border border-[var(--color-brand-200)] bg-[var(--color-brand-50)] px-2.5 py-0.5 text-xs font-extrabold tracking-[0.04em] text-[var(--color-brand-700)]"
+          class="shrink-0 rounded-xl border border-[var(--color-brand-200)] bg-[var(--color-brand-50)] px-2.5 py-0.5 text-xs font-semibold tracking-[0.04em] text-[var(--color-brand-700)]"
         >
           {{ lvl }}
         </span>
@@ -464,7 +464,7 @@
             class="rounded-xl border border-[var(--hairline)] bg-[var(--color-surface-bright)] p-4 shadow-[var(--shadow-card)]"
           >
             <h2
-              class="text-xs font-bold uppercase tracking-[0.06em] text-[var(--color-on-surface-muted)]"
+              class="text-xs font-medium text-[var(--color-on-surface-muted)]"
             >
               {{ t('shadowing.practice.sectionListen') }}
             </h2>
@@ -515,7 +515,7 @@
             class="rounded-xl border border-[var(--hairline)] bg-[var(--color-surface-bright)] p-4 shadow-[var(--shadow-card)]"
           >
             <h2
-              class="text-xs font-bold uppercase tracking-[0.06em] text-[var(--color-on-surface-muted)]"
+              class="text-xs font-medium text-[var(--color-on-surface-muted)]"
             >
               {{ t('shadowing.practice.sectionRecord') }}
             </h2>
@@ -676,7 +676,7 @@
             class="rounded-xl border border-[var(--hairline)] bg-[var(--color-surface-bright)] p-4 shadow-[var(--shadow-card)]"
           >
             <h2
-              class="text-xs font-bold uppercase tracking-[0.06em] text-[var(--color-on-surface-muted)]"
+              class="text-xs font-medium text-[var(--color-on-surface-muted)]"
             >
               {{ t('shadowing.practice.sectionResult') }}
             </h2>
@@ -698,13 +698,13 @@
         <div class="flex flex-col gap-1.5">
           <div class="flex items-center justify-between gap-2">
             <span
-              class="font-display text-sm font-extrabold tabular-nums text-[var(--color-on-surface)]"
+              class="font-display text-sm font-semibold tabular-nums text-[var(--color-on-surface)]"
             >
               {{ practicedCount() }}/{{ sentences().length }}
               {{ t('shadowing.practice.practicedUnit') }}
             </span>
             <span
-              class="text-2xs font-extrabold tabular-nums text-[var(--color-on-surface-muted)]"
+              class="text-2xs font-semibold tabular-nums text-[var(--color-on-surface-muted)]"
             >
               {{ overallProgress() }}%
             </span>
@@ -759,7 +759,7 @@
                 "
               ></span>
               <span
-                class="rounded-xl border px-2 py-0.5 text-xs font-extrabold"
+                class="rounded-xl border px-2 py-0.5 text-xs font-semibold"
                 [ngClass]="
                   i === currentIndex()
                     ? 'border-[var(--color-brand-200)] bg-[var(--color-brand-100)] text-[var(--color-brand-700)]'
@@ -770,7 +770,7 @@
               </span>
               <span
                 *ngIf="sentenceScore(s.id) != null"
-                class="rounded-md px-1.5 py-0.5 text-2xs font-extrabold tabular-nums"
+                class="rounded-md px-1.5 py-0.5 text-2xs font-semibold tabular-nums"
                 [ngClass]="scoreToneClass(sentenceScore(s.id)!)"
                 [attr.aria-label]="
                   t('shadowing.practice.sentenceScore', { score: sentenceScore(s.id) })

@@ -2,6 +2,8 @@ import {
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
+  effect,
+  HostListener,
   OnInit,
   PLATFORM_ID,
   computed,
@@ -10,7 +12,8 @@ import {
   output,
   signal,
 } from '@angular/core';
-import { NgClass, isPlatformBrowser } from '@angular/common';
+import { DOCUMENT, NgClass, isPlatformBrowser } from '@angular/common';
+import { CdkTrapFocus } from '@angular/cdk/a11y';
 import { NavigationEnd, Router, RouterLink } from '@angular/router';
 import { filter } from 'rxjs/operators';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
@@ -36,7 +39,7 @@ interface NavGroup {
 @Component({
   selector: 'app-home-sidebar',
   standalone: true,
-  imports: [TranslocoDirective, NgClass, RouterLink],
+  imports: [TranslocoDirective, NgClass, RouterLink, CdkTrapFocus],
   templateUrl: './home-sidebar.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -48,6 +51,15 @@ export class HomeSidebarComponent implements OnInit {
   private readonly router = inject(Router);
   private readonly platformId = inject(PLATFORM_ID);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly document = inject(DOCUMENT);
+  private drawerOpener: HTMLElement | null = null;
+
+  @HostListener('document:keydown.escape', ['$event'])
+  dismissDrawer(event: Event): void {
+    if (!this.mobileOpen()) return;
+    event.preventDefault();
+    this.closeMobile.emit();
+  }
 
   /** Trạng thái mở drawer trên mobile (do parent điều khiển) */
   readonly mobileOpen = input<boolean>(false);
@@ -78,6 +90,18 @@ export class HomeSidebarComponent implements OnInit {
   readonly isCompactDisplay = computed(() => this.isDesktop() && this.collapsed());
 
   constructor() {
+    effect(() => {
+      if (this.mobileOpen()) {
+        this.drawerOpener = this.document.activeElement instanceof HTMLElement
+          ? this.document.activeElement : null;
+      } else if (this.drawerOpener) {
+        const opener = this.drawerOpener;
+        this.drawerOpener = null;
+        queueMicrotask(() => {
+          if (opener.isConnected) opener.focus();
+        });
+      }
+    });
     if (isPlatformBrowser(this.platformId)) {
       const mq = window.matchMedia('(min-width: 1024px)');
       this.isDesktop.set(mq.matches);

@@ -13,14 +13,17 @@
             (click)="openDrawer()"
             class="rounded-xl p-2 text-[var(--color-on-surface-muted)] transition-colors hover:bg-[var(--color-surface-container)] lg:hidden"
             [attr.aria-label]="t('admin.common.openMenu')"
+            [attr.aria-expanded]="drawerOpen()"
+            aria-controls="admin-navigation"
           >
             <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
               <line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/>
             </svg>
           </button>
           <div class="min-w-0">
-            <p class="truncate text-2xs font-semibold uppercase tracking-[0.18em] text-[var(--color-on-surface-muted)]">{{ t('admin.brand.title') }}</p>
+            <p class="truncate text-xs font-medium text-[var(--color-on-surface-muted)]">{{ t('admin.brand.title') }}</p>
             <h2 class="truncate text-sm font-semibold text-[var(--color-on-surface)] sm:text-base">{{ t('admin.brand.subtitle') }}</h2>
+
           </div>
         </div>
 

@@ -3,7 +3,7 @@
   <app-home-sidebar class="hidden lg:block" />
 
   <!-- Main scroll area -->
-  <main class="flex-1 overflow-y-auto">
+  <main class="min-w-0 flex-1 overflow-y-auto">
     <div class="mx-auto max-w-[760px] px-4 py-5 sm:px-5 sm:py-6 lg:px-8 lg:py-7">
       <!-- Back -->
       <button
@@ -28,7 +28,7 @@
 
       <div class="flex items-start justify-between gap-4">
         <div>
-          <h1 class="text-2xl font-bold text-[var(--color-on-surface)]">
+          <h1 class="text-2xl font-semibold text-[var(--color-on-surface)]">
             {{ t('profile.title') }}
           </h1>
           <p class="mt-1 text-sm font-semibold text-[var(--color-on-surface-muted)]">
@@ -39,7 +39,7 @@
           <button
             type="button"
             (click)="startEdit()"
-            class="inline-flex min-h-11 items-center gap-2 rounded-xl border border-[var(--color-brand-200)] bg-[var(--color-surface-container)] px-5 py-2.5 text-sm font-bold text-[var(--color-brand-600)] transition hover:bg-[var(--color-brand-100)]"
+            class="inline-flex min-h-11 items-center gap-2 rounded-xl border border-[var(--color-brand-200)] bg-[var(--color-surface-container)] px-5 py-2.5 text-sm font-semibold text-[var(--color-brand-600)] transition hover:bg-[var(--color-brand-100)]"
           >
             <svg
               class="h-4 w-4"
@@ -72,13 +72,13 @@
             />
           } @else {
             <span
-              class="grid h-16 w-16 place-items-center rounded-full bg-gradient-to-br from-[var(--color-brand-400)] to-[var(--color-brand-600)] text-lg font-bold text-white"
+              class="grid h-16 w-16 place-items-center rounded-full bg-[var(--color-brand-600)] text-lg font-semibold text-white"
             >
               {{ initials() }}
             </span>
           }
           <div>
-            <p class="text-lg font-bold text-[var(--color-on-surface)]">{{ user()?.userName }}</p>
+            <p class="text-lg font-semibold text-[var(--color-on-surface)]">{{ user()?.userName }}</p>
             <p class="text-sm font-semibold text-[var(--color-on-surface-muted)]">
               {{ user()?.email }}
             </p>
@@ -90,7 +90,7 @@
           <dl class="mt-6 grid gap-5 sm:grid-cols-2">
             <div>
               <dt
-                class="text-2xs font-bold uppercase tracking-[0.14em] text-[var(--color-on-surface-muted)]"
+                class="text-xs font-medium text-[var(--color-on-surface-muted)]"
               >
                 {{ t('profile.level') }}
               </dt>
@@ -100,7 +100,7 @@
             </div>
             <div>
               <dt
-                class="text-2xs font-bold uppercase tracking-[0.14em] text-[var(--color-on-surface-muted)]"
+                class="text-xs font-medium text-[var(--color-on-surface-muted)]"
               >
                 {{ t('profile.role') }}
               </dt>
@@ -110,7 +110,7 @@
             </div>
             <div>
               <dt
-                class="text-2xs font-bold uppercase tracking-[0.14em] text-[var(--color-on-surface-muted)]"
+                class="text-xs font-medium text-[var(--color-on-surface-muted)]"
               >
                 {{ t('profile.dailyGoal') }}
               </dt>
@@ -120,7 +120,7 @@
             </div>
             <div>
               <dt
-                class="text-2xs font-bold uppercase tracking-[0.14em] text-[var(--color-on-surface-muted)]"
+                class="text-xs font-medium text-[var(--color-on-surface-muted)]"
               >
                 {{ t('profile.memberSince') }}
               </dt>
@@ -135,7 +135,7 @@
             <!-- Display name -->
             <div class="sm:col-span-2">
               <label
-                class="text-2xs font-bold uppercase tracking-[0.14em] text-[var(--color-on-surface-muted)]"
+                class="text-xs font-medium text-[var(--color-on-surface-muted)]"
               >
                 {{ t('profile.userName') }}</label
               >
@@ -163,7 +163,7 @@
             <!-- Level -->
             <div>
               <label
-                class="text-2xs font-bold uppercase tracking-[0.14em] text-[var(--color-on-surface-muted)]"
+                class="text-xs font-medium text-[var(--color-on-surface-muted)]"
               >
                 {{ t('profile.level') }}</label
               >
@@ -171,7 +171,6 @@
                 class="mt-1.5"
                 appendTo="body"
                 [items]="levels"
-                [ariaLabel]="t('profile.level')"
                 [ngModel]="draft().level"
                 (ngModelChange)="patchDraft({ level: $event })"
                 name="level"
@@ -183,7 +182,7 @@
             <!-- Daily goal -->
             <div>
               <label
-                class="text-2xs font-bold uppercase tracking-[0.14em] text-[var(--color-on-surface-muted)]"
+                class="text-xs font-medium text-[var(--color-on-surface-muted)]"
               >
                 {{ t('profile.dailyGoal') }} ({{ t('profile.minutes') }})</label
               >
@@ -209,14 +208,14 @@
                 type="button"
                 (click)="cancelEdit()"
                 [disabled]="saving()"
-                class="min-h-11 rounded-xl px-5 py-2.5 text-sm font-bold text-[var(--color-on-surface-muted)] transition hover:bg-[var(--color-surface-container)] disabled:opacity-50"
+                class="min-h-11 rounded-xl px-5 py-2.5 text-sm font-semibold text-[var(--color-on-surface-muted)] transition hover:bg-[var(--color-surface-container)] disabled:opacity-50"
               >
                 {{ t('profile.cancel') }}
               </button>
               <button
                 type="submit"
                 [disabled]="saving()"
-                class="min-h-11 rounded-xl bg-[var(--color-brand-600)] px-6 py-2.5 text-sm font-bold text-white transition hover:bg-[var(--color-brand-700)] disabled:opacity-50"
+                class="min-h-11 rounded-xl bg-[var(--color-brand-600)] px-6 py-2.5 text-sm font-semibold text-white transition hover:bg-[var(--color-brand-700)] disabled:opacity-50"
               >
                 {{ t('profile.save') }}
               </button>

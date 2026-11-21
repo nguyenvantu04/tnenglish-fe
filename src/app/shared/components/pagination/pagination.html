@@ -1,0 +1,20 @@
+@if (totalPages() > 1) {
+  <nav *transloco="let t" [attr.aria-label]="t('common.pagination.label')" [attr.aria-busy]="loading()" class="flex flex-col gap-4 border-t border-[var(--hairline)] pt-4 sm:flex-row sm:items-center sm:justify-between">
+    <p role="status" aria-live="polite" aria-atomic="true" class="text-sm tabular-nums text-[var(--color-on-surface-muted)]">
+      {{ t('common.pagination.summary', { page: currentPage() + 1, pages: totalPages(), total: totalElements() }) }}
+    </p>
+    <div class="flex items-center justify-between gap-2 sm:justify-end">
+      <button type="button" (click)="goTo(currentPage() - 1)" [disabled]="loading() || currentPage() <= 0" class="h-10 rounded-lg border border-[var(--color-outline)] bg-[var(--color-surface-bright)] px-3 text-sm font-medium text-[var(--color-on-surface)] hover:bg-[var(--color-surface-muted)] disabled:cursor-not-allowed disabled:opacity-40">{{ t('common.pagination.previous') }}</button>
+      <div class="hidden items-center gap-2 sm:flex">
+        @for (page of pages(); track $index) {
+          @if (page === -1) {
+            <span aria-hidden="true" class="px-1 text-[var(--color-on-surface-muted)]">…</span>
+          } @else {
+            <button type="button" (click)="goTo(page)" [disabled]="loading()" [attr.aria-current]="page === currentPage() ? 'page' : null" [attr.aria-label]="t('common.pagination.goTo', { page: page + 1 })" [style.background-color]="page === currentPage() ? 'var(--color-brand-50)' : null" [style.color]="page === currentPage() ? 'var(--color-brand-700)' : null" class="h-10 min-w-10 rounded-lg border border-[var(--color-outline)] px-2 text-sm font-semibold tabular-nums text-[var(--color-on-surface)] hover:bg-[var(--color-surface-muted)] disabled:cursor-not-allowed disabled:opacity-40">{{ page + 1 }}</button>
+          }
+        }
+      </div>
+      <button type="button" (click)="goTo(currentPage() + 1)" [disabled]="loading() || currentPage() >= totalPages() - 1" class="h-10 rounded-lg border border-[var(--color-outline)] bg-[var(--color-surface-bright)] px-3 text-sm font-medium text-[var(--color-on-surface)] hover:bg-[var(--color-surface-muted)] disabled:cursor-not-allowed disabled:opacity-40">{{ t('common.pagination.next') }}</button>
+    </div>
+  </nav>
+}

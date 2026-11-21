@@ -304,7 +304,8 @@ describe('GamesPage', () => {
     expect(fixture.nativeElement.textContent).toContain('Matching Pairs');
     expect(fixture.nativeElement.textContent).toContain('Drag & Drop');
     expect(fixture.nativeElement.textContent).toContain('Featured');
-    expect(fixture.nativeElement.textContent).toContain('New');
+    // Games remain available without permanent promotional "New" badges.
+    expect(fixture.nativeElement.textContent).not.toContain('New');
     const plays = [...fixture.nativeElement.querySelectorAll('button')].filter(
       (button) => button.textContent?.trim() === 'Play',
     );

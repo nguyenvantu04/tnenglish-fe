@@ -203,9 +203,10 @@ export class VocabularyNextApi {
     revealedBlankIds: string[],
   ): Observable<GradeReadingResponseDto> {
     return this.http
-      .post<
-        ApiEnvelope<GradeReadingResponseDto>
-      >(`${this.root}/me/reading-exercises/${id}/grade`, { answers, revealedBlankIds })
+      .post<ApiEnvelope<GradeReadingResponseDto>>(
+        `${this.root}/me/reading-exercises/${id}/grade`,
+        { answers, revealedBlankIds },
+      )
       .pipe(
         map((body) => body.data),
         catchError(toApiError),
@@ -213,10 +214,12 @@ export class VocabularyNextApi {
   }
 
   progressStats(): Observable<ProgressStatsDto> {
-    return this.http.get<ApiEnvelope<ProgressStatsDto>>(`${this.root}/me/progress/stats`).pipe(
-      map((body) => body.data),
-      catchError(toApiError),
-    );
+    return this.http
+      .get<ApiEnvelope<ProgressStatsDto>>(`${this.root}/me/progress/stats`)
+      .pipe(
+        map((body) => body.data),
+        catchError(toApiError),
+      );
   }
 
   learnedWords(

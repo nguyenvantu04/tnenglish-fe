@@ -28,7 +28,10 @@ import { ChangeDetectionStrategy, Component, HostBinding, Input } from '@angular
       backface-visibility: visible; -webkit-backface-visibility: visible;
     }
     .flipcard-body { display: flex; transition: transform 0.5s; transform-style: preserve-3d; }
-    .front-container, .back-container { flex: 1; height: fit-content; overflow: auto; }
+    .front-container, .back-container {
+      flex: 1; height: fit-content; overflow: auto;
+      -webkit-font-smoothing: subpixel-antialiased;
+    }
     .front-container {
       backface-visibility: visible; -webkit-backface-visibility: visible;
       transition: opacity 0s 0.2s;

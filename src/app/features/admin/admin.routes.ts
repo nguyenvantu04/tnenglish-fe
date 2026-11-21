@@ -24,6 +24,11 @@ export const ADMIN_ROUTES: Routes = [
         title: 'Users — TN English Admin',
       },
       {
+        path: 'topics',
+        loadComponent: () => import('./pages/admin-topics-page/admin-topics-page').then(m => m.AdminTopicsPage),
+        title: 'Topics — TN English Admin',
+      },
+      {
         path: 'categories',
         loadComponent: () =>
           import('./pages/admin-categories-page/admin-categories-page').then(

@@ -44,4 +44,7 @@ __screenshots__/
 Thumbs.db
 .claude/
 .pi/
+.pi-*
+unslop/
+font-smoothing-comparison.html
 nul

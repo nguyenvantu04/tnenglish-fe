@@ -52,6 +52,7 @@ describe('HubPage catalog stream', () => {
     const fixture = TestBed.createComponent(HubPage);
     const http = TestBed.inject(HttpTestingController);
     fixture.detectChanges();
+    http.expectOne((req) => req.url.endsWith('/vocabulary/topics')).flush(page([]));
     http.expectOne((req) => req.url.includes('/vocabulary/categories')).flush(page([]));
     http
       .expectOne((req) => req.url.includes('/vocabulary/me/progress/stats'))

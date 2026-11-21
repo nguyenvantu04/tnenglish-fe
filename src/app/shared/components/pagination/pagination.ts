@@ -1,0 +1,40 @@
+import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
+import { TranslocoDirective } from '@jsverse/transloco';
+
+@Component({
+  selector: 'app-pagination',
+  standalone: true,
+  imports: [TranslocoDirective],
+  templateUrl: './pagination.html',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class PaginationComponent {
+  readonly currentPage = input.required<number>();
+  readonly totalPages = input.required<number>();
+  readonly totalElements = input(0);
+  readonly loading = input(false);
+  readonly pageChange = output<number>();
+
+  readonly pages = computed(() => {
+    const total = this.totalPages();
+    const current = this.currentPage();
+    const visible = new Set([0, total - 1, current - 1, current, current + 1]);
+    if (current < 3) [1, 2, 3].forEach(page => visible.add(page));
+    if (current > total - 4) [total - 4, total - 3, total - 2].forEach(page => visible.add(page));
+    const result: number[] = [];
+    for (const page of [...visible].filter(page => page >= 0 && page < total).sort((a, b) => a - b)) {
+      const previous = result.at(-1);
+      if (previous !== undefined && page - previous > 1) {
+        result.push(page - previous === 2 ? previous + 1 : -1);
+      }
+      result.push(page);
+    }
+    return result;
+  });
+
+  goTo(page: number): void {
+    if (!this.loading() && Number.isSafeInteger(page) && page >= 0 && page < this.totalPages() && page !== this.currentPage()) {
+      this.pageChange.emit(page);
+    }
+  }
+}

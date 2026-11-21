@@ -9,11 +9,10 @@ import {
   untracked,
 } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
-import { DropdownDefaultsDirective } from '../../../shared/directives/dropdown-defaults';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
-import { NgSelectComponent } from '@ng-select/ng-select';
+import { SelectModule } from 'primeng/select';
 import { CardModule } from 'primeng/card';
 import { DataViewModule } from 'primeng/dataview';
 import { SelectButtonModule } from 'primeng/selectbutton';
@@ -32,18 +31,7 @@ export type LearnedSort = 'RECENT' | 'ALPHABETICAL';
 @Component({
   selector: 'app-vocab-learned',
   standalone: true,
-  imports: [
-    DropdownDefaultsDirective,
-    RouterLink,
-    FormsModule,
-    NgSelectComponent,
-    CardModule,
-    DataViewModule,
-    SelectButtonModule,
-    StrokeIcon,
-    TranslocoDirective,
-    ButtonModule,
-  ],
+  imports: [RouterLink, FormsModule, SelectModule, CardModule, DataViewModule, SelectButtonModule, StrokeIcon, TranslocoDirective, ButtonModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './learned-page.html',
 })
@@ -104,9 +92,7 @@ export class LearnedPage {
         const status = params.get('status');
         const sort = params.get('sort');
         const page = Number(params.get('page') ?? 0);
-        this.filter.set(
-          this.filterTabs.some((tab) => tab.key === status) ? (status as LearnedFilter) : 'ALL',
-        );
+        this.filter.set(this.filterTabs.some((tab) => tab.key === status) ? status as LearnedFilter : 'ALL');
         this.sort.set(sort === 'ALPHABETICAL' ? sort : 'RECENT');
         this.page.set(Number.isSafeInteger(page) && page >= 0 ? page : 0);
         this.load();

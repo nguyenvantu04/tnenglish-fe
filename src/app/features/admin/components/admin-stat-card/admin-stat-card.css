@@ -4,23 +4,23 @@
 .admin-dash-label {
   font-size: 0.6875rem;
   font-weight: 600;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
+  letter-spacing: normal;
+  text-transform: none;
   color: var(--color-on-surface-muted);
 }
 
 .admin-dash-value {
   font-variant-numeric: tabular-nums;
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: -0.02em;
   color: var(--color-on-surface);
 }
 
 .admin-dash-stat-card {
   border: 1px solid rgba(133, 115, 119, 0.1);
-  border-radius: 0.875rem;
+  border-radius: var(--radius-token);
   background: var(--color-surface);
-  padding: 1.125rem 1.25rem;
+  padding: 1rem;
   transition:
     border-color 0.18s ease,
     background 0.18s ease,
@@ -39,5 +39,5 @@ a.admin-dash-stat-card:hover {
   width: 2.5rem;
   align-items: center;
   justify-content: center;
-  border-radius: 0.625rem;
+  border-radius: 0.5rem;
 }

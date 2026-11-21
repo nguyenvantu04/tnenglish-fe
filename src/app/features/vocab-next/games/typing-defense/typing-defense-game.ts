@@ -12,7 +12,6 @@ import {
   viewChild,
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { DropdownDefaultsDirective } from '../../../../shared/directives/dropdown-defaults';
 import { FormsModule } from '@angular/forms';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { NgSelectComponent } from '@ng-select/ng-select';
@@ -49,7 +48,6 @@ type RecallMode = 'PRACTICE' | 'SURVIVAL';
   selector: 'app-typing-defense-game',
   standalone: true,
   imports: [
-    DropdownDefaultsDirective,
     FormsModule,
     TranslocoDirective,
     NgSelectComponent,

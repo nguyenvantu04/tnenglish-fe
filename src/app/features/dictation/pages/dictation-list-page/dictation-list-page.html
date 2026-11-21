@@ -5,7 +5,7 @@
     id="home-sidebar-dictation-list"
   />
 
-  <main class="flex-1 overflow-y-auto">
+  <main class="min-w-0 flex-1 overflow-y-auto">
     <div class="mx-auto max-w-[1200px] px-4 py-4 sm:px-5 sm:py-5 lg:px-8 lg:py-6">
       <!-- Header -->
       <header class="flex items-start gap-3">
@@ -35,7 +35,7 @@
         <div class="min-w-0 flex-1">
           <p class="text-sm font-semibold text-[var(--color-brand-600)]">TN English</p>
           <h1
-            class="mt-1 font-display text-3xl font-extrabold tracking-tight text-[var(--color-on-surface)] sm:text-3xl"
+            class="mt-1 font-display text-2xl font-semibold text-[var(--color-on-surface)] sm:text-3xl"
           >
             {{ t('dictation.pageTitle') }}
           </h1>
@@ -44,6 +44,8 @@
           </p>
         </div>
       </header>
+
+      <div class="mt-6"><app-content-topic-filter source="dictation" /></div>
 
       <!-- Loading -->
       <div *ngIf="isLoading()" class="mt-8 flex items-center justify-center py-12">
@@ -81,13 +83,13 @@
 
       <!-- Lessons Grid -->
       <div
-        *ngIf="!isLoading() && lessons().length > 0"
+        *ngIf="!isLoading() && !error() && lessons().length > 0"
         class="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"
       >
         <button
           *ngFor="let lesson of lessons()"
           (click)="goToLesson(lesson.id)"
-          class="group flex h-full flex-col overflow-hidden rounded-2xl border border-[var(--hairline)] bg-[var(--color-surface-bright)] text-left shadow-sm transition hover:-translate-y-0.5 hover:shadow-md focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-brand-500)]"
+          class="group flex h-full flex-col overflow-hidden rounded-2xl border border-[var(--hairline)] bg-[var(--color-surface-bright)] text-left transition-colors hover:border-[var(--color-brand-200)]"
         >
           <!-- Thumbnail -->
           <div
@@ -96,12 +98,12 @@
             <img
               *ngIf="lesson.thumbnailUrl; else noThumb"
               [src]="getFullAssetUrl(lesson.thumbnailUrl)"
-              alt="Thumbnail for {{ lesson.title }}"
-              class="h-full w-full object-cover transition group-hover:scale-[1.02]"
+              [alt]="lesson.title"
+              class="h-full w-full object-cover"
             />
             <ng-template #noThumb>
               <div
-                class="flex h-full w-full items-center justify-center bg-gradient-to-br from-[var(--color-brand-100)] to-[var(--color-surface-container)]"
+                class="flex h-full w-full items-center justify-center bg-[var(--color-surface-muted)]"
               >
                 <app-stroke-icon
                   name="headphones"
@@ -145,6 +147,9 @@
           </div>
         </button>
       </div>
+      @if (!error()) {
+        <app-pagination class="mt-6 block" [currentPage]="page()" [totalPages]="totalPages()" [totalElements]="totalElements()" [loading]="isLoading()" (pageChange)="setPage($event)" />
+      }
     </div>
   </main>
 </div>

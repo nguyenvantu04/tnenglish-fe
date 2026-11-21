@@ -20,11 +20,12 @@ export class DictationService {
   }
 
   /** Lấy danh sách bài nghe (chỉ published). Hỗ trợ anonymous. */
-  getAll(params: { page?: number; size?: number } = {}): Observable<ApiResponse<PageResponse<DictationLessonResponse>>> {
+  getAll(params: { page?: number; size?: number; topicId?: number | null } = {}): Observable<ApiResponse<PageResponse<DictationLessonResponse>>> {
     let httpParams = new HttpParams();
     if (params.page != null) httpParams = httpParams.set('page', params.page);
     if (params.size != null) httpParams = httpParams.set('size', params.size);
-    return this.http.get<ApiResponse<PageResponse<DictationLessonResponse>>>(this.base, {
+    const url = params.topicId ? `${this.base}/topics/${params.topicId}/lessons` : this.base;
+    return this.http.get<ApiResponse<PageResponse<DictationLessonResponse>>>(url, {
       params: httpParams,
       withCredentials: API_CONFIG.withCredentials,
     });

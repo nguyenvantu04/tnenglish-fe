@@ -177,11 +177,12 @@ describe('GameHubPage', () => {
     const { fixture, http } = await render(query);
     http.expectOne((req) => req.url.includes('/vocabulary/categories')).flush(page([]));
     const first = http.expectOne((req) => req.url.endsWith('/vocabulary/collections'));
-    query.next(convertToParamMap({ keyword: 'sea', category: 'travel', page: '2' }));
+    query.next(convertToParamMap({ keyword: 'sea', category: 'travel', topic: '17', page: '2' }));
     expect(first.cancelled).toBe(true);
     const second = http.expectOne((req) => req.url.endsWith('/vocabulary/collections'));
     expect(second.request.params.get('keyword')).toBe('sea');
     expect(second.request.params.get('categorySlug')).toBe('travel');
+    expect(second.request.params.get('topicId')).toBe('17');
     expect(second.request.params.get('page')).toBe('2');
     second.flush({}, { status: 503, statusText: 'Unavailable' });
     fixture.detectChanges();
@@ -223,5 +224,6 @@ async function render(query: BehaviorSubject<ReturnType<typeof convertToParamMap
   const fixture = TestBed.createComponent(GameHubPage);
   const http = TestBed.inject(HttpTestingController);
   fixture.detectChanges();
+  http.expectOne((req) => req.url.endsWith('/vocabulary/topics')).flush(page([]));
   return { fixture, http };
 }

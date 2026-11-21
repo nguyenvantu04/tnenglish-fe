@@ -7,7 +7,7 @@ import {
 	signal,
 } from '@angular/core';
 import { Title } from '@angular/platform-browser';
-import { Router } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { CommonModule } from '@angular/common';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -19,12 +19,13 @@ import { DictationLessonResponse } from '../../../dictation/dto/dictation-lesson
 import { PageResponse } from '../../../../core/dto/page-response.dto';
 import { API_CONFIG } from '../../../../core/config/api.config';
 import { StrokeIcon } from '../../../../shared/components/stroke-icon/stroke-icon';
+import { PaginationComponent } from '../../../../shared/components/pagination/pagination';
 
 /** Danh sách bài luyện shadowing — dùng lại nội dung bài dictation đã publish. */
 @Component({
 	selector: 'app-shadowing-list-page',
 	standalone: true,
-	imports: [StrokeIcon, CommonModule, HomeSidebarComponent, TranslocoDirective],
+	imports: [StrokeIcon, CommonModule, HomeSidebarComponent, TranslocoDirective, PaginationComponent],
 	templateUrl: './shadowing-list-page.html',
 	styleUrl: './shadowing-list-page.css',
 	changeDetection: ChangeDetectionStrategy.OnPush,
@@ -32,6 +33,8 @@ import { StrokeIcon } from '../../../../shared/components/stroke-icon/stroke-ico
 export class ShadowingListPageComponent {
 	private readonly dictationService = inject(DictationService);
 	private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
+  private request = 0;
 	private readonly transloco = inject(TranslocoService);
 	private readonly title = inject(Title);
 	private readonly destroyRef = inject(DestroyRef);
@@ -39,6 +42,9 @@ export class ShadowingListPageComponent {
 	readonly drawerOpen = signal(false);
 	readonly currentLang = signal(this.transloco.getActiveLang());
 
+	readonly page = signal(0);
+	readonly totalPages = signal(0);
+	readonly totalElements = signal(0);
 	readonly lessons = signal<DictationLessonResponse[]>([]);
 	readonly isLoading = signal(true);
 	readonly error = signal<string | null>(null);
@@ -54,25 +60,43 @@ export class ShadowingListPageComponent {
 			this.title.setTitle(`${pageTitle} — TN English`);
 		});
 
-		this.loadLessons();
+		this.route.queryParamMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.loadLessons());
 	}
 
 	loadLessons(): void {
 		this.isLoading.set(true);
 		this.error.set(null);
+    const rawPage = Number(this.route.snapshot.queryParamMap.get('page') ?? 0);
+    const page = Number.isSafeInteger(rawPage) && rawPage >= 0 && rawPage <= 2147483647 ? rawPage : 0;
+    this.page.set(page);
 
-		this.dictationService.getAll({ page: 0, size: 50 }).subscribe({
+    const request = ++this.request;
+		this.dictationService.getAll({ page, size: 12 }).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
 			next: (res: ApiResponse<PageResponse<DictationLessonResponse>>) => {
+        if (request !== this.request) return;
 				const data: PageResponse<DictationLessonResponse> = res.data!;
+        if (page > 0 && page >= data.totalPages) {
+          void this.router.navigate([], { relativeTo: this.route, queryParams: { page: Math.max(0, data.totalPages - 1) }, queryParamsHandling: 'merge', replaceUrl: true });
+          return;
+        }
 				this.lessons.set(data.items ?? []);
+        this.page.set(data.page);
+        this.totalPages.set(data.totalPages);
+        this.totalElements.set(data.totalElements);
 				this.isLoading.set(false);
 			},
 			error: () => {
+        if (request !== this.request) return;
 				this.error.set('shadowing.loadError');
 				this.isLoading.set(false);
 			},
 		});
 	}
+
+  setPage(page: number): void {
+    if (this.isLoading() || page < 0 || page >= this.totalPages()) return;
+    void this.router.navigate([], { relativeTo: this.route, queryParams: { page }, queryParamsHandling: 'merge' });
+  }
 
 	openDrawer(): void {
 		this.drawerOpen.set(true);

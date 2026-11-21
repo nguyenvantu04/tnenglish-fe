@@ -8,7 +8,7 @@
   border: 1px solid var(--hairline);
   background: var(--color-surface-bright);
   padding: 1.25rem;
-  box-shadow: var(--shadow-card-hover);
+
 }
 
 /* Header */
@@ -21,7 +21,7 @@
 
 .chart-title {
   font-size: 1rem;
-  font-weight: 700;
+  font-weight: 600;
   color: var(--color-on-surface);
 }
 
@@ -91,7 +91,7 @@
   fill: var(--color-brand-500);
   stroke: white;
   stroke-width: 2.5;
-  transition: all 0.2s ease;
+  transition: stroke-width var(--duration-micro) ease;
 }
 
 .data-point:hover {
@@ -149,12 +149,12 @@
   }
 
   .chart-title {
-    font-size: 0.925rem;
+    font-size: 1rem;
   }
 
   .y-axis-label,
   .x-axis-label {
-    font-size: 10px;
+    font-size: 11px;
   }
 }
 
@@ -171,5 +171,5 @@
 }
 
 .chart-svg {
-  animation: chartFadeIn 0.4s ease-out;
+  animation: none;
 }

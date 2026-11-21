@@ -1,4 +1,6 @@
 import { TestBed } from '@angular/core/testing';
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
 import { provideTransloco, TranslocoLoader } from '@jsverse/transloco';
 import { of, throwError } from 'rxjs';
@@ -22,6 +24,8 @@ async function render(wordsLearned: number, failStats = false) {
     imports: [HubPage],
     providers: [
       provideRouter([]),
+      provideHttpClient(),
+      provideHttpClientTesting(),
       { provide: ActivatedRoute, useValue: { queryParamMap: of(params), snapshot: { queryParamMap: params } } },
       { provide: VocabularyNextApi, useValue: {
         collections: () => of(page([{ id: 1, slug: 'travel', name: 'Travel', plan: 'FREE',
@@ -36,6 +40,7 @@ async function render(wordsLearned: number, failStats = false) {
   }).compileComponents();
   const fixture = TestBed.createComponent(HubPage);
   fixture.detectChanges();
+  TestBed.inject(HttpTestingController).expectOne(req => req.url.endsWith('/vocabulary/topics')).flush({ data: page([]) });
   await fixture.whenStable();
   fixture.detectChanges();
   return fixture;

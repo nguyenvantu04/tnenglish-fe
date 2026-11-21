@@ -7,7 +7,6 @@ import {
   signal,
 } from '@angular/core';
 import { Location, SlicePipe } from '@angular/common';
-import { DropdownDefaultsDirective } from '../../../../shared/directives/dropdown-defaults';
 import { FormsModule } from '@angular/forms';
 import { TranslocoDirective } from '@jsverse/transloco';
 
@@ -24,7 +23,6 @@ type CefrLevel = UserUpdateRequest['level'];
   selector: 'app-profile-page',
   standalone: true,
   imports: [
-    DropdownDefaultsDirective,
     TranslocoDirective,
     HomeSidebarComponent,
     SlicePipe,
