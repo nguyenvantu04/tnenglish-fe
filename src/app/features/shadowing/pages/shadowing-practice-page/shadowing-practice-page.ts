@@ -42,6 +42,7 @@ import {
 } from '../../components/shadowing-recorder/shadowing-recorder';
 import { ShadowingScorePanelComponent } from '../../components/shadowing-score-panel/shadowing-score-panel';
 import { WordCaptureDirective } from '../../../wordlist/capture/word-capture.directive';
+import { ActiveStudyTracker } from '../../../home/services/active-study-tracker';
 
 type PlaybackMode = 'video' | 'audio';
 
@@ -55,6 +56,7 @@ const PLAYBACK_MODE_KEY = 'tnenglish.shadowing.playbackMode';
  */
 @Component({
   selector: 'app-shadowing-practice-page',
+  providers: [ActiveStudyTracker],
   standalone: true,
   imports: [
     CommonModule,
@@ -78,6 +80,7 @@ export class ShadowingPracticePageComponent implements OnInit {
   private readonly destroyRef = inject(DestroyRef);
   private readonly shadowingService = inject(ShadowingService);
   private readonly notificationService = inject(ShadowingNotificationService);
+  private readonly studyTracker = inject(ActiveStudyTracker);
 
   readonly recorder = viewChild(ShadowingRecorderComponent);
   readonly ytPlayer = viewChild(YoutubePlayerComponent);
@@ -188,6 +191,15 @@ export class ShadowingPracticePageComponent implements OnInit {
   readonly hasRecording = computed(() => this.recording() !== null);
 
   constructor() {
+    effect(() => {
+      const lesson = this.lesson();
+      if (lesson)
+        this.studyTracker.bind(
+          'SHADOWING',
+          this.route.snapshot.paramMap.get('id') ?? '',
+          !this.isLoading() && !this.loadError(),
+        );
+    });
     this.transloco.langChanges$
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe((lang) => this.currentLang.set(lang));

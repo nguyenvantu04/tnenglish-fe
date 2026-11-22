@@ -1,53 +1,156 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal } from '@angular/core';
-import { NavigationEnd, Router } from '@angular/router';
-import { filter } from 'rxjs/operators';
-
+import { DecimalPipe } from '@angular/common';
+import { RouterLink } from '@angular/router';
+import { TranslocoDirective } from '@jsverse/transloco';
+import { Observable, Subscription } from 'rxjs';
+import { API_CONFIG } from '../../../../core/config/api.config';
 import { HomeSidebarComponent } from '../../components/home-sidebar/home-sidebar';
 import { HomeHeaderComponent } from '../../components/home-header/home-header';
-import { StatsRowComponent } from '../../components/stats-row/stats-row';
-import { PracticeChartComponent } from '../../components/practice-chart/practice-chart';
-import { ThisWeekComponent } from '../../components/this-week/this-week';
-import { RankingCardComponent } from '../../components/ranking-card/ranking-card';
-import { VocabCtaComponent } from '../../components/vocab-cta/vocab-cta';
-import { RecommendationSectionComponent } from '../../components/recommendation-section/recommendation-section';
+import { StrokeIcon } from '../../../../shared/components/stroke-icon/stroke-icon';
+import {
+  DictationResume,
+  HomeCollection,
+  HomeLesson,
+  LearningHomeApi,
+  LearningWeek,
+  VocabularyHome,
+} from '../../services/learning-home.api';
+
+interface Block<T> {
+  loading: boolean;
+  error: boolean;
+  value: T | null;
+}
 
 @Component({
-    selector: 'app-home-page',
-    standalone: true,
-    imports: [
-        HomeSidebarComponent,
-        HomeHeaderComponent,
-        StatsRowComponent,
-        PracticeChartComponent,
-        ThisWeekComponent,
-        RankingCardComponent,
-        VocabCtaComponent,
-        RecommendationSectionComponent,
-    ],
-    templateUrl: './home-page.html',
-    styleUrl: './home-page.css',
-    changeDetection: ChangeDetectionStrategy.OnPush,
+  selector: 'app-home-page',
+  standalone: true,
+  imports: [
+    DecimalPipe,
+    RouterLink,
+    TranslocoDirective,
+    HomeSidebarComponent,
+    HomeHeaderComponent,
+    StrokeIcon,
+  ],
+  templateUrl: './home-page.html',
+  styleUrl: './home-page.css',
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class HomePageComponent {
-    private readonly router = inject(Router);
-    private readonly destroyRef = inject(DestroyRef);
+  private readonly api = inject(LearningHomeApi);
+  private readonly destroyRef = inject(DestroyRef);
+  readonly drawerOpen = signal(false);
+  readonly week = signal<Block<LearningWeek>>({ loading: true, error: false, value: null });
+  readonly vocab = signal<Block<VocabularyHome>>({ loading: true, error: false, value: null });
+  readonly resume = signal<Block<DictationResume>>({ loading: true, error: false, value: null });
+  readonly lessons = signal<Block<HomeLesson[]>>({ loading: true, error: false, value: null });
+  readonly collections = signal<Block<HomeCollection[]>>({
+    loading: false,
+    error: false,
+    value: null,
+  });
+  readonly tab = signal<'lessons' | 'collections'>('lessons');
+  readonly minutes = signal<10 | 15 | 25>(15);
+  readonly brokenImages = signal<Set<string>>(new Set());
+  private readonly requests = new Map<string, Subscription>();
 
-    /** Trạng thái mở drawer mobile (chỉ áp dụng dưới breakpoint lg) */
-    readonly drawerOpen = signal<boolean>(false);
-
-    constructor() {
-        // Tự đóng drawer mỗi khi điều hướng để menu không che nội dung trang mới
-        const sub = this.router.events
-            .pipe(filter((e) => e instanceof NavigationEnd))
-            .subscribe(() => this.drawerOpen.set(false));
-        this.destroyRef.onDestroy(() => sub.unsubscribe());
-    }
-
-    openDrawer(): void {
-        this.drawerOpen.set(true);
-    }
-
-    closeDrawer(): void {
-        this.drawerOpen.set(false);
-    }
+  constructor() {
+    this.loadWeek();
+    this.loadVocab();
+    this.loadResume();
+    this.loadLessons();
+    this.destroyRef.onDestroy(() => this.requests.forEach((request) => request.unsubscribe()));
+  }
+  private load<T>(
+    key: string,
+    state: { set(value: Block<T>): void },
+    request: Observable<T>,
+  ): void {
+    this.requests.get(key)?.unsubscribe();
+    state.set({ loading: true, error: false, value: null });
+    this.requests.set(
+      key,
+      request.subscribe({
+        next: (value) => state.set({ loading: false, error: false, value }),
+        error: () => state.set({ loading: false, error: true, value: null }),
+      }),
+    );
+  }
+  loadWeek() {
+    this.load('week', this.week, this.api.week());
+  }
+  loadVocab() {
+    this.load('vocab', this.vocab, this.api.vocabulary());
+  }
+  loadResume() {
+    this.load('resume', this.resume, this.api.resume());
+  }
+  loadLessons() {
+    this.load('lessons', this.lessons, this.api.lessons());
+  }
+  loadCollections() {
+    this.load('collections', this.collections, this.api.collections());
+  }
+  selectTab(tab: 'lessons' | 'collections') {
+    this.tab.set(tab);
+    if (
+      tab === 'collections' &&
+      !this.collections().value &&
+      !this.collections().loading &&
+      !this.collections().error
+    )
+      this.loadCollections();
+  }
+  tabKey(event: KeyboardEvent) {
+    if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
+    event.preventDefault();
+    this.selectTab(
+      event.key === 'Home'
+        ? 'lessons'
+        : event.key === 'End'
+          ? 'collections'
+          : this.tab() === 'lessons'
+            ? 'collections'
+            : 'lessons',
+    );
+    document.getElementById(`discover-${this.tab()}`)?.focus();
+  }
+  image(url: string | null): string | null {
+    if (!url || this.brokenImages().has(url)) return null;
+    if (url.startsWith('/uploads/')) return `${API_CONFIG.baseUrl}${url}`;
+    if (/^https?:\/\//.test(url)) return url;
+    return /^(dictation|vocabulary)\/[A-Za-z0-9/_ .-]+$/.test(url)
+      ? `${API_CONFIG.baseUrl}/uploads/${url}`
+      : null;
+  }
+  imageFailed(url: string | null) {
+    if (url) this.brokenImages.update((values) => new Set([...values, url]));
+  }
+  duration(seconds: number) {
+    return Math.max(1, Math.ceil(seconds / 60));
+  }
+  dictationResume() {
+    const dictation = this.resume().value;
+    const vocabulary = this.vocab().value?.resume;
+    return dictation &&
+      (!vocabulary || Date.parse(dictation.practicedAt) >= Date.parse(vocabulary.updatedAt))
+      ? dictation
+      : null;
+  }
+  hasDue() {
+    return (this.vocab().value?.dueToday ?? 0) > 0;
+  }
+  reviewLimit() {
+    return Math.min(
+      this.vocab().value?.dueToday ?? 0,
+      this.minutes() === 10 ? 5 : this.minutes() === 25 ? 12 : 8,
+    );
+  }
+  openDrawer() {
+    this.drawerOpen.set(true);
+  }
+  closeDrawer() {
+    this.drawerOpen.set(false);
+  }
 }
