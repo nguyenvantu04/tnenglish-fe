@@ -52,6 +52,8 @@ import {
 import { Subscription, catchError, of, switchMap, tap } from 'rxjs';
 import { FileUploadService } from '../../../../core/services/file-upload.service';
 import { safeMediaUrl } from '../../../vocab-next/audio/media-url';
+import { NgSelectComponent } from '@ng-select/ng-select';
+import { DropdownDefaultsDirective } from '../../../../shared/directives/dropdown-defaults';
 import { CollectionLibrary } from './collection-library';
 import { CollectionCreateDialog, CollectionCreationRequest } from './collection-create-dialog';
 import { AdminConfirmDialogComponent } from '../../components/admin-confirm-dialog/admin-confirm-dialog';
@@ -86,6 +88,8 @@ import {
     AdminConfirmDialogComponent,
     AdminTopicAssignment,
     AdminSearchFiltersComponent,
+    NgSelectComponent,
+    DropdownDefaultsDirective,
     CollectionLibrary,
     CollectionCreateDialog,
   ],
@@ -338,7 +342,10 @@ import {
                 <span
                   class="inline-flex items-center gap-1.5 rounded-full border border-[var(--color-brand-200)] bg-[var(--color-brand-50)] px-3 py-1 text-xs font-medium text-[var(--color-brand-700)]"
                 >
-                  <span>{{ t('admin.common.search') }}: <strong class="font-semibold">{{ keyword.trim() }}</strong></span>
+                  <span
+                    >{{ t('admin.common.search') }}:
+                    <strong class="font-semibold">{{ keyword.trim() }}</strong></span
+                  >
                   <button
                     type="button"
                     (click)="resetSearch('catalog')"
@@ -1290,6 +1297,20 @@ import {
                       [alt]="current.draft.name"
                     />
                   }
+                  <label class="grid gap-2" for="admin-collection-level"
+                    >{{ t('adminVocab.collections.level') }}
+                    <ng-select
+                      appDropdownDefaults
+                      labelForId="admin-collection-level"
+                      name="collectionLevel"
+                      [items]="cefrLevels"
+                      [(ngModel)]="current.draft.level"
+                      [clearable]="true"
+                      [searchable]="false"
+                      [disabled]="saving() || conflict()"
+                      [placeholder]="t('adminVocab.collections.unclassified')"
+                    />
+                  </label>
                   <label class="grid gap-2" for="admin-collection-thumbnail"
                     >{{ t('adminVocab.thumbnailUrl') }}
                     <input
@@ -2912,6 +2933,7 @@ export class AdminVocabularyPage {
                           name: saved.draft.name,
                           description: saved.draft.description,
                           thumbnailUrl: saved.draft.thumbnailUrl,
+                          level: saved.draft.level,
                         }
                       : row,
                   ),

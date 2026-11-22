@@ -145,9 +145,12 @@ export interface CollectionCreationRequest extends AdminCollectionCreateDraft {
                 <ng-select
                   appDropdownDefaults
                   labelForId="collection-create-level"
-                  [readonly]="true"
-                  [clearable]="false"
+                  name="level"
+                  [items]="levelOptions"
+                  [(ngModel)]="level"
+                  [clearable]="true"
                   [searchable]="false"
+                  [disabled]="locked()"
                   [placeholder]="t('adminVocab.collections.unclassified')"
                 />
                 <p class="mt-2 text-xs leading-5 text-[var(--color-on-surface-muted)]">
@@ -233,40 +236,41 @@ export interface CollectionCreationRequest extends AdminCollectionCreateDraft {
                   id="collection-cover-panel"
                   class="space-y-4 border-t border-[var(--hairline)] p-4"
                 >
-                  <p class="text-xs text-[var(--color-on-surface-muted)]">
-                    {{ t('adminVocab.collections.coverLimits') }}
-                  </p>
                   <div
-                    class="grid grid-cols-2 gap-2"
-                    role="group"
+                    class="flex rounded-xl bg-[var(--color-surface-muted)] p-1"
+                    role="tablist"
                     [attr.aria-label]="t('adminVocab.collections.coverSource')"
                   >
                     <button
                       type="button"
-                      class="min-h-10 rounded-lg px-3 font-medium"
+                      role="tab"
+                      class="flex flex-1 items-center justify-center gap-2 rounded-lg py-2 text-xs font-semibold transition-all focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--color-brand-500)]"
                       [class]="
                         coverMode() === 'upload'
-                          ? 'bg-[var(--color-brand-50)] text-[var(--color-brand-700)]'
-                          : 'bg-[var(--color-surface-muted)] text-[var(--color-on-surface-muted)]'
+                          ? 'bg-[var(--color-surface-bright)] text-[var(--color-brand-700)] shadow-xs'
+                          : 'bg-transparent text-[var(--color-on-surface-muted)] hover:text-[var(--color-on-surface)]'
                       "
-                      [attr.aria-pressed]="coverMode() === 'upload'"
+                      [attr.aria-selected]="coverMode() === 'upload'"
                       [disabled]="locked()"
                       (click)="switchCoverMode('upload')"
                     >
+                      <app-stroke-icon name="upload" iconClass="h-3.5 w-3.5" />
                       {{ t('adminVocab.collections.uploadFile') }}
                     </button>
                     <button
                       type="button"
-                      class="min-h-10 rounded-lg px-3 font-medium"
+                      role="tab"
+                      class="flex flex-1 items-center justify-center gap-2 rounded-lg py-2 text-xs font-semibold transition-all focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--color-brand-500)]"
                       [class]="
                         coverMode() === 'url'
-                          ? 'bg-[var(--color-brand-50)] text-[var(--color-brand-700)]'
-                          : 'bg-[var(--color-surface-muted)] text-[var(--color-on-surface-muted)]'
+                          ? 'bg-[var(--color-surface-bright)] text-[var(--color-brand-700)] shadow-xs'
+                          : 'bg-transparent text-[var(--color-on-surface-muted)] hover:text-[var(--color-on-surface)]'
                       "
-                      [attr.aria-pressed]="coverMode() === 'url'"
+                      [attr.aria-selected]="coverMode() === 'url'"
                       [disabled]="locked()"
                       (click)="switchCoverMode('url')"
                     >
+                      <app-stroke-icon name="image" iconClass="h-3.5 w-3.5" />
                       {{ t('adminVocab.collections.pasteUrl') }}
                     </button>
                   </div>
@@ -280,7 +284,7 @@ export interface CollectionCreationRequest extends AdminCollectionCreateDraft {
                       (change)="selectFile($event)"
                     />
                     @if (coverFile(); as file) {
-                      <div class="flex items-center gap-3 rounded-xl bg-[var(--color-surface)] p-3">
+                      <div class="flex items-center gap-3 rounded-xl border border-[var(--hairline)] bg-[var(--color-surface)] p-3 shadow-xs">
                         <img
                           [src]="preview()!"
                           [alt]="t('adminVocab.collections.coverPreview')"
@@ -294,7 +298,7 @@ export interface CollectionCreationRequest extends AdminCollectionCreateDraft {
                         </div>
                         <button
                           type="button"
-                          class="min-h-8 rounded-lg px-2 text-xs font-medium text-[var(--color-brand-600)]"
+                          class="min-h-8 rounded-lg px-2.5 py-1 text-xs font-medium text-[var(--color-brand-600)] hover:bg-[var(--color-brand-50)]"
                           [disabled]="locked()"
                           (click)="fileInput.click()"
                         >
@@ -302,7 +306,7 @@ export interface CollectionCreationRequest extends AdminCollectionCreateDraft {
                         </button>
                         <button
                           type="button"
-                          class="relative grid h-8 w-8 shrink-0 place-items-center rounded-lg text-[var(--color-on-surface-muted)] before:absolute before:-inset-1"
+                          class="relative grid h-8 w-8 shrink-0 place-items-center rounded-lg text-[var(--color-on-surface-muted)] before:absolute before:-inset-1 hover:bg-[var(--color-surface-muted)] hover:text-[var(--color-danger-600)]"
                           [attr.aria-label]="t('adminVocab.collections.removeCover')"
                           [disabled]="locked()"
                           (click)="removeCover()"
@@ -313,43 +317,53 @@ export interface CollectionCreationRequest extends AdminCollectionCreateDraft {
                     } @else {
                       <button
                         type="button"
-                        class="flex min-h-28 w-full flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-[var(--color-outline)] bg-[var(--color-surface)] p-4 text-center text-[var(--color-on-surface-muted)] hover:bg-[var(--color-brand-50)]"
+                        class="group flex min-h-32 w-full flex-col items-center justify-center gap-2.5 rounded-2xl border-2 border-dashed border-[var(--hairline-strong)] bg-[var(--color-surface)]/70 p-6 text-center transition-all hover:border-[var(--color-brand-400)] hover:bg-[var(--color-brand-50)]/40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-brand-500)]"
                         [disabled]="locked() || checkingCover()"
                         (click)="fileInput.click()"
                         (dragover)="$event.preventDefault()"
                         (drop)="dropFile($event)"
                       >
-                        <app-stroke-icon name="upload" iconClass="h-5 w-5" /><span>{{
-                          t(
-                            checkingCover()
-                              ? 'adminVocab.collections.checkingCover'
-                              : 'adminVocab.collections.dropCover'
-                          )
-                        }}</span>
+                        <span class="grid size-10 place-items-center rounded-xl bg-[var(--color-brand-50)] text-[var(--color-brand-600)] transition-transform group-hover:scale-110">
+                          <app-stroke-icon name="upload" iconClass="h-5 w-5" />
+                        </span>
+                        <div class="space-y-1">
+                          <p class="text-xs font-medium text-[var(--color-on-surface)]">
+                            {{ t('adminVocab.collections.dropCoverPrompt') }}
+                            <span class="font-semibold text-[var(--color-brand-600)] underline underline-offset-2">
+                              {{ t('adminVocab.collections.chooseFile') }}
+                            </span>
+                          </p>
+                          <p class="text-2xs text-[var(--color-on-surface-muted)]">
+                            {{ t('adminVocab.collections.coverLimits') }}
+                          </p>
+                        </div>
                       </button>
                     }
                   } @else {
-                    <label for="collection-cover-url" class="mb-2 block font-medium">{{
-                      t('adminVocab.thumbnailUrl')
-                    }}</label>
-                    <input
-                      id="collection-cover-url"
-                      type="url"
-                      name="coverUrl"
-                      class="field-control w-full"
-                      [(ngModel)]="coverUrl"
-                      (ngModelChange)="coverError.set(null)"
-                      maxlength="500"
-                      [disabled]="locked()"
-                      [attr.aria-invalid]="!!coverError()"
-                      aria-describedby="collection-cover-help"
-                    />
-                    <p
-                      id="collection-cover-help"
-                      class="text-xs text-[var(--color-on-surface-muted)]"
-                    >
-                      {{ t('adminVocab.collections.urlHint') }}
-                    </p>
+                    <div class="space-y-1.5">
+                      <label for="collection-cover-url" class="block text-xs font-medium text-[var(--color-on-surface)]">
+                        {{ t('adminVocab.thumbnailUrl') }}
+                      </label>
+                      <input
+                        id="collection-cover-url"
+                        type="url"
+                        name="coverUrl"
+                        class="field-control w-full text-xs"
+                        placeholder="https://example.com/cover.png"
+                        [(ngModel)]="coverUrl"
+                        (ngModelChange)="coverError.set(null)"
+                        maxlength="500"
+                        [disabled]="locked()"
+                        [attr.aria-invalid]="!!coverError()"
+                        aria-describedby="collection-cover-help"
+                      />
+                      <p
+                        id="collection-cover-help"
+                        class="text-2xs text-[var(--color-on-surface-muted)]"
+                      >
+                        {{ t('adminVocab.collections.urlHint') }}
+                      </p>
+                    </div>
                   }
                   @if (coverError()) {
                     <p class="text-xs text-[var(--color-danger-600)]" role="alert">
@@ -411,6 +425,7 @@ export class CollectionCreateDialog {
   readonly coverFile = signal<File | null>(null);
   readonly preview = signal<string | null>(null);
   readonly checkingCover = signal(false);
+  readonly levelOptions = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'];
   readonly plans = [
     { value: 'FREE', label: 'adminVocab.accessFree', hint: 'adminVocab.collections.freeHint' },
     {
@@ -422,6 +437,7 @@ export class CollectionCreateDialog {
   name = '';
   description = '';
   access: 'FREE' | 'PREMIUM' = 'FREE';
+  level: string | null = null;
   published = false;
   coverUrl = '';
   private readonly document = inject(DOCUMENT);
@@ -445,6 +461,7 @@ export class CollectionCreateDialog {
     this.name = '';
     this.description = '';
     this.access = 'FREE';
+    this.level = null;
     this.published = false;
     this.coverUrl = '';
     this.nameError.set(false);
@@ -537,6 +554,7 @@ export class CollectionCreateDialog {
       description: this.description.trim() || null,
       thumbnailUrl: url || null,
       accessLevel: this.access,
+      level: this.level || null,
       coverFile: this.coverMode() === 'upload' ? this.coverFile() : null,
       published: this.published,
     });

@@ -95,9 +95,9 @@ export class AdminDashboardPageComponent {
       icon: 'users',
     },
     {
-      labelKey: 'admin.dashboard.quickActions.categories',
-      descKey: 'admin.dashboard.quickActions.categoriesDesc',
-      route: '/admin/categories',
+      labelKey: 'adminTopics.title',
+      descKey: 'adminTopics.description',
+      route: '/admin/topics',
       icon: 'categories',
     },
     {

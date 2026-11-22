@@ -1,8 +1,12 @@
 <section *transloco="let t" class="w-full min-w-0 space-y-6">
   <header class="rise flex flex-wrap items-start justify-between gap-4">
     <div class="max-w-3xl">
-      <h1 class="font-display text-3xl font-semibold text-[var(--color-on-surface)]">{{ t('adminTopics.title') }}</h1>
-      <p class="mt-2 text-sm leading-6 text-[var(--color-on-surface-muted)]">{{ t('adminTopics.description') }}</p>
+      <h1 class="font-display text-3xl font-semibold text-[var(--color-on-surface)]">
+        {{ t('adminTopics.title') }}
+      </h1>
+      <p class="mt-2 text-sm leading-6 text-[var(--color-on-surface-muted)]">
+        {{ t('adminTopics.description') }}
+      </p>
     </div>
     <button
       type="button"
@@ -15,19 +19,9 @@
     </button>
   </header>
 
-  <div class="flex items-start gap-3.5 rounded-2xl border border-[var(--hairline)] bg-[var(--color-surface-bright)] p-4 sm:p-5 shadow-[var(--shadow-admin-surface)]">
-    <div class="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-[var(--color-brand-50)] text-[var(--color-brand-600)]">
-      <app-stroke-icon name="lightbulb" iconClass="h-5 w-5" />
-    </div>
-    <div class="space-y-1 text-sm leading-6 text-[var(--color-on-surface-muted)]">
-      <p>{{ t('adminTopics.distinction') }}</p>
-      <a routerLink="/admin/categories" class="inline-flex items-center gap-1 font-semibold text-[var(--color-brand-600)] hover:text-[var(--color-brand-700)] underline underline-offset-4">
-        {{ t('adminTopics.legacyLink') }} →
-      </a>
-    </div>
-  </div>
-
-  @if (error(); as message) { <p-message severity="error" role="alert">{{ t(message) }}</p-message> }
+  @if (error(); as message) {
+    <p-message severity="error" role="alert">{{ t(message) }}</p-message>
+  }
 
   <form (ngSubmit)="load()" class="flex flex-wrap items-center gap-2">
     <div
@@ -67,23 +61,35 @@
     </button>
   </form>
 
-  <div class="overflow-hidden rounded-2xl border border-[var(--hairline)] bg-[var(--color-surface-bright)] shadow-[var(--shadow-admin-surface)]">
+  <div
+    class="overflow-hidden rounded-2xl border border-[var(--hairline)] bg-[var(--color-surface-bright)] shadow-[var(--shadow-admin-surface)]"
+  >
     @if (loading()) {
       <div class="flex items-center justify-center py-20">
-        <span class="text-sm text-[var(--color-on-surface-muted)]">{{ t('adminTopics.loading') }}</span>
+        <span class="text-sm text-[var(--color-on-surface-muted)]">{{
+          t('adminTopics.loading')
+        }}</span>
       </div>
     } @else if (listFailed()) {
       <div class="flex flex-col items-center justify-center py-16 text-center">
         <p class="text-sm text-[var(--color-danger-600)]">{{ t('adminTopics.loadError') }}</p>
-        <button type="button" class="btn mt-3" (click)="load()">{{ t('adminTopics.reload') }}</button>
+        <button type="button" class="btn mt-3" (click)="load()">
+          {{ t('adminTopics.reload') }}
+        </button>
       </div>
     } @else if (!page()?.items?.length) {
       <div class="px-6 py-16 text-center">
-        <div class="mx-auto mb-4 grid h-12 w-12 place-items-center rounded-2xl bg-[var(--color-brand-50)] text-[var(--color-brand-600)]">
+        <div
+          class="mx-auto mb-4 grid h-12 w-12 place-items-center rounded-2xl bg-[var(--color-brand-50)] text-[var(--color-brand-600)]"
+        >
           <app-stroke-icon name="book" iconClass="h-6 w-6" />
         </div>
-        <h2 class="font-display text-lg font-semibold text-[var(--color-on-surface)]">{{ t('adminTopics.emptyTitle') }}</h2>
-        <p class="mx-auto mt-2 max-w-prose text-sm leading-6 text-[var(--color-on-surface-muted)]">{{ t('adminTopics.empty') }}</p>
+        <h2 class="font-display text-lg font-semibold text-[var(--color-on-surface)]">
+          {{ t('adminTopics.emptyTitle') }}
+        </h2>
+        <p class="mx-auto mt-2 max-w-prose text-sm leading-6 text-[var(--color-on-surface-muted)]">
+          {{ t('adminTopics.empty') }}
+        </p>
         <button
           type="button"
           class="inline-flex min-h-10 items-center gap-2 rounded-xl bg-[var(--color-brand-500)] px-4 text-sm font-semibold text-white hover:bg-[var(--color-brand-600)] transition-colors mt-4"
@@ -96,13 +102,30 @@
     } @else {
       <div class="overflow-x-auto">
         <table class="w-full min-w-[700px] text-left text-sm">
-          <caption class="sr-only">{{ t('adminTopics.title') }}</caption>
-          <thead class="border-b border-[var(--hairline)] bg-[var(--color-surface)] text-[var(--color-on-surface-muted)]">
+          <caption class="sr-only">
+            {{
+              t('adminTopics.title')
+            }}
+          </caption>
+          <thead
+            class="border-b border-[var(--hairline)] bg-[var(--color-surface)] text-[var(--color-on-surface-muted)]"
+          >
             <tr>
-              <th scope="col" class="px-5 py-3.5 text-xs font-semibold uppercase tracking-wider">{{ t('adminTopics.name') }}</th>
-              <th scope="col" class="px-5 py-3.5 text-xs font-semibold uppercase tracking-wider">{{ t('adminTopics.descriptionLabel') }}</th>
-              <th scope="col" class="px-5 py-3.5 text-xs font-semibold uppercase tracking-wider">{{ t('adminTopics.status') }}</th>
-              <th scope="col" class="px-5 py-3.5 text-right text-xs font-semibold uppercase tracking-wider">{{ t('adminTopics.actions') }}</th>
+              <th scope="col" class="px-5 py-3.5 text-xs font-semibold uppercase tracking-wider">
+                {{ t('adminTopics.name') }}
+              </th>
+              <th scope="col" class="px-5 py-3.5 text-xs font-semibold uppercase tracking-wider">
+                {{ t('adminTopics.descriptionLabel') }}
+              </th>
+              <th scope="col" class="px-5 py-3.5 text-xs font-semibold uppercase tracking-wider">
+                {{ t('adminTopics.status') }}
+              </th>
+              <th
+                scope="col"
+                class="px-5 py-3.5 text-right text-xs font-semibold uppercase tracking-wider"
+              >
+                {{ t('adminTopics.actions') }}
+              </th>
             </tr>
           </thead>
           <tbody class="divide-y divide-[var(--hairline)]">
@@ -111,11 +134,17 @@
                 <td class="px-5 py-4">
                   <p class="font-semibold text-[var(--color-on-surface)]">{{ topic.name }}</p>
                   @if (topic.nameEn) {
-                    <p class="mt-0.5 text-xs text-[var(--color-on-surface-muted)]">{{ topic.nameEn }}</p>
+                    <p class="mt-0.5 text-xs text-[var(--color-on-surface-muted)]">
+                      {{ topic.nameEn }}
+                    </p>
                   }
-                  <p class="mt-0.5 text-xs font-mono text-[var(--color-on-surface-muted)]/70">{{ topic.slug }}</p>
+                  <p class="mt-0.5 text-xs font-mono text-[var(--color-on-surface-muted)]/70">
+                    {{ topic.slug }}
+                  </p>
                 </td>
-                <td class="max-w-md whitespace-normal px-5 py-4 text-sm leading-6 text-[var(--color-on-surface-muted)]">
+                <td
+                  class="max-w-md whitespace-normal px-5 py-4 text-sm leading-6 text-[var(--color-on-surface-muted)]"
+                >
                   {{ topic.description || t('adminTopics.noDescription') }}
                 </td>
                 <td class="px-5 py-4 whitespace-nowrap">
@@ -165,11 +194,18 @@
     }
   </div>
 
-  <section class="rounded-2xl border border-[var(--hairline)] bg-[var(--color-surface-bright)] p-5 sm:p-6 shadow-[var(--shadow-admin-surface)]" [attr.aria-label]="t('adminTopics.syncTitle')">
+  <section
+    class="rounded-2xl border border-[var(--hairline)] bg-[var(--color-surface-bright)] p-5 sm:p-6 shadow-[var(--shadow-admin-surface)]"
+    [attr.aria-label]="t('adminTopics.syncTitle')"
+  >
     <div class="flex flex-wrap items-center justify-between gap-3">
       <div>
-        <h2 class="font-display text-lg font-semibold text-[var(--color-on-surface)]">{{ t('adminTopics.syncTitle') }}</h2>
-        <p class="mt-1 text-xs text-[var(--color-on-surface-muted)]">{{ t('adminTopics.syncHint') }}</p>
+        <h2 class="font-display text-lg font-semibold text-[var(--color-on-surface)]">
+          {{ t('adminTopics.syncTitle') }}
+        </h2>
+        <p class="mt-1 text-xs text-[var(--color-on-surface-muted)]">
+          {{ t('adminTopics.syncHint') }}
+        </p>
       </div>
       <button
         type="button"
@@ -184,36 +220,121 @@
 
     <div class="mt-4 grid gap-4 sm:grid-cols-2">
       @for (module of ['vocabulary', 'dictation']; track module) {
-        <div class="rounded-xl border border-[var(--hairline)] bg-[var(--color-surface)] p-4 text-sm">
+        <div
+          class="rounded-xl border border-[var(--hairline)] bg-[var(--color-surface)] p-4 text-sm"
+        >
           <div class="flex items-center justify-between">
-            <h3 class="font-semibold text-[var(--color-on-surface)]">{{ t('adminTopics.' + module) }}</h3>
-            <span class="inline-flex h-2.5 w-2.5 rounded-full" [class.bg-[var(--color-success-500)]]="sync()[module === 'vocabulary' ? 'vocabulary' : 'dictation']?.enabled" [class.bg-[var(--color-on-surface-muted)]]="!sync()[module === 'vocabulary' ? 'vocabulary' : 'dictation']?.enabled"></span>
+            <h3 class="font-semibold text-[var(--color-on-surface)]">
+              {{ t('adminTopics.' + module) }}
+            </h3>
+            <span
+              class="inline-flex h-2.5 w-2.5 rounded-full"
+              [class.bg-[var(--color-success-500)]]="
+                sync()[module === 'vocabulary' ? 'vocabulary' : 'dictation']?.enabled
+              "
+              [class.bg-[var(--color-on-surface-muted)]]="
+                !sync()[module === 'vocabulary' ? 'vocabulary' : 'dictation']?.enabled
+              "
+            ></span>
           </div>
           @if (sync()[module === 'vocabulary' ? 'vocabulary' : 'dictation']; as state) {
             <p class="mt-2 text-xs text-[var(--color-on-surface-muted)]">
-              {{ t(!state.enabled ? 'adminTopics.syncDisabled' : state.lastError ? 'adminTopics.syncError' : state.projection.lastSuccess ? 'adminTopics.synced' : 'adminTopics.syncPending') }}
+              {{
+                t(
+                  !state.enabled
+                    ? 'adminTopics.syncDisabled'
+                    : state.lastError
+                      ? 'adminTopics.syncError'
+                      : state.projection.lastSuccess
+                        ? 'adminTopics.synced'
+                        : 'adminTopics.syncPending'
+                )
+              }}
             </p>
             @if (state.projection.lastSuccess) {
               <p class="mt-1 text-xs tabular-nums text-[var(--color-on-surface-muted)]">
-                {{ t('admin.dashboard.lastUpdated', { time: (state.projection.lastSuccess | date: 'dd/MM/yyyy HH:mm') }) }}
+                {{
+                  t('admin.dashboard.lastUpdated', {
+                    time: (state.projection.lastSuccess | date: 'dd/MM/yyyy HH:mm'),
+                  })
+                }}
               </p>
             }
           } @else {
-            <p class="mt-2 text-xs text-[var(--color-on-surface-muted)]">{{ t('adminTopics.syncUnknown') }}</p>
+            <p class="mt-2 text-xs text-[var(--color-on-surface-muted)]">
+              {{ t('adminTopics.syncUnknown') }}
+            </p>
           }
         </div>
       }
     </div>
   </section>
 
-  <p-dialog (onHide)="restoreEditorFocus()" [visible]="showEditor()" (visibleChange)="!busy() && showEditor.set($event)" [modal]="true" [blockScroll]="true" [closable]="!busy()" [draggable]="false" [resizable]="false" [header]="t(editing() ? 'adminTopics.edit' : 'adminTopics.create')" [style]="{ width: '32rem', maxWidth: 'calc(100vw - 2rem)' }">
+  <p-dialog
+    (onHide)="restoreEditorFocus()"
+    [visible]="showEditor()"
+    (visibleChange)="!busy() && showEditor.set($event)"
+    [modal]="true"
+    [blockScroll]="true"
+    [closable]="!busy()"
+    [draggable]="false"
+    [resizable]="false"
+    [header]="t(editing() ? 'adminTopics.edit' : 'adminTopics.create')"
+    [style]="{ width: '32rem', maxWidth: 'calc(100vw - 2rem)' }"
+  >
     <form (ngSubmit)="save()" class="grid gap-4">
-      @if (error(); as message) { <p-message severity="error" role="alert">{{ t(message) }}</p-message> }
-      <label class="grid gap-2 text-sm" for="topic-name">{{ t('adminTopics.name') }}<input pInputText id="topic-name" name="name" [(ngModel)]="name" required maxlength="100" [disabled]="busy()" /></label>
-      <label class="grid gap-2 text-sm" for="topic-name-en">{{ t('adminTopics.nameEn') }}<input pInputText id="topic-name-en" name="nameEn" [(ngModel)]="nameEn" maxlength="100" [disabled]="busy()" /></label>
-      <label class="grid gap-2 text-sm" for="topic-description">{{ t('adminTopics.descriptionLabel') }}<textarea pTextarea id="topic-description" name="description" [(ngModel)]="description" rows="3" maxlength="500" [disabled]="busy()"></textarea></label>
-      <p class="text-xs leading-6 text-[var(--color-on-surface-muted)]">{{ t('adminTopics.retireHint') }}</p>
-      <div class="flex justify-end gap-2"><button pButton type="button" [outlined]="true" [disabled]="busy()" (click)="showEditor.set(false)">{{ t('adminTopics.cancel') }}</button><button pButton type="submit" [disabled]="busy() || !name.trim()">{{ t('adminTopics.save') }}</button></div>
+      @if (error(); as message) {
+        <p-message severity="error" role="alert">{{ t(message) }}</p-message>
+      }
+      <label class="grid gap-2 text-sm" for="topic-name"
+        >{{ t('adminTopics.name')
+        }}<input
+          pInputText
+          id="topic-name"
+          name="name"
+          [(ngModel)]="name"
+          required
+          maxlength="100"
+          [disabled]="busy()"
+      /></label>
+      <label class="grid gap-2 text-sm" for="topic-name-en"
+        >{{ t('adminTopics.nameEn')
+        }}<input
+          pInputText
+          id="topic-name-en"
+          name="nameEn"
+          [(ngModel)]="nameEn"
+          maxlength="100"
+          [disabled]="busy()"
+      /></label>
+      <label class="grid gap-2 text-sm" for="topic-description"
+        >{{ t('adminTopics.descriptionLabel')
+        }}<textarea
+          pTextarea
+          id="topic-description"
+          name="description"
+          [(ngModel)]="description"
+          rows="3"
+          maxlength="500"
+          [disabled]="busy()"
+        ></textarea>
+      </label>
+      <p class="text-xs leading-6 text-[var(--color-on-surface-muted)]">
+        {{ t('adminTopics.retireHint') }}
+      </p>
+      <div class="flex justify-end gap-2">
+        <button
+          pButton
+          type="button"
+          [outlined]="true"
+          [disabled]="busy()"
+          (click)="showEditor.set(false)"
+        >
+          {{ t('adminTopics.cancel') }}</button
+        ><button pButton type="submit" [disabled]="busy() || !name.trim()">
+          {{ t('adminTopics.save') }}
+        </button>
+      </div>
     </form>
   </p-dialog>
 </section>

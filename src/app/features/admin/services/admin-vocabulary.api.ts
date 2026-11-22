@@ -31,6 +31,7 @@ export interface AdminCollectionDraft {
   name: string;
   description: string | null;
   thumbnailUrl: string | null;
+  level: string | null;
 }
 export interface AdminWordSetContent {
   id: number;
@@ -78,6 +79,7 @@ export interface AdminCollectionCreateDraft {
   description: string | null;
   thumbnailUrl: string | null;
   accessLevel: 'FREE' | 'PREMIUM';
+  level: string | null;
 }
 export interface AdminCreatedCollection extends AdminCollectionContent {
   slug: string;
