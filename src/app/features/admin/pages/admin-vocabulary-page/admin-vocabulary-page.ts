@@ -97,7 +97,7 @@ import {
   template: `
     <section class="vocab-page min-w-0 space-y-6 text-[var(--color-on-surface)]" *transloco="let t">
       <p-breadcrumb [model]="breadcrumbs()" [ariaLabel]="t('adminVocab.workspace.breadcrumb')" />
-      <header class="flex flex-wrap items-start justify-between gap-4">
+      <header class="rise flex flex-wrap items-start justify-between gap-4">
         <div>
           <h1 class="font-display text-2xl font-bold">
             {{ selectedUnit()?.name || workspaceCollection()?.name || t('adminVocab.title') }}
@@ -2420,12 +2420,14 @@ export class AdminVocabularyPage {
         if (!target) return;
         const viewport = target.closest<HTMLElement>('.admin-shell-content');
         if (!viewport) return;
-        const top =
-          viewport.scrollTop +
-          target.getBoundingClientRect().top -
-          viewport.getBoundingClientRect().top -
-          16;
-        viewport.scrollTo({ top: Math.max(0, top), behavior: 'instant' });
+        if (!focusPageSize) {
+          const top =
+            viewport.scrollTop +
+            target.getBoundingClientRect().top -
+            viewport.getBoundingClientRect().top -
+            16;
+          viewport.scrollTo({ top: Math.max(0, top), behavior: 'instant' });
+        }
         // Restore focus to a real pagination control, not the whole results
         // container (which otherwise receives the browser's black outline).
         target

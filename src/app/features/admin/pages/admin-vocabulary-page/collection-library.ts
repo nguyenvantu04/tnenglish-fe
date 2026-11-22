@@ -341,10 +341,10 @@ export class CollectionLibrary {
       this.metricsLoading.set(true);
       this.metricsFailed.set(false);
       const subscription = this.api
-        .collections('', 0, 100)
+        .collections('', 0, 50)
         .pipe(
           expand((result) =>
-            result.hasNext ? this.api.collections('', result.page + 1, 100) : EMPTY,
+            result.hasNext ? this.api.collections('', result.page + 1, 50) : EMPTY,
           ),
           reduce(
             (totals, result) => ({

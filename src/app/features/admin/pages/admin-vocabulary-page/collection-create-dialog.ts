@@ -384,6 +384,7 @@ export interface CollectionCreationRequest extends AdminCollectionCreateDraft {
               data-admin-create-collection
               [loading]="saving()"
               [disabled]="locked() || checkingCover()"
+              (click)="submit($event)"
             >
               {{ t('adminVocab.collections.initialize') }}
             </button>
@@ -516,7 +517,8 @@ export class CollectionCreateDialog {
   fileSize(size: number) {
     return `${Math.ceil(size / 1024)} KB`;
   }
-  submit() {
+  submit(event?: Event) {
+    event?.preventDefault();
     if (this.locked() || this.checkingCover()) return;
     if (!this.name.trim()) {
       this.nameError.set(true);

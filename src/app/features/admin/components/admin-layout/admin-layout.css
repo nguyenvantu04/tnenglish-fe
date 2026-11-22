@@ -18,3 +18,14 @@
 .admin-shell-content {
   -webkit-overflow-scrolling: touch;
 }
+
+.admin-shell-content > :not(router-outlet) {
+  display: block;
+  animation: rise var(--duration-tab, 450ms) var(--ease-out-expo, cubic-bezier(0.22, 1, 0.36, 1)) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .admin-shell-content > :not(router-outlet) {
+    animation: none;
+  }
+}
