@@ -47,6 +47,17 @@
               ],
               "outputHashing": "all"
             },
+            "home-preview": {
+              "optimization": false,
+              "extractLicenses": false,
+              "sourceMap": true,
+              "fileReplacements": [
+                {
+                  "replace": "src/app/core/config/api.config.ts",
+                  "with": "src/app/core/config/api.home-preview.config.ts"
+                }
+              ]
+            },
             "development": {
               "optimization": false,
               "extractLicenses": false,
@@ -63,6 +74,9 @@
           "configurations": {
             "production": {
               "buildTarget": "fe-tnenglish:build:production"
+            },
+            "home-preview": {
+              "buildTarget": "fe-tnenglish:build:home-preview"
             },
             "development": {
               "buildTarget": "fe-tnenglish:build:development"

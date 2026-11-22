@@ -27,6 +27,7 @@ import { paddedSegmentBounds } from '../../utils/segment-padding';
 import { ToastService } from '../../../../shared/services/toast.service';
 import { StrokeIcon } from '../../../../shared/components/stroke-icon/stroke-icon';
 import { WordCaptureDirective } from '../../../wordlist/capture/word-capture.directive';
+import { ActiveStudyTracker } from '../../../home/services/active-study-tracker';
 
 export type WordSlotState = 'correct' | 'partial' | 'wrong' | 'pending';
 export type SidebarTab = 'transcript' | 'tips';
@@ -64,6 +65,7 @@ export interface TypingSlot {
 
 @Component({
   selector: 'app-dictation-practice-page',
+  providers: [ActiveStudyTracker],
   standalone: true,
   imports: [
     StrokeIcon,
@@ -87,6 +89,7 @@ export class DictationPracticePageComponent {
   private readonly transloco = inject(TranslocoService);
   private readonly destroyRef = inject(DestroyRef);
   private readonly toast = inject(ToastService);
+  private readonly studyTracker = inject(ActiveStudyTracker);
 
   @ViewChild(YoutubePlayerComponent) youtubePlayer?: YoutubePlayerComponent;
   @ViewChild(DictationAudioPlayerComponent) audioPlayer?: DictationAudioPlayerComponent;
@@ -449,6 +452,11 @@ export class DictationPracticePageComponent {
   );
 
   constructor() {
+    effect(() => {
+      const lesson = this.lesson();
+      if (lesson)
+        this.studyTracker.bind('DICTATION', lesson.id, !this.isLoading() && !this.error());
+    });
     this.watchKeyboardInset();
 
     // Nghe paramMap thay vì snapshot: bấm card gợi ý / đổi bài khác id thì
@@ -789,7 +797,11 @@ export class DictationPracticePageComponent {
         this.lesson.set(data);
         this.sentences.set(this.sanitizeSentenceTimestamps(data.sentences ?? []));
         this.loadRelatedLessons(data.id);
-        this.currentIndex.set(0);
+        const resumeSentence = Number(this.route.snapshot.queryParamMap.get('sentence'));
+        const resumeIndex = this.sentences().findIndex(
+          (sentence) => sentence.id === resumeSentence,
+        );
+        this.currentIndex.set(resumeIndex >= 0 ? resumeIndex : 0);
         this.userTyped.set('');
         this.submitResult.set(null);
         this.initialPlaybackStarted = false;
