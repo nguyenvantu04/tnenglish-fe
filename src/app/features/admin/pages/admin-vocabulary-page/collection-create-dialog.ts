@@ -284,7 +284,9 @@ export interface CollectionCreationRequest extends AdminCollectionCreateDraft {
                       (change)="selectFile($event)"
                     />
                     @if (coverFile(); as file) {
-                      <div class="flex items-center gap-3 rounded-xl border border-[var(--hairline)] bg-[var(--color-surface)] p-3 shadow-xs">
+                      <div
+                        class="flex items-center gap-3 rounded-xl border border-[var(--hairline)] bg-[var(--color-surface)] p-3 shadow-xs"
+                      >
                         <img
                           [src]="preview()!"
                           [alt]="t('adminVocab.collections.coverPreview')"
@@ -323,13 +325,17 @@ export interface CollectionCreationRequest extends AdminCollectionCreateDraft {
                         (dragover)="$event.preventDefault()"
                         (drop)="dropFile($event)"
                       >
-                        <span class="grid size-10 place-items-center rounded-xl bg-[var(--color-brand-50)] text-[var(--color-brand-600)] transition-transform group-hover:scale-110">
+                        <span
+                          class="grid size-10 place-items-center rounded-xl bg-[var(--color-brand-50)] text-[var(--color-brand-600)] transition-transform group-hover:scale-110"
+                        >
                           <app-stroke-icon name="upload" iconClass="h-5 w-5" />
                         </span>
                         <div class="space-y-1">
                           <p class="text-xs font-medium text-[var(--color-on-surface)]">
                             {{ t('adminVocab.collections.dropCoverPrompt') }}
-                            <span class="font-semibold text-[var(--color-brand-600)] underline underline-offset-2">
+                            <span
+                              class="font-semibold text-[var(--color-brand-600)] underline underline-offset-2"
+                            >
                               {{ t('adminVocab.collections.chooseFile') }}
                             </span>
                           </p>
@@ -341,7 +347,10 @@ export interface CollectionCreationRequest extends AdminCollectionCreateDraft {
                     }
                   } @else {
                     <div class="space-y-1.5">
-                      <label for="collection-cover-url" class="block text-xs font-medium text-[var(--color-on-surface)]">
+                      <label
+                        for="collection-cover-url"
+                        class="block text-xs font-medium text-[var(--color-on-surface)]"
+                      >
                         {{ t('adminVocab.thumbnailUrl') }}
                       </label>
                       <input

@@ -81,7 +81,6 @@
       "createHint": "Thêm thông tin và chọn quyền truy cập. Bộ từ được tạo ở trạng thái bản nháp trước khi kiểm tra xuất bản.",
       "initialize": "Khởi tạo bộ từ",
       "nameRequired": "Vui lòng nhập tên bộ từ.",
-      "level": "Cấp độ CEFR",
       "levelHint": "Chọn cấp độ mục tiêu (A1–C2) hoặc để trống cho bộ từ đa cấp độ.",
       "dropCoverPrompt": "Kéo thả ảnh vào đây hoặc",
       "chooseFile": "chọn tệp từ máy",

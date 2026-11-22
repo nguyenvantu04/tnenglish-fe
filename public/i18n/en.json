@@ -81,7 +81,6 @@
       "createHint": "Add details and choose access. Your collection is created as a draft before publication is validated.",
       "initialize": "Create collection",
       "nameRequired": "Please enter a collection name.",
-      "level": "CEFR Level",
       "levelHint": "Target CEFR level (A1–C2) or leave blank for multi-level.",
       "dropCoverPrompt": "Drag & drop image here or",
       "chooseFile": "browse file",
