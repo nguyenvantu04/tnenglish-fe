@@ -296,28 +296,60 @@ import {
             (remove)="requestRowCollectionDeletion($event)"
             (refresh)="load(catalog()?.page ?? 0)"
           >
-            <app-admin-search-filters
-              [title]="t('adminVocab.filters.collectionsTitle')"
-              [description]="t('adminVocab.filters.collectionsDescription')"
-              [searchLabel]="t('adminVocab.search')"
-              [searchPlaceholder]="t('adminVocab.search')"
-              [(keyword)]="keyword"
-              [searchDisabled]="loading() || saving()"
-              [activeFilters]="keywordFilterChips(keyword)"
-              (search)="load(0)"
-              (removeFilter)="resetSearch('catalog')"
-              (resetAll)="resetSearch('catalog')"
-            >
+            <div toolbarSearch class="flex flex-wrap items-center gap-2">
+              <div
+                class="field isolate relative flex min-h-10 w-72 sm:w-80 items-center gap-2 rounded-xl border border-[var(--color-outline)] bg-[var(--color-surface-bright)] px-3 py-1.5 focus-within:border-[var(--color-brand-500)] focus-within:ring-2 focus-within:ring-[var(--color-brand-500)]/20 transition-all"
+              >
+                <app-stroke-icon
+                  name="search"
+                  iconClass="h-4 w-4 shrink-0 text-[var(--color-on-surface-muted)]"
+                />
+                <input
+                  type="text"
+                  [placeholder]="t('adminVocab.search')"
+                  [attr.aria-label]="t('adminVocab.search')"
+                  [(ngModel)]="keyword"
+                  (keyup.enter)="load(0)"
+                  [disabled]="loading() || saving()"
+                  class="min-w-0 w-full border-none bg-transparent text-sm text-[var(--color-on-surface)] placeholder:text-[var(--color-on-surface-muted)] shadow-none outline-none"
+                />
+                @if (keyword) {
+                  <button
+                    type="button"
+                    (click)="resetSearch('catalog')"
+                    [disabled]="loading() || saving()"
+                    class="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-[var(--color-on-surface-muted)] hover:text-[var(--color-on-surface)] transition-colors"
+                    [attr.aria-label]="t('admin.common.reset')"
+                  >
+                    <app-stroke-icon name="x" iconClass="h-3.5 w-3.5" />
+                  </button>
+                }
+              </div>
               <button
                 type="button"
                 (click)="load(0)"
                 [disabled]="loading() || saving()"
-                class="inline-flex min-h-10 items-center gap-2 rounded-xl bg-[var(--color-brand-500)] px-4 text-sm font-semibold text-[var(--color-surface-bright)] hover:bg-[var(--color-brand-600)] disabled:cursor-not-allowed disabled:opacity-50"
+                class="inline-flex min-h-10 items-center gap-2 rounded-xl bg-[var(--color-brand-500)] px-4 text-sm font-semibold text-white hover:bg-[var(--color-brand-600)] transition-colors disabled:cursor-not-allowed disabled:opacity-50"
               >
                 <app-stroke-icon name="search" iconClass="h-4 w-4" />
                 {{ t('adminVocab.search') }}
               </button>
-            </app-admin-search-filters>
+              @if (keyword.trim()) {
+                <span
+                  class="inline-flex items-center gap-1.5 rounded-full border border-[var(--color-brand-200)] bg-[var(--color-brand-50)] px-3 py-1 text-xs font-medium text-[var(--color-brand-700)]"
+                >
+                  <span>{{ t('admin.common.search') }}: <strong class="font-semibold">{{ keyword.trim() }}</strong></span>
+                  <button
+                    type="button"
+                    (click)="resetSearch('catalog')"
+                    class="inline-flex h-4 w-4 items-center justify-center rounded-full hover:bg-[var(--color-brand-200)]/60 text-[var(--color-brand-700)]"
+                    [attr.aria-label]="t('admin.common.reset')"
+                  >
+                    <app-stroke-icon name="x" iconClass="h-3 w-3" />
+                  </button>
+                </span>
+              }
+            </div>
           </app-admin-collection-library>
           @if (catalog(); as result) {
             <footer class="bg-[var(--color-surface-bright)] px-4">

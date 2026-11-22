@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { DOCUMENT } from '@angular/common';
+import { DatePipe, DOCUMENT } from '@angular/common';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { ButtonModule } from 'primeng/button';
@@ -16,7 +16,7 @@ import { StrokeIcon } from '../../../../shared/components/stroke-icon/stroke-ico
 @Component({
   selector: 'app-admin-topics-page', standalone: true,
   imports: [FormsModule, TranslocoDirective, ButtonModule, DialogModule, InputTextModule, TextareaModule,
-    MessageModule, RouterLink, AdminPaginationComponent, StrokeIcon],
+    MessageModule, RouterLink, AdminPaginationComponent, StrokeIcon, DatePipe],
   templateUrl: './admin-topics-page.html', changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class AdminTopicsPage {
