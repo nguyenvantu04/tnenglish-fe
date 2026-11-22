@@ -91,11 +91,11 @@ import {
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
-    class: 'vocab-workspace vocab-admin',
+    class: 'vocab-admin w-full block',
     '(document:keydown.escape)': 'onEditorEscape($event)',
   },
   template: `
-    <section class="vocab-page min-w-0 space-y-6 text-[var(--color-on-surface)]" *transloco="let t">
+    <section class="w-full min-w-0 space-y-6 text-[var(--color-on-surface)]" *transloco="let t">
       <p-breadcrumb [model]="breadcrumbs()" [ariaLabel]="t('adminVocab.workspace.breadcrumb')" />
       <header class="rise flex flex-wrap items-start justify-between gap-4">
         <div>
