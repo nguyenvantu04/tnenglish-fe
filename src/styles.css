@@ -1840,7 +1840,7 @@
     color: var(--color-brand-600);
   }
   .ng-dropdown-panel {
-    z-index: 1050;
+    z-index: 1150 !important;
     width: 100%;
     border: 1px solid var(--hairline-strong);
     border-radius: var(--radius-token);

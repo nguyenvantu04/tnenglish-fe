@@ -61,35 +61,39 @@ type Column = 'lessons' | 'words' | 'level' | 'status' | 'updated';
           {{ t('adminVocab.collections.metricsFailed') }}
         </p>
       }
-      <ng-content />
       <div class="flex flex-wrap items-center justify-between gap-3">
-        <p class="text-xs text-[var(--color-on-surface-muted)]">
-          {{ t('adminVocab.collections.selectionScope') }}
-        </p>
-        <details class="relative">
-          <summary
-            class="flex min-h-10 cursor-pointer list-none items-center gap-2 rounded-xl border border-[var(--color-outline)] bg-[var(--color-surface-bright)] px-3 text-sm font-medium"
-          >
-            <app-stroke-icon name="columns" iconClass="h-4 w-4" />{{
-              t('adminVocab.collections.columns')
-            }}<app-stroke-icon name="chevron-down" iconClass="h-4 w-4" />
-          </summary>
-          <div
-            class="absolute right-0 top-full z-20 mt-2 w-56 rounded-xl border border-[var(--hairline-strong)] bg-[var(--color-surface-bright)] p-2 shadow-[var(--shadow-card-hover)]"
-          >
-            @for (column of columns; track column) {
-              <label
-                class="flex min-h-10 cursor-pointer items-center gap-3 rounded-lg px-3 text-sm hover:bg-[var(--color-surface-muted)]"
-                ><input
-                  type="checkbox"
-                  class="h-4 w-4 accent-[var(--color-brand-600)]"
-                  [checked]="visible().has(column)"
-                  (change)="toggleColumn(column)"
-                />{{ t('adminVocab.collections.' + column) }}</label
-              >
-            }
-          </div>
-        </details>
+        <div class="flex flex-1 flex-wrap items-center gap-2 min-w-[280px]">
+          <ng-content select="[toolbarSearch]" />
+        </div>
+        <div class="flex items-center gap-3">
+          <p class="hidden sm:block text-xs text-[var(--color-on-surface-muted)]">
+            {{ t('adminVocab.collections.selectionScope') }}
+          </p>
+          <details class="relative">
+            <summary
+              class="flex min-h-10 cursor-pointer list-none items-center gap-2 rounded-xl border border-[var(--color-outline)] bg-[var(--color-surface-bright)] px-3 text-sm font-medium hover:bg-[var(--color-surface)] transition-colors"
+            >
+              <app-stroke-icon name="columns" iconClass="h-4 w-4" />{{
+                t('adminVocab.collections.columns')
+              }}<app-stroke-icon name="chevron-down" iconClass="h-4 w-4" />
+            </summary>
+            <div
+              class="absolute right-0 top-full z-20 mt-2 w-56 rounded-xl border border-[var(--hairline-strong)] bg-[var(--color-surface-bright)] p-2 shadow-[var(--shadow-card-hover)]"
+            >
+              @for (column of columns; track column) {
+                <label
+                  class="flex min-h-10 cursor-pointer items-center gap-3 rounded-lg px-3 text-sm hover:bg-[var(--color-surface-muted)]"
+                  ><input
+                    type="checkbox"
+                    class="h-4 w-4 accent-[var(--color-brand-600)]"
+                    [checked]="visible().has(column)"
+                    (change)="toggleColumn(column)"
+                  />{{ t('adminVocab.collections.' + column) }}</label
+                >
+              }
+            </div>
+          </details>
+        </div>
       </div>
       @if (selected().size) {
         <div
