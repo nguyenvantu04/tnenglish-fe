@@ -254,7 +254,8 @@ import {
                   pButton
                   type="button"
                   [outlined]="true"
-                  [disabled]="saving()"
+                  [disabled]="saving() || opening() !== null"
+                  [loading]="opening() === ('col-' + parent.id)"
                   (click)="openCollection(parent.id)"
                 >
                   {{ t('adminVocab.editCollection') }}
@@ -462,7 +463,8 @@ import {
                       size="small"
                       severity="secondary"
                       [text]="true"
-                      [disabled]="saving()"
+                      [disabled]="saving() || opening() !== null"
+                      [loading]="opening() === ('set-' + row.id)"
                       (click)="openWordSet(row.id)"
                     >
                       {{ t('adminVocab.workspace.edit') }}
@@ -514,7 +516,8 @@ import {
                       severity="secondary"
                       [text]="true"
                       [attr.data-admin-set-row]="row.id"
-                      [disabled]="saving()"
+                      [disabled]="saving() || opening() !== null"
+                      [loading]="opening() === ('set-' + row.id)"
                       (click)="openWordSet(row.id)"
                     >
                       {{ t('adminVocab.workspace.edit') }}
@@ -622,7 +625,8 @@ import {
                     pButton
                     size="small"
                     [outlined]="true"
-                    [disabled]="saving()"
+                    [disabled]="saving() || opening() !== null"
+                    [loading]="opening() === ('word-' + row.id)"
                     (click)="openWord(row.id)"
                   >
                     {{ t('adminVocab.editWord') }}
@@ -658,7 +662,8 @@ import {
                     size="small"
                     [outlined]="true"
                     [attr.data-admin-edit-word]="row.id"
-                    [disabled]="saving()"
+                    [disabled]="saving() || opening() !== null"
+                    [loading]="opening() === ('word-' + row.id)"
                     (click)="openWord(row.id)"
                   >
                     {{ t('adminVocab.editWord') }}
@@ -1511,6 +1516,7 @@ export class AdminVocabularyPage {
   readonly catalogSize = signal(20);
   readonly lessonSize = signal(20);
   readonly wordSize = signal(20);
+  readonly opening = signal<string | null>(null);
   private editorOpener: HTMLElement | null = null;
   private readonly api = inject(AdminVocabularyApi);
   private readonly files = inject(FileUploadService);
@@ -2306,7 +2312,7 @@ export class AdminVocabularyPage {
   }
   restoreEditorFocus() {
     const opener = this.editorOpener;
-    if (opener?.isConnected) opener.focus();
+    if (opener?.isConnected) opener.focus({ preventScroll: true });
   }
   private rememberEditorFocus() {
     const active = this.document.activeElement;
@@ -2709,7 +2715,7 @@ export class AdminVocabularyPage {
       });
   }
   openWord(id = this.wordId) {
-    if (!this.currentSession() || this.saving() || !id || !Number.isSafeInteger(id) || id < 1)
+    if (!this.currentSession() || this.saving() || this.opening() || !id || !Number.isSafeInteger(id) || id < 1)
       return;
     this.rememberEditorFocus();
     this.detailRead?.unsubscribe();
@@ -2719,14 +2725,17 @@ export class AdminVocabularyPage {
     this.publication.set(null);
     this.collection.set(null);
     this.wordSet.set(null);
+    this.opening.set(`word-${id}`);
     this.detailRead = this.api
       .word(id)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (value) => {
+          this.opening.set(null);
           if (this.currentSession()) this.word.set(value);
         },
         error: (error) => {
+          this.opening.set(null);
           if (this.currentSession()) this.fail(error);
         },
       });
@@ -2754,7 +2763,7 @@ export class AdminVocabularyPage {
       });
   }
   openCollection(id: number, createSet = false) {
-    if (!this.currentSession() || this.saving() || !Number.isSafeInteger(id) || id < 1) return;
+    if (!this.currentSession() || this.saving() || this.opening() || !Number.isSafeInteger(id) || id < 1) return;
     this.creatingSet.set(createSet);
     this.rememberEditorFocus();
     this.detailRead?.unsubscribe();
@@ -2766,14 +2775,17 @@ export class AdminVocabularyPage {
     this.wordSet.set(null);
     this.newSetName = '';
     this.newSetDescription = '';
+    this.opening.set(`col-${id}`);
     this.detailRead = this.api
       .collectionContent(id)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (value) => {
+          this.opening.set(null);
           if (this.currentSession()) this.collection.set(value);
         },
         error: (error) => {
+          this.opening.set(null);
           if (this.currentSession()) this.fail(error);
         },
       });
@@ -2782,7 +2794,7 @@ export class AdminVocabularyPage {
     id = this.wordSetId,
     panel: 'details' | 'words' | 'import' | 'organization' = 'details',
   ) {
-    if (!this.currentSession() || this.saving() || !id || !Number.isSafeInteger(id) || id < 1)
+    if (!this.currentSession() || this.saving() || this.opening() || !id || !Number.isSafeInteger(id) || id < 1)
       return;
     this.editorPanel.set(panel);
     this.rememberEditorFocus();
@@ -2795,14 +2807,17 @@ export class AdminVocabularyPage {
     this.wordSet.set(null);
     this.newWord = '';
     this.newMeaning = '';
+    this.opening.set(`set-${id}`);
     this.detailRead = this.api
       .wordSetContent(id)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (value) => {
+          this.opening.set(null);
           if (this.currentSession()) this.wordSet.set(value);
         },
         error: (error) => {
+          this.opening.set(null);
           if (this.currentSession()) this.fail(error);
         },
       });

@@ -1898,4 +1898,15 @@
     background: var(--color-brand-50);
     color: var(--color-brand-700);
   }
+
+  /* Prevent PrimeNG dialog scroll-blocking from adding padding-right to body,
+     which causes an 18px layout shift/jerk in the admin shell (html already has scrollbar-gutter: stable). */
+  body.p-overflow-hidden {
+    padding-right: 0 !important;
+  }
+
+  /* Prevent leaving overlay masks from intercepting/swallowing clicks during exit transition */
+  .p-overlay-mask-leave-active {
+    pointer-events: none !important;
+  }
 }
