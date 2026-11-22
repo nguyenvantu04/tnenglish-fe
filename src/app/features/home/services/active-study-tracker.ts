@@ -124,14 +124,20 @@ export class ActiveStudyTracker {
     const id = this.id,
       total = Math.floor(this.seconds);
     this.busy = true;
-    this.http.put(`${this.root}/${id}`, { activeSeconds: total }, { keepalive: true }).subscribe({
-      next: () => {
-        if (this.id === id) this.saved = Math.max(this.saved, total);
-        this.busy = false;
-      },
-      error: () => {
-        this.busy = false;
-      },
-    });
+    this.http
+      .put<{
+        data: { activeSeconds: number; processedSeconds: number };
+      }>(`${this.root}/${id}`, { activeSeconds: total }, { keepalive: true })
+      .subscribe({
+        next: (response) => {
+          // The server may credit less than reported (overlap/offline delay). Acknowledge
+          // processed cumulative seconds, never resend rejected seconds as new activity.
+          if (this.id === id) this.saved = Math.max(this.saved, response.data.processedSeconds);
+          this.busy = false;
+        },
+        error: () => {
+          this.busy = false;
+        },
+      });
   }
 }
