@@ -170,6 +170,14 @@ import { FileUploadComponent } from '../../../../shared/components/file-upload/f
             >
               <app-stroke-icon name="pen" iconClass="h-4 w-4" />{{ t('adminVocab.editCollection') }}
             </button>
+            <button
+              pButton
+              type="button"
+              [disabled]="saving() || mediaBusy()"
+              (click)="openCollection(parent.id, true)"
+            >
+              <app-stroke-icon name="plus" />{{ t('adminVocab.createWordSet') }}
+            </button>
           } @else {
             <button
               pButton
@@ -264,21 +272,6 @@ import { FileUploadComponent } from '../../../../shared/components/file-upload/f
           class="flex flex-col space-y-4"
           [attr.aria-label]="t('adminVocab.browseWordSets')"
         >
-          <div class="flex flex-wrap items-center justify-between gap-2">
-            <h2 class="font-display text-lg font-semibold">
-              {{ t('adminVocab.workspace.lessons') }}
-            </h2>
-            <button
-              pButton
-              type="button"
-              size="small"
-              [disabled]="saving() || mediaBusy()"
-              (click)="openCollection(setCollectionId()!, true)"
-            >
-              {{ t('adminVocab.createWordSet') }}
-            </button>
-          </div>
-
           <app-admin-search-filters
             [compact]="true"
             [searchLabel]="t('adminVocab.searchWordSets')"
@@ -334,7 +327,7 @@ import { FileUploadComponent } from '../../../../shared/components/file-upload/f
               ><tr>
                 <th class="w-1/3">{{ t('adminVocab.wordSetName') }}</th>
                 <th>{{ t('adminVocab.collectionDescription') }}</th>
-                <th class="w-24 text-right">{{ t('adminVocab.actions') }}</th>
+                <th class="w-32 text-right whitespace-nowrap">{{ t('adminVocab.actions') }}</th>
               </tr></ng-template
             >
             <ng-template #body let-row
@@ -354,7 +347,7 @@ import { FileUploadComponent } from '../../../../shared/components/file-upload/f
                     {{ row.description }}
                   </p>
                 </td>
-                <td>
+                <td class="text-right whitespace-nowrap">
                   <app-vocabulary-row-actions
                     [actions]="lessonActions(row)"
                     [label]="t('adminVocab.workspace.rowActions', { name: row.name })"
@@ -480,7 +473,7 @@ import { FileUploadComponent } from '../../../../shared/components/file-upload/f
                 <th>{{ t('adminVocab.word') }}</th>
                 <th>{{ t('adminVocab.meaning') }}</th>
                 <th>{{ t('adminVocab.wordSet') }}</th>
-                <th>{{ t('adminVocab.actions') }}</th>
+                <th class="w-32 text-right whitespace-nowrap">{{ t('adminVocab.actions') }}</th>
               </tr></ng-template
             >
             <ng-template #body let-row
@@ -497,7 +490,7 @@ import { FileUploadComponent } from '../../../../shared/components/file-upload/f
                 </td>
                 <td>{{ row.meaning }}</td>
                 <td class="text-sm text-[var(--color-on-surface-muted)]">{{ row.wordSetName }}</td>
-                <td>
+                <td class="text-right whitespace-nowrap">
                   <app-vocabulary-row-actions
                     [actions]="wordActions(row)"
                     [label]="t('adminVocab.workspace.rowActions', { name: row.word })"
@@ -586,10 +579,7 @@ import { FileUploadComponent } from '../../../../shared/components/file-upload/f
             <p class="mb-4 text-sm font-medium text-[var(--color-on-surface-muted)]">
               {{ current.draft.name }}
             </p>
-            <p-tablist
-              [hidden]="true"
-              [attr.aria-label]="t('adminVocab.editWordSet')"
-            >
+            <p-tablist [hidden]="true" [attr.aria-label]="t('adminVocab.editWordSet')">
               @for (panel of editorPanels; track panel.key) {
                 <p-tab
                   [value]="panel.key"
@@ -636,8 +626,12 @@ import { FileUploadComponent } from '../../../../shared/components/file-upload/f
                     ></textarea>
                   </label>
                   @if (current.collectionLevel && current.collectionLevel !== 'MULTI') {
-                    <div class="flex items-center gap-2.5 rounded-xl border border-[var(--hairline)] bg-[var(--color-surface)] px-3.5 py-2.5">
-                      <span class="rounded-full border border-[var(--color-brand-200)] bg-[var(--color-brand-50)] px-2.5 py-0.5 text-xs font-bold text-[var(--color-brand-700)]">
+                    <div
+                      class="flex items-center gap-2.5 rounded-xl border border-[var(--hairline)] bg-[var(--color-surface)] px-3.5 py-2.5"
+                    >
+                      <span
+                        class="rounded-full border border-[var(--color-brand-200)] bg-[var(--color-brand-50)] px-2.5 py-0.5 text-xs font-bold text-[var(--color-brand-700)]"
+                      >
                         {{ current.collectionLevel }}
                       </span>
                       <span class="text-xs text-[var(--color-on-surface-muted)]">
@@ -645,7 +639,9 @@ import { FileUploadComponent } from '../../../../shared/components/file-upload/f
                       </span>
                     </div>
                   }
-                  <div class="flex items-center justify-between border-t border-[var(--hairline)] pt-3 mt-2">
+                  <div
+                    class="flex items-center justify-between border-t border-[var(--hairline)] pt-3 mt-2"
+                  >
                     <button
                       pButton
                       type="button"
@@ -1533,9 +1529,7 @@ export class AdminVocabularyPage {
   }
   readonly editorPanel = signal<'details' | 'words' | 'import' | 'organization'>('details');
   readonly creatingSet = signal(false);
-  readonly editorPanels = [
-    { key: 'details' as const, label: 'vocabNext.redesign.editorDetails' },
-  ];
+  readonly editorPanels = [{ key: 'details' as const, label: 'vocabNext.redesign.editorDetails' }];
   readonly creatingCollection = signal(false);
   readonly collectionCreateUncertain = signal(false);
   readonly setCollectionId = signal<number | null>(null);
