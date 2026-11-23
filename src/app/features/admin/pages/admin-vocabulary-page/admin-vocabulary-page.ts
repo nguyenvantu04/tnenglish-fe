@@ -71,6 +71,7 @@ import {
 } from '../../components/admin-search-filters/admin-search-filters';
 
 import { FileUploadComponent } from '../../../../shared/components/file-upload/file-upload.component';
+import { groupWordSets, showGroupChrome } from '../../../vocab-next/catalog/group-word-sets';
 
 @Component({
   selector: 'app-admin-vocabulary-page',
@@ -305,69 +306,160 @@ import { FileUploadComponent } from '../../../../shared/components/file-upload/f
             @if (setsLoading() && !setRows()) {
               <p class="py-4 text-sm" role="status">{{ t('adminTopics.loading') }}</p>
             } @else {
-              @for (row of setRows()?.items ?? []; track row.id) {
-                <p-card styleClass="my-3"
-                  ><h3 class="break-words font-semibold">{{ row.name }}</h3>
-                  <p class="break-words text-sm text-[var(--color-on-surface-muted)]">
-                    {{ row.description }}
-                  </p>
-                  <div class="mt-3 flex justify-end">
+              @if (hasLessonGroups()) {
+                @for (group of lessonGroups(); track group.key) {
+                  <div class="py-3">
+                    <div class="mb-2 flex items-center justify-between">
+                      <p class="font-display text-sm font-semibold text-[var(--color-brand-600)]">
+                        {{ group.label }}
+                      </p>
+                      <span class="rounded-full bg-[var(--color-surface-muted)] px-2 py-0.5 text-xs font-semibold tabular-nums text-[var(--color-on-surface-muted)]">
+                        {{ group.items.length }} {{ t('adminVocab.workspace.lessons') }}
+                      </span>
+                    </div>
+                    @for (row of group.items; track row.id) {
+                      <p-card styleClass="my-2"
+                        ><h3 class="break-words font-semibold">{{ row.name }}</h3>
+                        <p class="break-words text-sm text-[var(--color-on-surface-muted)]">
+                          {{ row.description }}
+                        </p>
+                        <div class="mt-3 flex justify-end">
+                          <app-vocabulary-row-actions
+                            [actions]="lessonActions(row)"
+                            [label]="t('adminVocab.workspace.rowActions', { name: row.name })"
+                            [disabled]="saving() || opening() !== null"
+                          />
+                        </div>
+                      </p-card>
+                    }
+                  </div>
+                }
+              } @else {
+                @for (row of setRows()?.items ?? []; track row.id) {
+                  <p-card styleClass="my-3"
+                    ><h3 class="break-words font-semibold">{{ row.name }}</h3>
+                    <p class="break-words text-sm text-[var(--color-on-surface-muted)]">
+                      {{ row.description }}
+                    </p>
+                    <div class="mt-3 flex justify-end">
+                      <app-vocabulary-row-actions
+                        [actions]="lessonActions(row)"
+                        [label]="t('adminVocab.workspace.rowActions', { name: row.name })"
+                        [disabled]="saving() || opening() !== null"
+                      />
+                    </div>
+                  </p-card>
+                } @empty {
+                  <p class="py-4 text-sm">{{ t('adminVocab.noWordSets') }}</p>
+                }
+              }
+            }
+          </div>
+          @if (hasLessonGroups()) {
+            <div class="hidden space-y-6 sm:block">
+              @for (group of lessonGroups(); track group.key) {
+                <div class="space-y-3">
+                  <div class="flex items-center justify-between border-b border-[var(--hairline)] pb-2 pt-1">
+                    <div class="flex items-center gap-2">
+                      <span class="inline-flex h-6 w-6 items-center justify-center rounded-lg bg-[var(--color-brand-50)] text-[var(--color-brand-600)]">
+                        <app-stroke-icon name="book" iconClass="h-3.5 w-3.5" />
+                      </span>
+                      <h3 class="font-display text-base font-semibold text-[var(--color-on-surface)]">
+                        {{ group.label }}
+                      </h3>
+                    </div>
+                    <span class="rounded-full bg-[var(--color-surface-muted)] px-2.5 py-0.5 text-xs font-semibold tabular-nums text-[var(--color-on-surface-muted)]">
+                      {{ group.items.length }} {{ t('adminVocab.workspace.lessons') }}
+                    </span>
+                  </div>
+                  <p-table
+                    class="block overflow-hidden rounded-2xl border border-[var(--hairline)] bg-[var(--color-surface-bright)]"
+                    [value]="group.items"
+                    [loading]="setsLoading()"
+                    [scrollable]="true"
+                  >
+                    <ng-template #header
+                      ><tr>
+                        <th>{{ t('adminVocab.wordSetName') }}</th>
+                        <th>{{ t('adminVocab.collectionDescription') }}</th>
+                        <th>{{ t('adminVocab.actions') }}</th>
+                      </tr></ng-template
+                    >
+                    <ng-template #body let-row
+                      ><tr>
+                        <td class="font-medium">
+                          <button
+                            type="button"
+                            class="text-left font-semibold hover:text-[var(--color-brand-600)]"
+                            [disabled]="saving() || mediaBusy()"
+                            (click)="browseUnitWords(setCollectionId()!, row)"
+                          >
+                            {{ row.name }}
+                          </button>
+                        </td>
+                        <td>
+                          <p class="max-w-md text-sm text-[var(--color-on-surface-muted)]">
+                            {{ row.description }}
+                          </p>
+                        </td>
+                        <td>
+                          <app-vocabulary-row-actions
+                            [actions]="lessonActions(row)"
+                            [label]="t('adminVocab.workspace.rowActions', { name: row.name })"
+                            [disabled]="saving() || opening() !== null"
+                          />
+                        </td></tr
+                    ></ng-template>
+                  </p-table>
+                </div>
+              }
+            </div>
+          } @else {
+            <p-table
+              class="hidden overflow-hidden rounded-2xl border border-[var(--hairline)] bg-[var(--color-surface-bright)] sm:block"
+              [value]="setRows()?.items ?? []"
+              [loading]="setsLoading()"
+              [scrollable]="true"
+            >
+              <ng-template #header
+                ><tr>
+                  <th>{{ t('adminVocab.wordSetName') }}</th>
+                  <th>{{ t('adminVocab.collectionDescription') }}</th>
+                  <th>{{ t('adminVocab.actions') }}</th>
+                </tr></ng-template
+              >
+              <ng-template #body let-row
+                ><tr>
+                  <td class="font-medium">
+                    <button
+                      type="button"
+                      class="text-left font-semibold hover:text-[var(--color-brand-600)]"
+                      [disabled]="saving() || mediaBusy()"
+                      (click)="browseUnitWords(setCollectionId()!, row)"
+                    >
+                      {{ row.name }}
+                    </button>
+                  </td>
+                  <td>
+                    <p class="max-w-md text-sm text-[var(--color-on-surface-muted)]">
+                      {{ row.description }}
+                    </p>
+                  </td>
+                  <td>
                     <app-vocabulary-row-actions
                       [actions]="lessonActions(row)"
                       [label]="t('adminVocab.workspace.rowActions', { name: row.name })"
                       [disabled]="saving() || opening() !== null"
                     />
-                  </div>
-                </p-card>
-              } @empty {
-                <p class="py-4 text-sm">{{ t('adminVocab.noWordSets') }}</p>
-              }
-            }
-          </div>
-          <p-table
-            class="hidden overflow-hidden rounded-2xl border border-[var(--hairline)] bg-[var(--color-surface-bright)] sm:block"
-            [value]="setRows()?.items ?? []"
-            [loading]="setsLoading()"
-            [scrollable]="true"
-          >
-            <ng-template #header
-              ><tr>
-                <th>{{ t('adminVocab.wordSetName') }}</th>
-                <th>{{ t('adminVocab.collectionDescription') }}</th>
-                <th>{{ t('adminVocab.actions') }}</th>
-              </tr></ng-template
-            >
-            <ng-template #body let-row
-              ><tr>
-                <td class="font-medium">
-                  <button
-                    type="button"
-                    class="text-left font-semibold hover:text-[var(--color-brand-600)]"
-                    [disabled]="saving() || mediaBusy()"
-                    (click)="browseUnitWords(setCollectionId()!, row)"
-                  >
-                    {{ row.name }}
-                  </button>
-                </td>
-                <td>
-                  <p class="max-w-md text-sm text-[var(--color-on-surface-muted)]">
-                    {{ row.description }}
-                  </p>
-                </td>
-                <td>
-                  <app-vocabulary-row-actions
-                    [actions]="lessonActions(row)"
-                    [label]="t('adminVocab.workspace.rowActions', { name: row.name })"
-                    [disabled]="saving() || opening() !== null"
-                  />
-                </td></tr
-            ></ng-template>
-            <ng-template #emptymessage
-              ><tr>
-                <td colspan="3">{{ t('adminVocab.noWordSets') }}</td>
-              </tr></ng-template
-            >
-          </p-table>
+                  </td></tr
+              ></ng-template>
+              <ng-template #emptymessage
+                ><tr>
+                  <td colspan="3">{{ t('adminVocab.noWordSets') }}</td>
+                </tr></ng-template
+              >
+            </p-table>
+          }
           @if (setRows(); as result) {
             <footer class="bg-[var(--color-surface-bright)]">
               <app-admin-pagination
@@ -1662,7 +1754,7 @@ export class AdminVocabularyPage {
       ...(unit ? [{ label: unit.name, disabled: true }] : []),
     ];
   });
-  lessonActions(row: AdminWordSetRow): MenuItem[] {
+  lessonActions(row: { id: number; name: string }): MenuItem[] {
     return [
       {
         label: this.transloco.translate('adminVocab.workspace.manageWords'),
@@ -1758,6 +1850,14 @@ export class AdminVocabularyPage {
   private readonly levelReadSource = signal<AdminWordSetContent | null>(null);
   readonly cefrLevels = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'];
   readonly collectionLevels = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2', 'MULTI'];
+  readonly lessonGroups = computed(() => {
+    const items = (this.setRows()?.items ?? []) as any[];
+    return groupWordSets(
+      items,
+      this.transloco.translate('vocabNext.collection.missingGroup') || 'Chưa nhóm',
+    );
+  });
+  readonly hasLessonGroups = computed(() => showGroupChrome(this.lessonGroups()));
   readonly levelEditor = computed(() => {
     const state = this.levelState();
     return state && state.source === this.wordSet() ? state.value : null;
