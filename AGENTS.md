@@ -28,6 +28,7 @@
 12. **R12 · Tương phản** — Chữ thường ≥ 4.5:1. Chữ/link brand dùng `brand-600` (không phải `brand-500`); chữ vàng dùng `gold-700` (không phải `gold-600`). Bảng cặp màu đã kiểm: DESIGN.md §1.9.
 13. **R13 · Icon** — Dùng `<app-stroke-icon>` (SVG stroke 2). CẤM emoji làm icon.
 14. **R14 · Cỡ chữ sàn** — Văn bản ≥ `text-xs` (12px); `text-2xs` (11px) chỉ cho badge/kbd/eyebrow. CẤM `text-[9px]`/`text-[10px]`.
+15. **R15 · Bulk Action Bar (Tránh giật layout CLS)** — Thanh thao tác hàng loạt khi chọn nhiều mục trong bảng danh sách Admin BẮT BUỘC là Floating Bottom Toolbar (`fixed bottom-6 left-1/2 -translate-x-1/2 z-40`). CẤM đặt inline chèn giữa thanh công cụ và bảng vì gây giật khung hình khi người dùng chọn/bỏ chọn checkbox.
 
 ---
 
