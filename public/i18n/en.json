@@ -1,4 +1,34 @@
 {
+  "levelPolicy": {
+    "inherited": "Inherited from collection",
+    "multi": "Multiple levels",
+    "hint": "Single-level collections lock units to their level. Multi-level collections require A1–C2 on each unit before publication.",
+    "change": "Changing the collection level changes the effective level of its units. Review content before saving."
+  },
+  "dictationAudio": {
+    "source": "Lesson source",
+    "youtube": "YouTube URL",
+    "upload": "Upload audio",
+    "title": "Title *",
+    "fileHint": "MP3, WAV, OGG, M4A, WebM · Up to 20 MB. Whisper transcribes the audio and VAD refines sentence timing."
+  },
+  "formExamples": {
+    "word": "e.g. journey",
+    "meaning": "e.g. hành trình",
+    "unit": "e.g. Unit 1 – Greetings",
+    "topic": "e.g. Travel",
+    "category": "e.g. Everyday conversations",
+    "description": "Briefly describe the content…"
+  },
+  "mediaInput": {
+    "pasteUrl": "Paste URL",
+    "chooseFile": "Choose a file",
+    "uploading": "Uploading…",
+    "fileHint": "Formats: {{types}} · Up to {{size}} MB",
+    "invalidSize": "The file must not be empty or exceed the size limit.",
+    "invalidType": "Unsupported file format. Choose one of the formats listed above.",
+    "uploadFailed": "The file could not be uploaded. Check your connection and try again."
+  },
   "adminTopics": {
     "allTopics": "All topics",
     "filterUnavailable": "Topic filters are unavailable. You can still browse the content below.",
@@ -52,6 +82,13 @@
     "close": "Close classification"
   },
   "adminVocab": {
+    "feedback": {
+      "saved": "Changes saved.",
+      "wordCreated": "Word and details saved. The list is up to date.",
+      "lessonCreated": "Lesson created. Add words or import a CSV to complete it.",
+      "imported": "Words imported. The list below is up to date.",
+      "publicationUpdated": "Publication status updated."
+    },
     "collections": {
       "metrics": "Collection metrics",
       "total": "Total collections",
@@ -81,6 +118,10 @@
       "createHint": "Add details and choose access. Your collection is created as a draft before publication is validated.",
       "initialize": "Create collection",
       "nameRequired": "Please enter a collection name.",
+      "accessLabel": "Access",
+      "requiredHint": "Fields marked * are required.",
+      "namePlaceholder": "e.g. Everyday English vocabulary",
+      "descriptionPlaceholder": "Briefly describe the content and intended learners…",
       "levelHint": "Target CEFR level (A1–C2) or leave blank for multi-level.",
       "dropCoverPrompt": "Drag & drop image here or",
       "chooseFile": "browse file",
@@ -106,6 +147,10 @@
       "createdNotPublished": "The collection was created, but publication could not be confirmed. Check its status in the list before publishing again."
     },
     "workspace": {
+      "rowActions": "Actions for {{name}}",
+      "explicitGroup": "Set an explicit lesson group",
+      "lessonNote": "Manage words in this lesson. Add words, import CSV, or open a word to edit its content.",
+      "allWords": "All words",
       "breadcrumb": "Vocabulary administration navigation",
       "libraryNote": "Choose a collection to manage its lessons and words.",
       "collectionNote": "Manage lessons and words. Topic assignments and publishing remain separate actions.",
@@ -114,9 +159,6 @@
       "edit": "Edit",
       "lessons": "Lessons",
       "manageWords": "Manage words",
-      "lookup": "Advanced tools · open by ID",
-      "moreActions": "More actions",
-      "lookupHint": "Enter a word, lesson or collection ID to open the content you want to manage directly.",
       "settings": "Settings",
       "topics": "Topics",
       "contentHint": "Open a lesson to manage its words, or view all words in this collection.",
@@ -156,13 +198,13 @@
     "groupKey": "Group key (required for explicit grouping)",
     "groupLabel": "Group label (required for explicit grouping)",
     "groupOrder": "Group order (optional integer)",
-    "setGroupNotice": "Load current grouping before editing. Sets sharing a key must use exactly the same key, label and order; this does not rename or reorder the whole group. Reserved keys missing, cefr: and topic: are unavailable. Use automatic grouping clears explicit fields and restores inference from CEFR, name and description; it does not force an ungrouped placement. Saving discards unsaved edits and reloads server data. An uncertain write may still complete; do not automatically resend it.",
+    "setGroupNotice": "Lessons with the same group key must share its label and order. Keys missing and prefixes cefr:, topic: are reserved. Automatic groups use CEFR, name and description.",
     "setGroupRejected": "Grouping was not accepted. Check the key, label and integer order, and ensure they exactly match other sets sharing that key. You can correct the draft or use automatic grouping.",
     "setLevel": "Word-set CEFR level",
     "loadSetLevel": "Load current CEFR",
     "saveSetLevel": "Save CEFR",
     "noSetLevel": "Not specified",
-    "setLevelNotice": "Load the current level before editing. This changes only the word-set CEFR, not word levels or explicit groups. Without an explicit group, CEFR can affect learner grouping; clearing it does not disable grouping inferred from names. Saving discards unsaved metadata and reloads server data. An uncertain write may still complete; do not automatically resend it.",
+    "setLevelNotice": "Choose the target level for this lesson. Individual word levels stay unchanged. CEFR may affect automatic lesson grouping.",
     "moveSetRejected": "Cannot move in this direction. This set may already be first or last; reload its metadata before trying a different action.",
     "deleteEmptyCollection": "Delete empty collection",
     "deleteEmptyCollectionNotice": "Only unpublished collections with no word sets, including empty sets, can be deleted. The server checks eligibility; shared categories and learning history are never deleted.",
@@ -173,9 +215,9 @@
     "deleteEmptySetWarning": "Permanently delete this word set only if it is empty, unpublished and unused. Used content must be unpublished instead. An uncertain response may still commit; reloading or leaving does not cancel the write.",
     "deleteEmptySetRejected": "Cannot delete this word set. It must be empty, in an unpublished collection and have no learning history. Unpublish used content instead.",
     "createWordSet": "Add word set",
-    "createWordSetNotice": "Appends an empty word set to this collection. Add words in the returned editor. If the response is uncertain, reload discards this draft; reloading does not prove the earlier write stopped.",
+    "createWordSetNotice": "Enter lesson details and optional CEFR and grouping. New lessons are appended to the collection; reorder them after creation.",
     "createWord": "Add word",
-    "createWordNotice": "Adds only a word and Vietnamese meaning to this set. Add optional media and examples in the returned editor. If the response is uncertain, reload discards this draft; reloading does not prove the earlier write stopped.",
+    "createWordNotice": "Word and Vietnamese meaning are required. Add optional word type, level, definition, pronunciation, examples and media URLs here.",
     "title": "Vocabulary content",
     "description": "Review unpublished collections, edit existing words and control publication. Server validation and version conflicts protect content.",
     "search": "Search collections",
@@ -204,14 +246,11 @@
     "searchWords": "Search words",
     "noWords": "No words found in this collection",
     "wordSet": "Word set",
-    "wordId": "Word ID",
-    "openWord": "Open word",
     "editWord": "Edit word",
     "editCollection": "Edit collection details",
     "editWordSet": "Edit word set",
-    "wordSetId": "Word set ID",
     "wordSetName": "Word set name",
-    "wordSetNotice": "Only name and description change. The parent collection version protects this edit; reload if other collection content changes.",
+    "wordSetNotice": "Edit the lesson name and description. Add words and import CSV from the lesson word list.",
     "collectionName": "Collection name",
     "collectionDescription": "Description",
     "thumbnailUrl": "Thumbnail URL (HTTP or HTTPS)",
@@ -1031,6 +1070,9 @@
       "publishedNow": "Publish",
       "close": "Close",
       "requiredMark": "*",
+      "requiredField": "*",
+      "requiredHint": "Fields marked * are required.",
+      "requiredError": "Please complete this field.",
       "savedSuccess": "Saved successfully",
       "deletedSuccess": "Deleted permanently"
     },

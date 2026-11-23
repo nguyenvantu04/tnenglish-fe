@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { PageNavigation, pageIndex } from '../../../../shared/navigation/page-navigation';
 import { DOCUMENT } from '@angular/common';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { TranslocoDirective } from '@jsverse/transloco';
@@ -14,6 +15,7 @@ import { StrokeIcon } from '../../../../shared/components/stroke-icon/stroke-ico
 
 @Component({
   selector: 'app-admin-topics-page',
+  providers: [PageNavigation],
   standalone: true,
   imports: [
     FormsModule,
@@ -31,6 +33,8 @@ import { StrokeIcon } from '../../../../shared/components/stroke-icon/stroke-ico
 })
 export class AdminTopicsPage {
   private readonly api = inject(AdminTopicsApi);
+  private readonly navigation = inject(PageNavigation);
+  private restoringList = false;
   private readonly document = inject(DOCUMENT);
   private opener: HTMLElement | null = null;
   private readonly destroy = inject(DestroyRef);
@@ -49,10 +53,24 @@ export class AdminTopicsPage {
   description = '';
   private request = 0;
   constructor() {
-    this.load();
+    this.navigation.panel('editor', this.showEditor, false);
+    this.navigation.watch((params) => {
+      this.keyword = params['keyword'] ?? '';
+      this.restoringList = true;
+      try {
+        this.load(pageIndex(params['page']));
+      } finally {
+        this.restoringList = false;
+      }
+    });
     this.triggerSilentSync();
   }
   load(index = 0) {
+    if (
+      !this.restoringList &&
+      this.navigation.update({ keyword: this.keyword.trim() || null, page: index || null })
+    )
+      return;
     const request = ++this.request;
     this.loading.set(true);
     this.listFailed.set(false);

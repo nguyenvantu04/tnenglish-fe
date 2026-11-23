@@ -8,6 +8,7 @@ import {
 } from '@angular/core';
 import { Location, SlicePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { PageNavigation } from '../../../../shared/navigation/page-navigation';
 import { TranslocoDirective } from '@jsverse/transloco';
 
 import { HomeSidebarComponent } from '../../../home/components/home-sidebar/home-sidebar';
@@ -21,6 +22,7 @@ type CefrLevel = UserUpdateRequest['level'];
 
 @Component({
   selector: 'app-profile-page',
+  providers: [PageNavigation],
   standalone: true,
   imports: [
     TranslocoDirective,
@@ -36,9 +38,15 @@ type CefrLevel = UserUpdateRequest['level'];
 export class ProfilePageComponent implements OnInit {
   private readonly userService = inject(UserService);
   private readonly location = inject(Location);
+  private readonly navigation = inject(PageNavigation);
+
+  constructor() {
+    this.navigation.panel('edit', this.editing, false);
+  }
 
   readonly user = signal<UserResponse | undefined>(undefined);
   readonly editing = signal<boolean>(false);
+  readonly mediaBusy = signal(false);
   readonly saving = signal<boolean>(false);
   readonly errorMessage = signal<string | undefined>(undefined);
 
@@ -87,6 +95,7 @@ export class ProfilePageComponent implements OnInit {
   }
 
   cancelEdit(): void {
+    if (this.mediaBusy() || this.saving()) return;
     this.editing.set(false);
     this.errorMessage.set(undefined);
   }
@@ -97,6 +106,7 @@ export class ProfilePageComponent implements OnInit {
   }
 
   save(): void {
+    if (this.mediaBusy() || this.saving()) return;
     this.saving.set(true);
     this.errorMessage.set(undefined);
     this.userService.UpdateMe(this.draft()).subscribe({
@@ -113,6 +123,10 @@ export class ProfilePageComponent implements OnInit {
   }
 
   goBack(): void {
+    if (this.editing()) {
+      this.cancelEdit();
+      return;
+    }
     this.location.back();
   }
 }

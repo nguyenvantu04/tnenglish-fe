@@ -9,6 +9,7 @@ import {
   untracked,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { PageNavigation, pageIndex, pageSize } from '../../../../shared/navigation/page-navigation';
 import { HttpErrorResponse } from '@angular/common/http';
 import { ButtonModule } from 'primeng/button';
 import { MessageModule } from 'primeng/message';
@@ -33,6 +34,7 @@ import { StrokeIcon } from '../../../../shared/components/stroke-icon/stroke-ico
 
 @Component({
   selector: 'app-admin-categories-page',
+  providers: [PageNavigation],
   standalone: true,
   imports: [
     FormsModule,
@@ -54,6 +56,8 @@ import { StrokeIcon } from '../../../../shared/components/stroke-icon/stroke-ico
 })
 export class AdminCategoriesPageComponent {
   private readonly service = inject(AdminCategoryService);
+  private readonly navigation = inject(PageNavigation);
+  private restoringList = false;
   private readonly toast = inject(ToastService);
   private readonly i18n = inject(AdminI18nService);
   private readonly destroyRef = inject(DestroyRef);
@@ -87,13 +91,18 @@ export class AdminCategoriesPageComponent {
   readonly deleteTarget = signal<AdminCategoryResponse | null>(null);
 
   constructor() {
+    this.navigation.panel('editor', this.showForm, false);
+    this.navigation.panel('delete', this.deleteTarget, null);
+    this.navigation.watch(() => {
+      if (this.currentSession() !== null) this.restoreList();
+    });
     effect(() => {
       const revision = this.auth.authRevision();
       const authenticated = this.auth.isAuthenticated();
       untracked(() => {
         this.clearSession();
         this.activeRevision = revision;
-        if (authenticated) this.loadData();
+        if (authenticated) this.restoreList();
       });
     });
     this.destroyRef.onDestroy(() => {
@@ -142,9 +151,31 @@ export class AdminCategoriesPageComponent {
     this.deleteTarget.set(null);
   }
 
+  private restoreList(): void {
+    const params = this.navigation.params;
+    this.keyword.set(params['keyword'] ?? '');
+    this.currentPage.set(pageIndex(params['page']));
+    this.pageSize.set(pageSize(params['size']));
+    this.restoringList = true;
+    try {
+      this.loadData();
+    } finally {
+      this.restoringList = false;
+    }
+  }
+
   loadData(): void {
     const revision = this.currentSession();
     if (revision === null || this.saving()) return;
+    if (
+      !this.restoringList &&
+      this.navigation.update({
+        keyword: this.keyword().trim() || null,
+        page: this.currentPage() || null,
+        size: this.pageSize() === 20 ? null : this.pageSize(),
+      })
+    )
+      return;
     this.read?.unsubscribe();
     const version = ++this.readVersion;
     this.page.set(undefined);

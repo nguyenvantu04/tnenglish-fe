@@ -79,11 +79,17 @@ export class VocabularyNextApi {
     );
   }
 
-  wordSets(vocabularySetId: number, page = 0, size = 12): Observable<PageDto<WordSetDto>> {
+  wordSets(
+    vocabularySetId: number,
+    page = 0,
+    size = 12,
+    level: string | null = null,
+  ): Observable<PageDto<WordSetDto>> {
     return this.http
       .get<ApiEnvelope<PageDto<WordSetDto>>>(`${this.root}/word-sets`, {
         params: new HttpParams()
           .set('vocabularySetId', vocabularySetId)
+          .set('level', level ?? '')
           .set('page', page)
           .set('size', size),
       })
@@ -203,10 +209,9 @@ export class VocabularyNextApi {
     revealedBlankIds: string[],
   ): Observable<GradeReadingResponseDto> {
     return this.http
-      .post<ApiEnvelope<GradeReadingResponseDto>>(
-        `${this.root}/me/reading-exercises/${id}/grade`,
-        { answers, revealedBlankIds },
-      )
+      .post<
+        ApiEnvelope<GradeReadingResponseDto>
+      >(`${this.root}/me/reading-exercises/${id}/grade`, { answers, revealedBlankIds })
       .pipe(
         map((body) => body.data),
         catchError(toApiError),
@@ -214,12 +219,10 @@ export class VocabularyNextApi {
   }
 
   progressStats(): Observable<ProgressStatsDto> {
-    return this.http
-      .get<ApiEnvelope<ProgressStatsDto>>(`${this.root}/me/progress/stats`)
-      .pipe(
-        map((body) => body.data),
-        catchError(toApiError),
-      );
+    return this.http.get<ApiEnvelope<ProgressStatsDto>>(`${this.root}/me/progress/stats`).pipe(
+      map((body) => body.data),
+      catchError(toApiError),
+    );
   }
 
   learnedWords(

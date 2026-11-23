@@ -34,6 +34,8 @@ export interface AdminCollectionDraft {
   level: string | null;
 }
 export interface AdminWordSetContent {
+  collectionLevel: string;
+  effectiveLevel: string | null;
   id: number;
   collectionId: number;
   draft: { expectedCollectionVersion: number; name: string; description: string | null };
@@ -240,7 +242,7 @@ export class AdminVocabularyApi {
   }
   createWord(
     wordSetId: number,
-    draft: { expectedCollectionVersion: number; word: string; meaning: string },
+    draft: Omit<AdminWordDraft, 'expectedVersion'> & { expectedCollectionVersion: number },
   ) {
     return this.http
       .post<
@@ -248,7 +250,15 @@ export class AdminVocabularyApi {
       >(`${this.root}/content/word-sets/${wordSetId}/words`, draft)
       .pipe(map((response) => response.data));
   }
-  createWordSet(collectionId: number, draft: AdminWordSetContent['draft']) {
+  createWordSet(
+    collectionId: number,
+    draft: AdminWordSetContent['draft'] & {
+      cefrLevel?: string | null;
+      groupKey?: string | null;
+      groupLabel?: string | null;
+      groupSortOrder?: number | null;
+    },
+  ) {
     return this.http
       .post<
         ApiEnvelope<AdminWordSetContent>

@@ -136,24 +136,30 @@
                     >
                       {{ item.title }}
                     </p>
-                    <a
-                      [href]="item.youtubeUrl"
-                      target="_blank"
-                      rel="noopener"
-                      [title]="item.youtubeUrl"
-                      class="mt-0.5 inline-flex max-w-full items-center gap-1 truncate text-xs text-[var(--color-brand-600)] hover:underline"
-                    >
-                      <svg
-                        class="h-3 w-3 shrink-0 opacity-70"
-                        viewBox="0 0 24 24"
-                        fill="currentColor"
+                    @if (item.youtubeUrl) {
+                      <a
+                        [href]="item.youtubeUrl"
+                        target="_blank"
+                        rel="noopener"
+                        [title]="item.youtubeUrl"
+                        class="mt-0.5 inline-flex max-w-full items-center gap-1 truncate text-xs text-[var(--color-brand-600)] hover:underline"
                       >
-                        <path
-                          d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"
-                        />
-                      </svg>
-                      <span class="truncate">Mở video</span>
-                    </a>
+                        <svg
+                          class="h-3 w-3 shrink-0 opacity-70"
+                          viewBox="0 0 24 24"
+                          fill="currentColor"
+                        >
+                          <path
+                            d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"
+                          />
+                        </svg>
+                        <span class="truncate">Mở video</span>
+                      </a>
+                    } @else {
+                      <span class="text-xs text-[var(--color-on-surface-muted)]">{{
+                        t('dictationAudio.upload')
+                      }}</span>
+                    }
                   </td>
                   <td class="px-4 py-4 text-[var(--color-on-surface-muted)]">
                     {{ item.level || t('admin.common.notAvailable') }}
@@ -229,7 +235,7 @@
     @if (showForm()) {
       <div
         class="fixed inset-0 z-50 flex items-center justify-center bg-black/35 p-4"
-        (click)="showForm.set(false)"
+        (click)="!submitting() && showForm.set(false)"
       >
         <div
           class="admin-surface-card max-h-[90vh] w-full max-w-md overflow-y-auto p-6"
@@ -239,22 +245,90 @@
             {{ t('admin.dictation.createTitle') }}
           </h3>
           <p class="mt-2 text-xs leading-5 text-[var(--color-on-surface-muted)]">
-            {{ t('admin.dictation.processingHint') }}
+            {{
+              t(
+                sourceMode() === 'audio'
+                  ? 'dictationAudio.fileHint'
+                  : 'admin.dictation.processingHint'
+              )
+            }}
           </p>
           <div class="mt-4 space-y-4">
+            <div
+              class="flex rounded-xl bg-[var(--color-surface-muted)] p-1"
+              role="group"
+              [attr.aria-label]="t('dictationAudio.source')"
+            >
+              <button
+                type="button"
+                class="media-source-option"
+                [attr.aria-pressed]="sourceMode() === 'youtube'"
+                [disabled]="submitting()"
+                (click)="sourceMode.set('youtube')"
+              >
+                {{ t('dictationAudio.youtube') }}
+              </button>
+              <button
+                type="button"
+                class="media-source-option"
+                [attr.aria-pressed]="sourceMode() === 'audio'"
+                [disabled]="submitting()"
+                (click)="sourceMode.set('audio')"
+              >
+                {{ t('dictationAudio.upload') }}
+              </button>
+            </div>
+            @if (sourceMode() === 'audio') {
+              <label class="grid gap-2 text-sm font-medium">
+                {{ t('dictationAudio.upload') }} *
+                <input
+                  #audioInput
+                  type="file"
+                  class="sr-only"
+                  tabindex="-1"
+                  accept="audio/mpeg,audio/wav,audio/x-wav,audio/ogg,audio/mp4,audio/x-m4a,audio/webm"
+                  [disabled]="submitting()"
+                  (change)="selectAudio($event)"
+                />
+                <button
+                  type="button"
+                  class="min-h-10 rounded-xl border border-dashed border-[var(--color-outline)] bg-[var(--color-surface)] px-4 py-3 text-sm text-[var(--color-brand-700)]"
+                  [disabled]="submitting()"
+                  (click)="audioInput.click()"
+                >
+                  {{ t('mediaInput.chooseFile') }}
+                </button>
+              </label>
+              @if (audioFile(); as file) {
+                <p class="break-all text-sm">{{ file.name }}</p>
+              }
+            } @else {
+              <label class="block text-sm font-medium text-[var(--color-on-surface)]">
+                {{ t('admin.dictation.youtubeLabel') }}
+                <span class="text-[var(--color-danger-600)]" aria-hidden="true">*</span>
+                <input
+                  class="field-control mt-1 block w-full rounded-xl px-3 py-3 text-sm"
+                  type="url"
+                  required
+                  placeholder="https://youtube.com/watch?v=..."
+                  [ngModel]="formYoutubeUrl()"
+                  (ngModelChange)="formYoutubeUrl.set($event)"
+                />
+              </label>
+            }
             <label class="block text-sm font-medium text-[var(--color-on-surface)]">
-              {{ t('admin.dictation.youtubeLabel') }} {{ t('admin.common.requiredMark') }}
+              {{
+                t(
+                  sourceMode() === 'audio'
+                    ? 'dictationAudio.title'
+                    : 'admin.dictation.titleOptional'
+                )
+              }}
               <input
                 class="field-control mt-1 block w-full rounded-xl px-3 py-3 text-sm"
-                placeholder="https://youtube.com/watch?v=..."
-                [ngModel]="formYoutubeUrl()"
-                (ngModelChange)="formYoutubeUrl.set($event)"
-              />
-            </label>
-            <label class="block text-sm font-medium text-[var(--color-on-surface)]">
-              {{ t('admin.dictation.titleOptional') }}
-              <input
-                class="field-control mt-1 block w-full rounded-xl px-3 py-3 text-sm"
+                maxlength="255"
+                [disabled]="submitting()"
+                [required]="sourceMode() === 'audio'"
                 [ngModel]="formTitle()"
                 (ngModelChange)="formTitle.set($event)"
               />
@@ -294,15 +368,21 @@
           <div class="mt-6 flex justify-end gap-3">
             <button
               type="button"
-              (click)="showForm.set(false)"
-              class="min-h-11 rounded-xl border border-[var(--color-outline)]/12 bg-white px-5 py-2.5 text-sm font-medium text-[var(--color-on-surface-muted)] hover:bg-[var(--color-surface)]"
+              (click)="!submitting() && showForm.set(false)"
+              [disabled]="submitting()"
+              class="min-h-11 rounded-xl border border-[var(--color-outline)] bg-[var(--color-surface-bright)] px-5 py-2.5 text-sm font-medium text-[var(--color-on-surface)] hover:bg-[var(--color-surface-muted)]"
             >
               {{ t('admin.common.cancel') }}
             </button>
             <button
               type="button"
               (click)="submitCreateAuto()"
-              [disabled]="!formYoutubeUrl().trim() || submitting()"
+              [disabled]="
+                submitting() ||
+                (sourceMode() === 'youtube'
+                  ? !formYoutubeUrl().trim()
+                  : !audioFile() || !formTitle().trim())
+              "
               class="inline-flex min-h-11 items-center gap-2 rounded-xl bg-[var(--color-brand-500)] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[var(--color-brand-600)] disabled:opacity-50"
             >
               @if (submitting()) {
@@ -323,7 +403,7 @@
     @if (detailItem(); as detail) {
       <div
         class="fixed inset-0 z-50 flex items-center justify-center bg-black/35 p-4"
-        (click)="detailItem.set(null)"
+        (click)="closeDetail()"
       >
         <div
           class="admin-surface-card max-h-[90vh] w-full max-w-2xl overflow-y-auto p-6"
@@ -343,7 +423,7 @@
             <button
               type="button"
               [attr.aria-label]="t('common.close')"
-              (click)="detailItem.set(null)"
+              (click)="closeDetail()"
               class="shrink-0 rounded-lg p-2 text-[var(--color-on-surface-muted)] hover:bg-[var(--color-surface)]"
             >
               <svg

@@ -11,6 +11,7 @@ import {
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { PageNavigation } from '../../../shared/navigation/page-navigation';
 import { StrokeIcon } from '../../../shared/components/stroke-icon/stroke-icon';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { ButtonModule } from 'primeng/button';
@@ -39,8 +40,19 @@ interface PassageSegment {
 
 @Component({
   selector: 'app-vocab-reading',
+  providers: [PageNavigation],
   standalone: true,
-  imports: [RouterLink, FormsModule, StrokeIcon, TranslocoDirective, ButtonModule, InputText, WordCaptureDirective, CardModule, PanelModule],
+  imports: [
+    RouterLink,
+    FormsModule,
+    StrokeIcon,
+    TranslocoDirective,
+    ButtonModule,
+    InputText,
+    WordCaptureDirective,
+    CardModule,
+    PanelModule,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="vocab-page mx-auto max-w-4xl" *transloco="let t">
@@ -390,6 +402,7 @@ export class ReadingPage {
   revealedBlankIds: string[] = [];
 
   constructor() {
+    inject(PageNavigation).panel('reading', this.phase, 'INTRO');
     effect(() => {
       this.params();
       const context = this.contextKey();

@@ -5,6 +5,71 @@
 @import './app/features/vocab-next/vocabulary-workspace.css';
 
 @layer components {
+  /* Modal controls remain visible on white dialog surfaces, with one focus owner. */
+  .p-dialog:not(.tn-auth-dialog) :is(input.p-inputtext, textarea.p-textarea) {
+    width: 100%;
+    border: 1px solid var(--color-outline);
+    border-radius: var(--radius-token);
+    background: var(--color-surface);
+    color: var(--color-on-surface);
+    padding: 0.625rem 1rem;
+  }
+  .p-dialog:not(.tn-auth-dialog) :is(input.p-inputtext, textarea.p-textarea):focus {
+    outline: none;
+    border-color: var(--color-brand-500);
+    box-shadow: var(--focus-ring-field);
+  }
+  .p-dialog:not(.tn-auth-dialog) :is(input.p-inputtext, textarea.p-textarea):disabled {
+    background: var(--color-surface-muted);
+    color: var(--color-on-surface-muted);
+  }
+  .p-dialog:not(.tn-auth-dialog) :is(input.p-inputtext, textarea.p-textarea)[aria-invalid='true'] {
+    border-color: var(--color-danger-600);
+  }
+
+  /* Consistent, restrained focus treatment for dialog standalone controls. */
+  .p-dialog:not(.tn-auth-dialog) :is(.field-control, input.p-inputtext, textarea.p-textarea):focus {
+    border-width: 1px;
+    border-color: var(--color-brand-600);
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--color-brand-500) 10%, transparent);
+  }
+  .p-dialog:not(.tn-auth-dialog)
+    :is(.field-control, input.p-inputtext, textarea.p-textarea):focus-visible {
+    border-color: transparent;
+    outline: 2px solid var(--color-brand-500);
+    outline-offset: -1px;
+    box-shadow: none;
+  }
+
+  .media-source-option {
+    display: flex;
+    flex: 1;
+    min-width: 0;
+    min-height: 40px;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    padding: 0.5rem;
+    border: 1px solid transparent;
+    border-radius: 8px;
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: var(--color-on-surface-muted);
+  }
+  .media-source-option[aria-pressed='true'] {
+    background: var(--color-brand-100);
+    border-color: var(--color-brand-400);
+    color: var(--color-brand-700);
+  }
+  .media-source-option:not([aria-pressed='true']):hover:not(:disabled) {
+    background: var(--color-surface-bright);
+    color: var(--color-on-surface);
+  }
+  .media-source-option:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+
   /* Scoped Nebular card adapter: keep its real flip engine, without its app-wide theme.
      The front negative margin is Nebular's documented overlapping-face theme geometry. */
   .tn-study-flashcard .flipcard-body .front-container {

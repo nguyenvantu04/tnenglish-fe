@@ -9,7 +9,9 @@ import {
 import { DatePipe } from '@angular/common';
 import { DropdownDefaultsDirective } from '../../../../shared/directives/dropdown-defaults';
 import { FormsModule } from '@angular/forms';
-import { finalize } from 'rxjs';
+import { finalize, Subscription } from 'rxjs';
+import { DestroyRef } from '@angular/core';
+import { PageNavigation, pageIndex, pageSize } from '../../../../shared/navigation/page-navigation';
 import { TranslocoDirective } from '@jsverse/transloco';
 
 import { PageResponse } from '../../../../core/dto/page-response.dto';
@@ -34,6 +36,7 @@ import {
 
 @Component({
   selector: 'app-admin-users-page',
+  providers: [PageNavigation],
   standalone: true,
   imports: [
     DropdownDefaultsDirective,
@@ -52,6 +55,9 @@ import {
 })
 export class AdminUsersPageComponent implements OnInit {
   private readonly userService = inject(AdminUserService);
+  private readonly navigation = inject(PageNavigation);
+  private readonly destroy = inject(DestroyRef);
+  private read?: Subscription;
   private readonly toast = inject(ToastService);
   private readonly i18n = inject(AdminI18nService);
 
@@ -159,15 +165,49 @@ export class AdminUsersPageComponent implements OnInit {
     this.search();
   }
 
+  constructor() {
+    this.navigation.panel('premium', this.premiumUser, null);
+    this.navigation.panel('confirmation', this.confirmOpen, false);
+  }
+
   ngOnInit(): void {
-    this.loadUsers();
+    this.navigation.watch((params) => {
+      this.keyword.set(params['keyword'] ?? '');
+      this.roleFilter.set(
+        params['role'] === 'ADMIN' || params['role'] === 'USER' ? params['role'] : '',
+      );
+      this.planFilter.set(
+        params['plan'] === 'FREE' || params['plan'] === 'PREMIUM' ? params['plan'] : '',
+      );
+      this.statusFilter.set(
+        params['status'] === 'active' || params['status'] === 'inactive' ? params['status'] : '',
+      );
+      this.page.set(pageIndex(params['page']));
+      this.size.set(pageSize(params['size']));
+      this.loadUsers();
+    });
+    this.destroy.onDestroy(() => this.read?.unsubscribe());
+  }
+
+  private navigateList(): void {
+    if (
+      !this.navigation.update({
+        keyword: this.keyword().trim() || null,
+        role: this.roleFilter() || null,
+        plan: this.planFilter() || null,
+        status: this.statusFilter() || null,
+        page: this.page() || null,
+        size: this.size() === 20 ? null : this.size(),
+      })
+    )
+      this.loadUsers();
   }
 
   search(): void {
     if (this.actionBusy()) return;
 
     this.page.set(0);
-    this.loadUsers();
+    this.navigateList();
   }
 
   resetFilters(): void {
@@ -184,14 +224,14 @@ export class AdminUsersPageComponent implements OnInit {
     if (this.actionBusy()) return;
 
     this.page.set(p);
-    this.loadUsers();
+    this.navigateList();
   }
 
   onPageSizeChange(size: number): void {
     if (this.loading() || this.actionBusy()) return;
     this.size.set(size);
     this.page.set(0);
-    this.loadUsers();
+    this.navigateList();
   }
 
   requestToggleRole(user: AdminUserResponse): void {
@@ -355,8 +395,9 @@ export class AdminUsersPageComponent implements OnInit {
   }
 
   private loadUsers(): void {
+    this.read?.unsubscribe();
     this.loading.set(true);
-    this.userService
+    this.read = this.userService
       .getAll({
         keyword: this.keyword().trim() || undefined,
         role: this.roleFilter(),

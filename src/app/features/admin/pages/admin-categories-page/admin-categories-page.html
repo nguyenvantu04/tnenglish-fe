@@ -195,14 +195,28 @@
       [style]="{ width: '30rem', maxWidth: 'calc(100vw - 2rem)', maxHeight: 'calc(100dvh - 2rem)' }"
     >
       @if (showForm()) {
-        <form class="space-y-4" (ngSubmit)="saveForm()">
+        <form
+          #categoryForm="ngForm"
+          class="space-y-4"
+          (ngSubmit)="categoryForm.valid && formName().trim() && saveForm()"
+        >
+          <p class="text-xs text-[var(--color-on-surface-muted)]">
+            {{ t('admin.common.requiredHint') }}
+          </p>
           <div class="grid gap-2">
             <label for="category-name" class="text-sm font-medium text-[var(--color-on-surface)]">
-              {{ t('admin.common.name') }} {{ t('admin.common.requiredMark') }}
+              {{ t('admin.common.name') }}
+              <span class="text-[var(--color-danger-600)]" aria-hidden="true">*</span>
             </label>
             <input
               pInputText
               id="category-name"
+              [placeholder]="t('formExamples.category')"
+              #categoryName="ngModel"
+              [attr.aria-invalid]="
+                (categoryName.touched || categoryForm.submitted) && !formName().trim()
+              "
+              aria-describedby="category-name-error"
               name="categoryName"
               class="w-full"
               required
@@ -212,6 +226,11 @@
               (ngModelChange)="formName.set($event)"
             />
           </div>
+          @if ((categoryName.touched || categoryForm.submitted) && !formName().trim()) {
+            <p id="category-name-error" class="text-xs text-[var(--color-danger-600)]" role="alert">
+              {{ t('admin.common.requiredError') }}
+            </p>
+          }
           <div class="grid gap-2">
             <label
               for="category-description"
@@ -222,9 +241,10 @@
             <textarea
               pTextarea
               id="category-description"
+              [placeholder]="t('formExamples.description')"
               name="categoryDescription"
               class="w-full resize-none"
-              rows="3"
+              rows="2"
               maxlength="500"
               [disabled]="saving()"
               [ngModel]="formDescription()"
@@ -241,11 +261,7 @@
             >
               {{ t('admin.common.cancel') }}
             </button>
-            <button
-              pButton
-              type="submit"
-              [disabled]="!formName().trim() || saving() || reloadRequired()"
-            >
+            <button pButton type="submit" [disabled]="saving() || reloadRequired()">
               {{ t('admin.common.save') }}
             </button>
           </div>

@@ -15,7 +15,9 @@ export class AdminDictationService {
   private readonly http = inject(HttpClient);
   private readonly base = `${API_CONFIG.baseUrl}/admin/dictation-lessons`;
 
-  getAll(params: { page?: number; size?: number } = {}): Observable<ApiResponse<PageResponse<AdminDictationLessonResponse>>> {
+  getAll(
+    params: { page?: number; size?: number } = {},
+  ): Observable<ApiResponse<PageResponse<AdminDictationLessonResponse>>> {
     let httpParams = new HttpParams();
     if (params.page != null) httpParams = httpParams.set('page', params.page);
     if (params.size != null) httpParams = httpParams.set('size', params.size);
@@ -31,8 +33,10 @@ export class AdminDictationService {
     });
   }
 
-
-  update(id: number, payload: AdminDictationLessonUpdateRequest): Observable<ApiResponse<AdminDictationLessonResponse>> {
+  update(
+    id: number,
+    payload: AdminDictationLessonUpdateRequest,
+  ): Observable<ApiResponse<AdminDictationLessonResponse>> {
     return this.http.put<ApiResponse<AdminDictationLessonResponse>>(`${this.base}/${id}`, payload, {
       withCredentials: API_CONFIG.withCredentials,
     });
@@ -44,20 +48,39 @@ export class AdminDictationService {
     });
   }
 
-  updateStatus(id: number, status: 'DRAFT' | 'PUBLISHED'): Observable<ApiResponse<AdminDictationLessonResponse>> {
+  updateStatus(
+    id: number,
+    status: 'DRAFT' | 'PUBLISHED',
+  ): Observable<ApiResponse<AdminDictationLessonResponse>> {
     return this.http.put<ApiResponse<AdminDictationLessonResponse>>(
       `${this.base}/${id}/status`,
       { status },
-      { withCredentials: API_CONFIG.withCredentials }
+      { withCredentials: API_CONFIG.withCredentials },
     );
   }
 
+  createAudio(
+    file: File,
+    title: string,
+    level: string | null,
+    categoryId: number | null,
+  ): Observable<ApiResponse<AdminDictationLessonResponse>> {
+    const body = new FormData();
+    body.append('file', file);
+    body.append('title', title);
+    if (level) body.append('level', level);
+    if (categoryId !== null) body.append('categoryId', String(categoryId));
+    return this.http.post<ApiResponse<AdminDictationLessonResponse>>(`${this.base}/audio`, body, {
+      withCredentials: API_CONFIG.withCredentials,
+    });
+  }
+
   /** Tạo bài nghe hoàn toàn tự động từ YouTube (yt-dlp + subs + cắt audio) */
-  createAuto(payload: AdminDictationLessonAutoCreateRequest): Observable<ApiResponse<AdminDictationLessonResponse>> {
-    return this.http.post<ApiResponse<AdminDictationLessonResponse>>(
-      `${this.base}/auto`,
-      payload,
-      { withCredentials: API_CONFIG.withCredentials }
-    );
+  createAuto(
+    payload: AdminDictationLessonAutoCreateRequest,
+  ): Observable<ApiResponse<AdminDictationLessonResponse>> {
+    return this.http.post<ApiResponse<AdminDictationLessonResponse>>(`${this.base}/auto`, payload, {
+      withCredentials: API_CONFIG.withCredentials,
+    });
   }
 }

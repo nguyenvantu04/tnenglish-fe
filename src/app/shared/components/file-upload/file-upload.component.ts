@@ -1,138 +1,121 @@
-import { ChangeDetectionStrategy, Component, inject, input, output, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  inject,
+  input,
+  output,
+  signal,
+} from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { TranslocoPipe } from '@jsverse/transloco';
+import { finalize } from 'rxjs';
 import { FileUploadService } from '../../../core/services/file-upload.service';
 import { API_CONFIG } from '../../../core/config/api.config';
 import { SpinnerComponent } from '../spinner/spinner.component';
+import { StrokeIcon } from '../stroke-icon/stroke-icon';
 
 @Component({
   selector: 'app-file-upload',
   standalone: true,
-  imports: [SpinnerComponent, FormsModule, TranslocoPipe],
+  imports: [SpinnerComponent, FormsModule, TranslocoPipe, StrokeIcon],
   template: `
-    <div class="space-y-2">
-      <label class="block text-2xs font-bold uppercase tracking-[0.14em] text-[var(--color-on-surface-muted)]">{{
-        label()
-      }}</label>
-
-      <!-- Image preview -->
-      @if (currentUrl() && isImage()) {
-        <div class="relative inline-block">
-          <img
-            [src]="fullUrl(currentUrl()!)"
-            [alt]="label()"
-            class="h-24 w-24 rounded-xl object-cover border border-[var(--hairline)] shadow-sm"
-          />
-          <button
-            type="button"
-            [attr.aria-label]="'common.remove' | transloco"
-            (click)="clear()"
-            class="absolute -right-1.5 -top-1.5 grid h-5 w-5 place-items-center rounded-full bg-[var(--color-danger-600)] text-white shadow-sm hover:bg-[var(--color-danger-700)] transition"
-          >
-            <svg
-              class="h-3 w-3"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="3"
-              stroke-linecap="round"
-            >
-              <line x1="18" y1="6" x2="6" y2="18" />
-              <line x1="6" y1="6" x2="18" y2="18" />
-            </svg>
-          </button>
-        </div>
+    <div class="space-y-3" [attr.aria-busy]="uploading()">
+      @if (showLabel()) {
+        <p class="text-sm font-medium text-[var(--color-on-surface)]">{{ label() }}</p>
       }
-
-      <!-- Audio preview -->
-      @if (currentUrl() && !isImage()) {
-        <div class="flex items-center gap-2">
-          <div
-            class="flex items-center gap-2 rounded-xl border border-[var(--hairline)] bg-[var(--color-surface)] px-3 py-2 text-xs text-[var(--color-on-surface-muted)]"
-          >
-            <svg
-              class="h-4 w-4 shrink-0"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-            >
-              <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
-              <path d="M19.07 4.93a10 10 0 0 1 0 14.14" />
-              <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
-            </svg>
-            <span class="max-w-[180px] truncate">{{ currentUrl() }}</span>
-          </div>
-          <button
-            type="button"
-            [attr.aria-label]="'common.remove' | transloco"
-            (click)="clear()"
-            class="grid h-6 w-6 shrink-0 place-items-center rounded-full text-[var(--color-danger-600)] hover:bg-[var(--color-danger-50)] transition"
-          >
-            <svg
-              class="h-3.5 w-3.5"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2.5"
-              stroke-linecap="round"
-            >
-              <line x1="18" y1="6" x2="6" y2="18" />
-              <line x1="6" y1="6" x2="18" y2="18" />
-            </svg>
-          </button>
-        </div>
-      }
-
-      <!-- Upload + URL input row -->
-      <div class="flex items-center gap-2">
-        <label
-          class="inline-flex min-h-9 shrink-0 cursor-pointer items-center rounded-lg border border-dashed border-[var(--color-outline)] bg-[var(--color-surface)] px-3 py-2 text-xs font-semibold text-[var(--color-on-surface-muted)] transition hover:border-[var(--color-brand-500)] hover:text-[var(--color-brand-600)]"
+      <div
+        class="flex rounded-xl bg-[var(--color-surface-muted)] p-1"
+        role="group"
+        [attr.aria-label]="label()"
+      >
+        <button
+          type="button"
+          class="media-source-option"
+          [attr.aria-pressed]="mode() === 'upload'"
+          [disabled]="disabled() || uploading()"
+          (click)="mode.set('upload')"
+        >
+          <app-stroke-icon name="upload" iconClass="h-4 w-4" />{{ 'common.upload' | transloco }}
+        </button>
+        <button
+          type="button"
+          class="media-source-option"
+          [attr.aria-pressed]="mode() === 'url'"
+          [disabled]="disabled() || uploading()"
+          (click)="mode.set('url')"
+        >
+          <app-stroke-icon name="image" iconClass="h-4 w-4" />{{
+            'mediaInput.pasteUrl' | transloco
+          }}
+        </button>
+      </div>
+      @if (mode() === 'upload') {
+        <input
+          #fileInput
+          type="file"
+          class="sr-only"
+          tabindex="-1"
+          [accept]="accept()"
+          [attr.aria-label]="label()"
+          [disabled]="disabled() || uploading()"
+          (change)="onFileSelected($event)"
+        />
+        <button
+          type="button"
+          class="flex min-h-10 w-full items-center justify-center gap-2 rounded-xl border border-dashed border-[var(--color-outline)] bg-[var(--color-surface)] px-4 py-3 text-sm font-medium text-[var(--color-brand-700)] disabled:cursor-not-allowed disabled:opacity-50"
+          [disabled]="disabled() || uploading()"
+          (click)="fileInput.click()"
         >
           @if (uploading()) {
             <app-spinner size="sm" />
           } @else {
-            <span class="flex items-center gap-1.5">
-              <svg
-                class="h-3.5 w-3.5"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="2"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-              >
-                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-                <polyline points="17 8 12 3 7 8" />
-                <line x1="12" y1="3" x2="12" y2="15" />
-              </svg>
-              {{ 'common.upload' | transloco }}
-            </span>
+            <app-stroke-icon name="upload" iconClass="h-4 w-4" />
           }
-          <input
-            type="file"
-            class="hidden"
-            [accept]="accept()"
-            (change)="onFileSelected($event)"
-            [disabled]="uploading()"
-          />
-        </label>
-        <span class="text-xs text-[var(--color-on-surface-muted)]">{{
-          'common.orLower' | transloco
-        }}</span>
+          {{ (uploading() ? 'mediaInput.uploading' : 'mediaInput.chooseFile') | transloco }}
+        </button>
+        <p class="text-xs text-[var(--color-on-surface-muted)]">
+          {{ 'mediaInput.fileHint' | transloco: { types: formatLabel(), size: maxMb() } }}
+        </p>
+      } @else {
         <input
           type="url"
-          class="field-control min-h-9 min-w-0 flex-1 rounded-lg px-2.5 py-1.5 text-xs"
+          class="field-control"
+          [attr.aria-label]="label()"
           [placeholder]="'common.urlPlaceholder' | transloco"
           [ngModel]="currentUrl() ?? ''"
+          [ngModelOptions]="{ standalone: true }"
           (ngModelChange)="onUrlInput($event)"
+          [maxlength]="maxLength()"
+          [disabled]="disabled() || uploading()"
         />
-      </div>
-
+      }
+      @if (currentUrl()) {
+        <div class="flex min-w-0 items-center gap-3">
+          @if (isImage()) {
+            <img
+              [src]="fullUrl(currentUrl()!)"
+              [alt]="label()"
+              class="h-20 w-20 rounded-xl border border-[var(--hairline)] object-contain"
+            />
+          }
+          <span class="min-w-0 flex-1 break-all text-xs text-[var(--color-on-surface-muted)]">{{
+            currentUrl()
+          }}</span>
+          <button
+            type="button"
+            class="relative grid h-8 w-8 shrink-0 place-items-center rounded-lg text-[var(--color-danger-600)] hover:bg-[var(--color-danger-50)] before:absolute before:-inset-1"
+            [attr.aria-label]="'common.remove' | transloco"
+            [disabled]="disabled() || uploading()"
+            (click)="urlChange.emit(null)"
+          >
+            <app-stroke-icon name="x" iconClass="h-4 w-4" />
+          </button>
+        </div>
+      }
       @if (error()) {
-        <p class="text-xs text-[var(--color-danger-600)]">{{ error() }}</p>
+        <p class="text-xs text-[var(--color-danger-600)]" role="alert">{{ error() | transloco }}</p>
       }
     </div>
   `,
@@ -140,51 +123,78 @@ import { SpinnerComponent } from '../spinner/spinner.component';
 })
 export class FileUploadComponent {
   private readonly uploadService = inject(FileUploadService);
-
-  readonly label = input('File');
-  readonly accept = input('image/*');
+  private readonly destroyRef = inject(DestroyRef);
+  readonly label = input.required<string>();
+  readonly accept = input('image/jpeg,image/png,image/gif,image/webp');
+  readonly showLabel = input(true);
   readonly folder = input('general');
+  readonly maxMb = input(9);
+  readonly maxLength = input(500);
+  readonly disabled = input(false);
   readonly currentUrl = input<string | null>(null);
   readonly urlChange = output<string | null>();
-
+  readonly busyChange = output<boolean>();
   readonly uploading = signal(false);
   readonly error = signal('');
+  readonly mode = signal<'upload' | 'url'>('upload');
 
   isImage(): boolean {
     return this.accept().startsWith('image');
   }
+  formatLabel(): string {
+    return this.isImage() ? 'JPEG, PNG, GIF, WebP' : 'MP3, WAV, OGG';
+  }
 
   fullUrl(path: string): string {
-    if (path.startsWith('http')) return path;
-    return `${API_CONFIG.baseUrl}${path}`;
+    return path.startsWith('/uploads/')
+      ? `${new URL(API_CONFIG.baseUrl, location.origin).origin}${path}`
+      : path;
   }
 
   onFileSelected(event: Event): void {
     const el = event.target as HTMLInputElement;
     const file = el.files?.[0];
-    if (!file) return;
     el.value = '';
-
-    this.uploading.set(true);
+    if (!file || this.disabled() || this.uploading()) return;
     this.error.set('');
-
-    this.uploadService.upload(file, this.folder()).subscribe({
-      next: (res) => {
-        if (res.data) this.urlChange.emit(res.data.url);
-        this.uploading.set(false);
-      },
-      error: (err) => {
-        this.error.set(err?.error?.message ?? 'Upload thất bại');
-        this.uploading.set(false);
-      },
-    });
+    if (!file.size || file.size > this.maxMb() * 1024 * 1024) {
+      this.error.set('mediaInput.invalidSize');
+      return;
+    }
+    if (
+      !this.accept()
+        .split(',')
+        .some((type) => type.trim() === file.type)
+    ) {
+      this.error.set('mediaInput.invalidType');
+      return;
+    }
+    this.uploading.set(true);
+    this.busyChange.emit(true);
+    this.uploadService
+      .upload(file, this.folder())
+      .pipe(
+        takeUntilDestroyed(this.destroyRef),
+        finalize(() => {
+          this.uploading.set(false);
+          this.busyChange.emit(false);
+        }),
+      )
+      .subscribe({
+        next: (res) => {
+          const url = res.data?.url;
+          if (!url || this.fullUrl(url).length > this.maxLength()) {
+            this.error.set('mediaInput.uploadFailed');
+            return;
+          }
+          this.urlChange.emit(this.fullUrl(url));
+        },
+        error: () => this.error.set('mediaInput.uploadFailed'),
+      });
   }
 
   onUrlInput(value: string): void {
-    this.urlChange.emit(value || null);
-  }
-
-  clear(): void {
-    this.urlChange.emit(null);
+    this.error.set('');
+    this.urlChange.emit(value.trim() || null);
   }
 }

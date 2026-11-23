@@ -1,4 +1,34 @@
 {
+  "levelPolicy": {
+    "inherited": "Kế thừa từ bộ từ",
+    "multi": "Đa cấp độ",
+    "hint": "Bộ đơn cấp: unit kế thừa và không được ghi đè. Bộ đa cấp: chọn A1–C2 cho từng unit trước khi xuất bản.",
+    "change": "Đổi cấp độ sẽ thay đổi cấp độ hiệu lực của các unit. Hãy kiểm tra nội dung trước khi lưu."
+  },
+  "dictationAudio": {
+    "source": "Nguồn bài nghe",
+    "youtube": "URL YouTube",
+    "upload": "Tải audio lên",
+    "title": "Tiêu đề *",
+    "fileHint": "MP3, WAV, OGG, M4A, WebM · Tối đa 20 MB. Audio được nhận dạng bằng Whisper và xử lý mốc câu bằng VAD."
+  },
+  "formExamples": {
+    "word": "VD: journey",
+    "meaning": "VD: hành trình",
+    "unit": "VD: Unit 1 – Chào hỏi",
+    "topic": "VD: Du lịch",
+    "category": "VD: Hội thoại hằng ngày",
+    "description": "Giới thiệu ngắn về nội dung…"
+  },
+  "mediaInput": {
+    "pasteUrl": "Dán URL",
+    "chooseFile": "Chọn tệp từ máy",
+    "uploading": "Đang tải lên…",
+    "fileHint": "Định dạng: {{types}} · Tối đa {{size}} MB",
+    "invalidSize": "Tệp phải có nội dung và không vượt quá dung lượng cho phép.",
+    "invalidType": "Định dạng tệp không được hỗ trợ. Hãy chọn đúng loại được ghi bên trên.",
+    "uploadFailed": "Chưa tải được tệp. Kiểm tra kết nối và thử lại."
+  },
   "adminTopics": {
     "allTopics": "Tất cả chủ đề",
     "filterUnavailable": "Chưa tải được bộ lọc chủ đề. Bạn vẫn có thể xem nội dung bên dưới.",
@@ -52,6 +82,13 @@
     "close": "Đóng phân loại"
   },
   "adminVocab": {
+    "feedback": {
+      "saved": "Đã lưu thay đổi.",
+      "wordCreated": "Đã thêm từ và lưu thông tin. Danh sách đã được cập nhật.",
+      "lessonCreated": "Đã tạo bài học. Thêm từ hoặc nhập CSV để hoàn thiện nội dung.",
+      "imported": "Đã nhập từ. Danh sách bên dưới đã được cập nhật.",
+      "publicationUpdated": "Đã cập nhật trạng thái xuất bản."
+    },
     "collections": {
       "metrics": "Thống kê bộ từ",
       "total": "Tổng bộ từ",
@@ -81,6 +118,10 @@
       "createHint": "Thêm thông tin và chọn quyền truy cập. Bộ từ được tạo ở trạng thái bản nháp trước khi kiểm tra xuất bản.",
       "initialize": "Khởi tạo bộ từ",
       "nameRequired": "Vui lòng nhập tên bộ từ.",
+      "accessLabel": "Quyền truy cập",
+      "requiredHint": "Các trường có dấu * là bắt buộc.",
+      "namePlaceholder": "VD: Từ vựng giao tiếp hằng ngày",
+      "descriptionPlaceholder": "Giới thiệu ngắn về nội dung và đối tượng phù hợp…",
       "levelHint": "Chọn cấp độ mục tiêu (A1–C2) hoặc để trống cho bộ từ đa cấp độ.",
       "dropCoverPrompt": "Kéo thả ảnh vào đây hoặc",
       "chooseFile": "chọn tệp từ máy",
@@ -106,6 +147,10 @@
       "createdNotPublished": "Bộ từ đã được tạo nhưng chưa xác nhận xuất bản. Kiểm tra trạng thái trong danh sách trước khi thử xuất bản lại."
     },
     "workspace": {
+      "rowActions": "Thao tác với {{name}}",
+      "explicitGroup": "Khai báo nhóm bài học",
+      "lessonNote": "Quản lý từ trong bài này. Thêm từng từ, nhập CSV hoặc mở từ để bổ sung nội dung.",
+      "allWords": "Tất cả từ",
       "breadcrumb": "Điều hướng quản trị từ vựng",
       "libraryNote": "Chọn bộ từ để quản lý từng bài học và nội dung bên trong.",
       "collectionNote": "Quản lý bài học và từ vựng. Phân loại chủ đề và xuất bản là các thao tác riêng.",
@@ -114,9 +159,6 @@
       "edit": "Chỉnh sửa",
       "lessons": "Bài học",
       "manageWords": "Quản lý từ",
-      "lookup": "Công cụ nâng cao · mở bằng ID",
-      "moreActions": "Thao tác khác",
-      "lookupHint": "Nhập mã từ, bài học hoặc bộ từ để mở trực tiếp nội dung cần quản lý.",
       "settings": "Cài đặt",
       "topics": "Chủ đề",
       "contentHint": "Mở từng bài để quản lý từ vựng, hoặc xem toàn bộ từ trong bộ này.",
@@ -156,13 +198,13 @@
     "groupKey": "Mã nhóm (bắt buộc khi khai báo nhóm)",
     "groupLabel": "Tên nhóm (bắt buộc khi khai báo nhóm)",
     "groupOrder": "Thứ tự nhóm (số nguyên, không bắt buộc)",
-    "setGroupNotice": "Tải nhóm hiện tại trước khi sửa. Các bài cùng mã nhóm phải có mã, tên và thứ tự nhóm khớp hoàn toàn; thao tác này không đổi tên hay thứ tự cả nhóm. Không dùng mã missing hoặc tiền tố cefr:, topic:. Dùng nhóm tự động sẽ xóa thông tin nhóm khai báo và khôi phục suy luận từ CEFR, tên, mô tả; không đảm bảo bài luôn nằm ngoài nhóm. Lưu sẽ bỏ nội dung chưa lưu và tải lại dữ liệu server. Kết quả chưa chắc chắn vẫn có thể hoàn tất; không tự gửi lại.",
+    "setGroupNotice": "Các bài cùng mã nhóm phải dùng chung tên và thứ tự nhóm. Không dùng mã missing hoặc tiền tố cefr:, topic:. Nhóm tự động được suy ra từ CEFR, tên và mô tả.",
     "setGroupRejected": "Nhóm chưa được chấp nhận. Kiểm tra mã, tên và thứ tự nguyên; các giá trị phải khớp hoàn toàn với bài khác cùng mã nhóm. Có thể sửa lại hoặc dùng nhóm tự động.",
     "setLevel": "Trình độ CEFR của bài",
     "loadSetLevel": "Tải CEFR hiện tại",
     "saveSetLevel": "Lưu CEFR",
     "noSetLevel": "Chưa xác định",
-    "setLevelNotice": "Tải trình độ hiện tại trước khi sửa. Chỉ đổi CEFR của bài, không đổi trình độ từng từ hay nhóm được khai báo. Khi chưa có nhóm khai báo, CEFR có thể ảnh hưởng cách nhóm bài; để trống không tắt suy luận nhóm từ tên. Lưu sẽ bỏ nội dung chưa lưu và tải lại dữ liệu server. Kết quả chưa chắc chắn vẫn có thể hoàn tất; không tự gửi lại.",
+    "setLevelNotice": "Chọn trình độ mục tiêu của bài. Không thay đổi cấp độ của từng từ. CEFR có thể ảnh hưởng cách nhóm bài tự động.",
     "moveSetRejected": "Không thể đổi thứ tự theo hướng này. Bài có thể đã ở đầu hoặc cuối bộ; tải lại thông tin trước khi thử thao tác khác.",
     "deleteEmptyCollection": "Xóa bộ trống",
     "deleteEmptyCollectionNotice": "Chỉ xóa bộ chưa xuất bản và không còn bài nào, kể cả bài trống. Server kiểm tra điều kiện; không xóa chủ đề dùng chung hay lịch sử học.",
@@ -173,9 +215,9 @@
     "deleteEmptySetWarning": "Chỉ xóa vĩnh viễn khi bài trống, thuộc bộ chưa xuất bản và chưa được dùng. Nội dung đã học cần gỡ xuất bản thay vì xóa. Khi kết quả không chắc chắn, lần ghi vẫn có thể hoàn tất; tải lại hoặc rời trang không hủy lần ghi.",
     "deleteEmptySetRejected": "Không thể xóa bài này. Bài phải trống, thuộc bộ chưa xuất bản và không có lịch sử học. Hãy gỡ xuất bản nội dung đã được học.",
     "createWordSet": "Thêm bài từ vựng",
-    "createWordSetNotice": "Thêm một bài trống vào cuối bộ từ này. Có thể thêm từ trong màn hình sửa sau đó. Khi kết quả ghi không chắc chắn, tải lại sẽ bỏ bản nháp này; tải lại không chứng minh lần ghi trước đã dừng.",
+    "createWordSetNotice": "Nhập thông tin bài, chọn CEFR và nhóm nếu cần. Bài được thêm vào cuối bộ từ; có thể đổi thứ tự sau khi tạo.",
     "createWord": "Thêm từ",
-    "createWordNotice": "Chỉ thêm từ và nghĩa tiếng Việt vào bài này. Có thể bổ sung ví dụ và media trong màn hình sửa sau đó. Khi kết quả ghi không chắc chắn, tải lại sẽ bỏ bản nháp này; tải lại không chứng minh lần ghi trước đã dừng.",
+    "createWordNotice": "Từ và nghĩa tiếng Việt là bắt buộc. Có thể bổ sung loại từ, trình độ, định nghĩa, phiên âm, ví dụ và đường dẫn media ngay tại đây. Các trường còn lại không bắt buộc.",
     "title": "Nội dung từ vựng",
     "description": "Xem bộ từ chưa xuất bản, sửa từ hiện có và quản lý xuất bản. Server kiểm tra dữ liệu và phiên bản để tránh ghi đè.",
     "search": "Tìm bộ từ",
@@ -204,14 +246,11 @@
     "searchWords": "Tìm từ",
     "noWords": "Không tìm thấy từ trong bộ này",
     "wordSet": "Bài từ vựng",
-    "wordId": "Mã từ",
-    "openWord": "Mở từ",
     "editWord": "Chỉnh sửa từ",
     "editCollection": "Sửa thông tin bộ từ",
     "editWordSet": "Sửa bài từ vựng",
-    "wordSetId": "Mã bài từ vựng",
     "wordSetName": "Tên bài từ vựng",
-    "wordSetNotice": "Chỉ sửa tên và mô tả. Phiên bản bộ từ cha bảo vệ thao tác này; hãy tải lại nếu nội dung khác trong bộ đã thay đổi.",
+    "wordSetNotice": "Đổi tên và mô tả bài học. Thêm từ và nhập CSV từ danh sách từ của bài.",
     "collectionName": "Tên bộ từ",
     "collectionDescription": "Mô tả",
     "thumbnailUrl": "URL ảnh đại diện (HTTP hoặc HTTPS)",
@@ -1031,6 +1070,9 @@
       "publishedNow": "Xuất bản",
       "close": "Đóng",
       "requiredMark": "*",
+      "requiredField": "*",
+      "requiredHint": "Các trường có dấu * là bắt buộc.",
+      "requiredError": "Vui lòng điền trường này.",
       "savedSuccess": "Đã lưu thành công",
       "deletedSuccess": "Đã xóa vĩnh viễn"
     },

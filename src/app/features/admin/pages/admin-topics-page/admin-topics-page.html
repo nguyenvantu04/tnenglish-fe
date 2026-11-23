@@ -206,21 +206,40 @@
     [header]="t(editing() ? 'adminTopics.edit' : 'adminTopics.create')"
     [style]="{ width: '32rem', maxWidth: 'calc(100vw - 2rem)' }"
   >
-    <form (ngSubmit)="save()" class="grid gap-4">
+    <form
+      #topicForm="ngForm"
+      (ngSubmit)="topicForm.valid && name.trim() && save()"
+      class="grid gap-4"
+    >
+      <p class="text-xs text-[var(--color-on-surface-muted)]">
+        {{ t('admin.common.requiredHint') }}
+      </p>
       @if (error(); as message) {
         <p-message severity="error" role="alert">{{ t(message) }}</p-message>
       }
       <label class="grid gap-2 text-sm" for="topic-name"
-        >{{ t('adminTopics.name')
-        }}<input
+        ><span
+          >{{ t('adminTopics.name') }}
+          <span class="text-[var(--color-danger-600)]" aria-hidden="true">*</span></span
+        ><input
           pInputText
           id="topic-name"
+          [placeholder]="t('formExamples.topic')"
+          class="w-full"
+          #topicName="ngModel"
+          [attr.aria-invalid]="(topicName.touched || topicForm.submitted) && !name.trim()"
+          aria-describedby="topic-name-error"
           name="name"
           [(ngModel)]="name"
           required
           maxlength="100"
           [disabled]="busy()"
       /></label>
+      @if ((topicName.touched || topicForm.submitted) && !name.trim()) {
+        <p id="topic-name-error" class="text-xs text-[var(--color-danger-600)]" role="alert">
+          {{ t('admin.common.requiredError') }}
+        </p>
+      }
       <label class="grid gap-2 text-sm" for="topic-name-en"
         >{{ t('adminTopics.nameEn')
         }}<input
@@ -236,9 +255,10 @@
         }}<textarea
           pTextarea
           id="topic-description"
+          [placeholder]="t('formExamples.description')"
           name="description"
           [(ngModel)]="description"
-          rows="3"
+          rows="2"
           maxlength="500"
           [disabled]="busy()"
         ></textarea>
@@ -255,7 +275,7 @@
           (click)="showEditor.set(false)"
         >
           {{ t('adminTopics.cancel') }}</button
-        ><button pButton type="submit" [disabled]="busy() || !name.trim()">
+        ><button pButton type="submit" [disabled]="busy()">
           {{ t('adminTopics.save') }}
         </button>
       </div>

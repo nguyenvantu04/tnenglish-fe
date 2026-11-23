@@ -8,7 +8,6 @@ export interface DictationSentenceRequest {
   transcript: string;
 }
 
-
 export interface AdminDictationLessonUpdateRequest {
   title?: string;
   description?: string;
@@ -42,7 +41,7 @@ export interface AdminDictationLessonResponse {
   id: number;
   title: string;
   description: string | null;
-  youtubeUrl: string;
+  youtubeUrl: string | null;
   audioUrl: string | null;
   thumbnailUrl: string | null;
   level: DictationLevel;

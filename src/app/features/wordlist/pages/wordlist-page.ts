@@ -11,6 +11,7 @@ import {
 import { DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { NavigationEnd, Router } from '@angular/router';
+import { PageNavigation, pageIndex } from '../../../shared/navigation/page-navigation';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { Subject, Subscription, debounceTime, filter } from 'rxjs';
 import { AuthService } from '../../../core/services/auth.service';
@@ -44,8 +45,16 @@ type PracticePhase = 'idle' | 'loading' | 'question' | 'revealed' | 'done' | 'em
 
 @Component({
   selector: 'app-wordlist-page',
+  providers: [PageNavigation],
   standalone: true,
-  imports: [FormsModule, DatePipe, TranslocoDirective, StrokeIcon, HomeSidebarComponent, WordCaptureDirective],
+  imports: [
+    FormsModule,
+    DatePipe,
+    TranslocoDirective,
+    StrokeIcon,
+    HomeSidebarComponent,
+    WordCaptureDirective,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './wordlist-page.html',
 })
@@ -55,6 +64,7 @@ export class WordlistPage {
   private readonly auth = inject(AuthService);
   private readonly authNavigation = inject(AuthNavigationService);
   private readonly router = inject(Router);
+  private readonly navigation = inject(PageNavigation);
   private readonly toast = inject(ToastService);
   private readonly transloco = inject(TranslocoService);
   private readonly audio = inject(StudyAudio);
@@ -118,19 +128,30 @@ export class WordlistPage {
 
   private readonly keywordInput$ = new Subject<string>();
   private request?: Subscription;
+  private practiceRequest?: Subscription;
 
   constructor() {
+    this.navigation.panel('add', this.addOpen, false);
+    this.navigation.panel('edit', this.editingId, null);
+    this.navigation.panel('practice', this.practicePhase, 'idle');
+    this.navigation.watch((params) => {
+      this.keyword.set(params['keyword'] ?? '');
+      this.status.set(this.statusTabs.includes(params['status']) ? params['status'] : 'ALL');
+      this.source.set(this.sourceOptions.includes(params['source']) ? params['source'] : 'ALL');
+      this.sort.set(params['sort'] === 'ALPHABETICAL' ? 'ALPHABETICAL' : 'RECENT');
+      this.page.set(pageIndex(params['page']));
+    });
     const navSub = this.router.events
       .pipe(filter((e) => e instanceof NavigationEnd))
       .subscribe(() => this.drawerOpen.set(false));
     const kwSub = this.keywordInput$.pipe(debounceTime(300)).subscribe((value) => {
-      this.keyword.set(value);
-      this.page.set(0);
+      this.navigateFilters({ keyword: value.trim() || null, page: null });
     });
     this.destroyRef.onDestroy(() => {
       navSub.unsubscribe();
       kwSub.unsubscribe();
       this.request?.unsubscribe();
+      this.practiceRequest?.unsubscribe();
     });
 
     // Tải lại khi bộ lọc/trang/đăng nhập đổi.
@@ -203,25 +224,26 @@ export class WordlistPage {
     this.keywordInput$.next(value);
   }
 
+  private navigateFilters(params: Record<string, string | number | null>): void {
+    this.navigation.update(params);
+  }
+
   setStatus(value: WordlistStatusFilter): void {
-    this.status.set(value);
-    this.page.set(0);
+    this.navigateFilters({ status: value === 'ALL' ? null : value, page: null });
   }
 
   setSource(value: SavedWordSource | 'ALL'): void {
-    this.source.set(value);
-    this.page.set(0);
+    this.navigateFilters({ source: value === 'ALL' ? null : value, page: null });
   }
 
   setSort(value: WordlistSort): void {
-    this.sort.set(value);
-    this.page.set(0);
+    this.navigateFilters({ sort: value === 'RECENT' ? null : value, page: null });
   }
 
   goPage(delta: number): void {
     const next = this.page() + delta;
     if (next < 0 || next >= this.totalPages()) return;
-    this.page.set(next);
+    this.navigateFilters({ page: next || null });
   }
 
   // ===== Thêm thủ công =====
@@ -263,7 +285,9 @@ export class WordlistPage {
           this.adding.set(false);
           this.toast.error(
             this.transloco.translate(
-              error.domainCode === 'WORDLIST_FULL' ? 'wordlist.errors.full' : 'wordlist.errors.save',
+              error.domainCode === 'WORDLIST_FULL'
+                ? 'wordlist.errors.full'
+                : 'wordlist.errors.save',
             ),
           );
         },
@@ -302,7 +326,9 @@ export class WordlistPage {
           this.busyId.set(null);
           this.editingId.set(null);
           this.replace(updated);
-          this.toast.success(this.transloco.translate('wordlist.toast.updated', { word: updated.word }));
+          this.toast.success(
+            this.transloco.translate('wordlist.toast.updated', { word: updated.word }),
+          );
         },
         error: () => {
           this.busyId.set(null);
@@ -333,7 +359,9 @@ export class WordlistPage {
   remove(word: SavedWordDto): void {
     const ok =
       typeof window === 'undefined' ||
-      window.confirm(this.transloco.translate('wordlist.actions.confirmDelete', { word: word.word }));
+      window.confirm(
+        this.transloco.translate('wordlist.actions.confirmDelete', { word: word.word }),
+      );
     if (!ok) return;
     this.busyId.set(word.id);
     this.api.remove(word.id).subscribe({
@@ -341,7 +369,8 @@ export class WordlistPage {
         this.busyId.set(null);
         this.store.forget(word.word);
         this.toast.success(this.transloco.translate('wordlist.toast.deleted', { word: word.word }));
-        if (this.words().length === 1 && this.page() > 0) this.page.update((p) => p - 1);
+        if (this.words().length === 1 && this.page() > 0)
+          this.navigateFilters({ page: this.page() - 1 || null });
         else this.reload();
       },
       error: () => {
@@ -364,8 +393,10 @@ export class WordlistPage {
     this.practicePhase.set('loading');
     this.practiceIndex.set(0);
     this.practiceCorrect.set(0);
-    this.api.practice(10).subscribe({
+    this.practiceRequest?.unsubscribe();
+    this.practiceRequest = this.api.practice(10).subscribe({
       next: (items) => {
+        if (this.practicePhase() === 'idle') return;
         this.practiceWords.set(items);
         this.practicePhase.set(items.length ? 'question' : 'empty');
       },
@@ -400,8 +431,8 @@ export class WordlistPage {
 
   exitPractice(): void {
     const changed = this.practicePhase() === 'done' || this.practiceIndex() > 0;
+    this.practiceRequest?.unsubscribe();
     this.practicePhase.set('idle');
-    this.practiceWords.set([]);
     if (changed) this.reload();
   }
 }

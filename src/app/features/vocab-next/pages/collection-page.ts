@@ -25,7 +25,18 @@ import {
 @Component({
   selector: 'app-vocab-collection',
   standalone: true,
-  imports: [NgTemplateOutlet, RouterLink, StrokeIcon, TranslocoDirective, ButtonModule, CardModule, TableModule, SelectModule, FormsModule, TagModule],
+  imports: [
+    NgTemplateOutlet,
+    RouterLink,
+    StrokeIcon,
+    TranslocoDirective,
+    ButtonModule,
+    CardModule,
+    TableModule,
+    SelectModule,
+    FormsModule,
+    TagModule,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './collection-page.html',
 })
@@ -94,7 +105,7 @@ export class CollectionPage {
               this.collection.set(card);
               this.slug.set(card.slug);
               // vocabulary-service PageBounds rejects size > 50 as INVALID_PAGE (422).
-              return this.api.wordSets(card.id, requestedPage, 50);
+              return this.api.wordSets(card.id, requestedPage, 50, query.get('level'));
             }),
             map((page) => ({ ok: true as const, page })),
             catchError((error: VocabularyApiError) => of({ ok: false as const, error })),
@@ -111,6 +122,8 @@ export class CollectionPage {
         }
         this.wordSetItems.set(result.page.items);
         this.updateGroups();
+        const group = this.route.snapshot.queryParamMap.get('group');
+        this.activeGroup.set(this.groups().some((item) => item.key === group) ? group : null);
         this.page.set(result.page.page);
         this.hasNext.set(result.page.hasNext);
         this.hasPrevious.set(result.page.hasPrevious);
@@ -135,18 +148,30 @@ export class CollectionPage {
     );
   }
   startSet(): WordSetDto | null {
-    return this.orderedSets().find(set => set.wordCount > 0) ?? null;
+    return this.orderedSets().find((set) => set.wordCount > 0) ?? null;
   }
   browseContext() {
     const query = this.route.snapshot.queryParamMap;
     const page = Number(query.get('browsePage') ?? 0);
-    return { keyword: query.get('keyword'), category: query.get('category'), topic: query.get('topic'), level: query.get('level'), page: Number.isSafeInteger(page) && page >= 0 ? page : 0 };
+    return {
+      keyword: query.get('keyword'),
+      category: query.get('category'),
+      topic: query.get('topic'),
+      level: query.get('level'),
+      page: Number.isSafeInteger(page) && page >= 0 ? page : 0,
+    };
   }
   loginNext(): string {
     const slug = this.slug() || this.route.snapshot.paramMap.get('slug') || '';
     return slug ? `/vocab/${encodeURIComponent(slug)}` : '/vocab';
   }
   readonly lessonOrder = unitNumber;
+  lessonNumber(set: WordSetDto, index: number): string {
+    return String(unitNumber(set, index)).padStart(2, '0');
+  }
+  hasWords(set: WordSetDto): boolean {
+    return set.wordCount > 0;
+  }
   visibleDescription(card: CollectionCardDto): string | null {
     return visibleCatalogDescription(card.description, card.totalWords);
   }
@@ -164,6 +189,14 @@ export class CollectionPage {
   reload(): void {
     this.refresh$.next();
   }
+  setGroup(group: string | null): void {
+    void this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: { group: group || null },
+      queryParamsHandling: 'merge',
+    });
+  }
+
   setPage(page: number): void {
     void this.router.navigate([], {
       relativeTo: this.route,

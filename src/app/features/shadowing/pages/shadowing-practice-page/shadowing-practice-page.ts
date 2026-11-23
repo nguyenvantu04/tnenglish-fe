@@ -13,6 +13,7 @@ import {
 } from '@angular/core';
 import { Title } from '@angular/platform-browser';
 import { ActivatedRoute, Router } from '@angular/router';
+import { NavigationHistory } from '../../../../shared/navigation/navigation-history';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { CommonModule } from '@angular/common';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -75,6 +76,7 @@ const PLAYBACK_MODE_KEY = 'tnenglish.shadowing.playbackMode';
 export class ShadowingPracticePageComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
+  private readonly navigationHistory = inject(NavigationHistory);
   private readonly transloco = inject(TranslocoService);
   private readonly title = inject(Title);
   private readonly destroyRef = inject(DestroyRef);
@@ -676,7 +678,7 @@ export class ShadowingPracticePageComponent implements OnInit {
   }
 
   goBack(): void {
-    this.router.navigate(['/home/shadowing']);
+    this.navigationHistory.parent('/home/shadowing');
   }
 
   private readStoredPlaybackMode(): PlaybackMode {

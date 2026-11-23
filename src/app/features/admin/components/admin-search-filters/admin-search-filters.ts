@@ -14,12 +14,16 @@ export interface AdminActiveFilterChip {
   standalone: true,
   imports: [TranslocoDirective, FormsModule, StrokeIcon],
   templateUrl: './admin-search-filters.html',
-  host: { class: 'block mb-5' },
+  host: {
+    class: 'block',
+    '[class.mb-5]': '!compact()',
+  },
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class AdminSearchFiltersComponent {
   private static nextId = 0;
   readonly searchInputId = `admin-search-${AdminSearchFiltersComponent.nextId++}`;
+  readonly compact = input(false);
   readonly title = input('');
   readonly description = input('');
   readonly searchPlaceholder = input('');

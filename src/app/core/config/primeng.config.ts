@@ -4,6 +4,41 @@ import Aura from '@primeuix/themes/aura';
 
 /** PrimeNG owns control borders/focus; do not wrap its controls in `.field`. */
 export const tnEnglishThemeTokens = {
+  components: {
+    button: {
+      colorScheme: {
+        light: {
+          root: {
+            secondary: {
+              background: 'var(--color-surface-muted)',
+              hoverBackground: 'var(--color-brand-50)',
+              activeBackground: 'var(--color-brand-100)',
+              borderColor: 'var(--color-outline)',
+              hoverBorderColor: 'var(--color-brand-600)',
+              activeBorderColor: 'var(--color-brand-700)',
+              color: 'var(--color-on-surface)',
+              hoverColor: 'var(--color-brand-700)',
+              activeColor: 'var(--color-brand-700)',
+            },
+          },
+          outlined: {
+            primary: {
+              borderColor: 'var(--color-brand-600)',
+              color: 'var(--color-brand-600)',
+              hoverBackground: 'var(--color-brand-50)',
+              activeBackground: 'var(--color-brand-100)',
+            },
+            secondary: {
+              borderColor: 'var(--color-outline)',
+              color: 'var(--color-on-surface)',
+              hoverBackground: 'var(--color-surface-muted)',
+              activeBackground: 'var(--color-brand-50)',
+            },
+          },
+        },
+      },
+    },
+  },
   semantic: {
     primary: {
       50: 'var(--color-brand-50)',

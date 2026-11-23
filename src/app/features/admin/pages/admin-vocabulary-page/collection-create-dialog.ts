@@ -13,7 +13,12 @@ import {
 import { DOCUMENT } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { TranslocoDirective } from '@jsverse/transloco';
-import { NgOptionComponent, NgSelectComponent } from '@ng-select/ng-select';
+import {
+  NgOptionComponent,
+  NgSelectComponent,
+  NgLabelTemplateDirective,
+  NgOptionTemplateDirective,
+} from '@ng-select/ng-select';
 import { DialogModule } from 'primeng/dialog';
 import { ButtonModule } from 'primeng/button';
 import { StrokeIcon } from '../../../../shared/components/stroke-icon/stroke-icon';
@@ -33,6 +38,8 @@ export interface CollectionCreationRequest extends AdminCollectionCreateDraft {
     TranslocoDirective,
     NgSelectComponent,
     NgOptionComponent,
+    NgLabelTemplateDirective,
+    NgOptionTemplateDirective,
     DropdownDefaultsDirective,
     DialogModule,
     ButtonModule,
@@ -42,6 +49,7 @@ export interface CollectionCreationRequest extends AdminCollectionCreateDraft {
   template: `
     <ng-container *transloco="let t">
       <p-dialog
+        styleClass="collection-create-preview"
         [visible]="visible()"
         (visibleChange)="!$event && close.emit()"
         (onShow)="resetScroll()"
@@ -95,6 +103,9 @@ export interface CollectionCreationRequest extends AdminCollectionCreateDraft {
                 </button>
               </div>
             }
+            <p class="text-xs text-[var(--color-on-surface-muted)]">
+              {{ t('adminVocab.collections.requiredHint') }}
+            </p>
             <div>
               <label for="admin-create-collection-name" class="mb-2 block font-medium"
                 >{{ t('adminVocab.collectionName') }}
@@ -103,6 +114,7 @@ export interface CollectionCreationRequest extends AdminCollectionCreateDraft {
               <input
                 id="admin-create-collection-name"
                 name="collectionName"
+                [placeholder]="t('adminVocab.collections.namePlaceholder')"
                 class="field-control w-full"
                 [(ngModel)]="name"
                 (ngModelChange)="nameError.set(false)"
@@ -130,9 +142,10 @@ export interface CollectionCreationRequest extends AdminCollectionCreateDraft {
               <textarea
                 id="admin-create-collection-description"
                 name="description"
+                [placeholder]="t('adminVocab.collections.descriptionPlaceholder')"
                 class="field-control w-full resize-y"
                 [(ngModel)]="description"
-                rows="3"
+                rows="2"
                 maxlength="1000"
                 [disabled]="locked()"
               ></textarea>
@@ -148,13 +161,20 @@ export interface CollectionCreationRequest extends AdminCollectionCreateDraft {
                   name="level"
                   [items]="levelOptions"
                   [(ngModel)]="level"
-                  [clearable]="true"
+                  [clearable]="false"
                   [searchable]="false"
                   [disabled]="locked()"
-                  [placeholder]="t('adminVocab.collections.unclassified')"
-                />
+                  [placeholder]="t('levelPolicy.multi')"
+                >
+                  <ng-template ng-label-tmp let-item="item">{{
+                    item === 'MULTI' ? t('levelPolicy.multi') : item
+                  }}</ng-template>
+                  <ng-template ng-option-tmp let-item="item">{{
+                    item === 'MULTI' ? t('levelPolicy.multi') : item
+                  }}</ng-template>
+                </ng-select>
                 <p class="mt-2 text-xs leading-5 text-[var(--color-on-surface-muted)]">
-                  {{ t('adminVocab.collections.levelHint') }}
+                  {{ t('levelPolicy.hint') }}
                 </p>
               </div>
               <div>
@@ -185,7 +205,10 @@ export interface CollectionCreationRequest extends AdminCollectionCreateDraft {
               </div>
             </div>
             <fieldset [disabled]="locked()">
-              <legend class="mb-3 font-medium">{{ t('adminVocab.accessRequired') }}</legend>
+              <legend class="mb-3 font-medium">
+                {{ t('adminVocab.collections.accessLabel') }}
+                <span class="text-[var(--color-danger-600)]" aria-hidden="true">*</span>
+              </legend>
               <div class="grid grid-cols-2 items-stretch gap-3">
                 @for (plan of plans; track plan.value) {
                   <label
@@ -244,11 +267,11 @@ export interface CollectionCreationRequest extends AdminCollectionCreateDraft {
                     <button
                       type="button"
                       role="tab"
-                      class="flex flex-1 items-center justify-center gap-2 rounded-lg py-2 text-xs font-semibold transition-all focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--color-brand-500)]"
+                      class="flex min-h-10 min-w-0 flex-1 items-center justify-center gap-2 rounded-lg border px-2 py-2 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--color-brand-500)] disabled:cursor-not-allowed disabled:opacity-50"
                       [class]="
                         coverMode() === 'upload'
-                          ? 'bg-[var(--color-surface-bright)] text-[var(--color-brand-700)] shadow-xs'
-                          : 'bg-transparent text-[var(--color-on-surface-muted)] hover:text-[var(--color-on-surface)]'
+                          ? 'border-[var(--color-brand-400)] bg-[var(--color-brand-100)] text-[var(--color-brand-700)]'
+                          : 'border-transparent bg-transparent text-[var(--color-on-surface-muted)] hover:bg-[var(--color-surface-bright)] hover:text-[var(--color-on-surface)]'
                       "
                       [attr.aria-selected]="coverMode() === 'upload'"
                       [disabled]="locked()"
@@ -260,11 +283,11 @@ export interface CollectionCreationRequest extends AdminCollectionCreateDraft {
                     <button
                       type="button"
                       role="tab"
-                      class="flex flex-1 items-center justify-center gap-2 rounded-lg py-2 text-xs font-semibold transition-all focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--color-brand-500)]"
+                      class="flex min-h-10 min-w-0 flex-1 items-center justify-center gap-2 rounded-lg border px-2 py-2 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--color-brand-500)] disabled:cursor-not-allowed disabled:opacity-50"
                       [class]="
                         coverMode() === 'url'
-                          ? 'bg-[var(--color-surface-bright)] text-[var(--color-brand-700)] shadow-xs'
-                          : 'bg-transparent text-[var(--color-on-surface-muted)] hover:text-[var(--color-on-surface)]'
+                          ? 'border-[var(--color-brand-400)] bg-[var(--color-brand-100)] text-[var(--color-brand-700)]'
+                          : 'border-transparent bg-transparent text-[var(--color-on-surface-muted)] hover:bg-[var(--color-surface-bright)] hover:text-[var(--color-on-surface)]'
                       "
                       [attr.aria-selected]="coverMode() === 'url'"
                       [disabled]="locked()"
@@ -434,7 +457,7 @@ export class CollectionCreateDialog {
   readonly coverFile = signal<File | null>(null);
   readonly preview = signal<string | null>(null);
   readonly checkingCover = signal(false);
-  readonly levelOptions = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'];
+  readonly levelOptions = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2', 'MULTI'];
   readonly plans = [
     { value: 'FREE', label: 'adminVocab.accessFree', hint: 'adminVocab.collections.freeHint' },
     {
@@ -446,7 +469,7 @@ export class CollectionCreateDialog {
   name = '';
   description = '';
   access: 'FREE' | 'PREMIUM' = 'FREE';
-  level: string | null = null;
+  level: string | null = 'MULTI';
   published = false;
   coverUrl = '';
   private readonly document = inject(DOCUMENT);
@@ -470,7 +493,7 @@ export class CollectionCreateDialog {
     this.name = '';
     this.description = '';
     this.access = 'FREE';
-    this.level = null;
+    this.level = 'MULTI';
     this.published = false;
     this.coverUrl = '';
     this.nameError.set(false);

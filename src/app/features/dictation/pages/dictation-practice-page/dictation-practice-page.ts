@@ -11,6 +11,8 @@ import {
   ViewChild,
 } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { NavigationHistory } from '../../../../shared/navigation/navigation-history';
+import { PageNavigation } from '../../../../shared/navigation/page-navigation';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CommonModule } from '@angular/common';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
@@ -65,7 +67,7 @@ export interface TypingSlot {
 
 @Component({
   selector: 'app-dictation-practice-page',
-  providers: [ActiveStudyTracker],
+  providers: [ActiveStudyTracker, PageNavigation],
   standalone: true,
   imports: [
     StrokeIcon,
@@ -84,6 +86,7 @@ export interface TypingSlot {
 export class DictationPracticePageComponent {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
+  private readonly navigationHistory = inject(NavigationHistory);
   private readonly dictationService = inject(DictationService);
   private readonly title = inject(Title);
   private readonly transloco = inject(TranslocoService);
@@ -452,6 +455,10 @@ export class DictationPracticePageComponent {
   );
 
   constructor() {
+    const navigation = inject(PageNavigation);
+    navigation.panel('shortcuts', this.isShortcutsModalOpen, false);
+    navigation.panel('reset', this.isResetConfirmOpen, false);
+    navigation.panel('reveal', this.isRevealConfirmOpen, false);
     effect(() => {
       const lesson = this.lesson();
       if (lesson)
@@ -1660,7 +1667,7 @@ export class DictationPracticePageComponent {
   }
 
   goBackToList(): void {
-    this.router.navigate(['/home/dictation']);
+    this.navigationHistory.parent('/home/dictation');
   }
 
   formatTime(seconds: number): string {

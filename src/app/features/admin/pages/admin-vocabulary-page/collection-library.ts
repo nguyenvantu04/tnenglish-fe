@@ -12,7 +12,7 @@ import {
 import { DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
-import { MenuModule } from 'primeng/menu';
+import { VocabularyRowActions } from './vocabulary-row-actions';
 import { MenuItem } from 'primeng/api';
 import { EMPTY, catchError, concatMap, expand, from, of, reduce, switchMap, tap } from 'rxjs';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -26,27 +26,27 @@ type Column = 'lessons' | 'words' | 'level' | 'status' | 'updated';
 @Component({
   selector: 'app-admin-collection-library',
   standalone: true,
-  imports: [FormsModule, TranslocoDirective, MenuModule, StrokeIcon, DatePipe],
+  imports: [FormsModule, TranslocoDirective, VocabularyRowActions, StrokeIcon, DatePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div *transloco="let t" class="space-y-4">
       <section
-        class="grid grid-cols-1 gap-4 sm:grid-cols-3"
+        class="grid grid-cols-3 divide-x divide-[var(--hairline)] rounded-2xl border border-[var(--hairline)] bg-[var(--color-surface-bright)]"
         [attr.aria-label]="t('adminVocab.collections.metrics')"
         [attr.aria-busy]="metricsLoading()"
       >
         @for (metric of metricCards(); track metric.label) {
-          <div
-            class="rounded-2xl border border-[var(--hairline)] bg-[var(--color-surface-bright)] p-4 shadow-[var(--shadow-admin-surface)] sm:p-6"
-          >
+          <div class="min-w-0 p-4">
             <div class="flex items-center justify-between gap-3">
-              <p class="text-sm text-[var(--color-on-surface-muted)]">{{ t(metric.label) }}</p>
+              <p class="text-xs sm:text-sm text-[var(--color-on-surface-muted)]">
+                {{ t(metric.label) }}
+              </p>
               <span
-                class="grid h-8 w-8 place-items-center rounded-lg bg-[var(--color-brand-50)] text-[var(--color-brand-600)]"
+                class="hidden h-8 w-8 place-items-center rounded-lg bg-[var(--color-surface-muted)] text-[var(--color-on-surface-muted)] sm:grid"
                 ><app-stroke-icon [name]="metric.icon" iconClass="h-4 w-4"
               /></span>
             </div>
-            <p class="mt-3 font-display text-3xl font-semibold tabular-nums">
+            <p class="mt-2 font-display text-2xl font-semibold tabular-nums">
               {{
                 metricsLoading()
                   ? t('adminVocab.collections.unavailable')
@@ -62,13 +62,10 @@ type Column = 'lessons' | 'words' | 'level' | 'status' | 'updated';
         </p>
       }
       <div class="flex flex-wrap items-center justify-between gap-3">
-        <div class="flex flex-1 flex-wrap items-center gap-2 min-w-[280px]">
+        <div class="min-w-0 w-full flex-1 sm:min-w-64">
           <ng-content select="[toolbarSearch]" />
         </div>
         <div class="flex items-center gap-3">
-          <p class="hidden sm:block text-xs text-[var(--color-on-surface-muted)]">
-            {{ t('adminVocab.collections.selectionScope') }}
-          </p>
           <details class="relative">
             <summary
               class="flex min-h-10 cursor-pointer list-none items-center gap-2 rounded-xl border border-[var(--color-outline)] bg-[var(--color-surface-bright)] px-3 text-sm font-medium hover:bg-[var(--color-surface)] transition-colors"
@@ -107,10 +104,7 @@ type Column = 'lessons' | 'words' | 'level' | 'status' | 'updated';
             >
               {{ selected().size }}
             </span>
-            <p
-              class="text-xs font-semibold text-[var(--color-on-surface)]"
-              role="status"
-            >
+            <p class="text-xs font-semibold text-[var(--color-on-surface)]" role="status">
               {{ t('adminVocab.collections.selected', { count: selected().size }) }}
             </p>
           </div>
@@ -176,7 +170,10 @@ type Column = 'lessons' | 'words' | 'level' | 'status' | 'updated';
           </thead>
           <tbody class="divide-y divide-[var(--hairline)]">
             @for (row of rows(); track row.id) {
-              <tr [class]="selected().has(row.id) ? 'bg-[var(--color-brand-50)]' : ''">
+              <tr
+                class="hover:bg-[var(--color-surface)]"
+                [class]="selected().has(row.id) ? 'bg-[var(--color-brand-50)]' : ''"
+              >
                 <td class="p-4">
                   <input
                     type="checkbox"
@@ -236,7 +233,7 @@ type Column = 'lessons' | 'words' | 'level' | 'status' | 'updated';
                 }
                 @if (visible().has('level')) {
                   <td class="whitespace-nowrap p-4 text-xs">
-                    {{ row.level || t('adminVocab.collections.unclassified') }}
+                    {{ !row.level || row.level === 'MULTI' ? t('levelPolicy.multi') : row.level }}
                   </td>
                 }
                 @if (visible().has('status')) {
@@ -264,21 +261,11 @@ type Column = 'lessons' | 'words' | 'level' | 'status' | 'updated';
                   </td>
                 }
                 <td class="p-4 text-right">
-                  <p-menu
-                    #rowMenu
-                    [popup]="true"
-                    appendTo="body"
-                    [model]="rowActions(row)"
-                  /><button
-                    type="button"
-                    class="relative inline-flex h-8 w-8 items-center justify-center rounded-lg text-[var(--color-on-surface-muted)] before:absolute before:-inset-1 hover:bg-[var(--color-surface-muted)] disabled:opacity-50"
-                    [attr.aria-label]="t('adminVocab.collections.rowActions', { name: row.name })"
-                    aria-haspopup="menu"
+                  <app-vocabulary-row-actions
+                    [actions]="rowActions(row)"
+                    [label]="t('adminVocab.collections.rowActions', { name: row.name })"
                     [disabled]="busy() || working()"
-                    (click)="rowMenu.toggle($event)"
-                  >
-                    <app-stroke-icon name="more-horizontal" iconClass="h-5 w-5" />
-                  </button>
+                  />
                 </td>
               </tr>
             } @empty {
@@ -306,7 +293,7 @@ export class CollectionLibrary {
   readonly refresh = output<void>();
   readonly workingChange = output<boolean>();
   readonly columns: Column[] = ['lessons', 'words', 'level', 'status', 'updated'];
-  readonly visible = signal(new Set<Column>(this.columns));
+  readonly visible = signal(new Set<Column>(['lessons', 'words', 'level', 'status']));
   readonly emptySelection = new Set<number>();
   readonly selected = signal(new Set<number>());
   readonly brokenCovers = signal(new Set<number>());
