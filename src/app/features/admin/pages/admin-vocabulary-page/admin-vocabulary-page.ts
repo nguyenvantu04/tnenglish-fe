@@ -71,7 +71,6 @@ import {
 } from '../../components/admin-search-filters/admin-search-filters';
 
 import { FileUploadComponent } from '../../../../shared/components/file-upload/file-upload.component';
-import { groupWordSets, showGroupChrome } from '../../../vocab-next/catalog/group-word-sets';
 
 @Component({
   selector: 'app-admin-vocabulary-page',
@@ -306,160 +305,69 @@ import { groupWordSets, showGroupChrome } from '../../../vocab-next/catalog/grou
             @if (setsLoading() && !setRows()) {
               <p class="py-4 text-sm" role="status">{{ t('adminTopics.loading') }}</p>
             } @else {
-              @if (hasLessonGroups()) {
-                @for (group of lessonGroups(); track group.key) {
-                  <div class="py-3">
-                    <div class="mb-2 flex items-center justify-between">
-                      <p class="font-display text-sm font-semibold text-[var(--color-brand-600)]">
-                        {{ group.label }}
-                      </p>
-                      <span class="rounded-full bg-[var(--color-surface-muted)] px-2 py-0.5 text-xs font-semibold tabular-nums text-[var(--color-on-surface-muted)]">
-                        {{ group.items.length }} {{ t('adminVocab.workspace.lessons') }}
-                      </span>
-                    </div>
-                    @for (row of group.items; track row.id) {
-                      <p-card styleClass="my-2"
-                        ><h3 class="break-words font-semibold">{{ row.name }}</h3>
-                        <p class="break-words text-sm text-[var(--color-on-surface-muted)]">
-                          {{ row.description }}
-                        </p>
-                        <div class="mt-3 flex justify-end">
-                          <app-vocabulary-row-actions
-                            [actions]="lessonActions(row)"
-                            [label]="t('adminVocab.workspace.rowActions', { name: row.name })"
-                            [disabled]="saving() || opening() !== null"
-                          />
-                        </div>
-                      </p-card>
-                    }
-                  </div>
-                }
-              } @else {
-                @for (row of setRows()?.items ?? []; track row.id) {
-                  <p-card styleClass="my-3"
-                    ><h3 class="break-words font-semibold">{{ row.name }}</h3>
-                    <p class="break-words text-sm text-[var(--color-on-surface-muted)]">
-                      {{ row.description }}
-                    </p>
-                    <div class="mt-3 flex justify-end">
-                      <app-vocabulary-row-actions
-                        [actions]="lessonActions(row)"
-                        [label]="t('adminVocab.workspace.rowActions', { name: row.name })"
-                        [disabled]="saving() || opening() !== null"
-                      />
-                    </div>
-                  </p-card>
-                } @empty {
-                  <p class="py-4 text-sm">{{ t('adminVocab.noWordSets') }}</p>
-                }
-              }
-            }
-          </div>
-          @if (hasLessonGroups()) {
-            <div class="hidden space-y-6 sm:block">
-              @for (group of lessonGroups(); track group.key) {
-                <div class="space-y-3">
-                  <div class="flex items-center justify-between border-b border-[var(--hairline)] pb-2 pt-1">
-                    <div class="flex items-center gap-2">
-                      <span class="inline-flex h-6 w-6 items-center justify-center rounded-lg bg-[var(--color-brand-50)] text-[var(--color-brand-600)]">
-                        <app-stroke-icon name="book" iconClass="h-3.5 w-3.5" />
-                      </span>
-                      <h3 class="font-display text-base font-semibold text-[var(--color-on-surface)]">
-                        {{ group.label }}
-                      </h3>
-                    </div>
-                    <span class="rounded-full bg-[var(--color-surface-muted)] px-2.5 py-0.5 text-xs font-semibold tabular-nums text-[var(--color-on-surface-muted)]">
-                      {{ group.items.length }} {{ t('adminVocab.workspace.lessons') }}
-                    </span>
-                  </div>
-                  <p-table
-                    class="block overflow-hidden rounded-2xl border border-[var(--hairline)] bg-[var(--color-surface-bright)]"
-                    [value]="group.items"
-                    [loading]="setsLoading()"
-                    [scrollable]="true"
-                  >
-                    <ng-template #header
-                      ><tr>
-                        <th>{{ t('adminVocab.wordSetName') }}</th>
-                        <th>{{ t('adminVocab.collectionDescription') }}</th>
-                        <th>{{ t('adminVocab.actions') }}</th>
-                      </tr></ng-template
-                    >
-                    <ng-template #body let-row
-                      ><tr>
-                        <td class="font-medium">
-                          <button
-                            type="button"
-                            class="text-left font-semibold hover:text-[var(--color-brand-600)]"
-                            [disabled]="saving() || mediaBusy()"
-                            (click)="browseUnitWords(setCollectionId()!, row)"
-                          >
-                            {{ row.name }}
-                          </button>
-                        </td>
-                        <td>
-                          <p class="max-w-md text-sm text-[var(--color-on-surface-muted)]">
-                            {{ row.description }}
-                          </p>
-                        </td>
-                        <td>
-                          <app-vocabulary-row-actions
-                            [actions]="lessonActions(row)"
-                            [label]="t('adminVocab.workspace.rowActions', { name: row.name })"
-                            [disabled]="saving() || opening() !== null"
-                          />
-                        </td></tr
-                    ></ng-template>
-                  </p-table>
-                </div>
-              }
-            </div>
-          } @else {
-            <p-table
-              class="hidden overflow-hidden rounded-2xl border border-[var(--hairline)] bg-[var(--color-surface-bright)] sm:block"
-              [value]="setRows()?.items ?? []"
-              [loading]="setsLoading()"
-              [scrollable]="true"
-            >
-              <ng-template #header
-                ><tr>
-                  <th>{{ t('adminVocab.wordSetName') }}</th>
-                  <th>{{ t('adminVocab.collectionDescription') }}</th>
-                  <th>{{ t('adminVocab.actions') }}</th>
-                </tr></ng-template
-              >
-              <ng-template #body let-row
-                ><tr>
-                  <td class="font-medium">
-                    <button
-                      type="button"
-                      class="text-left font-semibold hover:text-[var(--color-brand-600)]"
-                      [disabled]="saving() || mediaBusy()"
-                      (click)="browseUnitWords(setCollectionId()!, row)"
-                    >
-                      {{ row.name }}
-                    </button>
-                  </td>
-                  <td>
-                    <p class="max-w-md text-sm text-[var(--color-on-surface-muted)]">
-                      {{ row.description }}
-                    </p>
-                  </td>
-                  <td>
+              @for (row of setRows()?.items ?? []; track row.id) {
+                <p-card styleClass="my-3"
+                  ><h3 class="break-words font-semibold">{{ row.name }}</h3>
+                  <p class="break-words text-sm text-[var(--color-on-surface-muted)]">
+                    {{ row.description }}
+                  </p>
+                  <div class="mt-3 flex justify-end">
                     <app-vocabulary-row-actions
                       [actions]="lessonActions(row)"
                       [label]="t('adminVocab.workspace.rowActions', { name: row.name })"
                       [disabled]="saving() || opening() !== null"
                     />
-                  </td></tr
-              ></ng-template>
-              <ng-template #emptymessage
-                ><tr>
-                  <td colspan="3">{{ t('adminVocab.noWordSets') }}</td>
-                </tr></ng-template
-              >
-            </p-table>
-          }
+                  </div>
+                </p-card>
+              } @empty {
+                <p class="py-4 text-sm">{{ t('adminVocab.noWordSets') }}</p>
+              }
+            }
+          </div>
+          <p-table
+            class="hidden overflow-hidden rounded-2xl border border-[var(--hairline)] bg-[var(--color-surface-bright)] sm:block"
+            [value]="setRows()?.items ?? []"
+            [loading]="setsLoading()"
+            [scrollable]="true"
+          >
+            <ng-template #header
+              ><tr>
+                <th class="w-1/3">{{ t('adminVocab.wordSetName') }}</th>
+                <th>{{ t('adminVocab.collectionDescription') }}</th>
+                <th class="w-24 text-right">{{ t('adminVocab.actions') }}</th>
+              </tr></ng-template
+            >
+            <ng-template #body let-row
+              ><tr>
+                <td class="font-medium">
+                  <button
+                    type="button"
+                    class="text-left font-semibold hover:text-[var(--color-brand-600)]"
+                    [disabled]="saving() || mediaBusy()"
+                    (click)="browseUnitWords(setCollectionId()!, row)"
+                  >
+                    {{ row.name }}
+                  </button>
+                </td>
+                <td>
+                  <p class="max-w-md text-sm text-[var(--color-on-surface-muted)]">
+                    {{ row.description }}
+                  </p>
+                </td>
+                <td>
+                  <app-vocabulary-row-actions
+                    [actions]="lessonActions(row)"
+                    [label]="t('adminVocab.workspace.rowActions', { name: row.name })"
+                    [disabled]="saving() || opening() !== null"
+                  />
+                </td></tr
+            ></ng-template>
+            <ng-template #emptymessage
+              ><tr>
+                <td colspan="3">{{ t('adminVocab.noWordSets') }}</td>
+              </tr></ng-template
+            >
+          </p-table>
           @if (setRows(); as result) {
             <footer class="bg-[var(--color-surface-bright)]">
               <app-admin-pagination
@@ -679,7 +587,7 @@ import { groupWordSets, showGroupChrome } from '../../../vocab-next/catalog/grou
               {{ current.draft.name }}
             </p>
             <p-tablist
-              [hidden]="editorPanel() === 'words' || editorPanel() === 'import'"
+              [hidden]="true"
               [attr.aria-label]="t('adminVocab.editWordSet')"
             >
               @for (panel of editorPanels; track panel.key) {
@@ -727,28 +635,48 @@ import { groupWordSets, showGroupChrome } from '../../../vocab-next/catalog/grou
                       [disabled]="saving() || conflict() || mediaBusy()"
                     ></textarea>
                   </label>
-                  <div class="flex flex-wrap gap-2">
-                    <button
-                      pButton
-                      type="submit"
-                      [disabled]="saving() || conflict() || !current.draft.name.trim()"
-                    >
-                      {{ t('adminVocab.save') }}
-                    </button>
+                  @if (current.collectionLevel && current.collectionLevel !== 'MULTI') {
+                    <div class="flex items-center gap-2.5 rounded-xl border border-[var(--hairline)] bg-[var(--color-surface)] px-3.5 py-2.5">
+                      <span class="rounded-full border border-[var(--color-brand-200)] bg-[var(--color-brand-50)] px-2.5 py-0.5 text-xs font-bold text-[var(--color-brand-700)]">
+                        {{ current.collectionLevel }}
+                      </span>
+                      <span class="text-xs text-[var(--color-on-surface-muted)]">
+                        {{ t('levelPolicy.inherited') }}
+                      </span>
+                    </div>
+                  }
+                  <div class="flex items-center justify-between border-t border-[var(--hairline)] pt-3 mt-2">
                     <button
                       pButton
                       type="button"
                       [outlined]="true"
-                      [disabled]="saving() || mediaBusy()"
-                      (click)="closeWordSet(false)"
+                      severity="danger"
+                      data-admin-delete-empty-set
+                      [disabled]="saving() || conflict() || mediaBusy()"
+                      (click)="requestSetDeletion()"
                     >
-                      {{ t('adminVocab.cancel') }}
+                      <app-stroke-icon name="delete" iconClass="h-4 w-4" />
+                      {{ t('adminVocab.deleteEmptySet') }}
                     </button>
-                    @if (conflict()) {
-                      <button pButton type="button" (click)="openWordSet(current.id)">
-                        {{ t('adminVocab.reload') }}
+                    <div class="flex items-center gap-2">
+                      <button
+                        pButton
+                        type="button"
+                        [outlined]="true"
+                        [disabled]="saving() || mediaBusy()"
+                        (click)="closeWordSet(false)"
+                      >
+                        {{ t('adminVocab.cancel') }}
                       </button>
-                    }
+                      <button
+                        pButton
+                        type="submit"
+                        class="bg-[var(--color-brand-500)] text-white hover:bg-[var(--color-brand-600)]"
+                        [disabled]="saving() || conflict() || !current.draft.name.trim()"
+                      >
+                        {{ t('adminVocab.save') }}
+                      </button>
+                    </div>
                   </div>
                 </form> </p-tabpanel
               ><p-tabpanel value="import">
@@ -844,214 +772,6 @@ import { groupWordSets, showGroupChrome } from '../../../vocab-next/catalog/grou
                     </button>
                   }
                 </section> </p-tabpanel
-              ><p-tabpanel value="organization">
-                <section class="mt-4 space-y-3" [attr.aria-label]="t('adminVocab.setGroup')">
-                  <p
-                    id="admin-set-group-notice"
-                    class="text-sm text-[var(--color-on-surface-muted)]"
-                  >
-                    {{ t('adminVocab.setGroupNotice') }}
-                  </p>
-                  <button
-                    [hidden]="!!groupEditor()"
-                    pButton
-                    type="button"
-                    [outlined]="true"
-                    data-admin-load-set-group
-                    [disabled]="saving() || conflict() || groupLoading()"
-                    (click)="loadWordSetGroup()"
-                  >
-                    {{ t('adminVocab.loadSetGroup') }}
-                  </button>
-                  @if (groupEditor(); as group) {
-                    <form
-                      class="grid gap-3"
-                      aria-describedby="admin-set-group-notice"
-                      (ngSubmit)="saveWordSetGroup()"
-                    >
-                      <label class="grid gap-2" for="admin-set-group-key"
-                        ><span
-                          >{{ t('adminVocab.groupKey') }}
-                          <span class="text-[var(--color-danger-600)]" aria-hidden="true"
-                            >*</span
-                          ></span
-                        >
-                        <input
-                          pInputText
-                          id="admin-set-group-key"
-                          name="groupKey"
-                          [(ngModel)]="group.draft.groupKey"
-                          required
-                          maxlength="80"
-                          [disabled]="saving() || conflict() || groupLoading()"
-                        />
-                      </label>
-                      <label class="grid gap-2" for="admin-set-group-label"
-                        ><span
-                          >{{ t('adminVocab.groupLabel') }}
-                          <span class="text-[var(--color-danger-600)]" aria-hidden="true"
-                            >*</span
-                          ></span
-                        >
-                        <input
-                          pInputText
-                          id="admin-set-group-label"
-                          name="groupLabel"
-                          [(ngModel)]="group.draft.groupLabel"
-                          required
-                          maxlength="120"
-                          [disabled]="saving() || conflict() || groupLoading()"
-                        />
-                      </label>
-                      <label class="grid gap-2" for="admin-set-group-order"
-                        >{{ t('adminVocab.groupOrder') }}
-                        <input
-                          pInputText
-                          id="admin-set-group-order"
-                          name="groupOrder"
-                          type="number"
-                          min="-2147483648"
-                          max="2147483647"
-                          step="1"
-                          class="tabular-nums"
-                          [(ngModel)]="group.draft.groupSortOrder"
-                          [disabled]="saving() || conflict() || groupLoading()"
-                        />
-                      </label>
-                      <div class="flex flex-wrap gap-2">
-                        <button
-                          pButton
-                          type="submit"
-                          data-admin-save-set-group
-                          [disabled]="
-                            saving() || conflict() || groupLoading() || !validExplicitGroup()
-                          "
-                        >
-                          {{ t('adminVocab.saveSetGroup') }}
-                        </button>
-                        <button
-                          pButton
-                          type="button"
-                          [outlined]="true"
-                          data-admin-auto-set-group
-                          [disabled]="saving() || conflict() || groupLoading()"
-                          (click)="saveWordSetGroup(true)"
-                        >
-                          {{ t('adminVocab.autoSetGroup') }}
-                        </button>
-                      </div>
-                    </form>
-                  }
-                </section>
-                <section class="mt-4 space-y-3" [attr.aria-label]="t('adminVocab.setLevel')">
-                  <p class="text-sm text-[var(--color-on-surface-muted)]">
-                    {{ t('levelPolicy.hint') }}
-                    @if (current.collectionLevel && current.collectionLevel !== 'MULTI') {
-                      {{ current.collectionLevel }} · {{ t('levelPolicy.inherited') }}
-                    }
-                  </p>
-                  <button
-                    [hidden]="
-                      !!levelEditor() ||
-                      (!!current.collectionLevel && current.collectionLevel !== 'MULTI')
-                    "
-                    pButton
-                    type="button"
-                    [outlined]="true"
-                    data-admin-load-set-level
-                    [disabled]="saving() || conflict() || levelLoading()"
-                    (click)="loadWordSetLevel()"
-                  >
-                    {{ t('adminVocab.loadSetLevel') }}
-                  </button>
-                  @if (levelEditor(); as level) {
-                    <form class="grid gap-3" (ngSubmit)="saveWordSetLevel()">
-                      <fieldset [disabled]="saving() || conflict() || levelLoading()">
-                        <legend class="mb-2 font-semibold">{{ t('adminVocab.setLevel') }}</legend>
-                        <div class="flex flex-wrap gap-4">
-                          <label class="flex items-center gap-2" for="admin-set-level-none">
-                            <p-radiobutton
-                              inputId="admin-set-level-none"
-                              name="setLevel"
-                              [value]="null"
-                              [(ngModel)]="level.draft.cefrLevel"
-                              [disabled]="saving() || conflict() || levelLoading()"
-                            />{{ t('adminVocab.noSetLevel') }}
-                          </label>
-                          @for (value of cefrLevels; track value) {
-                            <label
-                              class="flex items-center gap-2"
-                              [for]="'admin-set-level-' + value"
-                            >
-                              <p-radiobutton
-                                [inputId]="'admin-set-level-' + value"
-                                name="setLevel"
-                                [value]="value"
-                                [(ngModel)]="level.draft.cefrLevel"
-                                [disabled]="saving() || conflict() || levelLoading()"
-                              />{{ value }}
-                            </label>
-                          }
-                        </div>
-                      </fieldset>
-                      <button
-                        pButton
-                        type="submit"
-                        data-admin-save-set-level
-                        [disabled]="saving() || conflict() || levelLoading()"
-                      >
-                        {{ t('adminVocab.saveSetLevel') }}
-                      </button>
-                    </form>
-                  }
-                </section>
-                <div
-                  class="mt-4 space-y-2"
-                  role="group"
-                  [attr.aria-label]="t('adminVocab.moveSet')"
-                >
-                  <p class="text-sm text-[var(--color-on-surface-muted)]">
-                    {{ t('adminVocab.moveSetNotice') }}
-                  </p>
-                  <div class="flex flex-wrap gap-2">
-                    <button
-                      pButton
-                      type="button"
-                      [outlined]="true"
-                      data-admin-move-set="UP"
-                      [disabled]="saving() || conflict() || mediaBusy()"
-                      (click)="moveWordSet('UP')"
-                    >
-                      {{ t('adminVocab.moveSetUp') }}
-                    </button>
-                    <button
-                      pButton
-                      type="button"
-                      [outlined]="true"
-                      data-admin-move-set="DOWN"
-                      [disabled]="saving() || conflict() || mediaBusy()"
-                      (click)="moveWordSet('DOWN')"
-                    >
-                      {{ t('adminVocab.moveSetDown') }}
-                    </button>
-                  </div>
-                </div>
-                <div class="mt-4 space-y-2">
-                  <p class="text-sm text-[var(--color-on-surface-muted)]">
-                    {{ t('adminVocab.deleteEmptySetNotice') }}
-                  </p>
-                  <button
-                    pButton
-                    type="button"
-                    [outlined]="true"
-                    severity="danger"
-                    data-admin-delete-empty-set
-                    [disabled]="saving() || conflict() || mediaBusy()"
-                    (click)="requestSetDeletion()"
-                  >
-                    {{ t('adminVocab.deleteEmptySet') }}
-                  </button>
-                </div> </p-tabpanel
               ><p-tabpanel value="words">
                 <form
                   class="grid gap-4"
@@ -1589,76 +1309,6 @@ import { groupWordSets, showGroupChrome } from '../../../vocab-next/catalog/grou
                       {{ current.draft.level }} · {{ t('levelPolicy.inherited') }}
                     </p>
                   }
-                  <fieldset class="grid gap-4 rounded-xl border border-[var(--hairline)] p-4">
-                    <legend class="px-1 font-semibold">{{ t('adminVocab.setGroup') }}</legend>
-                    <label class="flex items-center gap-2" for="admin-create-set-explicit">
-                      <input
-                        id="admin-create-set-explicit"
-                        type="checkbox"
-                        name="explicitGroup"
-                        [(ngModel)]="newSetExplicitGroup"
-                        [disabled]="saving() || conflict()"
-                      />
-                      {{ t('adminVocab.workspace.explicitGroup') }}
-                    </label>
-                    @if (newSetExplicitGroup) {
-                      <p class="text-xs text-[var(--color-on-surface-muted)]">
-                        {{ t('adminVocab.setGroupNotice') }}
-                      </p>
-                      <label class="grid gap-2" for="admin-create-group-key"
-                        ><span
-                          >{{ t('adminVocab.groupKey') }}
-                          <span class="text-[var(--color-danger-600)]" aria-hidden="true"
-                            >*</span
-                          ></span
-                        >
-                        <input
-                          pInputText
-                          id="admin-create-group-key"
-                          name="createGroupKey"
-                          [(ngModel)]="newSetGroupKey"
-                          required
-                          maxlength="80"
-                          [disabled]="saving() || conflict()"
-                        />
-                      </label>
-                      <label class="grid gap-2" for="admin-create-group-label"
-                        ><span
-                          >{{ t('adminVocab.groupLabel') }}
-                          <span class="text-[var(--color-danger-600)]" aria-hidden="true"
-                            >*</span
-                          ></span
-                        >
-                        <input
-                          pInputText
-                          id="admin-create-group-label"
-                          name="createGroupLabel"
-                          [(ngModel)]="newSetGroupLabel"
-                          required
-                          maxlength="120"
-                          [disabled]="saving() || conflict()"
-                        />
-                      </label>
-                      <label class="grid gap-2" for="admin-create-group-order"
-                        >{{ t('adminVocab.groupOrder') }}
-                        <input
-                          pInputText
-                          id="admin-create-group-order"
-                          name="createGroupOrder"
-                          type="number"
-                          step="1"
-                          min="-2147483648"
-                          max="2147483647"
-                          [(ngModel)]="newSetGroupOrder"
-                          [disabled]="saving() || conflict()"
-                        />
-                      </label>
-                    } @else {
-                      <p class="text-xs text-[var(--color-on-surface-muted)]">
-                        {{ t('adminVocab.autoSetGroup') }}
-                      </p>
-                    }
-                  </fieldset>
                   <button
                     pButton
                     type="submit"
@@ -1850,14 +1500,6 @@ export class AdminVocabularyPage {
   private readonly levelReadSource = signal<AdminWordSetContent | null>(null);
   readonly cefrLevels = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'];
   readonly collectionLevels = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2', 'MULTI'];
-  readonly lessonGroups = computed(() => {
-    const items = (this.setRows()?.items ?? []) as any[];
-    return groupWordSets(
-      items,
-      this.transloco.translate('vocabNext.collection.missingGroup') || 'Chưa nhóm',
-    );
-  });
-  readonly hasLessonGroups = computed(() => showGroupChrome(this.lessonGroups()));
   readonly levelEditor = computed(() => {
     const state = this.levelState();
     return state && state.source === this.wordSet() ? state.value : null;
@@ -1893,7 +1535,6 @@ export class AdminVocabularyPage {
   readonly creatingSet = signal(false);
   readonly editorPanels = [
     { key: 'details' as const, label: 'vocabNext.redesign.editorDetails' },
-    { key: 'organization' as const, label: 'adminVocab.workspace.organization' },
   ];
   readonly creatingCollection = signal(false);
   readonly collectionCreateUncertain = signal(false);
@@ -3484,17 +3125,6 @@ export class AdminVocabularyPage {
     const name = this.newSetName.trim();
     const description = this.newSetDescription.trim();
     if (!name || name.length > 200 || description.length > 500) return;
-    if (
-      this.newSetExplicitGroup &&
-      (!this.newSetGroupKey.trim() ||
-        !this.newSetGroupLabel.trim() ||
-        this.newSetGroupKey.trim() === 'missing' ||
-        /^(cefr:|topic:)/.test(this.newSetGroupKey.trim()) ||
-        (this.newSetGroupOrder !== null && !Number.isInteger(this.newSetGroupOrder)))
-    ) {
-      this.error.set('adminVocab.setGroupRejected');
-      return;
-    }
     this.saving.set(true);
     this.error.set(null);
     this.write = this.api
@@ -3503,9 +3133,9 @@ export class AdminVocabularyPage {
         name,
         description: description || null,
         cefrLevel: this.newSetLevel,
-        groupKey: this.newSetExplicitGroup ? this.newSetGroupKey.trim() : null,
-        groupLabel: this.newSetExplicitGroup ? this.newSetGroupLabel.trim() : null,
-        groupSortOrder: this.newSetExplicitGroup ? this.newSetGroupOrder : null,
+        groupKey: null,
+        groupLabel: null,
+        groupSortOrder: null,
       })
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
