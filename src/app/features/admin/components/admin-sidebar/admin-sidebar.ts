@@ -34,6 +34,7 @@ const NAV_ITEMS: readonly NavItem[] = [
   { icon: 'users', labelKey: 'admin.nav.users', route: '/admin/users' },
   { icon: 'vocabSets', labelKey: 'adminVocab.title', route: '/admin/vocabulary' },
   { icon: 'dictation', labelKey: 'admin.nav.dictation', route: '/admin/dictation' },
+  { icon: 'dictation', labelKey: 'admin.nav.speaking', route: '/admin/speaking' },
   { icon: 'categories', labelKey: 'adminTopics.title', route: '/admin/topics' },
 ];
 

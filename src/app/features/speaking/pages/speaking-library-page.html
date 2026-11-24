@@ -1,0 +1,68 @@
+<div class="flex h-[100dvh] w-full overflow-hidden bg-[var(--color-surface)]" *transloco="let t">
+  <app-home-sidebar [mobileOpen]="drawer()" (closeMobile)="drawer.set(false)" />
+  <main class="min-w-0 flex-1 overflow-y-auto">
+    <div class="learner-page">
+      <header class="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+        <div class="flex min-w-0 items-start gap-3">
+          <button
+            type="button"
+            (click)="drawer.set(true)"
+            class="mt-1 grid h-10 w-10 shrink-0 place-items-center rounded-lg border border-[var(--hairline)] bg-[var(--color-surface-bright)] text-[var(--color-on-surface)] lg:hidden"
+            [attr.aria-label]="t('sidebar.openMenu')"
+            [attr.aria-expanded]="drawer()"
+          >
+            <app-stroke-icon name="list" iconClass="h-5 w-5" />
+          </button>
+          <div class="min-w-0">
+            <p class="text-xs text-[var(--color-on-surface-muted)]">{{ t('sidebar.practice') }}</p>
+            <h1 class="mt-1 font-display text-2xl font-semibold">{{ t('speaking.title') }}</h1>
+            <p class="mt-2 max-w-prose text-sm text-[var(--color-on-surface-muted)]">
+              {{ t('speaking.subtitle') }}
+            </p>
+          </div>
+        </div>
+        <div class="flex shrink-0 items-center gap-3">
+          <a
+            routerLink="history"
+            class="whitespace-nowrap text-sm font-semibold text-[var(--color-brand-600)]"
+            >{{ t('speaking.history') }}</a
+          >
+          <app-language-switcher />
+        </div>
+      </header>
+      @if (options(); as options) {
+        <p class="mt-4 text-sm">
+          {{ t('speaking.quota', { remaining: options.remainingSeconds / 60 }) }}
+        </p>
+        <p class="mt-1 text-xs text-[var(--color-on-surface-muted)]">
+          {{ t('speaking.directLimit') }}
+        </p>
+      }
+      @if (openSession(); as session) {
+        <a
+          class="mt-4 block rounded-lg border border-[var(--color-outline)] p-4"
+          [routerLink]="['sessions', session.id]"
+          >{{ t('speaking.resume') }}: {{ session.title }}</a
+        >
+      }
+      @if (error()) {
+        <p class="mt-6 text-sm" role="alert">{{ t('speaking.loadError') }}</p>
+      }
+      @if (!scenarios().length && !error()) {
+        <p class="mt-6 text-sm text-[var(--color-on-surface-muted)]">{{ t('speaking.empty') }}</p>
+      }
+      <section class="learner-grid mt-6">
+        @for (item of scenarios(); track item.id) {
+          <a
+            class="block rounded-lg border border-[var(--color-outline)] p-4 focus-visible:outline focus-visible:outline-2"
+            [routerLink]="['scenarios', item.id]"
+          >
+            <p class="text-xs">{{ item.level }}</p>
+            <h2 class="mt-2 font-semibold">{{ item.title }}</h2>
+            <p class="mt-2 text-sm text-[var(--color-on-surface-muted)]">{{ item.summary }}</p>
+          </a>
+        }
+      </section>
+    </div>
+  </main>
+</div>

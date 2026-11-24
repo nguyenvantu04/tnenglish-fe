@@ -1,0 +1,103 @@
+<div class="flex h-[100dvh] overflow-hidden bg-[var(--color-surface)]" *transloco="let t">
+  <app-home-sidebar [mobileOpen]="drawer()" (closeMobile)="drawer.set(false)" />
+  <main class="min-w-0 flex-1 overflow-y-auto">
+    <div class="learner-page">
+      @if (item(); as item) {
+        <div class="flex items-start justify-between gap-3">
+          <div class="flex min-w-0 items-start gap-3">
+            <button
+              type="button"
+              (click)="drawer.set(true)"
+              class="grid h-10 w-10 shrink-0 place-items-center rounded-lg border border-[var(--hairline)] bg-[var(--color-surface-bright)] lg:hidden"
+              [attr.aria-label]="t('sidebar.openMenu')"
+              [attr.aria-expanded]="drawer()"
+            >
+              <app-stroke-icon name="list" iconClass="h-5 w-5" />
+            </button>
+            <div class="min-w-0">
+              <a routerLink="/home/speaking" class="inline-block text-sm">{{
+                t('speaking.back')
+              }}</a>
+              <h1 class="mt-1 font-display text-2xl font-semibold">{{ item.title }}</h1>
+            </div>
+          </div>
+          <app-language-switcher class="shrink-0" />
+        </div>
+        <p class="mt-2 text-sm">{{ item.level }} · {{ item.learnerRole }}</p>
+        <p class="mt-3 max-w-prose text-base leading-6">{{ item.background }}</p>
+        <ul class="mt-4 list-disc pl-5 text-base">
+          @for (goal of item.goals; track goal) {
+            <li>{{ goal }}</li>
+          }
+        </ul>
+        <form class="mt-6 grid max-w-xl gap-4" (ngSubmit)="create()">
+          <div>
+            <label for="speaking-duration" class="mb-1 block text-sm">{{
+              t('speaking.duration')
+            }}</label>
+            <ng-select
+              labelForId="speaking-duration"
+              class="tabular-nums"
+              [clearable]="false"
+              [searchable]="false"
+              [ngModel]="duration()"
+              (ngModelChange)="duration.set($event)"
+              name="duration"
+              [disabled]="busy()"
+            >
+              <ng-option [value]="300">5</ng-option><ng-option [value]="600">10</ng-option
+              ><ng-option [value]="900">15</ng-option>
+            </ng-select>
+          </div>
+          <div>
+            <label for="speaking-support" class="mb-1 block text-sm">{{
+              t('speaking.support')
+            }}</label>
+            <ng-select
+              labelForId="speaking-support"
+              [clearable]="false"
+              [searchable]="false"
+              [ngModel]="support()"
+              (ngModelChange)="support.set($event)"
+              name="support"
+              [disabled]="busy()"
+            >
+              <ng-option value="MINIMAL">{{ t('speaking.minimal') }}</ng-option
+              ><ng-option value="HINTS">{{ t('speaking.hints') }}</ng-option>
+            </ng-select>
+          </div>
+          <label class="flex gap-2 text-sm"
+            ><input
+              type="checkbox"
+              [ngModel]="adult()"
+              (ngModelChange)="adult.set($event)"
+              name="adult"
+            />{{ t('speaking.adult') }}</label
+          >
+          <label class="flex gap-2 text-sm"
+            ><input
+              type="checkbox"
+              [ngModel]="consent()"
+              (ngModelChange)="consent.set($event)"
+              name="consent"
+            />{{ t('speaking.consent') }}</label
+          >
+          @if (options()?.newSessionsEnabled) {
+            <button
+              class="w-fit rounded-md bg-[var(--color-brand-600)] px-4 py-2 text-sm font-semibold text-white"
+              type="submit"
+              [disabled]="busy()"
+            >
+              {{ t('speaking.prepare') }}
+            </button>
+          } @else {
+            <p class="text-sm">{{ t('speaking.sessionsDisabled') }}</p>
+          }
+        </form>
+      }
+      @if (error()) {
+        <p class="mt-4 text-sm" role="alert">{{ t('speaking.' + error()) }}</p>
+      }
+    </div>
+  </main>
+</div>

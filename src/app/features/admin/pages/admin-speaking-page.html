@@ -1,0 +1,41 @@
+<section class="grid gap-6 p-4" *transloco="let t">
+  <header>
+    <h1 class="font-display text-2xl font-semibold text-[var(--color-on-surface)]">{{ t('adminSpeaking.title') }}</h1>
+    <p class="mt-1 text-sm text-[var(--color-on-surface-muted)]">{{ t('adminSpeaking.help') }}</p>
+  </header>
+  @if (operations(); as ops) {
+    <dl class="grid gap-2 text-sm text-[var(--color-on-surface)] sm:grid-cols-3">
+      <div><dt>{{ t('adminSpeaking.catalog') }}</dt><dd>{{ ops['catalogEnabled'] ? t('adminSpeaking.enabled') : t('adminSpeaking.disabled') }}</dd></div>
+      <div><dt>{{ t('adminSpeaking.realtime') }}</dt><dd>{{ ops['realtimeConfigured'] ? t('adminSpeaking.enabled') : t('adminSpeaking.disabled') }}</dd></div>
+      <div><dt>{{ t('adminSpeaking.turnBased') }}</dt><dd>{{ ops['turnBasedConfigured'] ? t('adminSpeaking.enabled') : t('adminSpeaking.disabled') }}</dd></div>
+    </dl>
+  }
+  <form class="grid max-w-3xl gap-3" (ngSubmit)="save()">
+    <label class="text-sm" for="speaking-title">{{ t('adminSpeaking.fields.title') }}<input id="speaking-title" class="field-control mt-1" name="title" [(ngModel)]="draft.title" /></label>
+    <label class="text-sm" for="speaking-summary">{{ t('adminSpeaking.fields.summary') }}<textarea id="speaking-summary" class="field-control mt-1" name="summary" [(ngModel)]="draft.summary"></textarea></label>
+    <label class="text-sm" for="speaking-level">{{ t('adminSpeaking.fields.level') }}
+      <select id="speaking-level" class="field-control mt-1" name="level" [(ngModel)]="draft.level"><option>A1</option><option>A2</option><option>B1</option><option>B2</option></select>
+    </label>
+    <label class="text-sm" for="speaking-learner">{{ t('adminSpeaking.fields.learner') }}<input id="speaking-learner" class="field-control mt-1" name="learner" [(ngModel)]="draft.learnerRole" /></label>
+    <label class="text-sm" for="speaking-partner">{{ t('adminSpeaking.fields.partner') }}<input id="speaking-partner" class="field-control mt-1" name="partner" [(ngModel)]="draft.partnerRole" /></label>
+    <label class="text-sm" for="speaking-background">{{ t('adminSpeaking.fields.background') }}<textarea id="speaking-background" class="field-control mt-1" name="background" [(ngModel)]="draft.background"></textarea></label>
+    <label class="text-sm" for="speaking-opening">{{ t('adminSpeaking.fields.opening') }}<textarea id="speaking-opening" class="field-control mt-1" name="opening" [(ngModel)]="draft.opening"></textarea></label>
+    <label class="text-sm" for="speaking-goals">{{ t('adminSpeaking.fields.goals') }}<textarea id="speaking-goals" class="field-control mt-1" name="goals" [(ngModel)]="draft.goalsText"></textarea></label>
+    <label class="text-sm" for="speaking-topics">{{ t('adminSpeaking.fields.topics') }}<input id="speaking-topics" class="field-control mt-1" name="topics" [(ngModel)]="draft.topicIds" /></label>
+    <button class="h-8 w-fit rounded-md bg-[var(--color-brand-600)] px-3 text-sm text-white" type="submit" [disabled]="saving()">{{ saving() ? t('adminSpeaking.saving') : t('adminSpeaking.saveDraft') }}</button>
+  </form>
+  @if (error()) { <p role="alert">{{ t('adminSpeaking.errors.' + error()) }}</p> }
+  <ul class="divide-y divide-[var(--color-outline)]">
+    @for (item of items(); track item.id) {
+      <li class="flex flex-wrap items-center justify-between gap-2 py-3 text-sm">
+        <span>{{ item.title }} · {{ item.level }} · {{ item.status }} · v{{ item.publishedVersion ?? '-' }}</span>
+        <span>
+          <button class="mr-2 h-8 rounded-md border border-[var(--color-outline)] px-3" type="button" (click)="edit(item)">{{ t('adminSpeaking.edit') }}</button>
+          <button class="mr-2 h-8 rounded-md border border-[var(--color-outline)] px-3" type="button" (click)="publish(item.id)">{{ t('adminSpeaking.publish') }}</button>
+          <button class="mr-2 h-8 rounded-md border border-[var(--color-outline)] px-3" type="button" (click)="clone(item.id)">{{ t('adminSpeaking.clone') }}</button>
+          <button class="h-8 rounded-md border border-[var(--color-outline)] px-3" type="button" (click)="archive(item.id)">{{ t('adminSpeaking.archive') }}</button>
+        </span>
+      </li>
+    }
+  </ul>
+</section>

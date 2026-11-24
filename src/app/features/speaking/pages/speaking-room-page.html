@@ -1,0 +1,57 @@
+<main class="min-h-[100dvh] bg-[var(--color-surface)] p-4 sm:p-6" *transloco="let t">
+  @if (session(); as session) {
+    <header class="flex items-center justify-between gap-3">
+      <div><p class="text-xs">{{ session.level }} · {{ session.mode }}</p><h1 class="font-display text-xl font-semibold">{{ session.title }}</h1></div>
+      <p class="text-sm" role="status">{{ t('speaking.phase.' + (effectiveMode() === 'TURN_BASED' ? 'TURN_BASED' : coordinator.phase())) }} · {{ coordinator.syncState() }}</p>
+    </header>
+    @if (session.status === 'IN_PROGRESS') { <p class="mt-2 text-sm tabular-nums" role="timer">{{ t('speaking.remaining') }}: {{ remainingSeconds() }}s</p> }
+    <div class="mt-2 h-2 w-full rounded bg-[var(--color-surface-muted)]" aria-hidden="true"><div class="h-2 rounded bg-[var(--color-brand-600)]" [style.width.%]="coordinator.level()"></div></div>
+    <section class="mt-4 space-y-3">
+      @for (turn of turns(); track turn.id) {
+        <p class="max-w-prose text-sm" appWordCapture captureSource="SPEAKING" [captureRef]="session.id">
+          <strong>{{ turn.role }}</strong> <span class="text-xs">{{ turn.inputMode }}</span><br />{{ turn.text }}
+          @if (turn.learnerCorrection) { <span class="block text-xs">{{ t('speaking.corrected') }}: {{ turn.learnerCorrection }}</span> }
+          @if (turn.role === 'USER') { <button class="mt-1 h-8 rounded-md border px-3 text-xs" type="button" (click)="selectedTurn.set(turn.id)">{{ t('speaking.correction') }}</button> }
+          @if (turn.interrupted) { <em>{{ t('speaking.interrupted') }}</em> }
+        </p>
+      }
+      @for (turn of coordinator.turns(); track turn.id) { <p class="text-sm text-[var(--color-on-surface-muted)]">{{ turn.role }}: {{ turn.text }}</p> }
+    </section>
+    <footer class="sticky bottom-0 mt-6 max-h-[65dvh] overflow-y-auto border-t border-[var(--color-outline)] bg-[var(--color-surface)] p-3">
+      @if (session.status === 'READY') { <button class="rounded-md bg-[var(--color-brand-600)] px-4 py-2 text-sm text-white" type="button" [disabled]="busy()" (click)="start()">{{ t('speaking.start') }}</button> }
+      @if (session.status === 'IN_PROGRESS') { <button class="ml-2 h-8 rounded-md border border-[var(--color-outline)] px-3 text-sm" type="button" [disabled]="busy()" (click)="recover()">{{ t('speaking.recover') }}</button> }
+      @if (effectiveMode() === 'REALTIME' && session.status === 'IN_PROGRESS') {
+        <button class="relative mr-2 h-8 rounded-md border px-3 text-sm before:-inset-2" type="button" [attr.aria-pressed]="coordinator.muted()" (click)="coordinator.toggleMute()">{{ t('speaking.mute') }}</button>
+      }
+      @if (effectiveMode() === 'TURN_BASED' && session.status === 'IN_PROGRESS') {
+        <button class="mr-2 h-8 rounded-md border px-3 text-sm" type="button" [disabled]="busy() || recording() !== 'idle'" [attr.aria-label]="t('speaking.record')" (click)="record()">{{ t('speaking.record') }}</button>
+        <button class="mr-2 h-8 rounded-md border px-3 text-sm" type="button" (click)="stopRecord()">{{ t('speaking.stopRecord') }}</button>
+        <p class="my-2 text-xs" role="status">{{ t('speaking.recordState.' + recording()) }}</p>
+        <label class="mt-2 block text-xs" for="typed-turn">{{ t('speaking.typedLabel') }}
+          <textarea id="typed-turn" class="field-control mt-1 w-full" [ngModel]="text()" (ngModelChange)="text.set($event)" [disabled]="busy() || hasPendingAnswer()"></textarea>
+        </label>
+        <button class="mr-2 mt-2 h-8 rounded-md border px-3 text-sm" type="button" [disabled]="busy() || recording() !== 'idle'" (click)="submit('TEXT')">{{ t('speaking.sendText') }}</button>
+        @if (preview()) {
+          <label class="mt-2 block text-xs" for="stt-preview">{{ t('speaking.preview') }}
+            <textarea id="stt-preview" class="field-control mt-1 w-full" [ngModel]="preview()" (ngModelChange)="preview.set($event)" [disabled]="busy() || hasPendingAnswer()"></textarea>
+          </label>
+          <button class="h-8 rounded-md border px-3 text-sm" type="button" [disabled]="busy() || recording() !== 'idle'" (click)="submit('VOICE')">{{ t('speaking.sendVoice') }}</button>
+        }
+      }
+      @if (hasPendingAnswer()) { <p class="mt-2 text-sm">{{ t('speaking.answerRetry') }}</p><button class="mt-2 h-8 rounded-lg border px-3 text-sm" type="button" [disabled]="busy()" (click)="discardAnswer()">{{ t('speaking.discardAnswer') }}</button> }
+      @if (session.status === 'IN_PROGRESS') { <button class="ml-auto h-8 rounded-lg border px-3 text-sm" type="button" [disabled]="busy()" (click)="finish()">{{ t('speaking.finish') }}</button> }
+      @if (pollingEnded()) { <p class="mt-2 text-sm" role="status">{{ t('speaking.pollingEnded') }}</p> }
+      <button class="ml-3 h-8 rounded-lg border px-3 text-sm" type="button" (click)="refresh()">{{ t('speaking.refreshStatus') }}</button>
+      @if (session.status === 'COMPLETED' || session.status === 'SCORING' || session.status === 'SCORING_FAILED' || session.status === 'FINISHING') { <a class="ml-3 text-sm" [routerLink]="['report']">{{ t('speaking.openReport') }}</a> }
+      @if (selectedTurn()) {
+        <label class="mt-2 block text-xs" for="correction">{{ t('speaking.correction') }}
+          <input id="correction" class="field-control mt-1 w-full" [ngModel]="correction()" (ngModelChange)="correction.set($event)" />
+        </label>
+        <button class="mt-2 h-8 rounded-md border px-3 text-sm" type="button" [disabled]="busy()" (click)="saveCorrection(selectedTurn())">{{ t('speaking.saveCorrection') }}</button>
+      }
+    </footer>
+  }
+  @if (error()) { <p role="alert">{{ t('speaking.' + error()) }}</p> }
+  @if (coordinator.error()) { <p role="alert">{{ t('speaking.' + coordinator.error()) }}</p> }
+  @if (coordinator.syncState() === 'INCOMPLETE') { <p role="status">{{ t('speaking.sync') }}</p> }
+</main>

@@ -1,0 +1,15 @@
+<main class="learner-page" *transloco="let t">
+  <a routerLink=".." class="text-sm">{{ t('speaking.back') }}</a>
+  <h1 class="mt-3 font-display text-2xl font-semibold">{{ t('speaking.history') }}</h1>
+  @if (error()) { <p class="mt-4 text-sm" role="alert">{{ t('speaking.loadError') }}</p> }
+  @if (!error() && !items().length) { <p class="mt-4 text-sm">{{ t('speaking.emptyHistory') }}</p> }
+  <ul class="mt-4 divide-y divide-[var(--color-outline)]">
+    @for (item of items(); track item.id) {
+      <li class="flex items-center justify-between gap-3 py-3 text-sm">
+        <a [routerLink]="['../sessions', item.id]">{{ item.title }} · {{ item.status }}</a>
+        <button class="h-8 rounded-md border px-3" type="button" (click)="remove(item.id)">{{ t('speaking.delete') }}</button>
+      </li>
+    }
+  </ul>
+  @if ((page() + 1) * 20 < total()) { <button class="mt-4 h-8 rounded-md border px-3 text-sm" type="button" (click)="load(page() + 1)">{{ t('speaking.more') }}</button> }
+</main>

@@ -1,0 +1,27 @@
+<main class="learner-page" *transloco="let t">
+  <a routerLink="../.." class="text-sm">{{ t('speaking.back') }}</a>
+  <h1 class="mt-3 font-display text-2xl font-semibold">{{ t('speaking.reportTitle') }}</h1>
+  @if (report(); as report) {
+    <p class="mt-2 text-sm" role="status">{{ t('speaking.reportStatus.' + report.status) }} · {{ report.completeness }}</p>
+    @if (report.status === 'FAILED' && report.retryable) { <button class="mt-3 h-8 rounded-md border px-3 text-sm" type="button" [disabled]="busy()" (click)="retry()">{{ t('speaking.retryReport') }}</button> }
+    <p class="mt-4 max-w-prose text-sm" appWordCapture captureSource="SPEAKING" [captureRef]="id">{{ report.summary }}</p>
+    <p class="mt-3 text-xs text-[var(--color-on-surface-muted)]">{{ t('speaking.reportTranscriptOnly') }}</p>
+    <p class="mt-2 text-xs">{{ t('speaking.noPronunciation') }}</p>
+    @for (item of report.detail?.evidence ?? []; track item.turnId) {
+      <article class="mt-4 border-t border-[var(--color-outline)] pt-3 text-sm">
+        <p class="max-w-prose text-base" appWordCapture captureSource="SPEAKING" [captureRef]="id">{{ item.text }}</p>
+        <p class="mt-1 text-xs text-[var(--color-on-surface-muted)]">{{ t('speaking.noOriginalAudio') }}</p>
+        <p class="mt-1 text-xs">{{ t('speaking.practiceLimit') }}</p>
+        <button class="mt-2 h-8 rounded-lg border px-3 text-sm" type="button" [disabled]="practiceState() === 'pending' || practiceState() === 'recording'" (click)="practice(item.turnId)">{{ t('speaking.practiceAgain') }}</button>
+        @if (practiceTarget() === item.turnId) {
+          <p class="mt-2 text-sm" role="status">{{ t('speaking.practiceState.' + practiceState()) }}</p>
+          @if (practiceState() === 'pending' || practiceState() === 'recording') { <button class="mt-2 h-8 rounded-lg border px-3 text-sm" type="button" (click)="stopPractice()">{{ t('speaking.stopRecord') }}</button> }
+          @if (practiceState() === 'ready') { <button class="mt-2 h-8 rounded-lg border px-3 text-sm" type="button" (click)="listenPractice()">{{ t('speaking.listenLocal') }}</button> }
+        }
+      </article>
+    }
+  }
+  @if (pollingEnded()) { <p class="mt-4 text-sm" role="status">{{ t('speaking.pollingEnded') }}</p> }
+  <button class="mt-4 h-8 rounded-lg border px-3 text-sm" type="button" [disabled]="busy()" (click)="refresh()">{{ t('speaking.refreshStatus') }}</button>
+  @if (error()) { <p class="mt-4 text-sm" role="alert">{{ t('speaking.' + error()) }}</p> }
+</main>
