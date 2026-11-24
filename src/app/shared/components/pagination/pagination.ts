@@ -1,5 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { NgSelectComponent } from '@ng-select/ng-select';
+import { DropdownDefaultsDirective } from '../../directives/dropdown-defaults';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { StrokeIcon } from '../stroke-icon/stroke-icon';
 
@@ -10,6 +12,8 @@ import { StrokeIcon } from '../stroke-icon/stroke-icon';
     TranslocoDirective,
     StrokeIcon,
     FormsModule,
+    NgSelectComponent,
+    DropdownDefaultsDirective,
   ],
   templateUrl: './pagination.html',
   changeDetection: ChangeDetectionStrategy.OnPush,

@@ -76,17 +76,17 @@
       <span class="text-xs font-medium text-[var(--color-on-surface-muted)]">{{
         t('admin.common.pagination.perPage')
       }}</span>
-      <select
-        class="h-9 rounded-lg border border-[var(--hairline-strong)] bg-[var(--color-surface-bright)] px-2.5 text-xs font-semibold tabular-nums text-[var(--color-on-surface)] transition-colors hover:border-[var(--color-brand-400)] focus:border-[var(--color-brand-500)] focus:outline-none"
+      <ng-select
+        class="h-9 w-20 rounded-lg text-xs font-semibold tabular-nums [&_.ng-select-container]:h-9 [&_.ng-select-container]:min-h-9 [&_.ng-select-container]:rounded-lg"
+        dropdownPosition="bottom"
+        [items]="pageSizeOptions()"
         [ngModel]="pageSize()"
-        (ngModelChange)="resize(+$event)"
+        (ngModelChange)="resize($event)"
+        [clearable]="false"
+        [searchable]="false"
         [disabled]="busy()"
-        [attr.aria-label]="t('admin.common.pagination.perPage')"
-      >
-        @for (size of pageSizeOptions(); track size) {
-          <option [value]="size">{{ size }}</option>
-        }
-      </select>
+        [ariaLabel]="t('admin.common.pagination.perPage')"
+      />
     }
   </div>
 </div>
