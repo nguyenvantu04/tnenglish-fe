@@ -32,7 +32,18 @@ export type LearnedSort = 'RECENT' | 'ALPHABETICAL';
 @Component({
   selector: 'app-vocab-learned',
   standalone: true,
-  imports: [RouterLink, FormsModule, SelectModule, CardModule, DataViewModule, SelectButtonModule, StrokeIcon, TranslocoDirective, ButtonModule, PaginationComponent],
+  imports: [
+    RouterLink,
+    FormsModule,
+    SelectModule,
+    CardModule,
+    DataViewModule,
+    SelectButtonModule,
+    StrokeIcon,
+    TranslocoDirective,
+    ButtonModule,
+    PaginationComponent,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './learned-page.html',
 })
@@ -93,7 +104,9 @@ export class LearnedPage {
         const status = params.get('status');
         const sort = params.get('sort');
         const page = Number(params.get('page') ?? 0);
-        this.filter.set(this.filterTabs.some((tab) => tab.key === status) ? status as LearnedFilter : 'ALL');
+        this.filter.set(
+          this.filterTabs.some((tab) => tab.key === status) ? (status as LearnedFilter) : 'ALL',
+        );
         this.sort.set(sort === 'ALPHABETICAL' ? sort : 'RECENT');
         this.page.set(Number.isSafeInteger(page) && page >= 0 ? page : 0);
         this.load();

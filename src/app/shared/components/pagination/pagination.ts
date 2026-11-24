@@ -17,16 +17,20 @@ export class PaginationComponent {
   readonly pageChange = output<number>();
 
   readonly hasTotal = computed(() => this.totalElements() > 0);
-  readonly hasPages = computed(() => this.totalPages() > 1);
+  readonly hasPages = computed(() => this.totalPages() >= 1);
 
   readonly pages = computed(() => {
     const total = this.totalPages();
     const current = this.currentPage();
+    if (total <= 0) return [];
+    if (total === 1) return [0];
     const visible = new Set([0, total - 1, current - 1, current, current + 1]);
-    if (current < 3) [1, 2, 3].forEach(page => visible.add(page));
-    if (current > total - 4) [total - 4, total - 3, total - 2].forEach(page => visible.add(page));
+    if (current < 3) [1, 2, 3].forEach((page) => visible.add(page));
+    if (current > total - 4) [total - 4, total - 3, total - 2].forEach((page) => visible.add(page));
     const result: number[] = [];
-    for (const page of [...visible].filter(page => page >= 0 && page < total).sort((a, b) => a - b)) {
+    for (const page of [...visible]
+      .filter((page) => page >= 0 && page < total)
+      .sort((a, b) => a - b)) {
       const previous = result.at(-1);
       if (previous !== undefined && page - previous > 1) {
         result.push(page - previous === 2 ? previous + 1 : -1);
@@ -37,7 +41,13 @@ export class PaginationComponent {
   });
 
   goTo(page: number): void {
-    if (!this.loading() && Number.isSafeInteger(page) && page >= 0 && page < this.totalPages() && page !== this.currentPage()) {
+    if (
+      !this.loading() &&
+      Number.isSafeInteger(page) &&
+      page >= 0 &&
+      page < this.totalPages() &&
+      page !== this.currentPage()
+    ) {
       this.pageChange.emit(page);
     }
   }

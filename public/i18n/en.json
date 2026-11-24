@@ -2546,7 +2546,16 @@
     "realtime": "Realtime could not connect.",
     "stt": "Speech could not be transcribed.",
     "answer": "This turn could not be saved.",
-    "phase": { "READY": "Ready", "CONNECTING": "Connecting", "LIVE": "Listening", "MUTED": "Muted", "RECONNECTING": "Reconnecting", "TURN_BASED": "Turn-based mode", "FALLBACK_PENDING": "Switching to turn-based mode", "FALLBACK_FAILED": "Turn-based mode unavailable" },
+    "phase": {
+      "READY": "Ready",
+      "CONNECTING": "Connecting",
+      "LIVE": "Listening",
+      "MUTED": "Muted",
+      "RECONNECTING": "Reconnecting",
+      "TURN_BASED": "Turn-based mode",
+      "FALLBACK_PENDING": "Switching to turn-based mode",
+      "FALLBACK_FAILED": "Turn-based mode unavailable"
+    },
     "preview": "Transcript preview. Check it before sending",
     "correction": "Your correction. It does not replace the raw transcript",
     "corrected": "Learner correction",
@@ -2565,12 +2574,29 @@
     "practiceUnavailable": "This browser cannot record a local practice attempt.",
     "practiceHeard": "Your practice was heard locally. It was not saved or scored.",
     "retry": "The report could not be retried.",
-    "reportStatus": { "WAITING": "Waiting for the transcript to close", "UNAVAILABLE": "No report available for this session", "PENDING": "Preparing", "COMPLETED": "Feedback ready", "FAILED": "Not created", "INSUFFICIENT": "Not enough evidence" },
+    "reportStatus": {
+      "WAITING": "Waiting for the transcript to close",
+      "UNAVAILABLE": "No report available for this session",
+      "PENDING": "Preparing",
+      "COMPLETED": "Feedback ready",
+      "FAILED": "Not created",
+      "INSUFFICIENT": "Not enough evidence"
+    },
     "reportTranscriptOnly": "Feedback uses transcript text, not an analysis of pronunciation.",
     "noOriginalAudio": "Original learner audio is not stored. This transcript cannot replay that audio.",
     "listenLocal": "Listen to your local recording",
-    "practiceState": { "idle": "Ready", "pending": "Waiting for microphone permission", "recording": "Recording on this device, up to 20 seconds", "ready": "Local recording ready; leaving this page discards it" },
-    "recordState": { "idle": "Ready to record", "pending": "Waiting for microphone permission", "recording": "Recording, up to 90 seconds", "transcribing": "Sending recording to the configured transcription provider" },
+    "practiceState": {
+      "idle": "Ready",
+      "pending": "Waiting for microphone permission",
+      "recording": "Recording on this device, up to 20 seconds",
+      "ready": "Local recording ready; leaving this page discards it"
+    },
+    "recordState": {
+      "idle": "Ready to record",
+      "pending": "Waiting for microphone permission",
+      "recording": "Recording, up to 90 seconds",
+      "transcribing": "Sending recording to the configured transcription provider"
+    },
     "refreshStatus": "Refresh status",
     "pollingEnded": "Automatic refresh has paused. Refresh manually to check again.",
     "remaining": "Remaining seconds",

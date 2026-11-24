@@ -675,16 +675,14 @@
               }
             </ul>
 
-            @if (totalPages() > 1) {
-              <app-pagination
-                class="mt-8 block"
-                [currentPage]="page()"
-                [totalPages]="totalPages()"
-                [totalElements]="totalElements()"
-                [loading]="loading()"
-                (pageChange)="setPage($event)"
-              />
-            }
+            <app-pagination
+              class="mt-8 block"
+              [currentPage]="page()"
+              [totalPages]="totalPages()"
+              [totalElements]="totalElements()"
+              [loading]="loading()"
+              (pageChange)="setPage($event)"
+            />
           }
         </section>
 

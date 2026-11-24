@@ -16,14 +16,14 @@
           t('common.pagination.summary', {
             page: currentPage() + 1,
             pages: totalPages(),
-            total: totalElements()
+            total: totalElements(),
           })
         }}
       } @else {
         {{
           t('common.pagination.pageSummary', {
             page: currentPage() + 1,
-            pages: totalPages()
+            pages: totalPages(),
           })
         }}
       }

@@ -2543,7 +2543,16 @@
     "realtime": "Chưa kết nối được realtime.",
     "stt": "Chưa nhận dạng được giọng nói.",
     "answer": "Chưa lưu được lượt này.",
-    "phase": { "READY": "Sẵn sàng", "CONNECTING": "Đang kết nối", "LIVE": "Đang nghe", "MUTED": "Mic tắt", "RECONNECTING": "Đang kết nối lại", "TURN_BASED": "Chế độ theo lượt", "FALLBACK_PENDING": "Đang chuyển sang theo lượt", "FALLBACK_FAILED": "Chưa dùng được chế độ theo lượt" },
+    "phase": {
+      "READY": "Sẵn sàng",
+      "CONNECTING": "Đang kết nối",
+      "LIVE": "Đang nghe",
+      "MUTED": "Mic tắt",
+      "RECONNECTING": "Đang kết nối lại",
+      "TURN_BASED": "Chế độ theo lượt",
+      "FALLBACK_PENDING": "Đang chuyển sang theo lượt",
+      "FALLBACK_FAILED": "Chưa dùng được chế độ theo lượt"
+    },
     "preview": "Bản nhận dạng, hãy kiểm tra trước khi gửi",
     "correction": "Bản bạn sửa, không thay transcript gốc",
     "corrected": "Bản người học sửa",
@@ -2562,12 +2571,29 @@
     "practiceUnavailable": "Trình duyệt không hỗ trợ luyện lại bằng microphone.",
     "practiceHeard": "Đã nghe bản tự nói. Không lưu và không chấm điểm.",
     "retry": "Chưa tạo lại được báo cáo.",
-    "reportStatus": { "WAITING": "Đang chốt transcript", "UNAVAILABLE": "Phiên này chưa có báo cáo", "PENDING": "Đang tạo", "COMPLETED": "Đã có nhận xét", "FAILED": "Chưa tạo được", "INSUFFICIENT": "Chưa đủ dữ liệu" },
+    "reportStatus": {
+      "WAITING": "Đang chốt transcript",
+      "UNAVAILABLE": "Phiên này chưa có báo cáo",
+      "PENDING": "Đang tạo",
+      "COMPLETED": "Đã có nhận xét",
+      "FAILED": "Chưa tạo được",
+      "INSUFFICIENT": "Chưa đủ dữ liệu"
+    },
     "reportTranscriptOnly": "Nhận xét dựa trên chữ nhận dạng, không phân tích phát âm.",
     "noOriginalAudio": "Không lưu âm thanh gốc của người học. Transcript không thể phát lại âm thanh đó.",
     "listenLocal": "Nghe bản ghi trên máy",
-    "practiceState": { "idle": "Sẵn sàng", "pending": "Đang chờ quyền microphone", "recording": "Đang ghi trên máy, tối đa 20 giây", "ready": "Bản ghi sẵn sàng; rời trang sẽ bỏ bản ghi" },
-    "recordState": { "idle": "Sẵn sàng ghi âm", "pending": "Đang chờ quyền microphone", "recording": "Đang ghi, tối đa 90 giây", "transcribing": "Đang gửi bản ghi tới nhà cung cấp nhận dạng đã cấu hình" },
+    "practiceState": {
+      "idle": "Sẵn sàng",
+      "pending": "Đang chờ quyền microphone",
+      "recording": "Đang ghi trên máy, tối đa 20 giây",
+      "ready": "Bản ghi sẵn sàng; rời trang sẽ bỏ bản ghi"
+    },
+    "recordState": {
+      "idle": "Sẵn sàng ghi âm",
+      "pending": "Đang chờ quyền microphone",
+      "recording": "Đang ghi, tối đa 90 giây",
+      "transcribing": "Đang gửi bản ghi tới nhà cung cấp nhận dạng đã cấu hình"
+    },
     "refreshStatus": "Cập nhật trạng thái",
     "pollingEnded": "Đã tạm dừng cập nhật tự động. Bấm cập nhật để kiểm tra lại.",
     "remaining": "Số giây còn lại",
