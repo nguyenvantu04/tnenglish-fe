@@ -4,13 +4,13 @@
   background: var(--color-surface);
 }
 .home-panel {
-  border-radius: 16px;
+  border-radius: var(--radius-token);
   background: var(--color-surface-bright);
   border: 1px solid var(--hairline);
-  box-shadow: var(--shadow-admin-surface);
+  box-shadow: none;
 }
 .home-continue {
-  background: linear-gradient(115deg, var(--color-surface-bright) 66%, var(--color-brand-50));
+  background: var(--color-surface-bright);
   border-color: var(--color-brand-100);
 }
 .home-secondary {

@@ -1,61 +1,98 @@
 <div class="flex h-[100dvh] w-full overflow-hidden bg-[var(--color-surface)]" *transloco="let t">
-    <app-home-sidebar [mobileOpen]="drawerOpen()" (closeMobile)="closeDrawer()" id="home-sidebar-placeholder" />
+  <app-home-sidebar
+    [mobileOpen]="drawerOpen()"
+    (closeMobile)="closeDrawer()"
+    id="home-sidebar-placeholder"
+  />
 
-    <main class="flex-1 overflow-y-auto">
-        <div class="mx-auto max-w-[960px] px-4 py-4 sm:px-5 sm:py-5 lg:px-8 lg:py-6">
-            <header class="flex items-start gap-3">
-                <button type="button" (click)="openDrawer()"
-                    class="mt-1 grid h-10 w-10 shrink-0 place-items-center rounded-lg border border-[var(--hairline)] bg-[var(--color-surface-bright)] text-[var(--color-on-surface)] transition hover:bg-[var(--color-surface-container)] lg:hidden"
-                    [attr.aria-label]="t('featurePlaceholder.openMenu')" [attr.aria-expanded]="drawerOpen()"
-                    aria-controls="home-sidebar-placeholder">
-                    <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-                        stroke-linecap="round" stroke-linejoin="round">
-                        <line x1="3" y1="6" x2="21" y2="6" />
-                        <line x1="3" y1="12" x2="21" y2="12" />
-                        <line x1="3" y1="18" x2="21" y2="18" />
-                    </svg>
-                </button>
-                <div class="min-w-0">
-                    <p class="text-sm font-semibold text-[var(--color-brand-600)]">TN English</p>
-                    <h1 class="mt-1 font-display text-3xl font-extrabold tracking-tight text-[var(--color-on-surface)] sm:text-3xl">
-                        {{ t(featureLabelKey()) }}
-                    </h1>
-                    <p class="mt-2 text-sm text-[var(--color-on-surface-muted)]">
-                        {{ t('featurePlaceholder.intro') }}
-                    </p>
-                </div>
-            </header>
-
-            <section class="mt-6 flex min-h-[340px] items-center justify-center">
-                <div class="w-full max-w-[560px] rounded-3xl border border-[var(--hairline)] bg-[var(--color-surface-bright)] p-6 text-center shadow-[var(--shadow-card-hover)] sm:p-8">
-                    <span class="mx-auto grid h-16 w-16 place-items-center rounded-full bg-[var(--color-brand-100)] text-[var(--color-brand-600)]">
-                        <svg class="h-8 w-8" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
-                            stroke-linecap="round" stroke-linejoin="round">
-                            <path d="M12 6v6l4 2" />
-                            <circle cx="12" cy="12" r="9" />
-                        </svg>
-                    </span>
-
-                    <h2 class="mt-5 text-xl font-bold text-[var(--color-on-surface)] sm:text-2xl">
-                        {{ t('featurePlaceholder.heading', { feature: t(featureLabelKey()) }) }}
-                    </h2>
-                    <p class="mt-3 text-sm leading-6 text-[var(--color-on-surface-muted)] sm:text-base">
-                        {{ t('featurePlaceholder.body') }}
-                    </p>
-
-                    <div class="mt-6 flex justify-center">
-                        <a routerLink="/home"
-                            class="inline-flex items-center gap-2 rounded-xl bg-[var(--color-brand-500)] px-5 py-3 text-sm font-bold text-white transition hover:bg-[var(--color-brand-600)]">
-                            <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-                                stroke-linecap="round" stroke-linejoin="round">
-                                <line x1="19" y1="12" x2="5" y2="12" />
-                                <polyline points="12 19 5 12 12 5" />
-                            </svg>
-                            {{ t('featurePlaceholder.backButton') }}
-                        </a>
-                    </div>
-                </div>
-            </section>
+  <main class="min-w-0 flex-1 overflow-y-auto">
+    <div class="learner-page">
+      <header class="flex items-start gap-3">
+        <button
+          type="button"
+          (click)="openDrawer()"
+          class="mt-1 grid h-10 w-10 shrink-0 place-items-center rounded-lg border border-[var(--hairline)] bg-[var(--color-surface-bright)] text-[var(--color-on-surface)] transition hover:bg-[var(--color-surface-container)] lg:hidden"
+          [attr.aria-label]="t('featurePlaceholder.openMenu')"
+          [attr.aria-expanded]="drawerOpen()"
+          aria-controls="home-sidebar-placeholder"
+        >
+          <svg
+            class="h-5 w-5"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <line x1="3" y1="6" x2="21" y2="6" />
+            <line x1="3" y1="12" x2="21" y2="12" />
+            <line x1="3" y1="18" x2="21" y2="18" />
+          </svg>
+        </button>
+        <div class="min-w-0">
+          <p class="text-sm font-semibold text-[var(--color-brand-600)]">TN English</p>
+          <h1
+            class="mt-1 font-display text-3xl font-extrabold tracking-tight text-[var(--color-on-surface)] sm:text-3xl"
+          >
+            {{ t(featureLabelKey()) }}
+          </h1>
+          <p class="mt-2 text-sm text-[var(--color-on-surface-muted)]">
+            {{ t('featurePlaceholder.intro') }}
+          </p>
         </div>
-    </main>
+      </header>
+
+      <section class="mt-8 flex min-h-[340px] items-start">
+        <div
+          class="w-full max-w-[560px] rounded-3xl border border-[var(--hairline)] bg-[var(--color-surface-bright)] p-6 text-center shadow-[var(--shadow-card-hover)] sm:p-8"
+        >
+          <span
+            class="mx-auto grid h-16 w-16 place-items-center rounded-full bg-[var(--color-brand-100)] text-[var(--color-brand-600)]"
+          >
+            <svg
+              class="h-8 w-8"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.8"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <path d="M12 6v6l4 2" />
+              <circle cx="12" cy="12" r="9" />
+            </svg>
+          </span>
+
+          <h2 class="mt-5 text-xl font-bold text-[var(--color-on-surface)] sm:text-2xl">
+            {{ t('featurePlaceholder.heading', { feature: t(featureLabelKey()) }) }}
+          </h2>
+          <p class="mt-3 text-sm leading-6 text-[var(--color-on-surface-muted)] sm:text-base">
+            {{ t('featurePlaceholder.body') }}
+          </p>
+
+          <div class="mt-6 flex justify-center">
+            <a
+              routerLink="/home"
+              class="inline-flex items-center gap-2 rounded-xl bg-[var(--color-brand-500)] px-5 py-3 text-sm font-bold text-white transition hover:bg-[var(--color-brand-600)]"
+            >
+              <svg
+                class="h-4 w-4"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              >
+                <line x1="19" y1="12" x2="5" y2="12" />
+                <polyline points="12 19 5 12 12 5" />
+              </svg>
+              {{ t('featurePlaceholder.backButton') }}
+            </a>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
 </div>

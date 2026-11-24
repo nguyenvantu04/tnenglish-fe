@@ -13,10 +13,29 @@
   <main class="flex min-w-0 flex-1 flex-col overflow-y-auto lg:h-[100dvh] lg:overflow-hidden">
     <!-- ============================ TOP HEADER ============================ -->
     <header
-      class="sticky top-0 z-40 flex flex-wrap items-center justify-between gap-x-3 gap-y-2 border-b border-[var(--hairline)] bg-[var(--color-surface-bright)]/95 px-4 py-1.5 backdrop-blur-md"
+      class="sticky top-0 z-20 flex shrink-0 flex-wrap items-center justify-between gap-4 border-b border-[var(--hairline)] bg-[var(--color-surface)] px-4 py-4 sm:px-6 lg:px-8"
     >
       <!-- Trái: quay lại + cấp độ + tên bài -->
-      <div class="flex min-w-0 items-center gap-2.5">
+      <div class="flex min-w-0 flex-1 basis-64 items-center gap-3">
+        <button
+          type="button"
+          class="grid h-8 w-8 shrink-0 place-items-center rounded-lg border border-[var(--hairline)] text-[var(--color-on-surface)] lg:hidden"
+          (click)="openDrawer()"
+          [attr.aria-label]="t('sidebar.openMenu')"
+          [attr.aria-expanded]="drawerOpen()"
+          aria-controls="home-sidebar-shadowing-practice"
+        >
+          <svg
+            class="h-4 w-4"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            aria-hidden="true"
+          >
+            <path d="M3 6h18M3 12h18M3 18h18" />
+          </svg>
+        </button>
         <button
           type="button"
           (click)="goBack()"
@@ -46,7 +65,7 @@
         </span>
 
         <h1
-          class="max-w-[200px] truncate font-display text-sm font-bold tracking-tight text-[var(--color-on-surface)] sm:max-w-xs md:max-w-md"
+          class="min-w-0 flex-1 line-clamp-2 font-display text-sm font-semibold leading-6 text-[var(--color-on-surface)] sm:text-base"
           [title]="lesson()?.title || ''"
         >
           {{ lesson()?.title || t('common.loading') }}
@@ -68,6 +87,7 @@
               : 'text-[var(--color-on-surface-muted)] hover:text-[var(--color-on-surface)]'
           "
           [disabled]="!videoId()"
+          [attr.aria-pressed]="playbackMode() === 'video'"
           (click)="setPlaybackMode('video')"
         >
           <svg
@@ -100,6 +120,7 @@
               : 'text-[var(--color-on-surface-muted)] hover:text-[var(--color-on-surface)]'
           "
           [disabled]="!audioSrc()"
+          [attr.aria-pressed]="playbackMode() === 'audio'"
           (click)="setPlaybackMode('audio')"
         >
           <svg
@@ -149,21 +170,17 @@
 
     <!-- ============================ WORKSPACE ============================ -->
     <div
-      class="mx-auto flex w-full max-w-[1400px] flex-col gap-3 p-3 sm:p-4 lg:grid lg:min-h-0 lg:flex-1 lg:grid-cols-[minmax(0,1fr)_360px] lg:grid-rows-[auto_auto_minmax(0,1fr)] lg:gap-0 lg:overflow-hidden lg:p-0"
+      class="flex w-full min-w-0 flex-col gap-4 p-4 sm:p-6 lg:grid lg:min-h-0 lg:flex-1 lg:grid-cols-[minmax(0,1fr)_320px] xl:grid-cols-[minmax(0,1fr)_360px] lg:grid-rows-[auto_auto_minmax(0,1fr)] lg:gap-x-6 lg:gap-y-0 lg:overflow-hidden lg:px-8 lg:py-6"
       *ngIf="!isLoading() && !loadError()"
     >
       <!-- ============ KHUNG MEDIA (video 16:9 hoặc audio player) ============ -->
       <div
-        class="overflow-hidden bg-transparent p-1.5 lg:col-start-1 lg:row-start-1 lg:p-2.5"
-        [ngClass]="
-          playbackMode() === 'video'
-            ? 'rounded-xl border border-[var(--hairline)] shadow-[var(--shadow-card)] lg:rounded-none lg:border-0 lg:border-b lg:border-[var(--hairline)] lg:shadow-none'
-            : ''
-        "
+        class="overflow-hidden rounded-t-xl border border-b-0 border-[var(--hairline)] bg-[var(--color-surface-bright)] p-4 lg:col-start-1 lg:row-start-1"
+        [ngClass]="playbackMode() === 'video' ? '' : ''"
       >
         <div
           *ngIf="playbackMode() === 'video'"
-          class="relative mx-auto aspect-video w-full max-w-[min(100%,620px,calc((100dvh-28rem)*16/9))] max-h-60 overflow-hidden rounded-xl bg-[var(--color-premium-dark)] lg:max-h-64"
+          class="relative mx-auto aspect-video w-full lg:max-w-[min(100%,720px,74dvh)] overflow-hidden rounded-lg bg-[var(--color-premium-dark)]"
         >
           <app-youtube-player
             *ngIf="videoId(); else noVideoTpl"
@@ -187,7 +204,7 @@
           </ng-template>
         </div>
 
-        <div *ngIf="playbackMode() === 'audio'" class="mx-auto w-full max-w-3xl">
+        <div *ngIf="playbackMode() === 'audio'" class="w-full max-w-3xl">
           <app-dictation-audio-player
             *ngIf="audioSrc(); else noAudioTpl"
             [src]="audioSrc()"
@@ -215,9 +232,11 @@
 
       <!-- ============ CONSOLE ĐIỀU KHIỂN PHÁT ============ -->
       <div
-        class="flex flex-col gap-1 border-b border-[var(--hairline)] pb-2 lg:col-start-1 lg:row-start-2 lg:px-6 lg:pb-1.5 lg:pt-2"
+        class="flex flex-col gap-2 border-x border-b border-[var(--hairline)] bg-[var(--color-surface-bright)] px-4 pb-4 lg:col-start-1 lg:row-start-2"
       >
-        <div class="flex flex-wrap items-center justify-between gap-3 pt-1">
+        <div
+          class="mx-auto flex w-full max-w-[720px] flex-wrap items-center justify-center gap-x-6 gap-y-3 pt-1"
+        >
           <!-- Trái: điều hướng câu -->
           <div class="flex items-center gap-2">
             <button
@@ -392,9 +411,9 @@
 
       <!-- ============ PANEL LUYỆN TẬP (cột trái, hàng dưới) ============ -->
       <section
-        class="studio-list-scroll flex min-w-0 flex-col lg:col-start-1 lg:row-start-3 lg:h-full lg:overflow-y-auto lg:px-6 lg:py-3"
+        class="studio-list-scroll flex min-w-0 flex-col rounded-b-xl border border-t-0 border-[var(--hairline)] bg-[var(--color-surface-bright)] p-4 lg:col-start-1 lg:row-start-3 lg:h-full lg:min-h-0 lg:overflow-y-auto lg:p-6"
       >
-        <div class="mx-auto flex w-full max-w-4xl flex-col gap-3">
+        <div class="flex w-full min-w-0 flex-col gap-6">
           <!-- Dải thông tin câu: số câu · số từ · trạng thái · hiện/ẩn câu -->
           <div
             class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded-xl border border-[var(--hairline)] bg-[var(--color-surface-bright)] px-3 py-1.5 text-xs"
@@ -460,12 +479,8 @@
           </div>
 
           <!-- Câu gốc -->
-          <div
-            class="rounded-xl border border-[var(--hairline)] bg-[var(--color-surface-bright)] p-4 shadow-[var(--shadow-card)]"
-          >
-            <h2
-              class="text-xs font-medium text-[var(--color-on-surface-muted)]"
-            >
+          <div class="border-t border-[var(--hairline)] pt-4">
+            <h2 class="font-display text-lg font-semibold">
               {{ t('shadowing.practice.sectionListen') }}
             </h2>
 
@@ -511,12 +526,8 @@
           </div>
 
           <!-- Ghi âm + nộp chấm -->
-          <div
-            class="rounded-xl border border-[var(--hairline)] bg-[var(--color-surface-bright)] p-4 shadow-[var(--shadow-card)]"
-          >
-            <h2
-              class="text-xs font-medium text-[var(--color-on-surface-muted)]"
-            >
+          <div class="border-t border-[var(--hairline)] pt-4">
+            <h2 class="font-display text-base font-semibold">
               {{ t('shadowing.practice.sectionRecord') }}
             </h2>
 
@@ -671,13 +682,8 @@
           </div>
 
           <!-- Kết quả chấm -->
-          <div
-            *ngIf="currentAttempt()"
-            class="rounded-xl border border-[var(--hairline)] bg-[var(--color-surface-bright)] p-4 shadow-[var(--shadow-card)]"
-          >
-            <h2
-              class="text-xs font-medium text-[var(--color-on-surface-muted)]"
-            >
+          <div *ngIf="currentAttempt()" class="border-t border-[var(--hairline)] pt-4">
+            <h2 class="font-display text-base font-semibold">
               {{ t('shadowing.practice.sectionResult') }}
             </h2>
             <app-shadowing-score-panel
@@ -692,7 +698,7 @@
 
       <!-- ============ RAIL PHẢI: DANH SÁCH CÂU ============ -->
       <aside
-        class="flex min-w-0 flex-col gap-3 rounded-xl border border-[var(--hairline)] bg-[var(--color-surface-bright)] p-4 shadow-[var(--shadow-card)] lg:col-start-2 lg:row-start-1 lg:row-span-3 lg:min-h-0 lg:rounded-none lg:border-0 lg:border-l lg:border-[var(--hairline)] lg:p-3 lg:shadow-none"
+        class="flex min-w-0 flex-col gap-4 rounded-xl border border-[var(--hairline)] bg-[var(--color-surface-bright)] p-4 lg:col-start-2 lg:row-start-1 lg:row-span-3 lg:min-h-0"
       >
         <!-- Tiến độ bài -->
         <div class="flex flex-col gap-1.5">
@@ -703,9 +709,7 @@
               {{ practicedCount() }}/{{ sentences().length }}
               {{ t('shadowing.practice.practicedUnit') }}
             </span>
-            <span
-              class="text-2xs font-semibold tabular-nums text-[var(--color-on-surface-muted)]"
-            >
+            <span class="text-2xs font-semibold tabular-nums text-[var(--color-on-surface-muted)]">
               {{ overallProgress() }}%
             </span>
           </div>

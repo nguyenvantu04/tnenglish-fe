@@ -17,10 +17,10 @@
     <div class="sr-only" aria-live="polite" aria-atomic="true">{{ announcement() }}</div>
     <!-- ============================ TOP HEADER ============================ -->
     <header
-      class="sticky top-0 z-40 flex flex-wrap items-center justify-between gap-x-3 gap-y-2 border-b border-[var(--hairline)] bg-[var(--color-surface-bright)]/95 px-4 py-1 backdrop-blur-md"
+      class="sticky top-0 z-20 flex shrink-0 flex-wrap items-center justify-between gap-4 border-b border-[var(--hairline)] bg-[var(--color-surface)] px-4 py-4 sm:px-6 lg:px-8"
     >
       <!-- Left: Navigation & Lesson Info -->
-      <div class="flex min-w-0 items-center gap-2.5">
+      <div class="flex min-w-0 flex-1 basis-64 items-center gap-3">
         <button
           type="button"
           class="grid h-8 w-8 shrink-0 place-items-center rounded-lg border border-[var(--hairline)] bg-[var(--color-surface)] text-[var(--color-on-surface)] transition hover:border-[var(--color-brand-400)] hover:bg-[var(--color-brand-50)] hover:text-[var(--color-brand-600)] lg:hidden"
@@ -73,7 +73,7 @@
         </span>
 
         <h1
-          class="max-w-[200px] truncate font-display text-sm font-bold tracking-tight text-[var(--color-on-surface)] sm:max-w-xs md:max-w-md"
+          class="min-w-0 flex-1 line-clamp-2 font-display text-sm font-semibold leading-6 text-[var(--color-on-surface)] sm:text-base"
           [title]="lesson()?.title || ''"
         >
           {{ lesson()?.title || t('common.loading') }}
@@ -96,6 +96,7 @@
                 ? 'bg-[var(--color-surface-bright)] text-[var(--color-on-surface)] shadow-xs'
                 : 'text-[var(--color-on-surface-muted)] hover:text-[var(--color-on-surface)]'
             "
+            [attr.aria-pressed]="playbackMode() === 'video'"
             (click)="setPlaybackMode('video')"
           >
             <svg
@@ -127,6 +128,7 @@
                 ? 'bg-[var(--color-surface-bright)] text-[var(--color-on-surface)] shadow-xs'
                 : 'text-[var(--color-on-surface-muted)] hover:text-[var(--color-on-surface)]'
             "
+            [attr.aria-pressed]="playbackMode() === 'audio'"
             (click)="setPlaybackMode('audio')"
           >
             <svg
@@ -200,7 +202,7 @@
 
     <!-- ============================ MAIN WORKSPACE (S English: rail trái + practice phải) ============================ -->
     <div
-      class="dictation-workspace flex w-full min-w-0 flex-col gap-3 p-3 sm:p-4 lg:grid lg:flex-1 lg:min-h-0 lg:grid-rows-[auto_auto_minmax(0,1fr)] lg:gap-0 lg:overflow-hidden lg:p-0"
+      class="dictation-workspace flex w-full min-w-0 flex-col gap-4 p-4 sm:p-6 lg:grid lg:flex-1 lg:min-h-0 lg:grid-rows-[auto_auto_minmax(0,1fr)] lg:gap-x-6 lg:gap-y-0 lg:overflow-hidden lg:px-8 lg:py-6"
       [ngClass]="
         railCollapsed()
           ? 'lg:grid-cols-[minmax(0,1fr)_48px]'
@@ -210,17 +212,13 @@
     >
       <!-- Media Frame (strictly above-the-fold) -->
       <div
-        class="overflow-hidden bg-transparent p-1.5 lg:col-start-1 lg:row-start-1 lg:p-2.5"
-        [ngClass]="
-          playbackMode() === 'video'
-            ? 'rounded-xl border border-[var(--hairline)] shadow-[var(--shadow-card)] lg:rounded-none lg:border-0 lg:border-b lg:border-[var(--hairline)] lg:shadow-none'
-            : ''
-        "
+        class="overflow-hidden rounded-t-xl border border-b-0 border-[var(--hairline)] bg-[var(--color-surface-bright)] p-4 lg:col-start-1 lg:row-start-1"
+        [ngClass]="playbackMode() === 'video' ? '' : ''"
       >
         <!-- Khung video: 16:9 nâng kích thước lên cân đối (max-w 620px, max-h-60 / max-h-64) để xem rõ video mà vẫn vừa vặn màn hình -->
         <div
           *ngIf="playbackMode() === 'video'"
-          class="relative mx-auto aspect-video w-full max-w-[min(100%,620px,calc((100dvh-28rem)*16/9))] max-h-60 lg:max-h-64 overflow-hidden rounded-xl bg-[var(--color-premium-dark)]"
+          class="relative mx-auto aspect-video w-full lg:max-w-[min(100%,720px,74dvh)] overflow-hidden rounded-lg bg-[var(--color-premium-dark)]"
         >
           <app-youtube-player
             *ngIf="videoId()"
@@ -244,7 +242,7 @@
           </div>
         </div>
 
-        <div *ngIf="playbackMode() === 'audio'" class="mx-auto w-full max-w-3xl">
+        <div *ngIf="playbackMode() === 'audio'" class="w-full max-w-3xl">
           <app-dictation-audio-player
             *ngIf="audioSrc()"
             [src]="audioSrc()"
@@ -267,9 +265,11 @@
 
       <!-- Unified Audio Transport Console with Interactive Timeline Scrubber -->
       <div
-        class="flex flex-col gap-1 border-b border-[var(--hairline)] pb-2 lg:col-start-1 lg:row-start-2 lg:px-6 lg:pt-2 lg:pb-1.5"
+        class="flex flex-col gap-2 border-x border-b border-[var(--hairline)] bg-[var(--color-surface-bright)] px-4 pb-4 lg:col-start-1 lg:row-start-2"
       >
-        <div class="flex flex-wrap items-center justify-between gap-3 pt-1">
+        <div
+          class="mx-auto flex w-full max-w-[720px] flex-wrap items-center justify-center gap-x-6 gap-y-3 pt-1"
+        >
           <!-- Left: Sentence Navigator & Time -->
           <div class="flex items-center gap-2">
             <button
@@ -449,7 +449,7 @@
 
       <!-- ==================== RIGHT COLUMN: PRACTICE ==================== -->
       <section
-        class="flex min-w-0 flex-col lg:col-start-1 lg:row-start-3 lg:h-full lg:overflow-y-auto lg:px-6 lg:py-2.5 studio-list-scroll"
+        class="studio-list-scroll flex min-w-0 flex-col rounded-b-xl border border-t-0 border-[var(--hairline)] bg-[var(--color-surface-bright)] p-4 lg:col-start-1 lg:row-start-3 lg:h-full lg:min-h-0 lg:overflow-y-auto lg:p-6"
       >
         <div class="flex w-full min-w-0 flex-col gap-2.5 lg:gap-3">
           <!-- ==================== HERO DICTATION WORKSPACE ==================== -->
@@ -560,11 +560,16 @@
             </div>
 
             <div class="flex flex-col gap-3">
+              <label
+                for="dictation-answer"
+                class="order-first font-display text-lg font-semibold"
+                >{{ t('practiceWorkspace.writeHeading') }}</label
+              >
               <!-- HERO INPUT FIELD (Pattern A: wrapper .field sở hữu focus ring, con headless — R3 & R11)
              Dùng <textarea> thay <input> để câu dài không tràn ngang và người học
              review lại được toàn bộ câu mình vừa gõ trước khi nộp. -->
               <div
-                class="field order-2 flex min-h-11 items-start gap-2 rounded-xl border-2 px-4 py-1.5 transition lg:order-1"
+                class="field order-2 flex min-h-24 items-start gap-2 rounded-xl px-4 py-3 lg:order-1"
               >
                 <textarea
                   #answerInput
@@ -859,7 +864,7 @@
 
       <!-- ==================== RIGHT PANEL: RAIL ==================== -->
       <aside
-        class="dictation-rail flex min-w-0 flex-col gap-3 rounded-xl border border-[var(--hairline)] bg-[var(--color-surface-bright)] p-4 shadow-[var(--shadow-card)] lg:col-start-2 lg:row-start-1 lg:row-span-3 lg:min-h-0 lg:gap-3 lg:overflow-y-auto lg:rounded-none lg:border-0 lg:border-l lg:border-[var(--hairline)] lg:shadow-none studio-list-scroll"
+        class="dictation-rail studio-list-scroll flex min-w-0 flex-col gap-4 rounded-xl border border-[var(--hairline)] bg-[var(--color-surface-bright)] p-4 lg:col-start-2 lg:row-start-1 lg:row-span-3 lg:min-h-0 lg:overflow-y-auto"
         [class.dictation-rail-collapsed]="railCollapsed()"
       >
         <div class="flex shrink-0 justify-end">
@@ -892,15 +897,15 @@
         </div>
         <div
           id="dictation-panel-content"
-          class="dictation-rail-content flex min-h-0 flex-1 flex-col gap-3"
+          class="dictation-rail-content flex min-h-0 min-w-0 w-full flex-1 flex-col gap-3"
           [attr.inert]="railCollapsed() ? '' : null"
           [attr.aria-hidden]="railCollapsed()"
         >
           <!-- Tiến độ bài học -->
-          <div class="flex flex-col gap-1.5">
-            <div class="flex items-center justify-between gap-2">
+          <div class="flex min-w-0 flex-col gap-2">
+            <div class="flex flex-wrap items-center justify-between gap-2">
               <span
-                class="font-display text-sm font-semibold tabular-nums text-[var(--color-on-surface)]"
+                class="min-w-0 font-display text-sm font-semibold tabular-nums text-[var(--color-on-surface)]"
               >
                 {{
                   t('dictation.completedCount', {
@@ -1061,7 +1066,7 @@
             <!-- Transcript Rail (Scrollable list with auto-scroll) -->
             <div
               #segmentRail
-              class="studio-list-scroll -mr-1 flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto pr-1"
+              class="studio-list-scroll flex min-h-0 min-w-0 flex-1 flex-col gap-2 overflow-y-auto pr-1"
             >
               <div
                 *ngFor="let s of sentences(); let i = index"

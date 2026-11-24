@@ -1,4 +1,4 @@
-export type SavedWordSource = 'MANUAL' | 'DICTATION' | 'SHADOWING' | 'READING' | 'VOCABULARY' | 'OTHER';
+export type SavedWordSource = 'MANUAL' | 'DICTATION' | 'SHADOWING' | 'READING' | 'VOCABULARY' | 'SPEAKING' | 'OTHER';
 export type WordlistStatusFilter = 'ALL' | 'LEARNING' | 'MASTERED';
 export type WordlistSort = 'RECENT' | 'ALPHABETICAL';
 

@@ -1,149 +1,184 @@
 <div class="flex h-[100dvh] w-full overflow-hidden bg-[var(--color-surface)]" *transloco="let t">
-  <app-home-sidebar
-    [mobileOpen]="drawerOpen()"
-    (closeMobile)="closeDrawer()"
-    id="home-sidebar-shadowing-list"
-  />
-
+  <app-home-sidebar [mobileOpen]="drawerOpen()" (closeMobile)="closeDrawer()" />
   <main class="min-w-0 flex-1 overflow-y-auto">
-    <div class="mx-auto max-w-[1200px] px-4 py-4 sm:px-5 sm:py-5 lg:px-8 lg:py-6">
-      <!-- Header -->
-      <header class="flex items-start gap-3">
-        <button
-          type="button"
-          (click)="openDrawer()"
-          class="mt-1 grid h-10 w-10 shrink-0 place-items-center rounded-lg border border-[var(--hairline)] bg-[var(--color-surface-bright)] text-[var(--color-on-surface)] transition hover:bg-[var(--color-surface-container)] lg:hidden"
-          [attr.aria-label]="t('sidebar.openMenu')"
-          [attr.aria-expanded]="drawerOpen()"
-          aria-controls="home-sidebar-shadowing-list"
-        >
-          <svg
-            class="h-5 w-5"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="2"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-          >
-            <line x1="3" y1="6" x2="21" y2="6" />
-            <line x1="3" y1="12" x2="21" y2="12" />
-            <line x1="3" y1="18" x2="21" y2="18" />
-          </svg>
-        </button>
-
-        <div class="min-w-0 flex-1">
-          <p class="text-sm font-semibold text-[var(--color-brand-600)]">TN English</p>
-          <h1
-            class="mt-1 font-display text-2xl font-semibold text-[var(--color-on-surface)] sm:text-3xl"
-          >
-            {{ t('shadowing.pageTitle') }}
-          </h1>
-          <p class="mt-1 text-sm text-[var(--color-on-surface-muted)]">
-            {{ t('shadowing.listSubtitle') }}
-          </p>
-        </div>
-      </header>
-
-      <!-- Loading -->
-      <div *ngIf="isLoading()" class="mt-8 flex items-center justify-center py-12">
-        <div class="flex flex-col items-center gap-3 text-[var(--color-on-surface-muted)]">
-          <div
-            class="h-8 w-8 animate-spin rounded-full border-4 border-[var(--color-brand-200)] border-t-[var(--color-brand-500)]"
-          ></div>
-          <span class="text-sm">{{ t('common.loading') }}</span>
-        </div>
-      </div>
-
-      <!-- Error -->
-      <div *ngIf="error() && !isLoading()" class="banner-error mt-6" role="alert">
-        {{ t(error()!) }}
-        <button (click)="loadLessons()" class="ml-3 underline">{{ t('common.retry') }}</button>
-      </div>
-
-      <!-- Empty state -->
-      <div
-        *ngIf="!isLoading() && !error() && lessons().length === 0"
-        class="mt-10 flex flex-col items-center justify-center rounded-2xl border border-[var(--hairline)] bg-[var(--color-surface-bright)] p-10 text-center"
-      >
-        <div
-          class="mb-4 grid h-14 w-14 place-items-center rounded-2xl bg-[var(--color-brand-50)] text-[var(--color-brand-600)]"
-        >
-          <app-stroke-icon name="mic" iconClass="h-7 w-7" />
-        </div>
-        <h3 class="text-lg font-semibold text-[var(--color-on-surface)]">
-          {{ t('shadowing.emptyTitle') }}
-        </h3>
-        <p class="mt-2 max-w-md text-sm text-[var(--color-on-surface-muted)]">
-          {{ t('shadowing.emptyDescription') }}
+    <div class="learner-page">
+      <app-home-header [compact]="true" (menuClick)="openDrawer()" />
+      <header class="mt-4">
+        <p class="text-xs text-[var(--color-on-surface-muted)]">{{ t('sidebar.practice') }}</p>
+        <h1 class="mt-2 font-display text-2xl font-semibold tracking-tight sm:text-3xl">
+          {{ t('shadowing.pageTitle') }}
+        </h1>
+        <p class="mt-2 max-w-prose text-sm leading-6 text-[var(--color-on-surface-muted)]">
+          {{ t('shadowing.listSubtitle') }}
         </p>
-      </div>
-
-      <!-- Lessons Grid -->
-      <div
-        *ngIf="!isLoading() && !error() && lessons().length > 0"
-        class="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"
-      >
-        <button
-          *ngFor="let lesson of lessons()"
-          (click)="goToLesson(lesson.id)"
-          class="group flex h-full flex-col overflow-hidden rounded-2xl border border-[var(--hairline)] bg-[var(--color-surface-bright)] text-left transition-colors hover:border-[var(--color-brand-200)]"
-        >
-          <div
-            class="relative aspect-video w-full overflow-hidden bg-[var(--color-surface-container)]"
-          >
-            <img
-              *ngIf="lesson.thumbnailUrl; else noThumb"
-              [src]="getFullAssetUrl(lesson.thumbnailUrl)"
-              [alt]="lesson.title"
-              class="h-full w-full object-cover"
-            />
-            <ng-template #noThumb>
-              <div
-                class="flex h-full w-full items-center justify-center bg-[var(--color-surface-muted)]"
-              >
-                <app-stroke-icon
-                  name="mic"
-                  iconClass="h-10 w-10 text-[var(--color-brand-600)] opacity-70"
-                />
-              </div>
-            </ng-template>
-
-            <div
-              *ngIf="lesson.level"
-              class="absolute left-3 top-3 rounded-md bg-black/60 px-2 py-0.5 text-xs font-semibold text-white"
-            >
-              {{ lesson.level }}
+      </header>
+      <section class="mt-8" [attr.aria-label]="t('lessonLibrary.filters')">
+        <div class="grid items-start gap-4 md:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+          <div>
+            <label for="lesson-search" class="mb-2 block text-sm font-medium">{{
+              t('lessonLibrary.search')
+            }}</label>
+            <div class="field flex min-h-10 items-center gap-2 px-3">
+              <app-stroke-icon
+                name="search"
+                iconClass="h-4 w-4 text-[var(--color-on-surface-muted)]"
+              />
+              <input
+                id="lesson-search"
+                type="search"
+                class="w-full min-w-0 border-none bg-transparent text-sm shadow-none outline-none"
+                [ngModel]="keyword()"
+                (ngModelChange)="keyword.set($event)"
+                [placeholder]="t('lessonLibrary.searchPlaceholder')"
+                aria-describedby="lesson-search-hint"
+              />
             </div>
-
-            <div
-              class="absolute bottom-3 right-3 rounded-md bg-black/60 px-2 py-0.5 text-xs font-medium text-white"
-            >
-              {{ lesson.sentenceCount }} {{ t('shadowing.sentenceUnit') }}
-            </div>
-          </div>
-
-          <div class="flex flex-1 flex-col p-4">
-            <h3
-              class="line-clamp-2 font-semibold text-[var(--color-on-surface)] group-hover:text-[var(--color-brand-600)]"
-            >
-              {{ lesson.title }}
-            </h3>
-            <p
-              *ngIf="lesson.description"
-              class="mt-1 line-clamp-2 text-sm text-[var(--color-on-surface-muted)]"
-            >
-              {{ lesson.description }}
+            <p id="lesson-search-hint" class="mt-2 text-xs text-[var(--color-on-surface-muted)]">
+              {{ t('lessonLibrary.currentPageSearch') }}
             </p>
-
-            <div class="mt-auto pt-4 text-xs text-[var(--color-on-surface-muted)]">
-              {{ t('shadowing.updated') }}: {{ lesson.updatedAt | date: 'shortDate' }}
-            </div>
           </div>
-        </button>
+          <app-content-topic-filter source="dictation" />
+        </div>
+      </section>
+      <div
+        class="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-[var(--hairline)] pt-4"
+        aria-live="polite"
+      >
+        <h2 class="text-sm font-medium tabular-nums">
+          {{
+            keyword().trim()
+              ? t('lessonLibrary.filteredCount', { count: visibleLessons().length })
+              : t('lessonLibrary.totalCount', { count: totalElements() })
+          }}
+        </h2>
+        @if (keyword()) {
+          <button
+            type="button"
+            class="min-h-8 text-sm text-[var(--color-brand-600)]"
+            (click)="keyword.set('')"
+          >
+            {{ t('lessonLibrary.clearSearch') }}
+          </button>
+        }
       </div>
+      @if (isLoading()) {
+        <div class="learner-grid mt-6" aria-busy="true" [attr.aria-label]="t('common.loading')">
+          @for (item of [1, 2, 3, 4, 5, 6]; track item) {
+            <div
+              class="overflow-hidden rounded-xl border border-[var(--hairline)] bg-[var(--color-surface-bright)]"
+            >
+              <div class="skeleton aspect-video"></div>
+              <div class="p-4">
+                <div class="skeleton h-4 w-1/4"></div>
+                <div class="skeleton mt-3 h-5 w-full"></div>
+                <div class="skeleton mt-3 h-4 w-1/2"></div>
+              </div>
+            </div>
+          }
+        </div>
+      } @else if (error()) {
+        <div class="banner-error mt-6" role="alert">
+          <p>{{ t(error()!) }}</p>
+          <button type="button" (click)="loadLessons()" class="mt-3 min-h-8 underline">
+            {{ t('common.retry') }}
+          </button>
+        </div>
+      } @else {
+        <div class="learner-grid mt-6">
+          @for (lesson of visibleLessons(); track lesson.id) {
+            <a
+              [routerLink]="['/home/shadowing', lesson.id]"
+              class="group flex min-w-0 flex-col overflow-hidden rounded-xl border border-[var(--hairline)] bg-[var(--color-surface-bright)] hover:border-[var(--color-brand-300)]"
+            >
+              <div class="relative aspect-video overflow-hidden bg-[var(--color-surface-muted)]">
+                @if (lesson.thumbnailUrl && !brokenImages().has(lesson.id)) {
+                  <img
+                    [src]="getFullAssetUrl(lesson.thumbnailUrl)"
+                    alt=""
+                    class="h-full w-full object-cover"
+                    loading="lazy"
+                    (error)="imageFailed(lesson.id)"
+                  />
+                } @else {
+                  <div class="grid h-full place-items-center text-[var(--color-on-surface-muted)]">
+                    <app-stroke-icon name="mic" iconClass="h-10 w-10" />
+                  </div>
+                }
+                <span
+                  class="absolute bottom-3 right-3 rounded-lg bg-[var(--color-premium-dark)]/80 px-2 py-1 text-xs tabular-nums text-[var(--color-surface-bright)]"
+                  >{{ lesson.sentenceCount }} {{ t('shadowing.sentenceUnit') }}</span
+                >
+              </div>
+              <div class="flex flex-1 flex-col p-4">
+                <div
+                  class="flex min-h-6 items-center gap-2 text-xs text-[var(--color-on-surface-muted)]"
+                >
+                  @if (lesson.level) {
+                    <span
+                      class="rounded-lg bg-[var(--color-brand-50)] px-2 py-1 font-medium text-[var(--color-brand-700)]"
+                      >{{ lesson.level }}</span
+                    >
+                  }
+                  <span>{{ t('sidebar.shadowing') }}</span>
+                </div>
+                <h3
+                  class="mt-3 line-clamp-2 font-display text-base font-semibold leading-6 group-hover:text-[var(--color-brand-600)]"
+                >
+                  {{ lesson.title }}
+                </h3>
+                @if (lesson.description) {
+                  <p
+                    class="mt-2 line-clamp-2 text-sm leading-6 text-[var(--color-on-surface-muted)]"
+                  >
+                    {{ lesson.description }}
+                  </p>
+                }
+                <div
+                  class="mt-auto flex items-center justify-between gap-2 pt-4 text-xs tabular-nums text-[var(--color-on-surface-muted)]"
+                >
+                  <span
+                    >{{ t('shadowing.updated') }}: {{ lesson.updatedAt | date: 'shortDate' }}</span
+                  ><app-stroke-icon
+                    name="chevron-right"
+                    iconClass="h-4 w-4 text-[var(--color-brand-600)]"
+                  />
+                </div>
+              </div>
+            </a>
+          } @empty {
+            <div
+              class="col-span-full flex flex-col items-center rounded-xl border border-[var(--hairline)] bg-[var(--color-surface-bright)] px-4 py-12 text-center"
+            >
+              <span
+                class="grid h-14 w-14 place-items-center rounded-2xl bg-[var(--color-brand-50)] text-[var(--color-brand-600)]"
+                ><app-stroke-icon name="mic" iconClass="h-7 w-7"
+              /></span>
+              <h2 class="mt-4 text-lg font-semibold">
+                {{ t(keyword().trim() ? 'lessonLibrary.noMatches' : 'shadowing.emptyTitle') }}
+              </h2>
+              <p class="mt-2 max-w-md text-sm leading-6 text-[var(--color-on-surface-muted)]">
+                {{
+                  t(keyword().trim() ? 'lessonLibrary.tryAnother' : 'shadowing.emptyDescription')
+                }}
+              </p>
+              @if (keyword()) {
+                <button type="button" class="btn-primary mt-4" (click)="keyword.set('')">
+                  {{ t('lessonLibrary.clearSearch') }}
+                </button>
+              }
+            </div>
+          }
+        </div>
+      }
       @if (!error()) {
-        <app-pagination class="mt-6 block" [currentPage]="page()" [totalPages]="totalPages()" [totalElements]="totalElements()" [loading]="isLoading()" (pageChange)="setPage($event)" />
+        <app-pagination
+          class="mt-6 block"
+          [currentPage]="page()"
+          [totalPages]="totalPages()"
+          [totalElements]="totalElements()"
+          [loading]="isLoading()"
+          (pageChange)="setPage($event)"
+        />
       }
     </div>
   </main>

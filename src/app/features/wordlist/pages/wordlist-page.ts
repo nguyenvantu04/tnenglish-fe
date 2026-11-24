@@ -10,6 +10,8 @@ import {
 } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { NgSelectComponent, NgOptionComponent } from '@ng-select/ng-select';
+import { DropdownDefaultsDirective } from '../../../shared/directives/dropdown-defaults';
 import { NavigationEnd, Router } from '@angular/router';
 import { PageNavigation, pageIndex } from '../../../shared/navigation/page-navigation';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
@@ -54,6 +56,9 @@ type PracticePhase = 'idle' | 'loading' | 'question' | 'revealed' | 'done' | 'em
     StrokeIcon,
     HomeSidebarComponent,
     WordCaptureDirective,
+    NgSelectComponent,
+    NgOptionComponent,
+    DropdownDefaultsDirective,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './wordlist-page.html',

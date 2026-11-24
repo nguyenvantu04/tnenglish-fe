@@ -92,8 +92,8 @@ export class HomeSidebarComponent implements OnInit {
   constructor() {
     effect(() => {
       if (this.mobileOpen()) {
-        this.drawerOpener = this.document.activeElement instanceof HTMLElement
-          ? this.document.activeElement : null;
+        this.drawerOpener =
+          this.document.activeElement instanceof HTMLElement ? this.document.activeElement : null;
       } else if (this.drawerOpener) {
         const opener = this.drawerOpener;
         this.drawerOpener = null;
@@ -136,6 +136,13 @@ export class HomeSidebarComponent implements OnInit {
 
   readonly groups: ReadonlyArray<NavGroup> = [
     {
+      titleKey: 'sidebar.overview',
+      items: [
+        { icon: 'home', labelKey: 'home.studyOverview', route: '/home' },
+        { icon: 'bar-chart', labelKey: 'sidebar.progress', route: '/home/stats' },
+      ],
+    },
+    {
       titleKey: 'sidebar.practice',
       items: [
         { icon: 'edit-3', labelKey: 'sidebar.dictation', route: '/home/dictation' },
@@ -149,15 +156,13 @@ export class HomeSidebarComponent implements OnInit {
       titleKey: 'sidebar.myLibrary',
       items: [
         { icon: 'play', labelKey: 'sidebar.myVideos', route: '/home/videos' },
-        { icon: 'list', labelKey: 'sidebar.myWordlist', route: '/home/wordlist', badgeSource: 'wordlist' },
+        {
+          icon: 'list',
+          labelKey: 'sidebar.myWordlist',
+          route: '/home/wordlist',
+          badgeSource: 'wordlist',
+        },
         { icon: 'sparkles', labelKey: 'sidebar.aiDictionary', route: '/home/dictionary' },
-      ],
-    },
-    {
-      titleKey: 'sidebar.progress',
-      items: [
-        { icon: 'trophy', labelKey: 'sidebar.leaderboard', route: '/home/leaderboard' },
-        { icon: 'bar-chart', labelKey: 'sidebar.stats', route: '/home/stats' },
       ],
     },
   ];

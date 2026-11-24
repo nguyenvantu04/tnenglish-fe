@@ -52,6 +52,7 @@ export class HomePageComponent {
   });
   readonly tab = signal<'lessons' | 'collections'>('lessons');
   readonly minutes = signal<10 | 15 | 25>(15);
+  readonly timeOptions = [10, 15, 25] as const;
   readonly brokenImages = signal<Set<string>>(new Set());
   private readonly requests = new Map<string, Subscription>();
 
@@ -126,6 +127,16 @@ export class HomePageComponent {
   }
   imageFailed(url: string | null) {
     if (url) this.brokenImages.update((values) => new Set([...values, url]));
+  }
+  durationMinutes(seconds: number): number {
+    return Math.round(seconds / 60);
+  }
+  activityHeight(seconds: number): number {
+    const maximum = Math.max(
+      60,
+      ...(this.week().value?.days.map((day) => day.activeSeconds) ?? []),
+    );
+    return seconds > 0 ? Math.max(4, (seconds / maximum) * 100) : 0;
   }
   duration(seconds: number) {
     return Math.max(1, Math.ceil(seconds / 60));

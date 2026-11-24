@@ -16,6 +16,8 @@ import { UserService } from '../../services/user-service';
 import { UserResponse, UserUpdateRequest } from '../../dto/user.dto';
 import { FileUploadComponent } from '../../../../shared/components/file-upload/file-upload.component';
 import { NgSelectComponent } from '@ng-select/ng-select';
+import { StrokeIcon } from '../../../../shared/components/stroke-icon/stroke-icon';
+import { DropdownDefaultsDirective } from '../../../../shared/directives/dropdown-defaults';
 
 /** Các trình độ CEFR cho phép chọn */
 type CefrLevel = UserUpdateRequest['level'];
@@ -31,6 +33,8 @@ type CefrLevel = UserUpdateRequest['level'];
     FormsModule,
     FileUploadComponent,
     NgSelectComponent,
+    StrokeIcon,
+    DropdownDefaultsDirective,
   ],
   templateUrl: './profile-page.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -42,8 +46,10 @@ export class ProfilePageComponent implements OnInit {
 
   constructor() {
     this.navigation.panel('edit', this.editing, false);
+    this.navigation.panel('menu', this.drawerOpen, false);
   }
 
+  readonly drawerOpen = signal(false);
   readonly user = signal<UserResponse | undefined>(undefined);
   readonly editing = signal<boolean>(false);
   readonly mediaBusy = signal(false);
