@@ -329,9 +329,12 @@
     },
     "pagination": {
       "range": "Showing {{from}}–{{to}} of {{total}} items",
+      "summary": "Page {{page}} of {{pages}} ({{total}} items)",
+      "pageSummary": "Page {{page}} of {{pages}}",
       "label": "Pagination",
       "previous": "Previous page",
       "next": "Next page",
+      "goTo": "Go to page {{page}}",
       "rowsPerPage": "Items per page",
       "page": "Choose page"
     }

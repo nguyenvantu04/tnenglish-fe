@@ -12,6 +12,7 @@ import { NgSelectComponent } from '@ng-select/ng-select';
 import { DropdownDefaultsDirective } from '../../../shared/directives/dropdown-defaults';
 import { FormsModule } from '@angular/forms';
 import { TagModule } from 'primeng/tag';
+import { PaginationComponent } from '../../../shared/components/pagination/pagination';
 import { StudyIdentity } from '../auth/study-identity';
 import { VocabularyNextApi } from '../api/vocabulary-next.api';
 import { CollectionCardDto, VocabularyApiError, WordSetDto } from '../api/vocabulary-next.models';
@@ -38,6 +39,7 @@ import {
     DropdownDefaultsDirective,
     FormsModule,
     TagModule,
+    PaginationComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './collection-page.html',
@@ -53,6 +55,8 @@ export class CollectionPage {
   readonly activeGroup = signal<string | null>(null);
   private readonly wordSetItems = signal<WordSetDto[]>([]);
   readonly page = signal(0);
+  readonly totalPages = signal(1);
+  readonly totalWordSets = signal(0);
   readonly hasNext = signal(false);
   readonly hasPrevious = signal(false);
   readonly loading = signal(true);
@@ -85,6 +89,8 @@ export class CollectionPage {
           this.error.set(null);
           this.collection.set(null);
           this.page.set(0);
+          this.totalPages.set(1);
+          this.totalWordSets.set(0);
           this.hasNext.set(false);
           this.hasPrevious.set(false);
           this.wordSetItems.set([]);
@@ -127,6 +133,8 @@ export class CollectionPage {
         const group = this.route.snapshot.queryParamMap.get('group');
         this.activeGroup.set(this.groups().some((item) => item.key === group) ? group : null);
         this.page.set(result.page.page);
+        this.totalPages.set(Math.max(result.page.totalPages, 1));
+        this.totalWordSets.set(result.page.totalElements);
         this.hasNext.set(result.page.hasNext);
         this.hasPrevious.set(result.page.hasPrevious);
         this.loading.set(false);

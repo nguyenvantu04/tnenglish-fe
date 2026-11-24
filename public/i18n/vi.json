@@ -329,9 +329,12 @@
     },
     "pagination": {
       "range": "Hiển thị {{from}}–{{to}} trên {{total}} mục",
+      "summary": "Trang {{page}} / {{pages}} (Tổng {{total}} mục)",
+      "pageSummary": "Trang {{page}} / {{pages}}",
       "label": "Phân trang",
       "previous": "Trang trước",
       "next": "Trang sau",
+      "goTo": "Đến trang {{page}}",
       "rowsPerPage": "Số mục mỗi trang",
       "page": "Chọn trang"
     }

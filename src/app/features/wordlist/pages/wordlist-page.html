@@ -676,30 +676,14 @@
             </ul>
 
             @if (totalPages() > 1) {
-              <nav
-                class="mt-6 flex items-center justify-center gap-3"
-                [attr.aria-label]="t('wordlist.title')"
-              >
-                <button
-                  type="button"
-                  class="inline-flex h-9 items-center rounded-xl border border-[var(--color-outline)] px-3 text-sm font-semibold disabled:opacity-50"
-                  [disabled]="page() === 0"
-                  (click)="goPage(-1)"
-                >
-                  {{ t('wordlist.actions.prev') }}
-                </button>
-                <span class="text-sm tabular-nums text-[var(--color-on-surface-muted)]">
-                  {{ t('wordlist.list.page', { page: page() + 1, total: totalPages() }) }}
-                </span>
-                <button
-                  type="button"
-                  class="inline-flex h-9 items-center rounded-xl border border-[var(--color-outline)] px-3 text-sm font-semibold disabled:opacity-50"
-                  [disabled]="page() + 1 >= totalPages()"
-                  (click)="goPage(1)"
-                >
-                  {{ t('wordlist.actions.next') }}
-                </button>
-              </nav>
+              <app-pagination
+                class="mt-8 block"
+                [currentPage]="page()"
+                [totalPages]="totalPages()"
+                [totalElements]="totalElements()"
+                [loading]="loading()"
+                (pageChange)="setPage($event)"
+              />
             }
           }
         </section>

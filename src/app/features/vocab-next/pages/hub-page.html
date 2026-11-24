@@ -269,11 +269,13 @@
         }
       </div>
       @if (totalPages() > 1) {
-        <p-paginator
-          [first]="page() * 12"
-          [rows]="12"
-          [totalRecords]="totalItems()"
-          (onPageChange)="setPage($event.page ?? 0)"
+        <app-pagination
+          class="mt-8 block"
+          [currentPage]="page()"
+          [totalPages]="totalPages()"
+          [totalElements]="totalItems()"
+          [loading]="loading()"
+          (pageChange)="setPage($event)"
         />
       }
     }

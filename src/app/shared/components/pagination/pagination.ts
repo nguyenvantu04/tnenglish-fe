@@ -1,10 +1,11 @@
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
 import { TranslocoDirective } from '@jsverse/transloco';
+import { StrokeIcon } from '../stroke-icon/stroke-icon';
 
 @Component({
   selector: 'app-pagination',
   standalone: true,
-  imports: [TranslocoDirective],
+  imports: [TranslocoDirective, StrokeIcon],
   templateUrl: './pagination.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -14,6 +15,9 @@ export class PaginationComponent {
   readonly totalElements = input(0);
   readonly loading = input(false);
   readonly pageChange = output<number>();
+
+  readonly hasTotal = computed(() => this.totalElements() > 0);
+  readonly hasPages = computed(() => this.totalPages() > 1);
 
   readonly pages = computed(() => {
     const total = this.totalPages();

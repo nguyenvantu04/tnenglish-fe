@@ -130,29 +130,14 @@
       }
     </div>
     @if (totalPages() > 1) {
-      <nav
-        class="flex items-center justify-center gap-3"
-        [attr.aria-label]="t('vocabNext.gameHub.pagination')"
-      >
-        <button
-          pButton
-          type="button"
-          [outlined]="true"
-          [disabled]="!hasPrevious()"
-          (click)="setPage(page() - 1)"
-        >
-          {{ t('vocabNext.common.prev') }}</button
-        ><span class="tabular-nums">{{ page() + 1 }} / {{ totalPages() }}</span
-        ><button
-          pButton
-          type="button"
-          [outlined]="true"
-          [disabled]="!hasNext()"
-          (click)="setPage(page() + 1)"
-        >
-          {{ t('vocabNext.common.next') }}
-        </button>
-      </nav>
+      <app-pagination
+        class="mt-8 block"
+        [currentPage]="page()"
+        [totalPages]="totalPages()"
+        [totalElements]="totalElements()"
+        [loading]="loading()"
+        (pageChange)="setPage($event)"
+      />
     }
   }
 </section>

@@ -1,8 +1,4 @@
-<section
-  class="vocab-page"
-  [class.pb-8]="gameKind() === 'MENU'"
-  *transloco="let t"
->
+<section class="vocab-page" [class.pb-8]="gameKind() === 'MENU'" *transloco="let t">
   @if (gameKind() === 'MENU') {
     <header class="mb-6 space-y-4">
       <a pButton [text]="true" size="small" [routerLink]="backUrl()"

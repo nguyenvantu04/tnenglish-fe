@@ -18,7 +18,14 @@
         }</div></ng-template>
         <ng-template #emptymessage><p-card styleClass="text-center"><div class="py-6"><app-stroke-icon name="book" iconClass="mx-auto h-10 w-10 text-[var(--color-brand-600)]" /><h2 class="mt-4 font-display text-xl font-semibold">{{ t('vocabNext.learned.empty.title') }}</h2><p class="mt-2 text-sm text-[var(--color-on-surface-muted)]">{{ t('vocabNext.learned.empty.description') }}</p><a pButton class="mt-6" routerLink="/vocab">{{ t('vocabNext.learned.empty.cta') }}</a></div></p-card></ng-template>
       </p-dataview>
-      @if (totalPages() > 1) { <nav class="flex items-center justify-center gap-3" [attr.aria-label]="t('vocabNext.hub.pagination')"><button pButton type="button" [outlined]="true" [disabled]="!hasPrevious()" (click)="setPage(page()-1)">{{ t('vocabNext.common.prev') }}</button><span class="tabular-nums text-sm">{{ page()+1 }} / {{ totalPages() }}</span><button pButton type="button" [outlined]="true" [disabled]="!hasNext()" (click)="setPage(page()+1)">{{ t('vocabNext.common.next') }}</button></nav> }
+      <app-pagination
+        class="mt-8 block"
+        [currentPage]="page()"
+        [totalPages]="totalPages()"
+        [totalElements]="totalWords()"
+        [loading]="loading()"
+        (pageChange)="setPage($event)"
+      />
     }
   }
 </section>

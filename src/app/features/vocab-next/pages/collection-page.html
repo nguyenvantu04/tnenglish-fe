@@ -249,30 +249,13 @@
     } @else {
       <ng-container *ngTemplateOutlet="lessonTable; context: { $implicit: orderedSets() }" />
     }
-    @if (hasPrevious() || hasNext()) {
-      <nav
-        class="flex items-center justify-center gap-4"
-        [attr.aria-label]="t('vocabNext.hub.pagination')"
-      >
-        <button
-          pButton
-          [outlined]="true"
-          type="button"
-          [disabled]="!hasPrevious()"
-          (click)="setPage(page() - 1)"
-        >
-          {{ t('vocabNext.common.prev') }}</button
-        ><span class="tabular-nums">{{ page() + 1 }}</span
-        ><button
-          pButton
-          [outlined]="true"
-          type="button"
-          [disabled]="!hasNext()"
-          (click)="setPage(page() + 1)"
-        >
-          {{ t('vocabNext.common.next') }}
-        </button>
-      </nav>
-    }
+    <app-pagination
+      class="mt-8 block"
+      [currentPage]="page()"
+      [totalPages]="totalPages()"
+      [totalElements]="totalWordSets()"
+      [loading]="loading()"
+      (pageChange)="setPage($event)"
+    />
   }
 </section>

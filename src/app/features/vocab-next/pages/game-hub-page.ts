@@ -26,6 +26,7 @@ import {
 import { VocabularyNextApi } from '../api/vocabulary-next.api';
 import { visibleCatalogDescription } from '../catalog/catalog-copy';
 import { ContentTopicFilter, parseTopicId } from '../components/content-topic-filter';
+import { PaginationComponent } from '../../../shared/components/pagination/pagination';
 import {
   CategoryDto,
   CollectionCardDto,
@@ -54,6 +55,7 @@ import {
     DropdownDefaultsDirective,
     InputTextModule,
     FormsModule,
+    PaginationComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './game-hub-page.html',
@@ -69,6 +71,7 @@ export class GameHubPage {
   readonly category = signal<string | null>(null);
   readonly page = signal(0);
   readonly totalPages = signal(1);
+  readonly totalElements = signal(0);
   readonly hasNext = signal(false);
   readonly hasPrevious = signal(false);
   readonly loading = signal(true);
@@ -169,6 +172,7 @@ export class GameHubPage {
   private applyPage(page: PageDto<CollectionCardDto>): void {
     this.collections.set(page.items);
     this.totalPages.set(Math.max(page.totalPages, 1));
+    this.totalElements.set(page.totalElements);
     this.hasNext.set(page.hasNext);
     this.hasPrevious.set(page.hasPrevious);
     this.loading.set(false);

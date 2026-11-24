@@ -32,6 +32,7 @@ import {
 } from '../api/wordlist.models';
 import { isCapturableWord } from '../capture/word-capture.service';
 import { WordCaptureDirective } from '../capture/word-capture.directive';
+import { PaginationComponent } from '../../../shared/components/pagination/pagination';
 import { WordlistStore, cleanSelectedWord } from '../services/wordlist-store';
 
 export const MASTERY_STREAK = 3;
@@ -56,6 +57,7 @@ type PracticePhase = 'idle' | 'loading' | 'question' | 'revealed' | 'done' | 'em
     StrokeIcon,
     HomeSidebarComponent,
     WordCaptureDirective,
+    PaginationComponent,
     NgSelectComponent,
     NgOptionComponent,
     DropdownDefaultsDirective,
@@ -249,6 +251,11 @@ export class WordlistPage {
     const next = this.page() + delta;
     if (next < 0 || next >= this.totalPages()) return;
     this.navigateFilters({ page: next || null });
+  }
+
+  setPage(page: number): void {
+    if (page < 0 || page >= this.totalPages()) return;
+    this.navigateFilters({ page: page || null });
   }
 
   // ===== Thêm thủ công =====

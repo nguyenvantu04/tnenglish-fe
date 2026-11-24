@@ -17,6 +17,7 @@ import { CardModule } from 'primeng/card';
 import { DataViewModule } from 'primeng/dataview';
 import { SelectButtonModule } from 'primeng/selectbutton';
 import { ButtonModule } from 'primeng/button';
+import { PaginationComponent } from '../../../shared/components/pagination/pagination';
 import { Subscription } from 'rxjs';
 import { StrokeIcon } from '../../../shared/components/stroke-icon/stroke-icon';
 import { VocabularyNextApi } from '../api/vocabulary-next.api';
@@ -31,7 +32,7 @@ export type LearnedSort = 'RECENT' | 'ALPHABETICAL';
 @Component({
   selector: 'app-vocab-learned',
   standalone: true,
-  imports: [RouterLink, FormsModule, SelectModule, CardModule, DataViewModule, SelectButtonModule, StrokeIcon, TranslocoDirective, ButtonModule],
+  imports: [RouterLink, FormsModule, SelectModule, CardModule, DataViewModule, SelectButtonModule, StrokeIcon, TranslocoDirective, ButtonModule, PaginationComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './learned-page.html',
 })

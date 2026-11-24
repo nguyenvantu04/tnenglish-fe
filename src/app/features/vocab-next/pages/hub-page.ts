@@ -11,7 +11,7 @@ import { InputTextModule } from 'primeng/inputtext';
 import { PanelModule } from 'primeng/panel';
 import { TagModule } from 'primeng/tag';
 import { SkeletonModule } from 'primeng/skeleton';
-import { PaginatorModule } from 'primeng/paginator';
+import { PaginationComponent } from '../../../shared/components/pagination/pagination';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { StrokeIcon } from '../../../shared/components/stroke-icon/stroke-icon';
@@ -62,7 +62,7 @@ import {
     PanelModule,
     TagModule,
     SkeletonModule,
-    PaginatorModule,
+    PaginationComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './hub-page.html',
