@@ -3,13 +3,13 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router, RouterOutlet, NavigationEnd } from '@angular/router';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { filter } from 'rxjs';
-import { HomeHeaderComponent } from '../../../home/components/home-header/home-header';
+import { StrokeIcon } from '../../../../shared/components/stroke-icon/stroke-icon';
 import { HomeSidebarComponent } from '../../../home/components/home-sidebar/home-sidebar';
 
 @Component({
   selector: 'app-vocab-next-shell',
   standalone: true,
-  imports: [HomeSidebarComponent, HomeHeaderComponent, RouterOutlet, TranslocoDirective],
+  imports: [HomeSidebarComponent, StrokeIcon, RouterOutlet, TranslocoDirective],
   templateUrl: './vocab-next-shell.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

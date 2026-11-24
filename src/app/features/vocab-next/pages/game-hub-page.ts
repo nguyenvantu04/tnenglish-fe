@@ -11,6 +11,7 @@ import { DropdownDefaultsDirective } from '../../../shared/directives/dropdown-d
 import { InputTextModule } from 'primeng/inputtext';
 import { FormsModule } from '@angular/forms';
 import { StrokeIcon } from '../../../shared/components/stroke-icon/stroke-icon';
+import { LanguageSwitcherComponent } from '../../../shared/components/language-switcher/language-switcher';
 import {
   Subject,
   catchError,
@@ -42,6 +43,7 @@ import {
   imports: [
     RouterLink,
     ReactiveFormsModule,
+    LanguageSwitcherComponent,
     StrokeIcon,
     TranslocoDirective,
     ButtonModule,

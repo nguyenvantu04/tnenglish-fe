@@ -6,3 +6,14 @@
   min-height: 0;
   overflow-y: auto;
 }
+
+:host ::ng-deep .admin-sidebar .p-menu-list > .p-menu-submenu-label:first-child {
+  padding-top: 0.25rem;
+  padding-bottom: 0.25rem;
+}
+
+:host ::ng-deep .admin-sidebar .p-menu-list > .p-menu-submenu-label:not(:first-child) {
+  margin-top: 0.5rem;
+  padding-top: 0.5rem;
+  padding-bottom: 0.25rem;
+}

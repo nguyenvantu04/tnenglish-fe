@@ -14,7 +14,7 @@ import {
 } from '../../../vocab-next/components/content-topic-filter';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
-import { HomeHeaderComponent } from '../../../home/components/home-header/home-header';
+import { LanguageSwitcherComponent } from '../../../../shared/components/language-switcher/language-switcher';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { CommonModule } from '@angular/common';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -40,7 +40,7 @@ import { PaginationComponent } from '../../../../shared/components/pagination/pa
     PaginationComponent,
     RouterLink,
     FormsModule,
-    HomeHeaderComponent,
+    LanguageSwitcherComponent,
     ContentTopicFilter,
   ],
   templateUrl: './shadowing-list-page.html',

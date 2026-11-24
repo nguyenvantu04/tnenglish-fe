@@ -2,15 +2,29 @@
   <app-home-sidebar [mobileOpen]="drawerOpen()" (closeMobile)="closeDrawer()" />
   <main class="min-w-0 flex-1 overflow-y-auto">
     <div class="learner-page">
-      <app-home-header [compact]="true" (menuClick)="openDrawer()" />
-      <header class="mt-4">
-        <p class="text-xs text-[var(--color-on-surface-muted)]">{{ t('sidebar.practice') }}</p>
-        <h1 class="mt-2 font-display text-2xl font-semibold tracking-tight sm:text-3xl">
-          {{ t('dictation.pageTitle') }}
-        </h1>
-        <p class="mt-2 max-w-prose text-sm leading-6 text-[var(--color-on-surface-muted)]">
-          {{ t('dictation.listSubtitle') }}
-        </p>
+      <header class="flex items-start justify-between gap-3">
+        <div class="flex min-w-0 items-start gap-3">
+          <button
+            type="button"
+            (click)="openDrawer()"
+            class="mt-1 grid h-10 w-10 shrink-0 place-items-center rounded-lg border border-[var(--hairline)] bg-[var(--color-surface-bright)] text-[var(--color-on-surface)] transition hover:bg-[var(--color-surface-container)] lg:hidden"
+            [attr.aria-label]="t('sidebar.openMenu')"
+            [attr.aria-expanded]="drawerOpen()"
+            aria-controls="home-sidebar-dictation-list"
+          >
+            <app-stroke-icon name="list" iconClass="h-5 w-5" />
+          </button>
+          <div class="min-w-0">
+            <p class="text-xs text-[var(--color-on-surface-muted)]">{{ t('sidebar.practice') }}</p>
+            <h1 class="mt-1 font-display text-2xl font-semibold tracking-tight sm:text-3xl">
+              {{ t('dictation.pageTitle') }}
+            </h1>
+            <p class="mt-2 max-w-prose text-sm leading-6 text-[var(--color-on-surface-muted)]">
+              {{ t('dictation.listSubtitle') }}
+            </p>
+          </div>
+        </div>
+        <app-language-switcher class="shrink-0" />
       </header>
       <section class="mt-8" [attr.aria-label]="t('lessonLibrary.filters')">
         <div class="grid items-start gap-4 md:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">

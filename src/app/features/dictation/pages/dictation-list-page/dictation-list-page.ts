@@ -10,7 +10,7 @@ import {
 import { Title } from '@angular/platform-browser';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
-import { HomeHeaderComponent } from '../../../home/components/home-header/home-header';
+import { LanguageSwitcherComponent } from '../../../../shared/components/language-switcher/language-switcher';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import {
   ContentTopicFilter,
@@ -35,7 +35,7 @@ import { PaginationComponent } from '../../../../shared/components/pagination/pa
     StrokeIcon,
     RouterLink,
     FormsModule,
-    HomeHeaderComponent,
+    LanguageSwitcherComponent,
     CommonModule,
     HomeSidebarComponent,
     TranslocoDirective,

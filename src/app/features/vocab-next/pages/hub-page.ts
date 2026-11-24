@@ -15,6 +15,7 @@ import { PaginatorModule } from 'primeng/paginator';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { StrokeIcon } from '../../../shared/components/stroke-icon/stroke-icon';
+import { LanguageSwitcherComponent } from '../../../shared/components/language-switcher/language-switcher';
 import {
   Subject,
   catchError,
@@ -46,6 +47,7 @@ import {
   imports: [
     RouterLink,
     FormsModule,
+    LanguageSwitcherComponent,
     ReactiveFormsModule,
     NgSelectComponent,
     DropdownDefaultsDirective,

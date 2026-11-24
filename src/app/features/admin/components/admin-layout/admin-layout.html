@@ -1,12 +1,11 @@
 <div *transloco="let t" class="admin-shell flex h-dvh w-full overflow-hidden">
-  <app-admin-sidebar
-    [mobileOpen]="drawerOpen()"
-    (closeMobile)="closeDrawer()"
-  />
+  <app-admin-sidebar [mobileOpen]="drawerOpen()" (closeMobile)="closeDrawer()" />
 
   <main class="admin-shell-main flex min-h-0 min-w-0 flex-1 flex-col bg-white">
-    <div class="shrink-0 border-b border-[var(--color-outline)]/10 bg-[var(--color-surface-bright)]">
-      <div class="flex w-full items-center justify-between gap-4 px-4 py-3 sm:px-6 lg:px-8">
+    <div
+      class="shrink-0 border-b border-[var(--color-outline)]/10 bg-[var(--color-surface-bright)]"
+    >
+      <div class="flex h-16 w-full items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
         <div class="flex min-w-0 items-center gap-3">
           <button
             type="button"
@@ -16,22 +15,39 @@
             [attr.aria-expanded]="drawerOpen()"
             aria-controls="admin-navigation"
           >
-            <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
-              <line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/>
+            <svg
+              class="h-5 w-5"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+            >
+              <line x1="3" y1="6" x2="21" y2="6" />
+              <line x1="3" y1="12" x2="21" y2="12" />
+              <line x1="3" y1="18" x2="21" y2="18" />
             </svg>
           </button>
           <div class="min-w-0">
-            <p class="truncate text-xs font-medium text-[var(--color-on-surface-muted)]">{{ t('admin.brand.title') }}</p>
-            <h2 class="truncate text-sm font-semibold text-[var(--color-on-surface)] sm:text-base">{{ t('admin.brand.subtitle') }}</h2>
-
+            <p class="truncate text-xs font-medium text-[var(--color-on-surface-muted)]">
+              {{ t('admin.brand.title') }}
+            </p>
+            <h2 class="truncate text-sm font-semibold text-[var(--color-on-surface)] sm:text-base">
+              {{ t('admin.brand.subtitle') }}
+            </h2>
           </div>
         </div>
 
-        <span class="hidden shrink-0 text-xs font-medium text-[var(--color-on-surface-muted)] sm:inline">{{ t('admin.brand.workspace') }}</span>
+        <span
+          class="hidden shrink-0 text-xs font-medium text-[var(--color-on-surface-muted)] sm:inline"
+          >{{ t('admin.brand.workspace') }}</span
+        >
       </div>
     </div>
 
-    <div class="admin-shell-content flex-1 overflow-y-auto px-4 py-5 sm:px-6 sm:py-7 lg:px-8 lg:py-8">
+    <div
+      class="admin-shell-content flex-1 overflow-y-auto px-4 py-5 sm:px-6 sm:py-7 lg:px-8 lg:py-8"
+    >
       <router-outlet />
     </div>
   </main>

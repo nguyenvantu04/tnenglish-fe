@@ -19,24 +19,31 @@
     [class.max-lg:-translate-x-full]="!mobileOpen()"
   >
     <div
-      class="flex h-20 shrink-0 items-center gap-3 border-b border-[var(--color-outline)]/10 px-4"
+      class="flex h-16 shrink-0 items-center gap-3 border-b border-[var(--color-outline)]/10 px-4"
       [class.justify-center]="collapsed() && !mobileOpen()"
       [class.px-2]="collapsed() && !mobileOpen()"
     >
       @if (!collapsed() || mobileOpen()) {
-        <span
-          aria-hidden="true"
-          class="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-[var(--color-brand-600)] text-sm font-semibold text-[var(--color-surface-bright)]"
-          >TN</span
+        <a
+          routerLink="/admin/dashboard"
+          (click)="onNavClick()"
+          class="flex min-w-0 flex-1 items-center gap-3 rounded-xl py-1 text-left transition-opacity hover:opacity-85 focus-visible:outline-2 focus-visible:outline-[var(--color-brand-500)]"
+          [attr.aria-label]="t('admin.nav.dashboard')"
         >
-        <div class="min-w-0 flex-1 whitespace-nowrap">
-          <p class="text-sm font-semibold leading-tight text-[var(--color-on-surface)]">
-            {{ t('admin.brand.title') }}
-          </p>
-          <p class="text-xs leading-tight text-[var(--color-on-surface-muted)]">
-            {{ t('admin.brand.workspace') }}
-          </p>
-        </div>
+          <span
+            aria-hidden="true"
+            class="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-[var(--color-brand-600)] text-sm font-semibold text-[var(--color-surface-bright)]"
+            >TN</span
+          >
+          <div class="min-w-0 flex-1 whitespace-nowrap">
+            <p class="text-sm font-semibold leading-tight text-[var(--color-on-surface)]">
+              {{ t('admin.brand.title') }}
+            </p>
+            <p class="text-xs leading-tight text-[var(--color-on-surface-muted)]">
+              {{ t('admin.brand.workspace') }}
+            </p>
+          </div>
+        </a>
       }
       <button
         pButton
@@ -79,7 +86,7 @@
       }
     </div>
     <nav
-      class="min-h-0 flex-1 overflow-y-auto overflow-x-hidden px-3 py-4"
+      class="min-h-0 flex-1 overflow-y-auto overflow-x-hidden px-3 pt-2 pb-4"
       [attr.aria-label]="t('admin.brand.workspace')"
     >
       <p-menu
@@ -89,10 +96,9 @@
       >
         <ng-template #submenuheader let-group>
           @if (!collapsed() || mobileOpen()) {
-            <span
-              class="block pt-3 pb-1 text-xs font-medium text-[var(--color-on-surface-muted)]"
-              >{{ group.label }}</span
-            >
+            <span class="block pb-1 text-xs font-medium text-[var(--color-on-surface-muted)]">{{
+              group.label
+            }}</span>
           }
         </ng-template>
         <ng-template #item let-item>
