@@ -2,7 +2,7 @@
 @layer components {
   .vocab-workspace .vocab-page {
     min-width: 0;
-    padding-block: 24px 0;
+    padding-block: 0;
   }
 
   .vocab-workspace
