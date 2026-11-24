@@ -86,6 +86,8 @@ export class HubPage {
   readonly categoriesLoading = signal(false);
   readonly categoriesFailed = signal(false);
   readonly page = signal(0);
+  readonly pageSize = signal(12);
+  readonly pageSizeOptions = [12, 24, 48] as const;
   readonly totalPages = signal(1);
   readonly totalItems = signal(0);
   readonly hasNext = signal(false);
@@ -104,6 +106,8 @@ export class HubPage {
       this.level.set(params.get('level'));
       this.topic.set(parseTopicId(params.get('topic')));
       this.page.set(Number(params.get('page') ?? 0));
+      const size = Number(params.get('size') ?? 12);
+      this.pageSize.set([12, 24, 48].includes(size) ? size : 12);
     });
     this.keyword.valueChanges
       .pipe(debounceTime(300), distinctUntilChanged(), takeUntilDestroyed())
@@ -124,18 +128,20 @@ export class HubPage {
           this.error.set(null);
           this.collections.set([]);
         }),
-        switchMap((params) =>
-          this.api
+        switchMap((params) => {
+          const rawSize = Number(params.get('size') ?? 12);
+          const size = [12, 24, 48].includes(rawSize) ? rawSize : 12;
+          return this.api
             .collections(
               params.get('keyword') ?? '',
               params.get('category'),
               Number(params.get('page') ?? 0),
-              12,
+              size,
               parseTopicId(params.get('topic')),
               params.get('level'),
             )
-            .pipe(catchError((error: VocabularyApiError) => of(error))),
-        ),
+            .pipe(catchError((error: VocabularyApiError) => of(error)));
+        }),
         takeUntilDestroyed(this.destroyRef),
       )
       .subscribe((result) => {
@@ -239,6 +245,14 @@ export class HubPage {
     void this.router.navigate([], {
       relativeTo: this.route,
       queryParams: { page },
+      queryParamsHandling: 'merge',
+    });
+  }
+
+  setPageSize(size: number): void {
+    void this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: { size, page: 0 },
       queryParamsHandling: 'merge',
     });
   }

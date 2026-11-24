@@ -55,6 +55,8 @@ export class CollectionPage {
   readonly activeGroup = signal<string | null>(null);
   private readonly wordSetItems = signal<WordSetDto[]>([]);
   readonly page = signal(0);
+  readonly pageSize = signal(20);
+  readonly pageSizeOptions = [10, 20, 50] as const;
   readonly totalPages = signal(1);
   readonly totalWordSets = signal(0);
   readonly hasNext = signal(false);
@@ -101,6 +103,9 @@ export class CollectionPage {
           this.slug.set(params.get('slug') ?? '');
           const page = Number(query.get('page') ?? 0);
           const requestedPage = Number.isSafeInteger(page) && page >= 0 ? page : 0;
+          const rawSize = Number(query.get('size') ?? 20);
+          const size = [10, 20, 50].includes(rawSize) ? rawSize : 20;
+          this.pageSize.set(size);
           if (!userId) {
             this.collection.set(null);
             return of({
@@ -113,7 +118,7 @@ export class CollectionPage {
               this.collection.set(card);
               this.slug.set(card.slug);
               // vocabulary-service PageBounds rejects size > 50 as INVALID_PAGE (422).
-              return this.api.wordSets(card.id, requestedPage, 50, query.get('level'));
+              return this.api.wordSets(card.id, requestedPage, size, query.get('level'));
             }),
             map((page) => ({ ok: true as const, page })),
             catchError((error: VocabularyApiError) => of({ ok: false as const, error })),
@@ -211,6 +216,14 @@ export class CollectionPage {
     void this.router.navigate([], {
       relativeTo: this.route,
       queryParams: { page },
+      queryParamsHandling: 'merge',
+    });
+  }
+
+  setPageSize(size: number): void {
+    void this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: { size, page: 0 },
       queryParamsHandling: 'merge',
     });
   }

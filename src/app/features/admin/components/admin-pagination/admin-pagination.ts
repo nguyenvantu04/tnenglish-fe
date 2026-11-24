@@ -1,9 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { TranslocoDirective } from '@jsverse/transloco';
-import { NgSelectComponent } from '@ng-select/ng-select';
 import { StrokeIcon } from '../../../../shared/components/stroke-icon/stroke-icon';
-import { DropdownDefaultsDirective } from '../../../../shared/directives/dropdown-defaults';
 
 @Component({
   selector: 'app-admin-pagination',
@@ -11,8 +9,6 @@ import { DropdownDefaultsDirective } from '../../../../shared/directives/dropdow
   imports: [
     TranslocoDirective,
     FormsModule,
-    NgSelectComponent,
-    DropdownDefaultsDirective,
     StrokeIcon,
   ],
   templateUrl: './admin-pagination.html',

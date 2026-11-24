@@ -254,8 +254,12 @@
       [currentPage]="page()"
       [totalPages]="totalPages()"
       [totalElements]="totalWordSets()"
+      [pageSize]="pageSize()"
+      [pageSizeOptions]="pageSizeOptions"
+      [showPageSize]="true"
       [loading]="loading()"
       (pageChange)="setPage($event)"
+      (pageSizeChange)="setPageSize($event)"
     />
   }
 </section>
