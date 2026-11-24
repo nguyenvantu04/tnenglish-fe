@@ -55,13 +55,13 @@ interface PassageSegment {
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <section class="vocab-page mx-auto max-w-4xl" *transloco="let t">
+    <section class="vocab-page max-w-4xl" *transloco="let t">
       @if (phase() === 'INTRO') {
         <a class="text-sm text-[var(--color-brand-600)]" [routerLink]="backUrl()">{{
           t('vocabNext.common.back')
         }}</a>
 
-        <p-card styleClass="mx-auto mt-6 max-w-2xl">
+        <p-card styleClass="mt-6 max-w-2xl">
           <div
             class="mb-6 flex h-12 w-12 items-center justify-center rounded-lg bg-[var(--color-surface-muted)] text-[var(--color-on-surface-muted)]"
           >

@@ -1,58 +1,278 @@
 <section class="vocab-page space-y-6" *transloco="let t">
   <header class="flex flex-wrap items-start justify-between gap-4">
-    <div><h1 class="font-display text-3xl font-semibold">{{ t('vocabNext.hub.title') }}</h1><p class="mt-2 max-w-prose text-sm leading-6 text-[var(--color-on-surface-muted)]">{{ t('vocabNext.redesign.libraryNote') }}</p></div>
-    <a pButton [text]="true" routerLink="/vocab/learned">{{ t('vocabNext.hub.learned') }}<app-stroke-icon name="arrow-left" iconClass="h-4 w-4 rotate-180" /></a>
+    <div>
+      <h1 class="font-display text-3xl font-semibold">{{ t('vocabNext.hub.title') }}</h1>
+      <p class="mt-2 max-w-prose text-sm leading-6 text-[var(--color-on-surface-muted)]">
+        {{ t('vocabNext.redesign.libraryNote') }}
+      </p>
+    </div>
+    <a
+      class="inline-flex min-h-11 items-center gap-2 rounded-xl border border-[var(--hairline-strong)] bg-[var(--color-surface-bright)] px-4 text-sm font-medium"
+      routerLink="/vocab/learned"
+      ><app-stroke-icon name="book" iconClass="h-4 w-4" />{{ t('vocabNext.hub.learned') }}</a
+    >
   </header>
-  @if (statsLoading()) { <p-skeleton height="7rem" [attr.aria-label]="t('vocabNext.common.loading')" /> }
+  @if (statsLoading()) {
+    <div
+      class="skeleton h-20 rounded-xl"
+      aria-busy="true"
+      [attr.aria-label]="t('vocabNext.common.loading')"
+    ></div>
+  }
   @if (statsError(); as failure) {
-    <p-panel><div class="flex flex-wrap items-center justify-between gap-3" role="status">
-      @if (failure.status === 401) { <a pButton [text]="true" routerLink="/auth" [queryParams]="{ next: '/vocab' }">{{ t('vocabNext.errors.login') }}</a> }
-      @else { <p>{{ t('vocabNext.hub.statsUnavailable') }}</p><button pButton [text]="true" type="button" (click)="loadStats()">{{ t('vocabNext.player.retry') }}</button> }
-    </div></p-panel>
+    <div
+      class="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--hairline)] bg-[var(--color-surface-bright)] p-4"
+      role="status"
+    >
+      @if (failure.status === 401) {
+        <a
+          class="text-sm text-[var(--color-brand-600)]"
+          routerLink="/auth"
+          [queryParams]="{ next: '/vocab' }"
+          >{{ t('vocabNext.errors.login') }}</a
+        >
+      } @else {
+        <p class="text-sm">{{ t('vocabNext.hub.statsUnavailable') }}</p>
+        <button type="button" class="text-sm text-[var(--color-brand-600)]" (click)="loadStats()">
+          {{ t('vocabNext.player.retry') }}
+        </button>
+      }
+    </div>
   }
   @if (stats(); as st) {
-    <p-card>
-      <div class="flex flex-wrap items-center gap-6" [attr.aria-label]="t('vocabNext.redesign.yourLearning')">
-        <div class="min-w-0 flex-1">
-          @if (st.wordsLearned === 0 && st.dueToday === 0) { <div data-new-learner><h2 class="font-display text-lg font-semibold">{{ t('vocabNext.hub.welcomeTitle') }}</h2><p class="mt-1 text-sm text-[var(--color-on-surface-muted)]">{{ t('vocabNext.hub.welcomeNote') }}</p></div> }
-          @else { <h2 class="font-display text-lg font-semibold">{{ st.dueToday > 0 ? t('vocabNext.review.dueCount', { count: st.dueToday }) : t('vocabNext.review.allCaughtUp') }}</h2><p class="mt-1 text-sm text-[var(--color-on-surface-muted)]">{{ st.dueToday > 0 ? t('vocabNext.review.subtitle') : t('vocabNext.review.allCaughtUpSubtitle') }}</p> }
-        </div>
-        <dl class="flex gap-6 tabular-nums"><div><dt class="text-xs text-[var(--color-on-surface-muted)]">{{ t('vocabNext.hub.learned') }}</dt><dd class="mt-1 text-2xl font-semibold">{{ st.wordsLearned }}</dd></div><div><dt class="text-xs text-[var(--color-on-surface-muted)]">{{ t('vocabNext.learned.status.MASTERED') }}</dt><dd class="mt-1 text-2xl font-semibold">{{ st.mastered }}</dd></div></dl>
-        @if (st.dueToday > 0) { <a pButton routerLink="/vocab/review">{{ t('vocabNext.review.startBtn') }}<app-stroke-icon name="arrow-left" iconClass="h-4 w-4 rotate-180" /></a> }
+    <section
+      class="flex flex-wrap items-center gap-4 rounded-xl border border-[var(--hairline)] bg-[var(--color-surface-bright)] p-4 sm:px-6"
+      [attr.aria-label]="t('vocabNext.redesign.yourLearning')"
+    >
+      <span
+        class="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-[var(--color-brand-50)] text-[var(--color-brand-600)]"
+        ><app-stroke-icon name="clock"
+      /></span>
+      <div class="min-w-0 flex-1 basis-48">
+        @if (st.wordsLearned === 0 && st.dueToday === 0) {
+          <div data-new-learner>
+            <h2 class="font-semibold">{{ t('vocabNext.hub.welcomeTitle') }}</h2>
+            <p class="mt-1 text-sm text-[var(--color-on-surface-muted)]">
+              {{ t('vocabNext.hub.welcomeNote') }}
+            </p>
+          </div>
+        } @else {
+          <h2 class="font-semibold">
+            {{
+              st.dueToday !== 0
+                ? t('vocabNext.review.dueCount', { count: st.dueToday })
+                : t('vocabNext.review.allCaughtUp')
+            }}
+          </h2>
+          <p class="mt-1 text-sm tabular-nums text-[var(--color-on-surface-muted)]">
+            {{
+              t('learnerPreview.learnedSummary', {
+                learned: st.wordsLearned,
+                mastered: st.mastered,
+              })
+            }}
+          </p>
+        }
       </div>
-    </p-card>
+      @if (st.dueToday !== 0) {
+        <a class="btn-primary gap-2" routerLink="/vocab/review"
+          >{{ t('vocabNext.review.startBtn') }}<app-stroke-icon name="chevron-right"
+        /></a>
+      }
+    </section>
   }
-  <section class="space-y-4" [attr.aria-label]="t('vocabNext.hub.browseTitle')">
-    <div class="flex flex-wrap items-baseline justify-between gap-2"><h2 class="font-display text-xl font-semibold">{{ t('vocabNext.hub.browseTitle') }}</h2><p class="text-sm text-[var(--color-on-surface-muted)]">{{ t('vocabNext.redesign.availableContent') }}</p></div>
-    <p-toolbar [pt]="{ start: { class: 'min-w-0 flex-1' } }">
-      <ng-template #start><div class="flex w-full flex-wrap items-end gap-4">
-        <form class="min-w-0 flex-1" (submit)="$event.preventDefault()"><label for="vocab-search" class="mb-2 block text-sm font-medium">{{ t('vocabNext.hub.search') }}</label><input pInputText id="vocab-search" type="search" class="w-full" [formControl]="keyword" [placeholder]="t('vocabNext.hub.searchPlaceholder')" /></form>
-        <div class="w-full sm:w-48"><label for="vocab-level" class="mb-2 block text-sm font-medium">{{ t('vocabNext.hub.levelLabel') }}</label><p-select inputId="vocab-level" class="w-full" [options]="levels" [ngModel]="level()" (ngModelChange)="setLevel($event)" [showClear]="true" [placeholder]="t('vocabNext.hub.allLevels')" /></div>
-      </div></ng-template>
-      <ng-template #end>@if (hasFilters()) { <button pButton [text]="true" type="button" (click)="clearFilters()">{{ t('vocabNext.hub.clearFilters') }}</button> }</ng-template>
-    </p-toolbar>
-    <p-panel [header]="t('vocabNext.redesign.moreFilters')" [toggleable]="true" [collapsed]="true">
-      <div class="grid gap-4 sm:grid-cols-2"><app-content-topic-filter /><div><label for="vocab-series" class="mb-2 block text-sm font-medium">{{ t('vocabNext.hub.seriesLabel') }}</label><p-select inputId="vocab-series" class="w-full" [options]="categories()" optionLabel="name" optionValue="slug" [ngModel]="category()" (ngModelChange)="setCategory($event)" [showClear]="true" [filter]="true" [loading]="categoriesLoading()" [placeholder]="t('vocabNext.hub.allSeries')" />@if (categoriesFailed()) { <p class="mt-2 text-sm" role="status">{{ t('vocabNext.hub.seriesUnavailable') }}</p><button pButton [text]="true" type="button" (click)="loadCategories()">{{ t('vocabNext.player.retry') }}</button> }</div></div>
-    </p-panel>
+  <section class="space-y-6" [attr.aria-label]="t('vocabNext.hub.browseTitle')">
+    <div
+      class="grid items-start gap-4 md:grid-cols-2 2xl:grid-cols-[minmax(240px,2fr)_minmax(160px,1fr)_minmax(160px,1fr)_minmax(160px,1fr)]"
+    >
+      <form class="min-w-0" (submit)="$event.preventDefault()">
+        <label for="vocab-search" class="mb-2 block text-sm font-medium">{{
+          t('vocabNext.hub.search')
+        }}</label>
+        <div class="field flex h-10 items-center gap-2 px-3">
+          <app-stroke-icon
+            name="search"
+            iconClass="h-4 w-4 text-[var(--color-on-surface-muted)]"
+          /><input
+            id="vocab-search"
+            type="search"
+            class="w-full min-w-0 border-none bg-transparent text-sm shadow-none outline-none"
+            [formControl]="keyword"
+            [placeholder]="t('vocabNext.hub.searchPlaceholder')"
+          />
+        </div>
+      </form>
+      <div>
+        <label for="vocab-level" class="mb-2 block text-sm font-medium">{{
+          t('vocabNext.hub.levelLabel')
+        }}</label
+        ><ng-select
+          labelForId="vocab-level"
+          [items]="levels"
+          [ngModel]="level()"
+          (ngModelChange)="setLevel($event)"
+          [clearable]="true"
+          [searchable]="false"
+          [placeholder]="t('vocabNext.hub.allLevels')"
+        />
+      </div>
+      <app-content-topic-filter />
+      <div>
+        <label for="vocab-series" class="mb-2 block text-sm font-medium">{{
+          t('vocabNext.hub.seriesLabel')
+        }}</label
+        ><ng-select
+          labelForId="vocab-series"
+          [items]="categories()"
+          bindLabel="name"
+          bindValue="slug"
+          [ngModel]="category()"
+          (ngModelChange)="setCategory($event)"
+          [clearable]="true"
+          [loading]="categoriesLoading()"
+          [placeholder]="t('vocabNext.hub.allSeries')"
+        />
+        @if (categoriesFailed()) {
+          <p class="mt-2 text-xs" role="status">{{ t('vocabNext.hub.seriesUnavailable') }}</p>
+          <button
+            type="button"
+            class="mt-2 text-sm text-[var(--color-brand-600)]"
+            (click)="loadCategories()"
+          >
+            {{ t('vocabNext.player.retry') }}
+          </button>
+        }
+      </div>
+    </div>
+    <div
+      class="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--hairline)] pt-4"
+    >
+      <h2 class="text-sm font-medium tabular-nums">
+        {{ t('learnerPreview.collectionResults', { count: totalItems() }) }}
+      </h2>
+      @if (hasFilters()) {
+        <button
+          type="button"
+          class="min-h-8 text-sm text-[var(--color-brand-600)]"
+          (click)="clearFilters()"
+        >
+          {{ t('vocabNext.hub.clearFilters') }}
+        </button>
+      }
+    </div>
     @if (loading()) {
-      <div class="grid gap-6 sm:grid-cols-2 xl:grid-cols-3" aria-busy="true" [attr.aria-label]="t('vocabNext.common.loading')">@for (item of [1,2,3,4,5,6]; track item) { <p-card><p-skeleton height="10rem" /><p-skeleton styleClass="mt-4" height="1.5rem" width="75%" /><p-skeleton styleClass="mt-3" width="50%" /></p-card> }</div>
-    } @else if (error()) { <div class="banner-error" role="alert"><p>{{ t(errorKey()) }}</p><button pButton type="button" class="mt-3" (click)="reload()">{{ t('vocabNext.player.retry') }}</button></div> }
-    @else {
-      <p-dataview [value]="collections()" layout="grid">
-        <ng-template #grid let-items><div class="grid gap-6 sm:grid-cols-2 xl:grid-cols-3">
-          @for (card of items; track card.id) {
-            <p-card styleClass="h-full overflow-hidden" [pt]="{ body: { class: 'flex-1' } }">
-              <ng-template #header><a class="block" [routerLink]="['/vocab', card.slug]" [queryParams]="browseContext()" tabindex="-1" aria-hidden="true">@if (card.thumbnailUrl) { <img class="aspect-video w-full object-cover" [src]="card.thumbnailUrl" alt="" loading="lazy" /> } @else { <div class="grid aspect-video place-items-center bg-[var(--color-surface-muted)]"><app-stroke-icon name="book" iconClass="h-10 w-10 text-[var(--color-on-surface-muted)]" /></div> }</a></ng-template>
-              <ng-template #title><div class="flex items-start justify-between gap-3"><h3 class="text-lg font-semibold"><a [routerLink]="['/vocab', card.slug]" [queryParams]="browseContext()" class="hover:text-[var(--color-brand-600)]">{{ card.name }}</a></h3>@if (card.plan === 'PREMIUM') { <p-tag [value]="t('vocabNext.collection.premium')" severity="secondary" /> }</div></ng-template>
-              <ng-template #subtitle><p class="flex flex-wrap gap-2 text-sm tabular-nums">{{ t('vocabNext.hub.unitCount', { count: card.wordSetCount }) }}<span aria-hidden="true">·</span>{{ t('vocabNext.hub.wordCount', { count: card.totalWords }) }}</p></ng-template>
-              @if (visibleDescription(card); as description) { <p class="text-sm leading-6 text-[var(--color-on-surface-muted)]">{{ description }}</p> }
-              <ng-template #footer><a pButton [outlined]="true" class="w-full" [routerLink]="['/vocab', card.slug]" [queryParams]="browseContext()">{{ t('vocabNext.hub.exploreCollection') }}<app-stroke-icon name="arrow-left" iconClass="h-4 w-4 rotate-180" /></a></ng-template>
-            </p-card>
-          }
-        </div></ng-template>
-        <ng-template #emptymessage><p-card styleClass="text-center"><div class="py-8"><app-stroke-icon name="search" iconClass="mx-auto mb-4 h-7 w-7 text-[var(--color-brand-600)]" /><h2 class="text-lg font-semibold">{{ t('vocabNext.hub.emptyTitle') }}</h2><p class="mt-2 text-sm">{{ t('vocabNext.hub.empty') }}</p>@if (hasFilters()) { <button pButton type="button" class="mt-4" (click)="clearFilters()">{{ t('vocabNext.hub.clearFilters') }}</button> }</div></p-card></ng-template>
-      </p-dataview>
-      @if (totalPages() > 1) { <p-paginator [first]="page()*12" [rows]="12" [totalRecords]="totalItems()" (onPageChange)="setPage($event.page ?? 0)" /> }
+      <div class="learner-grid" aria-busy="true">
+        @for (item of [1, 2, 3, 4, 5, 6]; track item) {
+          <div
+            class="overflow-hidden rounded-xl border border-[var(--hairline)] bg-[var(--color-surface-bright)]"
+          >
+            <div class="skeleton aspect-video"></div>
+            <div class="p-4">
+              <div class="skeleton h-5 w-3/4"></div>
+              <div class="skeleton mt-3 h-4 w-1/2"></div>
+            </div>
+          </div>
+        }
+      </div>
+    } @else if (error()) {
+      <div class="banner-error" role="alert">
+        <p>{{ t(errorKey()) }}</p>
+        <button type="button" class="btn-primary mt-3" (click)="reload()">
+          {{ t('vocabNext.player.retry') }}
+        </button>
+      </div>
+    } @else {
+      <div class="learner-grid">
+        @for (card of collections(); track card.id) {
+          <a
+            class="group flex min-w-0 flex-col overflow-hidden rounded-xl border border-[var(--hairline)] bg-[var(--color-surface-bright)] hover:border-[var(--color-brand-300)]"
+            [routerLink]="['/vocab', card.slug]"
+            [queryParams]="browseContext()"
+          >
+            <div class="relative aspect-video overflow-hidden bg-[var(--color-surface-muted)]">
+              @if (card.thumbnailUrl && !brokenImages().has(card.id)) {
+                <img
+                  class="h-full w-full object-cover"
+                  [src]="card.thumbnailUrl"
+                  alt=""
+                  loading="lazy"
+                  (error)="imageFailed(card.id)"
+                />
+              } @else {
+                <div class="grid h-full place-items-center text-[var(--color-on-surface-muted)]">
+                  <app-stroke-icon name="book" iconClass="h-10 w-10" />
+                </div>
+              }
+              @if (card.plan === 'PREMIUM') {
+                <span
+                  class="absolute right-3 top-3 rounded-lg bg-[var(--color-premium-dark)] px-2 py-1 text-xs font-medium text-[var(--color-gold-400)]"
+                  >{{ t('vocabNext.collection.premium') }}</span
+                >
+              }
+            </div>
+            <div class="flex flex-1 flex-col p-4">
+              <div
+                class="flex min-w-0 items-center gap-2 text-xs text-[var(--color-on-surface-muted)]"
+              >
+                @if (card.level) {
+                  <span
+                    class="shrink-0 rounded-lg bg-[var(--color-brand-50)] px-2 py-1 font-medium text-[var(--color-brand-700)]"
+                    >{{ card.level === 'MULTI' ? t('levelPolicy.multi') : card.level }}</span
+                  >
+                }
+                @if (card.categories[0]; as category) {
+                  <span class="truncate">{{ category.name }}</span>
+                }
+              </div>
+              <h3
+                class="mt-3 line-clamp-2 font-display text-base font-semibold leading-6 group-hover:text-[var(--color-brand-600)]"
+              >
+                {{ card.name }}
+              </h3>
+              @if (visibleDescription(card); as description) {
+                <p class="mt-2 line-clamp-2 text-sm leading-6 text-[var(--color-on-surface-muted)]">
+                  {{ description }}
+                </p>
+              }
+              <div
+                class="mt-auto flex items-center justify-between gap-2 pt-4 text-xs tabular-nums text-[var(--color-on-surface-muted)]"
+              >
+                <span
+                  >{{ t('vocabNext.hub.unitCount', { count: card.wordSetCount }) }} ·
+                  {{ t('vocabNext.hub.wordCount', { count: card.totalWords }) }}</span
+                ><app-stroke-icon
+                  name="chevron-right"
+                  iconClass="h-4 w-4 text-[var(--color-brand-600)]"
+                />
+              </div>
+            </div>
+          </a>
+        } @empty {
+          <div
+            class="col-span-full rounded-xl border border-[var(--hairline)] bg-[var(--color-surface-bright)] p-8 text-center"
+          >
+            <app-stroke-icon
+              name="search"
+              iconClass="mx-auto h-7 w-7 text-[var(--color-brand-600)]"
+            />
+            <h2 class="mt-4 text-lg font-semibold">{{ t('vocabNext.hub.emptyTitle') }}</h2>
+            <p class="mt-2 text-sm">{{ t('vocabNext.hub.empty') }}</p>
+            @if (hasFilters()) {
+              <button type="button" class="btn-primary mt-4" (click)="clearFilters()">
+                {{ t('vocabNext.hub.clearFilters') }}
+              </button>
+            }
+          </div>
+        }
+      </div>
+      @if (totalPages() > 1) {
+        <p-paginator
+          [first]="page() * 12"
+          [rows]="12"
+          [totalRecords]="totalItems()"
+          (onPageChange)="setPage($event.page ?? 0)"
+        />
+      }
     }
   </section>
 </section>

@@ -596,6 +596,65 @@
 }
 
 @layer components {
+  /* Learner frame stays anchored to the sidebar; only individual tasks have a measure. */
+  .learner-page {
+    width: 100%;
+    min-width: 0;
+    padding: 24px 16px 48px;
+  }
+
+  .learner-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr));
+    gap: 24px;
+    align-items: stretch;
+  }
+
+  /*
+   * PrimeNG Card sets display:block on the host, so h-full alone leaves the
+   * footer under whatever text wrapped. Stretch the host, then push the footer
+   * to the bottom of the row. Scoped to the vocab game catalogs.
+   */
+  .learner-grid > .game-hub-card.p-card,
+  .game-lobby-grid > .game-lobby-card.p-card {
+    display: flex;
+    height: 100%;
+    min-height: 100%;
+    flex-direction: column;
+  }
+
+  .learner-grid > .game-hub-card.p-card > .p-card-body,
+  .game-lobby-grid > .game-lobby-card.p-card > .p-card-body {
+    display: flex;
+    min-height: 0;
+    flex: 1 1 auto;
+    flex-direction: column;
+  }
+
+  .learner-grid > .game-hub-card.p-card .p-card-content,
+  .game-lobby-grid > .game-lobby-card.p-card .p-card-content {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+  }
+
+  .learner-grid > .game-hub-card.p-card .p-card-footer,
+  .game-lobby-grid > .game-lobby-card.p-card .p-card-footer {
+    margin-top: auto;
+  }
+
+  @media (min-width: 640px) {
+    .learner-page {
+      padding-inline: 24px;
+    }
+  }
+
+  @media (min-width: 1024px) {
+    .learner-page {
+      padding: 32px 32px 48px;
+    }
+  }
+
   /* Field focus ring matching brand */
   .field {
     background: rgba(255, 255, 255, 0.85);

@@ -19,7 +19,8 @@ import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { NgSelectComponent } from '@ng-select/ng-select';
 import { CardModule } from 'primeng/card';
 import { ButtonModule } from 'primeng/button';
-import { SelectModule } from 'primeng/select';
+import { TooltipModule } from 'primeng/tooltip';
+import { DropdownDefaultsDirective } from '../../../shared/directives/dropdown-defaults';
 import { of, switchMap } from 'rxjs';
 import { StrokeIcon } from '../../../shared/components/stroke-icon/stroke-icon';
 import { VocabularyNextApi } from '../api/vocabulary-next.api';
@@ -209,7 +210,10 @@ export type QuizPace = 'practice' | 'challenge8' | 'challenge12';
     TranslocoDirective,
     StrokeIcon,
     NgSelectComponent,
-    CardModule, ButtonModule, SelectModule,
+    CardModule,
+    ButtonModule,
+    TooltipModule,
+    DropdownDefaultsDirective,
     TypingDefenseGame,
     ArcadeMeteor,
     ArcadeShip,

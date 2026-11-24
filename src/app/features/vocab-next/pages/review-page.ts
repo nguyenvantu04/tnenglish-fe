@@ -28,10 +28,18 @@ const REVIEW_MODES = ['FLASHCARD', 'REVERSE'] as const;
   selector: 'app-vocab-review',
   standalone: true,
   providers: [SessionStudyStore],
-  imports: [RouterLink, FormsModule, StrokeIcon, TranslocoDirective, RadioButton, ButtonModule, CardModule],
+  imports: [
+    RouterLink,
+    FormsModule,
+    StrokeIcon,
+    TranslocoDirective,
+    RadioButton,
+    ButtonModule,
+    CardModule,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <section class="vocab-page mx-auto max-w-3xl" *transloco="let t">
+    <section class="vocab-page max-w-3xl" *transloco="let t">
       <header class="mb-6">
         <a class="text-sm text-[var(--color-brand-600)]" routerLink="/vocab">{{
           t('vocabNext.common.back')

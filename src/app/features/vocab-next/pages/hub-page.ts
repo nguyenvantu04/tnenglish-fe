@@ -1,7 +1,8 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, FormsModule, ReactiveFormsModule } from '@angular/forms';
-import { SelectModule } from 'primeng/select';
+import { NgSelectComponent } from '@ng-select/ng-select';
+import { DropdownDefaultsDirective } from '../../../shared/directives/dropdown-defaults';
 import { ButtonModule } from 'primeng/button';
 import { CardModule } from 'primeng/card';
 import { DataViewModule } from 'primeng/dataview';
@@ -42,7 +43,25 @@ import {
 @Component({
   selector: 'app-vocab-hub',
   standalone: true,
-  imports: [RouterLink, FormsModule, ReactiveFormsModule, SelectModule, StrokeIcon, TranslocoDirective, ContentTopicFilter, ButtonModule, CardModule, DataViewModule, ToolbarModule, InputTextModule, PanelModule, TagModule, SkeletonModule, PaginatorModule],
+  imports: [
+    RouterLink,
+    FormsModule,
+    ReactiveFormsModule,
+    NgSelectComponent,
+    DropdownDefaultsDirective,
+    StrokeIcon,
+    TranslocoDirective,
+    ContentTopicFilter,
+    ButtonModule,
+    CardModule,
+    DataViewModule,
+    ToolbarModule,
+    InputTextModule,
+    PanelModule,
+    TagModule,
+    SkeletonModule,
+    PaginatorModule,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './hub-page.html',
 })
@@ -51,6 +70,10 @@ export class HubPage {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
+  readonly brokenImages = signal<Set<number>>(new Set());
+  imageFailed(id: number): void {
+    this.brokenImages.update((ids) => new Set([...ids, id]));
+  }
   readonly keyword = new FormControl('', { nonNullable: true });
   readonly collections = signal<CollectionCardDto[]>([]);
   readonly categories = signal<CategoryDto[]>([]);
@@ -129,42 +152,70 @@ export class HubPage {
     if (this.categoriesLoading()) return;
     this.categoriesLoading.set(true);
     this.categoriesFailed.set(false);
-    this.api.categories(0, 50).pipe(
-      expand(page => page.hasNext ? this.api.categories(page.page + 1, 50) : EMPTY),
-      reduce((items, page) => [...items, ...page.items], [] as CategoryDto[]),
-      takeUntilDestroyed(this.destroyRef),
-    ).subscribe({
-      next: items => { this.categories.set(items); this.categoriesLoading.set(false); },
-      error: () => { this.categoriesFailed.set(true); this.categoriesLoading.set(false); },
-    });
+    this.api
+      .categories(0, 50)
+      .pipe(
+        expand((page) => (page.hasNext ? this.api.categories(page.page + 1, 50) : EMPTY)),
+        reduce((items, page) => [...items, ...page.items], [] as CategoryDto[]),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe({
+        next: (items) => {
+          this.categories.set(items);
+          this.categoriesLoading.set(false);
+        },
+        error: () => {
+          this.categoriesFailed.set(true);
+          this.categoriesLoading.set(false);
+        },
+      });
   }
 
-  hasFilters(): boolean { return !!(this.keyword.value || this.category() || this.level() || this.topic()); }
+  hasFilters(): boolean {
+    return !!(this.keyword.value || this.category() || this.level() || this.topic());
+  }
   browseContext() {
-    return { keyword: this.keyword.value || null, category: this.category(), level: this.level(), topic: this.topic(), browsePage: this.page() };
+    return {
+      keyword: this.keyword.value || null,
+      category: this.category(),
+      level: this.level(),
+      topic: this.topic(),
+      browsePage: this.page(),
+    };
   }
   clearFilters(): void {
-    void this.router.navigate([], { relativeTo: this.route, queryParams: { keyword: null, category: null, level: null, topic: null, page: 0 }, queryParamsHandling: 'merge' });
+    void this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: { keyword: null, category: null, level: null, topic: null, page: 0 },
+      queryParamsHandling: 'merge',
+    });
   }
   setLevel(level: string | null): void {
-    void this.router.navigate([], { relativeTo: this.route, queryParams: { level, page: 0 }, queryParamsHandling: 'merge' });
+    void this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: { level, page: 0 },
+      queryParamsHandling: 'merge',
+    });
   }
 
   loadStats(): void {
     if (this.statsLoading()) return;
     this.statsLoading.set(true);
     this.statsError.set(null);
-    this.api.progressStats().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: (stats) => {
-        this.stats.set(stats);
-        this.statsLoading.set(false);
-      },
-      error: (error: VocabularyApiError) => {
-        this.stats.set(null);
-        this.statsError.set(error);
-        this.statsLoading.set(false);
-      },
-    });
+    this.api
+      .progressStats()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (stats) => {
+          this.stats.set(stats);
+          this.statsLoading.set(false);
+        },
+        error: (error: VocabularyApiError) => {
+          this.stats.set(null);
+          this.statsError.set(error);
+          this.statsLoading.set(false);
+        },
+      });
   }
 
   visibleDescription(card: CollectionCardDto): string | null {

@@ -1,7 +1,16 @@
 /* Vocabulary page frame only. PrimeNG Aura owns component appearance and focus. */
 @layer components {
-  .vocab-workspace .vocab-page { max-width: 1080px; margin-inline: auto; padding-block: 24px 48px; }
-  @media (max-width: 639px) {
-    .vocab-workspace .vocab-page { padding-block: 16px 32px; }
+  .vocab-workspace .vocab-page {
+    min-width: 0;
+    padding-block: 24px 0;
+  }
+
+  .vocab-workspace
+    .study-player
+    > :is(app-session-question, app-session-summary, app-session-rating) {
+    display: block;
+    width: 100%;
+    max-width: 48rem;
+    margin-inline: auto;
   }
 }

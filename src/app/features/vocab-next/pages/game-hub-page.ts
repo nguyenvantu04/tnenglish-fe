@@ -5,7 +5,9 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { ButtonModule } from 'primeng/button';
 import { CardModule } from 'primeng/card';
-import { SelectModule } from 'primeng/select';
+import { TooltipModule } from 'primeng/tooltip';
+import { NgSelectComponent } from '@ng-select/ng-select';
+import { DropdownDefaultsDirective } from '../../../shared/directives/dropdown-defaults';
 import { InputTextModule } from 'primeng/inputtext';
 import { FormsModule } from '@angular/forms';
 import { StrokeIcon } from '../../../shared/components/stroke-icon/stroke-icon';
@@ -37,9 +39,23 @@ import {
 @Component({
   selector: 'app-game-hub',
   standalone: true,
-  imports: [RouterLink, ReactiveFormsModule, StrokeIcon, TranslocoDirective, ButtonModule, ContentTopicFilter, CardModule, SelectModule, InputTextModule, FormsModule],
+  imports: [
+    RouterLink,
+    ReactiveFormsModule,
+    StrokeIcon,
+    TranslocoDirective,
+    ButtonModule,
+    ContentTopicFilter,
+    CardModule,
+    TooltipModule,
+    NgSelectComponent,
+    DropdownDefaultsDirective,
+    InputTextModule,
+    FormsModule,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  templateUrl: './game-hub-page.html',})
+  templateUrl: './game-hub-page.html',
+})
 export class GameHubPage {
   private readonly api = inject(VocabularyNextApi);
   private readonly route = inject(ActivatedRoute);

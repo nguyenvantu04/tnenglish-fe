@@ -50,7 +50,7 @@
     }
   } @else if (collection(); as card) {
     <p-card>
-      <div class="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
+      <div class="grid items-start gap-6 lg:grid-cols-[minmax(0,280px)_minmax(0,1fr)]">
         @if (card.thumbnailUrl) {
           <img
             class="aspect-video w-full rounded-lg object-cover"
@@ -112,15 +112,15 @@
           <label for="vocab-unit-group" class="mb-2 block text-sm font-medium">{{
             t('vocabNext.collection.groupFilter')
           }}</label
-          ><p-select
-            inputId="vocab-unit-group"
+          ><ng-select
+            labelForId="vocab-unit-group"
             class="w-full"
-            [options]="groups()"
-            optionLabel="label"
-            optionValue="key"
+            [items]="groups()"
+            bindLabel="label"
+            bindValue="key"
             [ngModel]="activeGroup()"
             (ngModelChange)="setGroup($event)"
-            [showClear]="true"
+            [clearable]="true"
             [placeholder]="t('vocabNext.hub.all')"
           />
         </div>

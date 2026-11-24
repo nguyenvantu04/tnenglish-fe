@@ -44,7 +44,7 @@ import { ActiveStudyTracker } from '../../home/services/active-study-tracker';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section
-      class="vocab-page mx-auto flex min-h-[70vh] max-w-3xl flex-col pb-[max(1.5rem,env(safe-area-inset-bottom))]"
+      class="vocab-page study-player flex min-h-[70vh] flex-col pb-[max(1.5rem,env(safe-area-inset-bottom))]"
       *transloco="let t"
       [attr.data-phase]="store.state().phase"
     >

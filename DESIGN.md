@@ -386,7 +386,9 @@ Icon đứng một mình trong nút: nút phải có `aria-label` (qua transloco
 
 ### 3.1 Frame
 
-- Trang app có sidebar (`app-home-sidebar`): nội dung `mx-auto max-w-[1080px] px-4 py-5 sm:px-5 sm:py-6 lg:px-8 lg:py-7`.
+- Trang app có sidebar (`app-home-sidebar`): dùng `.learner-page` rộng theo vùng làm việc, bám trục trái sau sidebar, không `mx-auto`/`max-width` ở khung trang. Lề 16px mobile · 24px từ sm · 32px từ lg; khoảng trên 24/32px, dưới 48px.
+- Thư viện dùng `.learner-grid`: cột tự thích ứng tối thiểu 240px, gap 24px; không ép số cột theo viewport khi sidebar làm hẹp nội dung.
+- Form/setup giới hạn chiều rộng bên trong và căn trái. Bài đọc giới hạn dòng; flashcard/game giữ tác vụ tập trung ở giữa, header/tiến độ theo trục chung. Dictation/Shadowing co giãn với panel câu bên phải trên desktop, xếp dọc trên mobile.
 - Landing/marketing: container 1280px, section `py-16 lg:py-24`, `px-6`.
 - Nền auth/landing: `surface` + `aurora-bg` + tối đa 2 orb; panel nổi `.glass`. **Không dùng aurora/orb trong màn hình học.**
 

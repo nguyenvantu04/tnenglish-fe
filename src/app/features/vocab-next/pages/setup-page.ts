@@ -26,7 +26,7 @@ const MODES = ['FLASHCARD', 'TYPING', 'LISTENING', 'REVERSE', 'CLOZE', 'MIXED'] 
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <section class="vocab-page mx-auto max-w-3xl" *transloco="let t">
+    <section class="vocab-page max-w-3xl" *transloco="let t">
       <a class="text-sm text-[var(--color-brand-600)]" [routerLink]="backLink()">{{
         t('vocabNext.common.back')
       }}</a>

@@ -8,7 +8,8 @@ import { Subject, catchError, combineLatest, map, merge, of, switchMap, tap } fr
 import { ButtonModule } from 'primeng/button';
 import { CardModule } from 'primeng/card';
 import { TableModule } from 'primeng/table';
-import { SelectModule } from 'primeng/select';
+import { NgSelectComponent } from '@ng-select/ng-select';
+import { DropdownDefaultsDirective } from '../../../shared/directives/dropdown-defaults';
 import { FormsModule } from '@angular/forms';
 import { TagModule } from 'primeng/tag';
 import { StudyIdentity } from '../auth/study-identity';
@@ -33,7 +34,8 @@ import {
     ButtonModule,
     CardModule,
     TableModule,
-    SelectModule,
+    NgSelectComponent,
+    DropdownDefaultsDirective,
     FormsModule,
     TagModule,
   ],
