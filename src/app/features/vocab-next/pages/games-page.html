@@ -88,20 +88,23 @@
                     [name]="game.icon"
                     iconClass="h-6 w-6 text-[var(--color-brand-600)]"
                   />
-                  <h3
-                    class="line-clamp-2 h-14 text-lg font-semibold leading-7"
-                    [id]="'game-title-' + game.kind"
-                    [pTooltip]="t(game.titleKey)"
-                    tooltipPosition="top"
-                    [showOnEllipsis]="true"
-                    appendTo="body"
-                  >
-                    {{ t(game.titleKey) }}
-                  </h3>
+                  <div class="space-y-0.5">
+                    <h3
+                      class="line-clamp-2 text-base font-semibold leading-snug text-[var(--color-on-surface)]"
+                      [id]="'game-title-' + game.kind"
+                      [pTooltip]="t(game.titleKey)"
+                      tooltipPosition="top"
+                      [showOnEllipsis]="true"
+                      appendTo="body"
+                    >
+                      {{ t(game.titleKey) }}
+                    </h3>
+                    <p class="text-xs text-[var(--color-on-surface-muted)]">{{ t(game.skillKey) }}</p>
+                  </div>
                 </div></ng-template
-              ><ng-template #subtitle>{{ t(game.skillKey) }}</ng-template>
+              >
               <p
-                class="line-clamp-3 min-h-[4.5rem] text-sm leading-6 text-[var(--color-on-surface-muted)]"
+                class="line-clamp-2 text-xs leading-relaxed text-[var(--color-on-surface-muted)]"
                 [pTooltip]="t(game.blurbKey)"
                 tooltipPosition="top"
                 [showOnEllipsis]="true"
@@ -109,7 +112,7 @@
               >
                 {{ t(game.blurbKey) }}
               </p>
-              <p class="mt-3 text-xs tabular-nums">
+              <p class="mt-2 text-2xs tabular-nums text-[var(--color-on-surface-muted)]">
                 {{ t(game.metaKey) }} · {{ t('vocabNext.games.bestScore') }}:
                 {{ lobbyBest(game.kind) }}
               </p>
@@ -209,20 +212,23 @@
                     [name]="game.icon"
                     iconClass="h-6 w-6 text-[var(--color-brand-600)]"
                   />
-                  <h3
-                    class="line-clamp-2 h-14 text-lg font-semibold leading-7"
-                    [id]="'game-title-' + game.kind"
-                    [pTooltip]="t(game.titleKey)"
-                    tooltipPosition="top"
-                    [showOnEllipsis]="true"
-                    appendTo="body"
-                  >
-                    {{ t(game.titleKey) }}
-                  </h3>
+                  <div class="space-y-0.5">
+                    <h3
+                      class="line-clamp-2 text-base font-semibold leading-snug text-[var(--color-on-surface)]"
+                      [id]="'game-title-' + game.kind"
+                      [pTooltip]="t(game.titleKey)"
+                      tooltipPosition="top"
+                      [showOnEllipsis]="true"
+                      appendTo="body"
+                    >
+                      {{ t(game.titleKey) }}
+                    </h3>
+                    <p class="text-xs text-[var(--color-on-surface-muted)]">{{ t(game.skillKey) }}</p>
+                  </div>
                 </div></ng-template
-              ><ng-template #subtitle>{{ t(game.skillKey) }}</ng-template>
+              >
               <p
-                class="line-clamp-3 min-h-[4.5rem] text-sm leading-6 text-[var(--color-on-surface-muted)]"
+                class="line-clamp-2 text-xs leading-relaxed text-[var(--color-on-surface-muted)]"
                 [pTooltip]="t(game.blurbKey)"
                 tooltipPosition="top"
                 [showOnEllipsis]="true"
@@ -230,7 +236,7 @@
               >
                 {{ t(game.blurbKey) }}
               </p>
-              <p class="mt-3 text-xs tabular-nums">
+              <p class="mt-2 text-2xs tabular-nums text-[var(--color-on-surface-muted)]">
                 {{ t(game.metaKey) }} · {{ t('vocabNext.games.bestScore') }}:
                 {{ lobbyBest(game.kind) }}
               </p>

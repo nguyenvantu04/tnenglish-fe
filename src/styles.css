@@ -615,32 +615,35 @@
    * footer under whatever text wrapped. Stretch the host, then push the footer
    * to the bottom of the row. Scoped to the vocab game catalogs.
    */
-  .learner-grid > .game-hub-card.p-card,
-  .game-lobby-grid > .game-lobby-card.p-card {
+  .game-hub-card.p-card,
+  .game-lobby-card.p-card {
     display: flex;
     height: 100%;
     min-height: 100%;
     flex-direction: column;
   }
 
-  .learner-grid > .game-hub-card.p-card > .p-card-body,
-  .game-lobby-grid > .game-lobby-card.p-card > .p-card-body {
+  .game-hub-card.p-card > .p-card-body,
+  .game-lobby-card.p-card > .p-card-body {
     display: flex;
     min-height: 0;
     flex: 1 1 auto;
     flex-direction: column;
+    padding: 1.25rem;
+    gap: 0.75rem;
   }
 
-  .learner-grid > .game-hub-card.p-card .p-card-content,
-  .game-lobby-grid > .game-lobby-card.p-card .p-card-content {
+  .game-hub-card.p-card .p-card-content,
+  .game-lobby-card.p-card .p-card-content {
     display: flex;
     flex: 1 1 auto;
     flex-direction: column;
   }
 
-  .learner-grid > .game-hub-card.p-card .p-card-footer,
-  .game-lobby-grid > .game-lobby-card.p-card .p-card-footer {
+  .game-hub-card.p-card .p-card-footer,
+  .game-lobby-card.p-card .p-card-footer {
     margin-top: auto;
+    padding-top: 0.5rem;
   }
 
   @media (min-width: 640px) {

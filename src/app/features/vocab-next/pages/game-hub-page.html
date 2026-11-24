@@ -61,9 +61,9 @@
       <p class="mt-2 text-sm">{{ t('vocabNext.gameHub.empty') }}</p></p-card
     >
   } @else {
-    <div class="learner-grid">
+    <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-5">
       @for (card of collections(); track card.id) {
-        <p-card styleClass="game-hub-card h-full overflow-hidden"
+        <p-card styleClass="game-hub-card h-full overflow-hidden transition-all duration-200 hover:shadow-md"
           ><ng-template #header>
             @if (card.thumbnailUrl) {
               <img
@@ -74,36 +74,38 @@
               />
             }</ng-template
           ><ng-template #title
-            ><h2
-              class="line-clamp-2 h-14 text-lg font-semibold leading-7"
-              [pTooltip]="card.name"
+            ><div class="space-y-1">
+              <h2
+                class="line-clamp-2 text-base font-semibold leading-snug text-[var(--color-on-surface)]"
+                [pTooltip]="card.name"
+                tooltipPosition="top"
+                [showOnEllipsis]="true"
+                appendTo="body"
+              >
+                {{ card.name }}
+              </h2>
+              <p class="text-xs text-[var(--color-on-surface-muted)] tabular-nums">
+                {{ t('vocabNext.hub.unitCount', { count: card.wordSetCount }) }} ·
+                {{ t('vocabNext.hub.wordCount', { count: card.totalWords }) }}
+              </p>
+            </div></ng-template
+          >
+          @if (visibleDescription(card); as description) {
+            <p
+              class="mt-2 line-clamp-2 text-xs leading-relaxed text-[var(--color-on-surface-muted)]"
+              [pTooltip]="description"
               tooltipPosition="top"
               [showOnEllipsis]="true"
               appendTo="body"
             >
-              {{ card.name }}
-            </h2></ng-template
-          ><ng-template #subtitle
-            ><p class="text-sm tabular-nums">
-              {{ t('vocabNext.hub.unitCount', { count: card.wordSetCount }) }} ·
-              {{ t('vocabNext.hub.wordCount', { count: card.totalWords }) }}
-            </p></ng-template
-          >
-          <p
-            class="line-clamp-3 min-h-[4.5rem] text-sm leading-6 text-[var(--color-on-surface-muted)]"
-            [pTooltip]="visibleDescription(card) ?? ''"
-            tooltipPosition="top"
-            [showOnEllipsis]="true"
-            [tooltipDisabled]="!visibleDescription(card)"
-            appendTo="body"
-          >
-            {{ visibleDescription(card) }}
-          </p>
+              {{ description }}
+            </p>
+          }
           <ng-template #footer
             ><a
               pButton
               [outlined]="true"
-              class="w-full"
+              class="w-full text-sm font-medium"
               [routerLink]="['/vocab', card.slug, 'games']"
               ><app-stroke-icon name="gamepad" iconClass="h-4 w-4" />{{
                 t('vocabNext.gameHub.play')
