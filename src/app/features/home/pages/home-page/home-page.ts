@@ -5,7 +5,7 @@ import { TranslocoDirective } from '@jsverse/transloco';
 import { Observable, Subscription } from 'rxjs';
 import { API_CONFIG } from '../../../../core/config/api.config';
 import { HomeSidebarComponent } from '../../components/home-sidebar/home-sidebar';
-import { HomeHeaderComponent } from '../../components/home-header/home-header';
+import { LanguageSwitcherComponent } from '../../../../shared/components/language-switcher/language-switcher';
 import { StrokeIcon } from '../../../../shared/components/stroke-icon/stroke-icon';
 import {
   DictationResume,
@@ -30,7 +30,7 @@ interface Block<T> {
     RouterLink,
     TranslocoDirective,
     HomeSidebarComponent,
-    HomeHeaderComponent,
+    LanguageSwitcherComponent,
     StrokeIcon,
   ],
   templateUrl: './home-page.html',
