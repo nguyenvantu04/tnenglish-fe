@@ -60,6 +60,8 @@ export class ShadowingListPageComponent {
   readonly currentLang = signal(this.transloco.getActiveLang());
 
   readonly page = signal(0);
+  readonly pageSize = signal(12);
+  readonly pageSizeOptions = [6, 12, 24, 48] as const;
   readonly totalPages = signal(0);
   readonly totalElements = signal(0);
   readonly lessons = signal<DictationLessonResponse[]>([]);
@@ -101,11 +103,15 @@ export class ShadowingListPageComponent {
       Number.isSafeInteger(rawPage) && rawPage >= 0 && rawPage <= 2147483647 ? rawPage : 0;
     this.page.set(page);
 
+    const rawSize = Number(this.route.snapshot.queryParamMap.get('size') ?? 12);
+    const size = [6, 12, 24, 48].includes(rawSize) ? rawSize : 12;
+    this.pageSize.set(size);
+
     const request = ++this.request;
     this.dictationService
       .getAll({
         page,
-        size: 12,
+        size,
         topicId: parseTopicId(this.route.snapshot.queryParamMap.get('topic')),
       })
       .pipe(takeUntilDestroyed(this.destroyRef))
@@ -141,6 +147,15 @@ export class ShadowingListPageComponent {
     void this.router.navigate([], {
       relativeTo: this.route,
       queryParams: { page },
+      queryParamsHandling: 'merge',
+    });
+  }
+
+  setPageSize(size: number): void {
+    if (this.isLoading()) return;
+    void this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: { size, page: 0 },
       queryParamsHandling: 'merge',
     });
   }

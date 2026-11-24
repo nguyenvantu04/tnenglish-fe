@@ -36,7 +36,6 @@ import { PaginationComponent } from '../../../shared/components/pagination/pagin
 import { WordlistStore, cleanSelectedWord } from '../services/wordlist-store';
 
 export const MASTERY_STREAK = 3;
-const PAGE_SIZE = 20;
 
 interface EditDraft {
   meaning: string;
@@ -98,6 +97,8 @@ export class WordlistPage {
   readonly source = signal<SavedWordSource | 'ALL'>('ALL');
   readonly sort = signal<WordlistSort>('RECENT');
   readonly page = signal(0);
+  readonly pageSize = signal(20);
+  readonly pageSizeOptions = [10, 20, 50] as const;
 
   // Dữ liệu
   readonly words = signal<SavedWordDto[]>([]);
@@ -147,6 +148,8 @@ export class WordlistPage {
       this.source.set(this.sourceOptions.includes(params['source']) ? params['source'] : 'ALL');
       this.sort.set(params['sort'] === 'ALPHABETICAL' ? 'ALPHABETICAL' : 'RECENT');
       this.page.set(pageIndex(params['page']));
+      const rawSize = Number(params['size'] ?? 20);
+      this.pageSize.set([10, 20, 50].includes(rawSize) ? rawSize : 20);
     });
     const navSub = this.router.events
       .pipe(filter((e) => e instanceof NavigationEnd))
@@ -169,7 +172,7 @@ export class WordlistPage {
         source: this.source(),
         sort: this.sort(),
         page: this.page(),
-        size: PAGE_SIZE,
+        size: this.pageSize(),
       };
       this.auth.authRevision();
       const authed = this.auth.isAuthenticated();
@@ -208,7 +211,7 @@ export class WordlistPage {
       source: this.source(),
       sort: this.sort(),
       page: this.page(),
-      size: PAGE_SIZE,
+      size: this.pageSize(),
     });
     this.store.refreshCounts();
   }
@@ -256,6 +259,10 @@ export class WordlistPage {
   setPage(page: number): void {
     if (page < 0 || page >= this.totalPages()) return;
     this.navigateFilters({ page: page || null });
+  }
+
+  setPageSize(size: number): void {
+    this.navigateFilters({ size, page: null });
   }
 
   // ===== Thêm thủ công =====

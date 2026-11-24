@@ -190,8 +190,12 @@
           [currentPage]="page()"
           [totalPages]="totalPages()"
           [totalElements]="totalElements()"
+          [pageSize]="pageSize()"
+          [pageSizeOptions]="pageSizeOptions"
+          [showPageSize]="true"
           [loading]="isLoading()"
           (pageChange)="setPage($event)"
+          (pageSizeChange)="setPageSize($event)"
         />
       }
     </div>

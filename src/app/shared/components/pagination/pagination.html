@@ -80,5 +80,24 @@
         <app-stroke-icon name="chevron-right" iconClass="h-4 w-4" />
       </button>
     </div>
+
+    @if (showPageSize()) {
+      <div class="flex items-center justify-center gap-2 sm:justify-end">
+        <span class="text-xs font-medium text-[var(--color-on-surface-muted)]">{{
+          t('common.pagination.rowsPerPage')
+        }}</span>
+        <ng-select
+          class="h-9 w-20 rounded-lg text-xs font-semibold tabular-nums [&_.ng-select-container]:h-9 [&_.ng-select-container]:min-h-9 [&_.ng-select-container]:rounded-lg"
+          dropdownPosition="top"
+          [items]="pageSizeOptions()"
+          [ngModel]="pageSize()"
+          (ngModelChange)="resize($event)"
+          [clearable]="false"
+          [searchable]="false"
+          [disabled]="loading()"
+          [ariaLabel]="t('common.pagination.rowsPerPage')"
+        />
+      </div>
+    }
   </nav>
 }

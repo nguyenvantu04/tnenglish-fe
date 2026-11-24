@@ -129,8 +129,12 @@
         [currentPage]="page()"
         [totalPages]="totalPages()"
         [totalElements]="totalWords()"
+        [pageSize]="pageSize()"
+        [pageSizeOptions]="pageSizeOptions"
+        [showPageSize]="true"
         [loading]="loading()"
         (pageChange)="setPage($event)"
+        (pageSizeChange)="setPageSize($event)"
       />
     }
   }

@@ -89,6 +89,8 @@ export class LearnedPage {
   readonly filter = signal<LearnedFilter>('ALL');
   readonly sort = signal<LearnedSort>('RECENT');
   readonly page = signal(0);
+  readonly pageSize = signal(20);
+  readonly pageSizeOptions = [10, 20, 50] as const;
   readonly totalPages = signal(1);
   readonly totalWords = signal(0);
   readonly hasNext = signal(false);
@@ -104,11 +106,13 @@ export class LearnedPage {
         const status = params.get('status');
         const sort = params.get('sort');
         const page = Number(params.get('page') ?? 0);
+        const size = Number(params.get('size') ?? 20);
         this.filter.set(
           this.filterTabs.some((tab) => tab.key === status) ? (status as LearnedFilter) : 'ALL',
         );
         this.sort.set(sort === 'ALPHABETICAL' ? sort : 'RECENT');
         this.page.set(Number.isSafeInteger(page) && page >= 0 ? page : 0);
+        this.pageSize.set(Number.isSafeInteger(size) && [10, 20, 50].includes(size) ? size : 20);
         this.load();
       });
       onCleanup(() => this.request?.unsubscribe());
@@ -131,7 +135,7 @@ export class LearnedPage {
     }
     this.loading.set(true);
     this.request = this.api
-      .learnedWords(this.filter(), this.sort(), this.page(), 20)
+      .learnedWords(this.filter(), this.sort(), this.page(), this.pageSize())
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (res: PageDto<LearnedWordDto>) => {
@@ -173,6 +177,14 @@ export class LearnedPage {
     void this.router.navigate([], {
       relativeTo: this.route,
       queryParams: { page },
+      queryParamsHandling: 'merge',
+    });
+  }
+
+  setPageSize(size: number): void {
+    void this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: { size, page: 0 },
       queryParamsHandling: 'merge',
     });
   }

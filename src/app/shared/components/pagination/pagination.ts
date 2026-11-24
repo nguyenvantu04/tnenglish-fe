@@ -1,11 +1,20 @@
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
+import { FormsModule } from '@angular/forms';
+import { NgSelectComponent } from '@ng-select/ng-select';
+import { DropdownDefaultsDirective } from '../../directives/dropdown-defaults';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { StrokeIcon } from '../stroke-icon/stroke-icon';
 
 @Component({
   selector: 'app-pagination',
   standalone: true,
-  imports: [TranslocoDirective, StrokeIcon],
+  imports: [
+    TranslocoDirective,
+    StrokeIcon,
+    FormsModule,
+    NgSelectComponent,
+    DropdownDefaultsDirective,
+  ],
   templateUrl: './pagination.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -13,8 +22,12 @@ export class PaginationComponent {
   readonly currentPage = input.required<number>();
   readonly totalPages = input.required<number>();
   readonly totalElements = input(0);
+  readonly pageSize = input(20);
+  readonly pageSizeOptions = input<readonly number[]>([10, 20, 50]);
+  readonly showPageSize = input(false);
   readonly loading = input(false);
   readonly pageChange = output<number>();
+  readonly pageSizeChange = output<number>();
 
   readonly hasTotal = computed(() => this.totalElements() > 0);
   readonly hasPages = computed(() => this.totalPages() >= 1);
@@ -49,6 +62,12 @@ export class PaginationComponent {
       page !== this.currentPage()
     ) {
       this.pageChange.emit(page);
+    }
+  }
+
+  resize(size: number): void {
+    if (!this.loading() && this.pageSizeOptions().includes(size) && size !== this.pageSize()) {
+      this.pageSizeChange.emit(size);
     }
   }
 }
