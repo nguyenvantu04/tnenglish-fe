@@ -89,7 +89,10 @@ export class AdminSidebarComponent {
   }
   readonly groups: MenuItem[] = [
     { label: 'admin.nav.overviewGroup', items: [NAV_ITEMS[0]] },
-    { label: 'admin.nav.contentGroup', items: [NAV_ITEMS[2], NAV_ITEMS[3], NAV_ITEMS[4]] },
+    {
+      label: 'admin.nav.contentGroup',
+      items: [NAV_ITEMS[2], NAV_ITEMS[3], NAV_ITEMS[4], NAV_ITEMS[5]],
+    },
     { label: 'admin.nav.peopleGroup', items: [NAV_ITEMS[1]] },
   ].map((group) => ({ ...group, items: group.items.map((item) => this.navigationItem(item)) }));
   readonly navigationGroups = computed(() => {
