@@ -32,12 +32,9 @@
       <div class="flex items-center gap-2 sm:gap-3">
         <span class="hidden sm:block"><app-language-switcher /></span>
         @if (auth.isAuthenticated()) {
-          <a
-            routerLink="/home"
-            class="landing-button landing-button-primary"
-            [attr.aria-label]="t('landing.continue')"
-            >{{ t('landing.continue') }}</a
-          >
+          <a routerLink="/home" class="landing-button landing-button-primary landing-header-cta">{{
+            t('landing.continue')
+          }}</a>
         } @else {
           <button
             type="button"
@@ -55,18 +52,7 @@
           </button>
           <details class="landing-mobile relative lg:hidden">
             <summary class="landing-menu-toggle" [attr.aria-label]="t('landing.navigation')">
-              <svg
-                aria-hidden="true"
-                width="20"
-                height="20"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="1.8"
-                stroke-linecap="round"
-              >
-                <path d="M4 7h16M4 12h16M4 17h16" />
-              </svg>
+              <app-stroke-icon name="menu" iconClass="h-5 w-5" />
             </summary>
             <div
               class="absolute right-0 top-[calc(100%+0.85rem)] w-64 rounded-2xl border border-[var(--hairline)] bg-[var(--color-surface-bright)] p-2 shadow-[var(--shadow-card)]"
@@ -105,28 +91,9 @@
   </header>
 
   <main id="main-content" tabindex="-1" class="pt-20">
-    <!-- Redline direction: quiet chrome, the corrected phrase carries the accent.
-         Method: unslop by Damir Sokolovsky (@heydamir), CC BY 4.0. -->
-    <!-- 1 · HERO — the real dictation workspace, not a decorative illustration. -->
+    <!-- 1 · HERO — the product's own claim on the left, a dictation round the visitor can do
+         right now on the right: listen, type, compare word by word. -->
     <section class="landing-hero" aria-labelledby="hero-heading">
-      <div class="hero-scene">
-        <img
-          src="landing/hero-desk-1600.webp"
-          srcset="
-            landing/hero-desk-960.webp   960w,
-            landing/hero-desk-1600.webp 1600w,
-            landing/hero-desk-2400.webp 2400w,
-            landing/hero-desk-3200.webp 3200w
-          "
-          sizes="100vw"
-          width="3200"
-          height="1358"
-          fetchpriority="high"
-          decoding="async"
-          [attr.alt]="t('landing.heroImageAlt')"
-        />
-      </div>
-
       <div class="hero-inner mx-auto max-w-7xl px-5 sm:px-8">
         <div class="hero-copy">
           <p class="landing-badge" data-hero-fade>
@@ -151,118 +118,167 @@
           <div class="landing-hero-actions" data-hero-fade>
             <button type="button" class="cta-glow landing-cta" (click)="startLearning()">
               {{ auth.isAuthenticated() ? t('landing.continue') : t('landing.start') }}
-              <svg
-                aria-hidden="true"
-                width="18"
-                height="18"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="1.5"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-              >
-                <path d="M5 12h14M13 6l6 6-6 6" />
-              </svg>
+              <app-stroke-icon name="arrow-right" iconClass="h-[18px] w-[18px]" />
             </button>
-            <a href="#vocabulary" class="landing-button landing-button-secondary landing-cta">
-              {{ t('landing.explore') }}
+            <a href="#dictation" class="landing-button landing-button-secondary landing-cta">
+              {{ t('landing.howItWorks') }}
             </a>
           </div>
+
+          <ul class="landing-hero-skills" data-hero-fade>
+            @for (activity of activities; track activity) {
+              <li>
+                <span aria-hidden="true" class="landing-hero-skill-dot"></span>
+                {{ t('landing.activities.' + activity + '.short') }}
+              </li>
+            }
+          </ul>
         </div>
 
         <div class="landing-hero-panel-wrap" data-hero-panel>
-          <figure class="work-window m-0">
-            <div class="work-bar">
-              <span aria-hidden="true" class="work-dots"><i></i><i></i><i></i></span>
-              <span class="work-bar-title">{{ t('landing.work.title') }}</span>
-              <span class="work-chip work-chip--cefr">{{ t('landing.work.cefr') }}</span>
-            </div>
+          <div class="try-stage">
+            <section class="work-window try-window" aria-labelledby="try-heading">
+              <div class="work-bar">
+                <span aria-hidden="true" class="work-dots"><i></i><i></i><i></i></span>
+                <h2 id="try-heading" class="work-bar-title">{{ t('landing.try.title') }}</h2>
+                <span class="work-chip work-chip--cefr">{{ t('landing.work.cefr') }}</span>
+              </div>
 
-            <div class="work-body">
-              <div class="work-audio">
-                <span class="work-play" aria-hidden="true">
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
-                    <path d="m8 5 11 7-11 7z" />
-                  </svg>
-                </span>
-                <div class="landing-wave" data-demo-wave aria-hidden="true">
-                  @for (bar of waveBars; track $index) {
-                    <span
-                      class="landing-wave-bar"
-                      [style.--h]="bar + 'px'"
-                      [style.--k]="waveFactors[$index]"
-                    ></span>
+              <div class="work-body">
+                <p class="try-hint">{{ t('landing.try.hint') }}</p>
+
+                <div class="work-audio">
+                  <button
+                    type="button"
+                    class="try-play"
+                    [attr.aria-label]="tryPlaying() ? t('landing.try.stop') : t('landing.try.play')"
+                    (click)="playTry()"
+                  >
+                    <app-stroke-icon [name]="tryPlaying() ? 'pause' : 'play'" iconClass="h-5 w-5" />
+                  </button>
+                  <div class="landing-wave" [class.is-playing]="tryPlaying()" aria-hidden="true">
+                    @for (bar of waveBars; track $index) {
+                      <span
+                        class="landing-wave-bar"
+                        [style.--h]="bar + 'px'"
+                        [style.--k]="waveFactors[$index]"
+                      ></span>
+                    }
+                  </div>
+                  <div class="try-speed" role="group" [attr.aria-label]="t('landing.try.speed')">
+                    @for (rate of tryRates; track rate) {
+                      <button
+                        type="button"
+                        class="try-speed-option tabular-nums"
+                        [attr.aria-pressed]="tryRate() === rate"
+                        (click)="setTryRate(rate)"
+                      >
+                        {{ rate === 1 ? '1.0×' : '0.75×' }}
+                      </button>
+                    }
+                  </div>
+                </div>
+
+                @if (tryVoiceMissing()) {
+                  <p class="banner-warning" role="status">{{ t('landing.try.voiceMissing') }}</p>
+                }
+
+                <div>
+                  <label for="try-answer" class="try-label">{{
+                    t('landing.try.inputLabel')
+                  }}</label>
+                  <input
+                    id="try-answer"
+                    type="text"
+                    lang="en"
+                    class="field-control try-input"
+                    autocomplete="off"
+                    autocapitalize="off"
+                    spellcheck="false"
+                    [placeholder]="t('landing.try.placeholder')"
+                    [value]="tryInput()"
+                    [attr.aria-invalid]="tryEmpty()"
+                    [attr.aria-describedby]="tryEmpty() ? 'try-empty' : null"
+                    (input)="tryInput.set($any($event.target).value)"
+                    (keydown.enter)="checkTry()"
+                  />
+                  @if (tryEmpty()) {
+                    <p id="try-empty" class="try-error">{{ t('landing.try.empty') }}</p>
                   }
                 </div>
-                <span class="work-clock tabular-nums" data-demo-time>0:00</span>
-              </div>
 
-              <div class="work-controls">
-                <span class="work-control">↺ {{ t('landing.work.replay') }}</span>
-                <span class="work-control">−3s</span>
-                <span class="work-control work-control--on">{{ t('landing.work.speed') }}</span>
-                <span class="work-meta">{{ t('landing.work.segment') }}</span>
-              </div>
-
-              <p class="work-prompt" data-hero-item>{{ t('landing.work.prompt') }}</p>
-
-              <div class="work-line" data-hero-item>
-                <p>
-                  {{ t('landing.work.sentenceStart') }}
-                  <span class="work-flag"
-                    ><span class="work-flag-text">{{ t('landing.work.word') }}</span
-                    ><span
-                      aria-hidden="true"
-                      class="work-flag-line"
-                      data-demo-underline
-                    ></span></span
-                  >{{ t('landing.work.sentenceEnd') }}
-                </p>
-              </div>
-
-              <div class="work-fix" data-hero-item>
-                <span aria-hidden="true" class="work-fix-icon">
-                  <svg
-                    width="13"
-                    height="13"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="2.6"
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
+                <div class="try-actions">
+                  <button
+                    type="button"
+                    class="landing-button landing-button-primary"
+                    (click)="checkTry()"
                   >
-                    <path d="m5 12 4 4L19 6" />
-                  </svg>
-                </span>
-                <p class="work-fix-copy">{{ t('landing.work.feedback') }}</p>
+                    <app-stroke-icon name="check" iconClass="h-4 w-4" />
+                    {{ t('landing.try.check') }}
+                  </button>
+                  @if (!tryRevealed() && !tryChecked()) {
+                    <button type="button" class="try-link" (click)="tryRevealed.set(true)">
+                      {{ t('landing.try.reveal') }}
+                    </button>
+                  }
+                </div>
+
+                <div class="try-result" aria-live="polite">
+                  @if (tryChecked() || tryRevealed()) {
+                    @if (tryChecked()) {
+                      @if (tryPerfect()) {
+                        <p class="try-summary try-summary--ok">
+                          <app-stroke-icon name="check" iconClass="h-4 w-4" />
+                          {{ t('landing.try.perfect') }}
+                        </p>
+                      } @else {
+                        <p class="try-summary try-summary--miss">
+                          <app-stroke-icon name="alert-circle" iconClass="h-4 w-4" />
+                          <span class="tabular-nums">{{
+                            t('landing.try.score', { right: tryRight(), total: tryWords().length })
+                          }}</span>
+                        </p>
+                      }
+                    }
+
+                    <p class="try-answer-label">{{ t('landing.try.answer') }}</p>
+                    <p class="try-sentence" lang="en">
+                      @for (word of tryWords(); track $index) {
+                        <span class="try-word" [class.is-miss]="word.state === 'miss'"
+                          >{{ word.text }}
+                          @if (word.state === 'miss') {
+                            <span class="sr-only">({{ t('landing.try.missed') }})</span>
+                          }
+                        </span>
+                      }
+                    </p>
+
+                    @if (tryChecked() && !tryPerfect()) {
+                      <p class="try-tip">
+                        {{ t('landing.try.missTip') }}
+                        @if (tryHasExtra()) {
+                          {{ t('landing.try.extra', { count: tryExtra() }) }}
+                        }
+                      </p>
+                    }
+
+                    <div class="try-next">
+                      <button type="button" class="try-link" (click)="resetTry()">
+                        <app-stroke-icon name="refresh" iconClass="h-4 w-4" />
+                        {{ t('landing.try.retry') }}
+                      </button>
+                      <button type="button" class="try-continue" (click)="openDictation()">
+                        {{ t('landing.try.next') }}
+                        <app-stroke-icon name="arrow-right" iconClass="h-4 w-4" />
+                      </button>
+                    </div>
+                  }
+                </div>
               </div>
 
-              <div class="work-progress" role="presentation"><span data-demo-progress></span></div>
-
-              <div class="work-foot" data-hero-item>
-                <button type="button" class="work-replay" data-demo-replay>
-                  <svg
-                    aria-hidden="true"
-                    width="14"
-                    height="14"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="2.2"
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                  >
-                    <path d="M3 12a9 9 0 1 0 3-6.7M3 4v5h5" />
-                  </svg>
-                  {{ t('landing.work.replayIllustration') }}
-                </button>
-              </div>
-            </div>
-
-            <figcaption class="work-caption">{{ t('landing.work.caption') }}</figcaption>
-          </figure>
+              <p class="work-caption">{{ t('landing.try.note') }}</p>
+            </section>
+          </div>
         </div>
       </div>
     </section>
@@ -724,7 +740,7 @@
       </div>
     </section>
 
-    <!-- 7 · FINAL CTA -->
+    <!-- 7 · FINAL CTA — a soft closing band; the three cards open the real practice areas. -->
     <section class="landing-final-section" aria-labelledby="final-heading">
       <div class="mx-auto max-w-7xl px-5 sm:px-8">
         <div class="landing-final" data-reveal>
@@ -741,97 +757,48 @@
                 (click)="startLearning()"
               >
                 {{ auth.isAuthenticated() ? t('landing.continue') : t('landing.finalCta') }}
-                <svg
-                  aria-hidden="true"
-                  width="18"
-                  height="18"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="2"
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                >
-                  <path d="M5 12h14M13 6l6 6-6 6" />
-                </svg>
+                <app-stroke-icon name="arrow-right" iconClass="h-[18px] w-[18px]" />
               </button>
               <p class="landing-final-note">{{ t('landing.finalNote') }}</p>
             </div>
           </div>
 
-          <div class="landing-final-previews" data-reveal-item>
+          <ul class="landing-final-previews" data-reveal-item>
             @for (activity of activities; track activity) {
-              <a
-                [href]="'#' + activity"
-                class="landing-final-preview"
-                [attr.data-activity]="activity"
-              >
-                <span class="landing-final-preview-icon" aria-hidden="true">
-                  @switch (activity) {
-                    @case ('dictation') {
-                      <svg
-                        width="20"
-                        height="20"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        stroke-width="1.6"
-                        stroke-linecap="round"
-                        stroke-linejoin="round"
-                      >
-                        <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z" />
-                        <path d="M19 10v2a7 7 0 0 1-14 0v-2" />
-                        <line x1="12" y1="19" x2="12" y2="23" />
-                        <line x1="8" y1="23" x2="16" y2="23" />
-                      </svg>
+              <li>
+                <a
+                  [routerLink]="activityRoutes[activity]"
+                  class="landing-final-preview"
+                  [attr.data-activity]="activity"
+                >
+                  <span class="landing-final-preview-icon" aria-hidden="true">
+                    @switch (activity) {
+                      @case ('dictation') {
+                        <app-stroke-icon name="headphones" iconClass="h-5 w-5" />
+                      }
+                      @case ('shadowing') {
+                        <app-stroke-icon name="mic" iconClass="h-5 w-5" />
+                      }
+                      @case ('vocabulary') {
+                        <app-stroke-icon name="book" iconClass="h-5 w-5" />
+                      }
                     }
-                    @case ('shadowing') {
-                      <svg
-                        width="20"
-                        height="20"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        stroke-width="1.6"
-                        stroke-linecap="round"
-                        stroke-linejoin="round"
-                      >
-                        <path d="M9 18V5l12-2v13" />
-                        <circle cx="6" cy="18" r="3" />
-                        <circle cx="18" cy="16" r="3" />
-                      </svg>
-                    }
-                    @case ('vocabulary') {
-                      <svg
-                        width="20"
-                        height="20"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        stroke-width="1.6"
-                        stroke-linecap="round"
-                        stroke-linejoin="round"
-                      >
-                        <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" />
-                        <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z" />
-                        <line x1="8" y1="7" x2="16" y2="7" />
-                        <line x1="8" y1="11" x2="13" y2="11" />
-                      </svg>
-                    }
-                  }
-                </span>
-                <span class="landing-final-preview-body">
-                  <span class="landing-final-preview-name">
-                    {{ t('landing.activities.' + activity + '.short') }}
                   </span>
-                  <span class="landing-final-preview-desc">
-                    {{ t('landing.finalPreview.' + activity) }}
+                  <span class="landing-final-preview-body">
+                    <span class="landing-final-preview-name">
+                      {{ t('landing.activities.' + activity + '.short') }}
+                    </span>
+                    <span class="landing-final-preview-desc">
+                      {{ t('landing.finalPreview.' + activity) }}
+                    </span>
                   </span>
-                </span>
-                <span class="landing-final-preview-arrow" aria-hidden="true">→</span>
-              </a>
+                  <span class="landing-final-preview-arrow" aria-hidden="true">
+                    <app-stroke-icon name="chevron-right" iconClass="h-4 w-4" />
+                  </span>
+                </a>
+              </li>
             }
-          </div>
+          </ul>
         </div>
       </div>
     </section>

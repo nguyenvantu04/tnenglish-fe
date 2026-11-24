@@ -180,54 +180,32 @@
 
 /* ------------------------------------------------------------------ hero layout */
 
-/* Scene hero: a photographed study desk fills the top, the headline sits on its empty left
-   side, and the dictation window rises from the bottom edge past the fold. */
+/* Two columns from lg: the product's claim on the left, a dictation round the visitor can
+   actually do on the right. No full-bleed photo — the first screen shows the product. */
 .landing-hero {
   position: relative;
-  overflow: hidden;
   background: var(--color-surface);
 }
 
-.hero-scene {
-  position: relative;
-  height: 15rem;
-  overflow: hidden;
-}
-
-.hero-scene img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  object-position: 78% 50%;
-  -webkit-mask-image: linear-gradient(to bottom, black 55%, transparent);
-  mask-image: linear-gradient(to bottom, black 55%, transparent);
-}
-
 .hero-inner {
-  position: relative;
+  display: grid;
+  gap: 40px;
+  padding-top: 40px;
   padding-bottom: 64px;
 }
 
 .hero-copy {
+  min-width: 0;
   max-width: 36rem;
 }
 
 @media (min-width: 1024px) {
-  .hero-scene {
-    position: absolute;
-    inset: 0 0 auto;
-    height: min(42.857vw, 46rem);
-  }
-
-  .hero-scene img {
-    object-position: center;
-    -webkit-mask-image: linear-gradient(to bottom, black 70%, transparent);
-    mask-image: linear-gradient(to bottom, black 70%, transparent);
-  }
-
   .hero-inner {
-    padding-top: 96px;
-    padding-bottom: 0;
+    grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.05fr);
+    align-items: center;
+    gap: 56px;
+    padding-top: 72px;
+    padding-bottom: 96px;
   }
 }
 
@@ -279,24 +257,315 @@
   margin-top: 32px;
 }
 
-/* The product window rises from the bottom of the scene and runs past the fold. */
+/* Quiet list of the three skills under the actions — orientation, not more buttons. */
+.landing-hero-skills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  margin: 24px 0 0;
+  padding: 0;
+  list-style: none;
+  color: var(--color-on-surface-muted);
+  font-size: 0.8125rem;
+}
+
+.landing-hero-skills li {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.landing-hero-skill-dot {
+  display: inline-block;
+  width: 4px;
+  height: 4px;
+  border-radius: 9999px;
+  background: var(--color-outline);
+}
+
 .landing-hero-panel-wrap {
   position: relative;
   width: 100%;
   min-width: 0;
   max-width: 40rem;
-  margin-top: 48px;
 }
 
 @media (min-width: 1024px) {
   .landing-hero-panel-wrap {
-    max-width: 46rem;
-    margin-top: 72px;
-    margin-bottom: -96px;
+    max-width: none;
   }
+}
 
-  .landing-hero {
-    padding-bottom: 96px;
+/* --------------------------------------------------- hero try-out (interactive) */
+
+/* A soft brand-50 stage carries the warmth; the window inside stays the plain app surface. */
+.try-stage {
+  border: 1px solid var(--hairline);
+  border-radius: 24px;
+  background: var(--color-brand-50);
+  padding: 8px;
+}
+
+@media (min-width: 640px) {
+  .try-stage {
+    padding: 16px;
+  }
+}
+
+.try-window .work-body {
+  gap: 16px;
+  padding: 16px;
+}
+
+@media (min-width: 640px) {
+  .try-window .work-body {
+    padding: 24px;
+  }
+}
+
+.try-window .work-bar-title {
+  margin: 0;
+}
+
+.try-hint {
+  color: var(--color-on-surface-muted);
+  font-size: 0.875rem;
+  line-height: 1.6;
+}
+
+/* The speed pills drop below the waveform on narrow screens instead of squeezing it away. */
+.try-window .work-audio {
+  flex-wrap: wrap;
+}
+
+.try-window .landing-wave {
+  flex: 1 1 7rem;
+  min-width: 7rem;
+}
+
+.try-play {
+  display: grid;
+  width: 3rem;
+  height: 3rem;
+  flex: none;
+  place-items: center;
+  border-radius: 9999px;
+  background: var(--color-brand-600);
+  color: var(--color-surface-bright);
+  transition: background-color var(--duration-micro) ease;
+}
+
+.try-play:hover {
+  background: var(--color-brand-700);
+}
+
+.try-speed {
+  display: inline-flex;
+  flex: none;
+  gap: 2px;
+  border: 1px solid var(--hairline-strong);
+  border-radius: 9999px;
+  background: var(--color-surface-bright);
+  padding: 2px;
+}
+
+.try-speed-option {
+  position: relative;
+  height: 1.75rem;
+  border-radius: 9999px;
+  padding-inline: 0.625rem;
+  color: var(--color-on-surface-muted);
+  font-size: 0.75rem;
+  font-weight: 600;
+  transition:
+    background-color var(--duration-micro) ease,
+    color var(--duration-micro) ease;
+}
+
+/* R4: compact 28px pill, the invisible pseudo-element widens the touch target. */
+.try-speed-option::before {
+  position: absolute;
+  inset: -8px -2px;
+  content: '';
+}
+
+.try-speed-option[aria-pressed='true'] {
+  background: var(--color-brand-100);
+  color: var(--color-brand-700);
+}
+
+.try-label {
+  display: block;
+  margin-bottom: 6px;
+  color: var(--color-on-surface);
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+
+/* Learners type English here, so the text keeps the 16px body size (also avoids iOS zoom). */
+.try-input {
+  font-size: 1rem;
+}
+
+.try-input[aria-invalid='true'] {
+  border-color: var(--color-danger-600);
+}
+
+.try-error {
+  margin-top: 6px;
+  color: var(--color-danger-600);
+  font-size: 0.875rem;
+}
+
+/* Same brand-600 as every other filled button on the page. */
+.try-actions .landing-button-primary {
+  background: var(--color-brand-600);
+}
+
+.try-actions .landing-button-primary:hover {
+  background: var(--color-brand-700);
+}
+
+.try-actions,
+.try-next {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+.try-next {
+  justify-content: space-between;
+  border-top: 1px solid var(--hairline);
+  padding-top: 12px;
+}
+
+.try-link {
+  position: relative;
+  display: inline-flex;
+  min-height: 2rem;
+  align-items: center;
+  gap: 6px;
+  border-radius: 8px;
+  padding-inline: 8px;
+  color: var(--color-brand-600);
+  font-size: 0.875rem;
+  font-weight: 600;
+  transition: background-color var(--duration-micro) ease;
+}
+
+.try-link::before {
+  position: absolute;
+  inset: -6px;
+  content: '';
+}
+
+.try-link:hover {
+  background: var(--color-brand-50);
+}
+
+.try-continue {
+  display: inline-flex;
+  min-height: 2.5rem;
+  align-items: center;
+  gap: 8px;
+  border: 1px solid var(--color-brand-200);
+  border-radius: var(--radius-token);
+  background: var(--color-surface-bright);
+  padding-inline: 1rem;
+  color: var(--color-brand-700);
+  font-size: 0.875rem;
+  font-weight: 600;
+  transition: background-color var(--duration-micro) ease;
+}
+
+.try-continue:hover {
+  background: var(--color-brand-50);
+}
+
+.try-result {
+  display: grid;
+  gap: 10px;
+}
+
+.try-result:empty {
+  display: none;
+}
+
+.try-summary {
+  display: inline-flex;
+  width: fit-content;
+  align-items: center;
+  gap: 8px;
+  border: 1px solid;
+  border-radius: 9999px;
+  padding: 4px 12px;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.try-summary--ok {
+  border-color: var(--color-success-200);
+  background: var(--color-success-50);
+  color: var(--color-success-700);
+}
+
+.try-summary--miss {
+  border-color: var(--color-warning-200);
+  background: var(--color-warning-50);
+  color: var(--color-warning-700);
+}
+
+.try-answer-label {
+  color: var(--color-on-surface-muted);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.try-sentence {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 0.35em;
+  color: var(--color-on-surface);
+  font-size: 1.125rem;
+  line-height: 1.6;
+}
+
+/* A missed word is marked by tint + wavy underline + hidden label, never by colour alone. */
+.try-word.is-miss {
+  border-radius: 4px;
+  background: var(--color-warning-50);
+  padding-inline: 2px;
+  color: var(--color-warning-700);
+  font-weight: 600;
+  text-decoration: underline wavy var(--color-warning-500);
+  text-underline-offset: 4px;
+}
+
+.try-tip {
+  color: var(--color-on-surface-muted);
+  font-size: 0.875rem;
+  line-height: 1.6;
+}
+
+/* Header CTA keeps one line on narrow phones and uses the same brand-600 as the page CTAs. */
+.landing-header-cta {
+  background: var(--color-brand-600);
+  min-height: 2.5rem;
+  padding-inline: 0.875rem;
+  font-size: 0.85rem;
+  white-space: nowrap;
+}
+
+.landing-header-cta:hover {
+  background: var(--color-brand-700);
+}
+
+@media (min-width: 640px) {
+  .landing-header-cta {
+    min-height: 2.75rem;
+    padding-inline: 1.25rem;
+    font-size: 0.9rem;
   }
 }
 
@@ -1783,14 +2052,24 @@
 
 /* Closing band on the page surface: one accent button, the desk world carried by the copy. */
 .landing-final-section {
-  padding: 96px 0;
-  border-top: 1px solid var(--hairline);
+  padding: 64px 0 96px;
   background: var(--color-surface);
 }
 
+/* Soft brand-50 band: warmer close than a bare surface, still one accent button. */
 .landing-final {
   display: grid;
   gap: 2.5rem;
+  border: 1px solid var(--color-brand-100);
+  border-radius: 24px;
+  background: var(--color-brand-50);
+  padding: 32px 20px;
+}
+
+@media (min-width: 640px) {
+  .landing-final {
+    padding: 48px;
+  }
 }
 
 @media (min-width: 1024px) {
@@ -1823,6 +2102,7 @@
   line-height: 1.2;
   letter-spacing: -0.015em;
   color: var(--color-on-surface);
+  text-wrap: balance;
 }
 
 .landing-final-copy {
@@ -1854,6 +2134,9 @@
 .landing-final-previews {
   display: grid;
   gap: 0.65rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
 
 .landing-final-preview {
@@ -1908,10 +2191,10 @@
 }
 
 .landing-final-preview-arrow {
-  font-size: 1rem;
+  display: inline-flex;
   color: var(--color-brand-600);
-  opacity: 0;
-  transform: translateX(-4px);
+  opacity: 0.6;
+  transform: translateX(-2px);
   transition:
     opacity 0.2s,
     transform 0.2s;
@@ -1951,18 +2234,6 @@
   color: var(--color-brand-700);
 }
 
-.landing-hero-skills {
-  gap: 8px 16px;
-  margin-top: 24px;
-  font-size: 12px;
-}
-
-.landing-hero-skill-dot {
-  width: 4px;
-  height: 4px;
-  background: var(--color-outline);
-}
-
 .landing-final .landing-button-primary {
   background: var(--color-brand-600);
   color: var(--color-surface-bright);
@@ -1972,10 +2243,6 @@
   background: var(--color-brand-700);
 }
 
-.landing-final-preview-icon {
-  background: var(--color-surface);
-  color: var(--color-on-surface-muted);
-}
 
 /* Motion conveys entry and response; all decorative loops remain disabled. */
 @media (prefers-reduced-motion: no-preference) {
@@ -2005,6 +2272,21 @@
 
   .landing-faq-item[open] .landing-faq-answer {
     animation: landingAnswerEnter 180ms var(--ease-out-expo) both;
+  }
+
+  /* Waveform moves only while the browser voice is actually reading the sentence. */
+  .landing-wave.is-playing .landing-wave-bar {
+    animation: tryWave 520ms ease-in-out infinite alternate;
+    animation-delay: calc(var(--k, 0.4) * -1.3s);
+  }
+}
+
+@keyframes tryWave {
+  from {
+    transform: scaleY(0.45);
+  }
+  to {
+    transform: scaleY(1.05);
   }
 }
 
@@ -2098,7 +2380,11 @@
   .landing-faq-icon::after,
   .landing-faq-item::details-content,
   .landing-final-preview,
-  .landing-final-preview-arrow {
+  .landing-final-preview-arrow,
+  .try-play,
+  .try-speed-option,
+  .try-link,
+  .try-continue {
     transition: none;
   }
 

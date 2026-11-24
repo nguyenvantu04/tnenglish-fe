@@ -46,8 +46,6 @@ export function createLandingMotion(root: El): LandingMotionHandle {
   registerPlugins();
   const teardown: Array<() => void> = [];
   const mm = gsap.matchMedia();
-  // Declared before `mm.add` runs its callback synchronously — a later `let` would be in TDZ.
-  let demoPlay: (() => void) | null = null;
 
   const q = <T extends Element = El>(selector: string): T | null => root.querySelector<T>(selector);
   const qa = (selector: string): El[] => Array.from(root.querySelectorAll<El>(selector));
@@ -64,7 +62,6 @@ export function createLandingMotion(root: El): LandingMotionHandle {
 
       rails();
       heroEntrance();
-      heroDemo();
       sectionEntrances();
       problemChunks();
       dictationLoop();
@@ -74,7 +71,6 @@ export function createLandingMotion(root: El): LandingMotionHandle {
       // Match-media changes must remove listeners as well as revert GSAP styles.
       return () => {
         teardown.splice(0).forEach((off) => off());
-        demoPlay = null;
         qa('[data-flow-word]').forEach((word) =>
           word.classList.remove('is-pending', 'is-flagged', 'is-said'),
         );
@@ -124,69 +120,6 @@ export function createLandingMotion(root: El): LandingMotionHandle {
     if (lines.length) timeline.to(lines, { opacity: 1, y: 0, duration: 0.5 }, 0);
     if (fades.length) timeline.to(fades, { opacity: 1, y: 0, duration: 0.45, stagger: 0.04 }, 0.06);
     if (panel) timeline.to(panel, { opacity: 1, y: 0, duration: 0.55 }, 0.12);
-  }
-
-  /* ----------------------------------------- hero screen: clip plays, then replays on demand */
-
-  function heroDemo(): void {
-    const panel = q('[data-hero-panel]');
-    const wave = q('[data-demo-wave]');
-    const time = q('[data-demo-time]');
-    const progress = q('[data-demo-progress]');
-    const underline = q('[data-demo-underline]');
-    const replay = q<HTMLButtonElement>('[data-demo-replay]');
-    if (!panel || !wave) return;
-
-    const clock = { seconds: 0 };
-    const setEnergy = (value: number) => wave.style.setProperty('--energy', value.toFixed(3));
-
-    const paint = () => {
-      const ratio = Math.min(1, clock.seconds / CLIP_SECONDS);
-      if (time) time.textContent = `0:0${Math.min(CLIP_SECONDS, Math.round(clock.seconds))}`;
-      if (progress) progress.style.transform = `scaleX(${ratio.toFixed(3)})`;
-      // The waveform breathes while the clip "plays" and settles afterwards.
-      setEnergy(0.18 + 0.62 * Math.abs(Math.sin(ratio * Math.PI * 3)));
-    };
-
-    const timeline = gsap.timeline({
-      paused: true,
-      onUpdate: paint,
-      onComplete: () => {
-        setEnergy(0.18);
-        // The replay label is the affordance; no attention-seeking bounce.
-      },
-    });
-    timeline.fromTo(clock, { seconds: 0 }, { seconds: CLIP_SECONDS, duration: 4.2, ease: 'none' });
-    if (underline) timeline.to(underline, { scaleX: 1, duration: 0.5, ease: EXPO }, 3.1);
-
-    if (progress) gsap.set(progress, { scaleX: 0 });
-    gsap.set(wave, { '--energy': 0 });
-    paint();
-    ScrollTrigger.create({
-      trigger: panel,
-      start: 'top 80%',
-      end: 'bottom top',
-      onEnter: () => {
-        if (timeline.progress() < 1) timeline.play();
-      },
-      onEnterBack: () => {
-        if (timeline.progress() < 1) timeline.play();
-      },
-      onLeave: () => timeline.pause(),
-      onLeaveBack: () => timeline.pause(),
-    });
-
-    demoPlay = () => {
-      clock.seconds = 0;
-      if (underline) gsap.set(underline, { scaleX: 0 });
-      timeline.restart();
-    };
-
-    if (replay) {
-      const onClick = () => demoPlay?.();
-      replay.addEventListener('click', onClick);
-      teardown.push(() => replay.removeEventListener('click', onClick));
-    }
   }
 
   /** Reveal whole content groups once; never hide a focused control. */
@@ -482,7 +415,6 @@ export function createLandingMotion(root: El): LandingMotionHandle {
     destroy: () => {
       teardown.forEach((off) => off());
       teardown.length = 0;
-      demoPlay = null;
       mm.revert();
     },
   };

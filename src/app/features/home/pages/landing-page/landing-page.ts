@@ -17,6 +17,7 @@ import { combineLatest, map } from 'rxjs';
 import { AuthService } from '../../../../core/services/auth.service';
 import { AuthMode, AuthPageComponent } from '../../../auth/pages/auth-page/auth-page';
 import { LanguageSwitcherComponent } from '../../../../shared/components/language-switcher/language-switcher';
+import { StrokeIcon } from '../../../../shared/components/stroke-icon/stroke-icon';
 import { LandingMotionHandle, createLandingMotion } from './landing-motion';
 
 /** Query params that only exist to drive the account dialog. */
@@ -45,6 +46,58 @@ interface TranscriptWord {
   readonly bad: boolean;
 }
 
+/** One word of the hero try-out sentence after the learner checks an answer. */
+export interface TryWord {
+  readonly text: string;
+  readonly state: 'hit' | 'miss' | 'plain';
+}
+
+/** Playback speeds offered by the try-out, mirroring the speed pills of the real player. */
+export type TryRate = 1 | 0.75;
+
+/** Lower-case word list without punctuation, so `Every-day.` and `every day` compare fairly. */
+function normalizeWords(value: string): string[] {
+  return value
+    .toLowerCase()
+    .replace(/[\u2018\u2019]/g, "'")
+    .replace(/[^a-z0-9'\s]/g, ' ')
+    .split(/\s+/)
+    .filter(Boolean);
+}
+
+/**
+ * Marks which target words the learner wrote, in order (longest common subsequence), so one
+ * missing word does not shift every later word into an error.
+ */
+function markHeardWords(target: readonly string[], typed: readonly string[]): boolean[] {
+  const rows = target.length;
+  const cols = typed.length;
+  const table = Array.from({ length: rows + 1 }, () => new Array<number>(cols + 1).fill(0));
+  for (let i = rows - 1; i >= 0; i--) {
+    for (let j = cols - 1; j >= 0; j--) {
+      table[i][j] =
+        target[i] === typed[j]
+          ? table[i + 1][j + 1] + 1
+          : Math.max(table[i + 1][j], table[i][j + 1]);
+    }
+  }
+  const hits = new Array<boolean>(rows).fill(false);
+  let i = 0;
+  let j = 0;
+  while (i < rows && j < cols) {
+    if (target[i] === typed[j]) {
+      hits[i] = true;
+      i++;
+      j++;
+    } else if (table[i + 1][j] >= table[i][j + 1]) {
+      i++;
+    } else {
+      j++;
+    }
+  }
+  return hits;
+}
+
 /** Segment row of the sample dictation clip; filled dots mirror the app's per-sentence progress. */
 function segmentDots(total: number, filled: number): readonly number[] {
   return Array.from({ length: total }, (_, index) => (index < filled ? 1 : 0));
@@ -60,6 +113,7 @@ function segmentDots(total: number, filled: number): readonly number[] {
     DialogModule,
     AuthPageComponent,
     LanguageSwitcherComponent,
+    StrokeIcon,
   ],
   templateUrl: './landing-page.html',
   styleUrl: './landing-page.css',
@@ -83,6 +137,43 @@ export class LandingPageComponent {
   });
 
   readonly activities = ['dictation', 'shadowing', 'vocabulary'] as const;
+  /** Closing links open the real practice areas; guarded routes send guests to sign-in first. */
+  readonly activityRoutes: Record<'dictation' | 'shadowing' | 'vocabulary', string> = {
+    dictation: '/home/dictation',
+    shadowing: '/home/shadowing',
+    vocabulary: '/vocab',
+  };
+
+  /**
+   * Hero try-out: one sentence read by the browser voice, typed by the visitor and compared
+   * word by word. English content, identical in both languages, so it lives here.
+   */
+  readonly trySentence = 'I want to learn something new every day.';
+  readonly tryRates: readonly TryRate[] = [1, 0.75];
+  readonly tryInput = signal('');
+  readonly tryRate = signal<TryRate>(1);
+  readonly tryPlaying = signal(false);
+  readonly tryVoiceMissing = signal(false);
+  readonly tryEmpty = signal(false);
+  readonly tryRevealed = signal(false);
+  readonly tryHits = signal<readonly boolean[] | null>(null);
+  readonly tryExtra = signal(0);
+  readonly tryChecked = computed(() => this.tryHits() !== null);
+  readonly tryHasExtra = computed(() => this.tryExtra() > 0);
+  readonly tryRight = computed(() => this.tryHits()?.filter(Boolean).length ?? 0);
+  readonly tryPerfect = computed(() => {
+    const hits = this.tryHits();
+    return !!hits && hits.every(Boolean) && this.tryExtra() === 0;
+  });
+  readonly tryWords = computed<readonly TryWord[]>(() => {
+    const hits = this.tryHits();
+    return this.trySentence.split(' ').map((text, index) => ({
+      text,
+      state: hits ? (hits[index] ? 'hit' : 'miss') : 'plain',
+    }));
+  });
+  private tryUtterance: SpeechSynthesisUtterance | null = null;
+  private tryTimer: ReturnType<typeof setTimeout> | null = null;
   readonly steps = ['listen', 'write', 'check'] as const;
   readonly questions = ['start', 'account', 'skills', 'mobile'] as const;
   readonly problemReasons = ['speed', 'linking', 'memory'] as const;
@@ -263,7 +354,99 @@ export class LandingPageComponent {
       requestAnimationFrame(() => this.mountMotion());
     });
 
-    inject(DestroyRef).onDestroy(() => this.motion?.destroy());
+    inject(DestroyRef).onDestroy(() => {
+      this.motion?.destroy();
+      this.stopTry();
+    });
+  }
+
+  /** Reads the try-out sentence with the browser voice, or stops it when already playing. */
+  playTry(): void {
+    if (this.tryPlaying()) {
+      this.stopTry();
+      return;
+    }
+    if (typeof speechSynthesis === 'undefined' || typeof SpeechSynthesisUtterance !== 'function') {
+      this.tryVoiceMissing.set(true);
+      return;
+    }
+    speechSynthesis.cancel();
+    const utterance = new SpeechSynthesisUtterance(this.trySentence);
+    utterance.lang = 'en-US';
+    utterance.rate = this.tryRate();
+    const voice = speechSynthesis.getVoices().find((candidate) => /^en[-_]/i.test(candidate.lang));
+    if (voice) utterance.voice = voice;
+    const finish = () => {
+      if (this.tryUtterance !== utterance) return;
+      this.tryUtterance = null;
+      this.tryPlaying.set(false);
+      if (this.tryTimer) clearTimeout(this.tryTimer);
+      this.tryTimer = null;
+    };
+    utterance.onend = finish;
+    utterance.onerror = (event) => {
+      finish();
+      if (event.error !== 'canceled' && event.error !== 'interrupted') {
+        this.tryVoiceMissing.set(true);
+      }
+    };
+    this.tryUtterance = utterance;
+    this.tryVoiceMissing.set(false);
+    this.tryPlaying.set(true);
+    // Some engines never fire `end` without an installed voice; the button must not stay stuck.
+    this.tryTimer = setTimeout(finish, 12000);
+    speechSynthesis.speak(utterance);
+  }
+
+  setTryRate(rate: TryRate): void {
+    this.tryRate.set(rate);
+    if (this.tryPlaying()) {
+      this.stopTry();
+      this.playTry();
+    }
+  }
+
+  checkTry(): void {
+    const typed = normalizeWords(this.tryInput());
+    if (!typed.length) {
+      this.tryEmpty.set(true);
+      this.tryHits.set(null);
+      return;
+    }
+    const hits = markHeardWords(normalizeWords(this.trySentence), typed);
+    this.tryEmpty.set(false);
+    this.tryHits.set(hits);
+    this.tryExtra.set(typed.length - hits.filter(Boolean).length);
+  }
+
+  resetTry(): void {
+    this.stopTry();
+    this.tryInput.set('');
+    this.tryHits.set(null);
+    this.tryExtra.set(0);
+    this.tryEmpty.set(false);
+    this.tryRevealed.set(false);
+  }
+
+  /** Continues from the try-out into the real dictation library, through sign-up for guests. */
+  openDictation(): void {
+    if (this.auth.isAuthenticated()) {
+      void this.router.navigateByUrl('/home/dictation');
+      return;
+    }
+    void this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: { auth: 'register', returnUrl: '/home/dictation' },
+      queryParamsHandling: 'merge',
+    });
+  }
+
+  private stopTry(): void {
+    if (this.tryTimer) clearTimeout(this.tryTimer);
+    this.tryTimer = null;
+    this.tryUtterance = null;
+    this.tryPlaying.set(false);
+    if (typeof speechSynthesis !== 'undefined') speechSynthesis.cancel();
   }
 
   openAuth(mode: AuthMode): void {
