@@ -1,4 +1,12 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  ElementRef,
+  inject,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { NgSelectComponent } from '@ng-select/ng-select';
@@ -33,6 +41,7 @@ import {
 import { VocabularyNextApi } from '../api/vocabulary-next.api';
 import { visibleCatalogDescription } from '../catalog/catalog-copy';
 import { ContentTopicFilter, parseTopicId } from '../components/content-topic-filter';
+import { StudySessionDialog } from '../components/study-session-dialog';
 import {
   CategoryDto,
   CollectionCardDto,
@@ -54,6 +63,7 @@ import {
     StrokeIcon,
     TranslocoDirective,
     ContentTopicFilter,
+    StudySessionDialog,
     ButtonModule,
     CardModule,
     DataViewModule,
@@ -72,6 +82,9 @@ export class HubPage {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
+  readonly reviewOpen = signal(false);
+  readonly reviewTrigger = viewChild<ElementRef<HTMLButtonElement>>('reviewTrigger');
+  readonly reviewFallback = viewChild<ElementRef<HTMLHeadingElement>>('reviewFallback');
   readonly brokenImages = signal<Set<number>>(new Set());
   imageFailed(id: number): void {
     this.brokenImages.update((ids) => new Set([...ids, id]));
@@ -108,6 +121,16 @@ export class HubPage {
       this.page.set(Number(params.get('page') ?? 0));
       const size = Number(params.get('size') ?? 12);
       this.pageSize.set([12, 24, 48].includes(size) ? size : 12);
+      if (params.get('review') === '1') {
+        this.reviewOpen.set(true);
+        // Saved review links open the same modal; remove only the one-shot marker.
+        void this.router.navigate([], {
+          relativeTo: this.route,
+          queryParams: { review: null },
+          queryParamsHandling: 'merge',
+          replaceUrl: true,
+        });
+      }
     });
     this.keyword.valueChanges
       .pipe(debounceTime(300), distinctUntilChanged(), takeUntilDestroyed())
@@ -119,7 +142,14 @@ export class HubPage {
         });
       });
     merge(
-      this.route.queryParamMap,
+      this.route.queryParamMap.pipe(
+        // Opening a legacy review link must not reload the catalog or reset its scroll.
+        distinctUntilChanged((previous, current) =>
+          ['keyword', 'category', 'level', 'topic', 'page', 'size'].every(
+            (key) => previous.get(key) === current.get(key),
+          ),
+        ),
+      ),
       this.refresh$.pipe(map(() => this.route.snapshot.queryParamMap)),
     )
       .pipe(

@@ -53,7 +53,7 @@ export class ContentTopicFilter implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly destroy = inject(DestroyRef);
-  readonly source = input<'vocabulary' | 'dictation'>('vocabulary');
+  readonly source = input<'vocabulary' | 'dictation' | 'shadowing'>('vocabulary');
   readonly topics = signal<{ id: number; name: string }[]>([]);
   readonly selected = signal<number | null>(null);
   readonly loading = signal(true);
@@ -69,7 +69,7 @@ export class ContentTopicFilter implements OnInit {
   private load(page: number) {
     this.http
       .get<{ data: { items: { id: number; name: string }[]; hasNext: boolean } }>(
-        `${API_CONFIG.baseUrl}/${this.source() === 'dictation' ? 'dictation-lessons' : 'vocabulary'}/topics`,
+        `${API_CONFIG.baseUrl}/${this.source() === 'dictation' ? 'dictation-lessons' : this.source() === 'shadowing' ? 'shadowing' : 'vocabulary'}/topics`,
         { params: { page, size: 50 } },
       )
       .pipe(takeUntilDestroyed(this.destroy))

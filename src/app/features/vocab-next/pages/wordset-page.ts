@@ -15,24 +15,47 @@ import { CardModule } from 'primeng/card';
 import { TableModule } from 'primeng/table';
 import { TabsModule } from 'primeng/tabs';
 import { toObservable } from '@angular/core/rxjs-interop';
-import { Subject, catchError, combineLatest, distinctUntilChanged, forkJoin, map, merge, of, switchMap, tap } from 'rxjs';
+import {
+  Subject,
+  catchError,
+  combineLatest,
+  distinctUntilChanged,
+  forkJoin,
+  map,
+  merge,
+  of,
+  switchMap,
+  tap,
+} from 'rxjs';
 import { StudyIdentity } from '../auth/study-identity';
 import { VocabularyNextApi } from '../api/vocabulary-next.api';
 import { VocabularyApiError, WordDto, WordSetDto } from '../api/vocabulary-next.models';
 import { StudyAudio } from '../audio/study-audio';
+import { StudySessionDialog } from '../components/study-session-dialog';
 import { safeMediaUrl } from '../audio/media-url';
 
 @Component({
   selector: 'app-vocab-wordset',
   standalone: true,
-  imports: [RouterLink, StrokeIcon, TranslocoDirective, ButtonModule, CardModule, TableModule, TabsModule],
+  imports: [
+    StudySessionDialog,
+    RouterLink,
+    StrokeIcon,
+    TranslocoDirective,
+    ButtonModule,
+    CardModule,
+    TableModule,
+    TabsModule,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  templateUrl: './wordset-page.html',})
+  templateUrl: './wordset-page.html',
+})
 export class WordsetPage implements OnDestroy {
   private readonly api = inject(VocabularyNextApi);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly audio = inject(StudyAudio);
+  readonly studyOpen = signal(false);
   readonly slug = signal('');
   readonly set = signal<WordSetDto | null>(null);
   readonly words = signal<WordDto[]>([]);
@@ -55,11 +78,12 @@ export class WordsetPage implements OnDestroy {
         tap(([, query]) => this.view.set(query.get('view') === 'table' ? 'table' : 'card')),
         // View-only navigation must not remove focused tabs or refetch private catalog data.
         // Identity, source and page changes still cancel and clear the previous projection.
-        distinctUntilChanged(([previousParams, previousQuery, previousUser], [params, query, user]) =>
-          previousUser === user &&
-          previousParams.get('slug') === params.get('slug') &&
-          previousParams.get('wordSetId') === params.get('wordSetId') &&
-          previousQuery.get('page') === query.get('page'),
+        distinctUntilChanged(
+          ([previousParams, previousQuery, previousUser], [params, query, user]) =>
+            previousUser === user &&
+            previousParams.get('slug') === params.get('slug') &&
+            previousParams.get('wordSetId') === params.get('wordSetId') &&
+            previousQuery.get('page') === query.get('page'),
         ),
       ),
       this.refresh$.pipe(
@@ -75,6 +99,7 @@ export class WordsetPage implements OnDestroy {
     )
       .pipe(
         tap(() => {
+          this.studyOpen.set(false);
           this.loading.set(true);
           this.error.set(null);
           this.set.set(null);
@@ -115,6 +140,16 @@ export class WordsetPage implements OnDestroy {
           return;
         }
         this.set.set(result.data.set);
+        if (this.route.snapshot.queryParamMap.get('study') === '1') {
+          this.studyOpen.set(true);
+          // Replace the legacy marker; view-only query changes do not reload this page.
+          void this.router.navigate([], {
+            relativeTo: this.route,
+            queryParams: { study: null },
+            queryParamsHandling: 'merge',
+            replaceUrl: true,
+          });
+        }
         this.words.set(result.data.words.items);
         this.page.set(result.data.words.page);
         this.hasNext.set(result.data.words.hasNext);

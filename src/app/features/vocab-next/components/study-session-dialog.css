@@ -1,0 +1,132 @@
+:host {
+  --study-dialog-width: 44rem;
+  --study-dialog-max-width: calc(100vw - 2rem);
+  --study-dialog-height: min(50rem, calc(100dvh - 2rem));
+  --study-dialog-max-height: calc(100dvh - 2rem);
+  --study-dialog-radius: var(--radius-token);
+}
+:host(.daily-review) {
+  --study-dialog-height: auto;
+}
+@media (width < 640px), (height < 640px) {
+  :host,
+  :host(.daily-review) {
+    --study-dialog-width: 100vw;
+    --study-dialog-max-width: 100vw;
+    --study-dialog-height: 100dvh;
+    --study-dialog-max-height: 100dvh;
+    --study-dialog-radius: 0;
+  }
+}
+.mode-card {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  min-height: 5rem;
+  padding: 0.75rem;
+  border: 1px solid var(--hairline-strong);
+  border-radius: var(--radius-token);
+  background: var(--color-surface-bright);
+  cursor: pointer;
+}
+.choice-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 2.5rem;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--hairline-strong);
+  border-radius: var(--radius-token);
+  background: var(--color-surface-bright);
+  color: var(--color-on-surface-muted);
+  font-size: 0.875rem;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.is-selected {
+  border-color: var(--color-brand-300);
+  background: var(--color-brand-50);
+  color: var(--color-brand-700);
+}
+.purpose-choice {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  padding: 0.75rem;
+  border: 1px solid var(--hairline-strong);
+  border-radius: var(--radius-token);
+  background: var(--color-surface-bright);
+  cursor: pointer;
+}
+.purpose-choice.is-selected {
+  border-color: var(--color-brand-300);
+  background: var(--color-brand-50);
+  color: var(--color-brand-700);
+}
+.purpose-icon {
+  display: grid;
+  place-items: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  flex-shrink: 0;
+  border-radius: 0.5rem;
+  background: var(--color-surface);
+  color: var(--color-on-surface-muted);
+}
+.is-selected .purpose-icon {
+  background: var(--color-brand-100);
+  color: var(--color-brand-700);
+}
+.mode-card:has(input:focus-visible),
+.purpose-choice:has(input:focus-visible),
+.choice-button:has(input:focus-visible) {
+  outline: 2px solid var(--color-brand-500);
+  outline-offset: 2px;
+  box-shadow: var(--focus-ring-glow);
+}
+.is-disabled,
+fieldset:disabled .choice-button,
+fieldset:disabled .purpose-choice,
+fieldset:disabled .mode-card {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+.step-button {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 0.5rem;
+  color: var(--color-brand-600);
+}
+.mode-card input:focus-visible,
+.purpose-choice input:focus-visible,
+.choice-button input:focus-visible {
+  outline: none;
+  box-shadow: none;
+}
+.field .step-button:focus-visible {
+  outline: none;
+  box-shadow: none;
+  background: var(--color-brand-50);
+}
+.step-button:disabled {
+  opacity: 0.4;
+}
+.step-button:hover:not(:disabled) {
+  background: var(--color-brand-50);
+}
+.count-input {
+  appearance: textfield;
+}
+.count-input::-webkit-inner-spin-button,
+.count-input::-webkit-outer-spin-button {
+  appearance: none;
+  margin: 0;
+}
+.count-invalid {
+  border-color: var(--color-danger-600);
+}

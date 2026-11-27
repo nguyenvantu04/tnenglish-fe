@@ -5,6 +5,8 @@ import { API_CONFIG } from '../../../core/config/api.config';
 import { ApiResponse } from '../../../core/dto/api-response.dto';
 import { PageResponse } from '../../../core/dto/page-response.dto';
 
+export type ContentModule = 'vocabulary' | 'dictation' | 'shadowing' | 'speaking';
+
 export interface AdminTopic {
   id: number;
   name: string;
@@ -39,9 +41,22 @@ export interface TopicSyncStatus {
 export class AdminTopicsApi {
   private readonly http = inject(HttpClient);
   private readonly root = API_CONFIG.baseUrl;
-  list(keyword = '', page = 0, activeOnly = false, size = 20) {
+  private categoryUrl(module?: ContentModule): string {
+    const path =
+      module === 'vocabulary'
+        ? '/vocabulary/admin/categories'
+        : module === 'dictation'
+          ? '/admin/dictation-lessons/categories'
+          : module === 'shadowing'
+            ? '/shadowing/admin/categories'
+            : module === 'speaking'
+              ? '/admin/speaking/categories'
+              : '/admin/topics';
+    return `${this.root}${path}`;
+  }
+  list(keyword = '', page = 0, activeOnly = false, size = 20, module?: ContentModule) {
     return this.http
-      .get<ApiResponse<PageResponse<AdminTopic>>>(`${this.root}/admin/topics`, {
+      .get<ApiResponse<PageResponse<AdminTopic>>>(this.categoryUrl(module), {
         params: new HttpParams()
           .set('keyword', keyword)
           .set('page', page)
@@ -50,25 +65,25 @@ export class AdminTopicsApi {
       })
       .pipe(map(requireData));
   }
-  all() {
-    return this.list('', 0, false, 200).pipe(
-      expand((page) => (page.hasNext ? this.list('', page.page + 1, false, 200) : EMPTY)),
+  all(module?: ContentModule) {
+    return this.list('', 0, false, 200, module).pipe(
+      expand((page) => (page.hasNext ? this.list('', page.page + 1, false, 200, module) : EMPTY)),
       reduce((topics, page) => [...topics, ...page.items], [] as AdminTopic[]),
     );
   }
-  create(draft: TopicDraft) {
+  create(draft: TopicDraft, module?: ContentModule) {
     return this.http
-      .post<ApiResponse<AdminTopic>>(`${this.root}/admin/topics`, draft)
+      .post<ApiResponse<AdminTopic>>(this.categoryUrl(module), draft)
       .pipe(map(requireData));
   }
-  update(id: number, draft: TopicDraft) {
+  update(id: number, draft: TopicDraft, module?: ContentModule) {
     return this.http
-      .put<ApiResponse<AdminTopic>>(`${this.root}/admin/topics/${id}`, draft)
+      .put<ApiResponse<AdminTopic>>(`${this.categoryUrl(module)}/${id}`, draft)
       .pipe(map(requireData));
   }
-  status(topic: AdminTopic) {
+  status(topic: AdminTopic, module?: ContentModule) {
     return this.http
-      .put<ApiResponse<AdminTopic>>(`${this.root}/admin/topics/${topic.id}/status`, {
+      .put<ApiResponse<AdminTopic>>(`${this.categoryUrl(module)}/${topic.id}/status`, {
         active: !topic.active,
         expectedVersion: topic.version,
       })

@@ -1,4 +1,5 @@
 import { NgTemplateOutlet } from '@angular/common';
+import { StudySessionDialog } from '../components/study-session-dialog';
 import { StrokeIcon } from '../../../shared/components/stroke-icon/stroke-icon';
 import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal } from '@angular/core';
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
@@ -29,6 +30,7 @@ import {
   standalone: true,
   imports: [
     NgTemplateOutlet,
+    StudySessionDialog,
     RouterLink,
     StrokeIcon,
     TranslocoDirective,
@@ -49,6 +51,7 @@ export class CollectionPage {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly transloco = inject(TranslocoService);
+  readonly selectedUnit = signal<WordSetDto | null>(null);
   readonly slug = signal('');
   readonly collection = signal<CollectionCardDto | null>(null);
   readonly groups = signal<WordSetGroup[]>([]);
@@ -87,6 +90,7 @@ export class CollectionPage {
     )
       .pipe(
         tap(() => {
+          this.selectedUnit.set(null);
           this.loading.set(true);
           this.error.set(null);
           this.collection.set(null);

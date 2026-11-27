@@ -1,0 +1,1469 @@
+<section class="w-full min-w-0 space-y-5 text-[var(--color-on-surface)]" *transloco="let t">
+  @if (viewMode() === 'list') {
+    <!-- ==================== ADMIN LESSON LIST VIEW (Vocabulary-grade polish) ==================== -->
+    <header class="flex flex-wrap items-start justify-between gap-4">
+      <div class="max-w-3xl">
+        <h1 class="font-display text-2xl font-bold tracking-tight sm:text-3xl">
+          {{ t('adminSpeaking.lessons') }}
+        </h1>
+        <p class="mt-2 text-sm leading-6 text-[var(--color-on-surface-muted)]">
+          {{ t('adminSpeaking.help') }}
+        </p>
+      </div>
+      <button
+        type="button"
+        [disabled]="saving()"
+        (click)="openCreate()"
+        class="btn-primary min-h-10 gap-2 px-5 py-2.5 text-sm"
+      >
+        <app-stroke-icon name="plus" iconClass="h-4 w-4" />
+        <span>{{ t('adminSpeaking.new') }}</span>
+      </button>
+    </header>
+
+    <!-- 3 KPI Metric Strip (matching /admin/vocabulary visual standard) -->
+    <section
+      class="grid grid-cols-3 divide-x divide-[var(--hairline)] rounded-2xl border border-[var(--hairline)] bg-[var(--color-surface-bright)] shadow-[var(--shadow-admin-surface)]"
+      [attr.aria-label]="t('adminSpeaking.lessons')"
+    >
+      <div class="min-w-0 p-4 sm:p-5">
+        <div class="flex items-center justify-between gap-3">
+          <p class="truncate text-xs font-medium text-[var(--color-on-surface-muted)] sm:text-sm">
+            {{ t('adminSpeaking.kpiTotal') }}
+          </p>
+          <span
+            class="hidden h-8 w-8 shrink-0 place-items-center rounded-lg bg-[var(--color-brand-50)] text-[var(--color-brand-600)] sm:grid"
+          >
+            <app-stroke-icon name="speech" iconClass="h-4 w-4" />
+          </span>
+        </div>
+        <p
+          class="mt-2 font-display text-2xl font-semibold text-[var(--color-on-surface)] tabular-nums"
+        >
+          {{ catalogCounts()?.total ?? total() }}
+        </p>
+      </div>
+
+      <div class="min-w-0 p-4 sm:p-5">
+        <div class="flex items-center justify-between gap-3">
+          <p class="truncate text-xs font-medium text-[var(--color-on-surface-muted)] sm:text-sm">
+            {{ t('adminSpeaking.kpiPublished') }}
+          </p>
+          <span
+            class="hidden h-8 w-8 shrink-0 place-items-center rounded-lg bg-[var(--color-success-50)] text-[var(--color-success-700)] sm:grid"
+          >
+            <app-stroke-icon name="eye" iconClass="h-4 w-4" />
+          </span>
+        </div>
+        <p
+          class="mt-2 font-display text-2xl font-semibold text-[var(--color-on-surface)] tabular-nums"
+        >
+          {{ catalogCounts()?.published ?? '—' }}
+        </p>
+      </div>
+
+      <div class="min-w-0 p-4 sm:p-5">
+        <div class="flex items-center justify-between gap-3">
+          <p class="truncate text-xs font-medium text-[var(--color-on-surface-muted)] sm:text-sm">
+            {{ t('adminSpeaking.kpiDrafts') }}
+          </p>
+          <span
+            class="hidden h-8 w-8 shrink-0 place-items-center rounded-lg bg-[var(--color-surface-muted)] text-[var(--color-on-surface-muted)] sm:grid"
+          >
+            <app-stroke-icon name="pen" iconClass="h-4 w-4" />
+          </span>
+        </div>
+        <p
+          class="mt-2 font-display text-2xl font-semibold text-[var(--color-on-surface)] tabular-nums"
+        >
+          {{ catalogCounts()?.draft ?? '—' }}
+        </p>
+      </div>
+    </section>
+
+    @if (error()) {
+      <div class="banner-error flex items-center gap-2" role="alert">
+        <app-stroke-icon name="alert-circle" iconClass="h-4 w-4 shrink-0" />
+        <span>{{ t('adminSpeaking.errors.' + error()) }}</span>
+      </div>
+    }
+
+    <!-- Confirmation Banner for List Actions -->
+    @if (pendingAction; as pending) {
+      <section
+        class="banner-warning space-y-2"
+        role="region"
+        [attr.aria-label]="t('adminSpeaking.confirmTitle')"
+      >
+        <p class="font-semibold">
+          {{ t('adminSpeaking.confirmTitle') }}: {{ t('adminSpeaking.' + pending.action) }} —
+          {{ pending.item.title }}
+        </p>
+        <p class="text-xs leading-5">{{ t('adminSpeaking.confirmHelp') }}</p>
+        <div class="flex flex-wrap gap-2.5 pt-1">
+          <button
+            type="button"
+            [disabled]="saving()"
+            (click)="confirmAction()"
+            class="min-h-8 rounded-lg bg-[var(--color-brand-600)] px-3.5 text-xs font-semibold text-[var(--color-surface-bright)]"
+          >
+            {{ t('adminSpeaking.confirm') }}
+          </button>
+          <button
+            type="button"
+            [disabled]="saving()"
+            (click)="pendingAction = null"
+            class="min-h-8 rounded-lg border border-[var(--color-outline)] bg-[var(--color-surface-bright)] px-3.5 text-xs font-medium text-[var(--color-on-surface)]"
+          >
+            {{ t('adminSpeaking.cancelEdit') }}
+          </button>
+        </div>
+      </section>
+    }
+
+    <!-- Sleek Inline Search & Filter Toolbar -->
+    <div class="space-y-3">
+      <div class="flex flex-wrap items-center gap-2.5">
+        <form class="flex min-w-64 flex-1 items-center gap-2" (ngSubmit)="page.set(0); reload()">
+          <label for="admin-speaking-search" class="sr-only">{{ t('adminSpeaking.search') }}</label>
+          <div
+            class="field flex min-h-10 flex-1 items-center gap-2 bg-[var(--color-surface-bright)] px-3.5"
+          >
+            <app-stroke-icon
+              name="search"
+              iconClass="h-4 w-4 shrink-0 text-[var(--color-on-surface-muted)]"
+            />
+            <input
+              id="admin-speaking-search"
+              type="search"
+              name="q"
+              class="w-full min-w-0 border-none bg-transparent text-sm text-[var(--color-on-surface)] placeholder:text-[var(--color-on-surface-muted)] shadow-none outline-none"
+              [ngModel]="keyword()"
+              (ngModelChange)="keyword.set($event)"
+              [placeholder]="t('adminSpeaking.searchPlaceholder')"
+            />
+            @if (keyword()) {
+              <button
+                type="button"
+                (click)="keyword.set(''); page.set(0); reload()"
+                class="relative grid h-6 w-6 shrink-0 place-items-center rounded-md text-[var(--color-on-surface-muted)] before:absolute before:-inset-2 before:content-[''] hover:text-[var(--color-on-surface)]"
+                [attr.aria-label]="t('admin.common.reset')"
+              >
+                <app-stroke-icon name="x" iconClass="h-3.5 w-3.5" />
+              </button>
+            }
+          </div>
+          <button
+            type="submit"
+            [disabled]="loading()"
+            class="inline-flex min-h-10 shrink-0 items-center gap-2 rounded-xl bg-[var(--color-brand-500)] px-4 text-sm font-semibold text-[var(--color-surface-bright)] transition-colors hover:bg-[var(--color-brand-600)] disabled:opacity-50"
+          >
+            <app-stroke-icon name="search" iconClass="h-4 w-4" />
+            <span class="hidden sm:inline">{{ t('adminSpeaking.searchButton') }}</span>
+          </button>
+        </form>
+
+        <div class="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:flex-wrap sm:items-center">
+          <div class="sm:w-36">
+            <label for="admin-speaking-level-filter" class="sr-only">{{
+              t('adminSpeaking.fields.level')
+            }}</label>
+            <ng-select
+              labelForId="admin-speaking-level-filter"
+              appDropdownDefaults
+              [ngModel]="levelFilter()"
+              (ngModelChange)="levelFilter.set($event); page.set(0); reload()"
+              [placeholder]="t('speaking.allLevels')"
+            >
+              @for (level of levels; track level) {
+                <ng-option [value]="level">{{ level }}</ng-option>
+              }
+            </ng-select>
+          </div>
+
+          <div class="sm:w-40">
+            <label for="admin-speaking-status-filter" class="sr-only">{{
+              t('adminSpeaking.filterStatus')
+            }}</label>
+            <ng-select
+              labelForId="admin-speaking-status-filter"
+              appDropdownDefaults
+              [ngModel]="statusFilter()"
+              (ngModelChange)="statusFilter.set($event); page.set(0); reload()"
+              [placeholder]="t('adminSpeaking.allStatuses')"
+            >
+              @for (status of statuses; track status) {
+                <ng-option [value]="status">{{ t('adminSpeaking.status.' + status) }}</ng-option>
+              }
+            </ng-select>
+          </div>
+
+          <div class="sm:w-44">
+            <label for="admin-speaking-category-filter" class="sr-only">{{
+              t('speaking.categoryFilter')
+            }}</label>
+            <ng-select
+              labelForId="admin-speaking-category-filter"
+              appDropdownDefaults
+              [ngModel]="categoryFilter()"
+              (ngModelChange)="categoryFilter.set($event); page.set(0); reload()"
+              [placeholder]="t('speaking.allCategories')"
+            >
+              @for (topic of topics(); track topic.id) {
+                <ng-option [value]="topic.id">{{ topicDisplayName(topic) }}</ng-option>
+              }
+            </ng-select>
+          </div>
+
+          <div class="sm:w-44">
+            <label for="admin-speaking-mode-filter" class="sr-only">{{
+              t('adminSpeaking.lessonMode')
+            }}</label>
+            <ng-select
+              labelForId="admin-speaking-mode-filter"
+              appDropdownDefaults
+              [ngModel]="lessonModeFilter()"
+              (ngModelChange)="lessonModeFilter.set($event); page.set(0); reload()"
+              [placeholder]="t('adminSpeaking.allLessonModes')"
+            >
+              <ng-option value="ROLEPLAY">{{ t('speaking.roleplayTitle') }}</ng-option>
+              <ng-option value="TOPIC">{{ t('speaking.topicTitle') }}</ng-option>
+            </ng-select>
+          </div>
+        </div>
+      </div>
+
+      @if (hasActiveFilters()) {
+        <div class="flex flex-wrap items-center gap-2 text-xs">
+          <span class="font-medium text-[var(--color-on-surface-muted)]"
+            >{{ t('admin.common.activeFilters') }}:</span
+          >
+          @if (levelFilter()) {
+            <span
+              class="inline-flex items-center gap-1 rounded-full border border-[var(--color-brand-200)] bg-[var(--color-brand-50)] px-2.5 py-0.5 font-medium text-[var(--color-brand-700)]"
+            >
+              {{ levelFilter() }}
+              <button
+                type="button"
+                (click)="levelFilter.set(null); page.set(0); reload()"
+                [attr.aria-label]="t('admin.common.reset')"
+              >
+                <app-stroke-icon name="x" iconClass="h-3 w-3" />
+              </button>
+            </span>
+          }
+          @if (statusFilter()) {
+            <span
+              class="inline-flex items-center gap-1 rounded-full border border-[var(--color-brand-200)] bg-[var(--color-brand-50)] px-2.5 py-0.5 font-medium text-[var(--color-brand-700)]"
+            >
+              {{ t('adminSpeaking.status.' + statusFilter()) }}
+              <button
+                type="button"
+                (click)="statusFilter.set(null); page.set(0); reload()"
+                [attr.aria-label]="t('admin.common.reset')"
+              >
+                <app-stroke-icon name="x" iconClass="h-3 w-3" />
+              </button>
+            </span>
+          }
+          @if (lessonModeFilter()) {
+            <span
+              class="inline-flex items-center gap-1 rounded-full border border-[var(--color-brand-200)] bg-[var(--color-brand-50)] px-2.5 py-0.5 font-medium text-[var(--color-brand-700)]"
+            >
+              {{
+                t(lessonModeFilter() === 'TOPIC' ? 'speaking.topicTitle' : 'speaking.roleplayTitle')
+              }}
+              <button
+                type="button"
+                (click)="lessonModeFilter.set(null); page.set(0); reload()"
+                [attr.aria-label]="t('admin.common.reset')"
+              >
+                <app-stroke-icon name="x" iconClass="h-3 w-3" />
+              </button>
+            </span>
+          }
+          <button
+            type="button"
+            (click)="clearListFilters()"
+            class="btn-secondary btn-secondary-compact"
+          >
+            {{ t('admin.common.resetAll') }}
+          </button>
+        </div>
+      }
+    </div>
+
+    <!-- Clean Lessons Table Card -->
+    <section
+      class="overflow-hidden rounded-2xl border border-[var(--hairline)] bg-[var(--color-surface-bright)] shadow-[var(--shadow-admin-surface)]"
+    >
+      @if (loading()) {
+        <div class="space-y-3 p-6" aria-busy="true">
+          @for (row of [1, 2, 3]; track row) {
+            <div class="skeleton h-16 w-full rounded-xl" aria-hidden="true"></div>
+          }
+        </div>
+      } @else if (!pageItems().length) {
+        <div class="flex flex-col items-center px-6 py-16 text-center">
+          <span
+            class="grid h-14 w-14 place-items-center rounded-2xl bg-[var(--color-brand-50)] text-[var(--color-brand-600)]"
+          >
+            <app-stroke-icon name="speech" iconClass="h-7 w-7" />
+          </span>
+          <p class="mt-4 text-sm text-[var(--color-on-surface-muted)]">
+            {{ t('adminSpeaking.empty') }}
+          </p>
+          @if (hasActiveFilters()) {
+            <button type="button" (click)="clearListFilters()" class="btn-primary mt-4 text-xs">
+              {{ t('admin.common.resetAll') }}
+            </button>
+          }
+        </div>
+      } @else {
+        <!-- Mobile Lesson Cards (< md: zero horizontal scroll) -->
+        <ul class="divide-y divide-[var(--hairline)] md:hidden">
+          @for (item of pageItems(); track item.id) {
+            <li class="space-y-3 p-4">
+              <div class="flex items-start justify-between gap-3">
+                <div class="flex min-w-0 items-start gap-3">
+                  <span
+                    class="mt-0.5 grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-[var(--color-brand-200)] bg-gradient-to-br from-[var(--color-brand-50)] to-[var(--color-brand-100)] text-[var(--color-brand-600)]"
+                    aria-hidden="true"
+                  >
+                    <app-stroke-icon
+                      [name]="item.lessonMode === 'TOPIC' ? 'layers' : 'speech'"
+                      iconClass="h-5 w-5"
+                    />
+                  </span>
+                  <div class="min-w-0">
+                    @if (item.status !== 'ARCHIVED') {
+                      <button
+                        type="button"
+                        [disabled]="saving()"
+                        (click)="edit(item)"
+                        class="text-left font-display text-sm font-semibold text-[var(--color-on-surface)] hover:text-[var(--color-brand-600)]"
+                      >
+                        {{ item.title }}
+                      </button>
+                    } @else {
+                      <p class="font-display text-sm font-semibold text-[var(--color-on-surface)]">
+                        {{ item.title }}
+                      </p>
+                    }
+                    <p class="mt-0.5 text-xs text-[var(--color-on-surface-muted)] tabular-nums">
+                      {{
+                        t(
+                          item.lessonMode === 'TOPIC'
+                            ? 'speaking.topicTitle'
+                            : 'speaking.roleplayTitle'
+                        )
+                      }}
+                      ·
+                      {{
+                        t('speaking.cardMeta', {
+                          minutes: minutesFor(item),
+                          goals: goalCountFor(item),
+                        })
+                      }}
+                    </p>
+                  </div>
+                </div>
+                @if (item.status !== 'ARCHIVED') {
+                  <app-vocabulary-row-actions
+                    [actions]="rowActions(item)"
+                    [label]="t('adminSpeaking.rowActionsLabel', { title: item.title })"
+                    [disabled]="saving()"
+                  />
+                }
+              </div>
+
+              @if (item.summary) {
+                <p class="line-clamp-2 text-xs leading-5 text-[var(--color-on-surface-muted)]">
+                  {{ item.summary }}
+                </p>
+              }
+
+              <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+                <div class="flex flex-wrap items-center gap-1.5 text-xs tabular-nums">
+                  <span
+                    class="rounded-lg border border-[var(--color-brand-200)] bg-[var(--color-brand-50)] px-2 py-0.5 font-bold text-[var(--color-brand-700)]"
+                  >
+                    {{ item.level }}
+                  </span>
+                  <span
+                    class="inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 font-medium"
+                    [class.bg-[var(--color-success-50)]]="item.status === 'PUBLISHED'"
+                    [class.text-[var(--color-success-700)]]="item.status === 'PUBLISHED'"
+                    [class.bg-[var(--color-warning-50)]]="item.status === 'ARCHIVED'"
+                    [class.text-[var(--color-warning-700)]]="item.status === 'ARCHIVED'"
+                    [class.bg-[var(--color-surface-muted)]]="item.status === 'DRAFT'"
+                    [class.text-[var(--color-on-surface-muted)]]="item.status === 'DRAFT'"
+                  >
+                    <span
+                      class="h-1.5 w-1.5 rounded-full"
+                      [class.bg-[var(--color-success-500)]]="item.status === 'PUBLISHED'"
+                      [class.bg-[var(--color-warning-500)]]="item.status === 'ARCHIVED'"
+                      [class.bg-[var(--color-on-surface-muted)]]="item.status === 'DRAFT'"
+                    ></span>
+                    <span>{{ t('adminSpeaking.status.' + item.status) }}</span>
+                  </span>
+                  <span class="text-[var(--color-on-surface-muted)]">
+                    {{
+                      item.publishedVersion !== null
+                        ? 'v' + item.publishedVersion
+                        : t('adminSpeaking.noPublishedVersion')
+                    }}
+                    · {{ t('adminSpeaking.draftBadge', { revision: item.draftRevision }) }}
+                  </span>
+                </div>
+
+                @if (item.status !== 'ARCHIVED') {
+                  <button
+                    type="button"
+                    [disabled]="saving()"
+                    (click)="edit(item)"
+                    class="inline-flex min-h-8 items-center gap-1.5 rounded-lg border border-[var(--color-outline)] bg-[var(--color-surface-bright)] px-3 py-1 text-xs font-semibold text-[var(--color-on-surface)]"
+                  >
+                    <app-stroke-icon name="pen" iconClass="h-3.5 w-3.5" />
+                    <span>{{ t('adminSpeaking.edit') }}</span>
+                  </button>
+                }
+              </div>
+            </li>
+          }
+        </ul>
+
+        <!-- Desktop & Tablet Table (md+) -->
+        <div class="hidden overflow-x-auto md:block">
+          <table class="w-full text-left text-sm">
+            <thead
+              class="border-b border-[var(--hairline)] bg-[var(--color-surface)] text-[var(--color-on-surface-muted)]"
+            >
+              <tr>
+                <th scope="col" class="min-w-56 p-4 font-medium">
+                  {{ t('adminSpeaking.tableLesson') }}
+                </th>
+                <th scope="col" class="whitespace-nowrap p-4 font-medium">
+                  {{ t('adminSpeaking.tableLevel') }}
+                </th>
+                <th scope="col" class="whitespace-nowrap p-4 font-medium">
+                  {{ t('adminSpeaking.tableCategory') }}
+                </th>
+                <th scope="col" class="whitespace-nowrap p-4 font-medium">
+                  {{ t('adminSpeaking.tableVersion') }}
+                </th>
+                <th scope="col" class="whitespace-nowrap p-4 font-medium">
+                  {{ t('adminSpeaking.tableStatus') }}
+                </th>
+                <th scope="col" class="whitespace-nowrap p-4 text-right font-medium">
+                  {{ t('adminSpeaking.tableActions') }}
+                </th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-[var(--hairline)]">
+              @for (item of pageItems(); track item.id) {
+                <tr class="align-middle transition-colors hover:bg-[var(--color-surface)]">
+                  <td class="p-4">
+                    <div class="flex items-start gap-3.5">
+                      <span
+                        class="mt-0.5 grid h-11 w-11 shrink-0 place-items-center rounded-xl border border-[var(--color-brand-200)] bg-gradient-to-br from-[var(--color-brand-50)] to-[var(--color-brand-100)] text-[var(--color-brand-600)]"
+                        aria-hidden="true"
+                      >
+                        <app-stroke-icon
+                          [name]="item.lessonMode === 'TOPIC' ? 'layers' : 'speech'"
+                          iconClass="h-5 w-5"
+                        />
+                      </span>
+                      <div class="min-w-0 flex-1">
+                        <div class="flex flex-wrap items-center gap-2">
+                          @if (item.status !== 'ARCHIVED') {
+                            <button
+                              type="button"
+                              [disabled]="saving()"
+                              (click)="edit(item)"
+                              class="text-left font-display text-sm font-semibold text-[var(--color-on-surface)] transition-colors hover:text-[var(--color-brand-600)]"
+                            >
+                              {{ item.title }}
+                            </button>
+                          } @else {
+                            <span
+                              class="font-display text-sm font-semibold text-[var(--color-on-surface)]"
+                              >{{ item.title }}</span
+                            >
+                          }
+                          @if (item.status === 'PUBLISHED' && item.hasUnpublishedChanges) {
+                            <span
+                              class="rounded-full border border-[var(--color-brand-200)] bg-[var(--color-brand-50)] px-2 py-0.5 text-2xs font-semibold text-[var(--color-brand-700)]"
+                            >
+                              {{ t('adminSpeaking.unpublishedChanges') }}
+                            </span>
+                          }
+                        </div>
+                        @if (item.summary) {
+                          <p
+                            class="mt-0.5 line-clamp-1 max-w-md text-xs text-[var(--color-on-surface-muted)]"
+                          >
+                            {{ item.summary }}
+                          </p>
+                        }
+                        <p class="mt-1 text-xs text-[var(--color-on-surface-muted)] tabular-nums">
+                          {{
+                            t(
+                              item.lessonMode === 'TOPIC'
+                                ? 'speaking.topicTitle'
+                                : 'speaking.roleplayTitle'
+                            )
+                          }}
+                          ·
+                          {{
+                            t('speaking.cardMeta', {
+                              minutes: minutesFor(item),
+                              goals: goalCountFor(item),
+                            })
+                          }}
+                        </p>
+                      </div>
+                    </div>
+                  </td>
+
+                  <td class="whitespace-nowrap p-4">
+                    <span
+                      class="inline-flex rounded-lg border border-[var(--color-brand-200)] bg-[var(--color-brand-50)] px-2.5 py-1 text-xs font-bold text-[var(--color-brand-700)]"
+                    >
+                      {{ item.level }}
+                    </span>
+                  </td>
+
+                  <td class="max-w-52 p-4">
+                    @if (topicChipsFor(item.topicIds).length) {
+                      <div class="flex flex-wrap gap-1.5">
+                        @for (cat of topicChipsFor(item.topicIds); track cat) {
+                          <span
+                            class="truncate rounded-lg border border-[var(--hairline-strong)] bg-[var(--color-surface)] px-2.5 py-0.5 text-xs font-medium text-[var(--color-on-surface)]"
+                          >
+                            {{ cat }}
+                          </span>
+                        }
+                      </div>
+                    } @else {
+                      <span class="text-xs text-[var(--color-on-surface-muted)]">{{
+                        t('adminSpeaking.uncategorized')
+                      }}</span>
+                    }
+                  </td>
+
+                  <td class="whitespace-nowrap p-4 tabular-nums">
+                    @if (item.publishedVersion !== null) {
+                      <span
+                        class="inline-flex rounded-md bg-[var(--color-surface-muted)] px-2 py-0.5 text-xs font-semibold text-[var(--color-on-surface)]"
+                      >
+                        v{{ item.publishedVersion }}
+                      </span>
+                    } @else {
+                      <span class="text-xs text-[var(--color-on-surface-muted)]">{{
+                        t('adminSpeaking.noPublishedVersion')
+                      }}</span>
+                    }
+                    <p class="mt-0.5 text-2xs text-[var(--color-on-surface-muted)]">
+                      {{ t('adminSpeaking.draftBadge', { revision: item.draftRevision }) }}
+                    </p>
+                  </td>
+
+                  <td class="whitespace-nowrap p-4">
+                    <span
+                      class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium"
+                      [class.bg-[var(--color-success-50)]]="item.status === 'PUBLISHED'"
+                      [class.text-[var(--color-success-700)]]="item.status === 'PUBLISHED'"
+                      [class.bg-[var(--color-warning-50)]]="item.status === 'ARCHIVED'"
+                      [class.text-[var(--color-warning-700)]]="item.status === 'ARCHIVED'"
+                      [class.bg-[var(--color-surface-muted)]]="item.status === 'DRAFT'"
+                      [class.text-[var(--color-on-surface-muted)]]="item.status === 'DRAFT'"
+                    >
+                      <span
+                        class="h-1.5 w-1.5 rounded-full"
+                        [class.bg-[var(--color-success-500)]]="item.status === 'PUBLISHED'"
+                        [class.bg-[var(--color-warning-500)]]="item.status === 'ARCHIVED'"
+                        [class.bg-[var(--color-on-surface-muted)]]="item.status === 'DRAFT'"
+                      ></span>
+                      <span>{{ t('adminSpeaking.status.' + item.status) }}</span>
+                    </span>
+                  </td>
+
+                  <td class="whitespace-nowrap p-4 text-right">
+                    @if (item.status !== 'ARCHIVED') {
+                      <div class="inline-flex items-center justify-end gap-1.5">
+                        <button
+                          type="button"
+                          [disabled]="saving()"
+                          (click)="edit(item)"
+                          class="inline-flex min-h-8 items-center gap-1.5 rounded-lg border border-[var(--color-outline)] bg-[var(--color-surface-bright)] px-3 py-1.5 text-xs font-semibold text-[var(--color-on-surface)] transition-colors hover:border-[var(--color-brand-300)] hover:bg-[var(--color-brand-50)] hover:text-[var(--color-brand-700)] disabled:opacity-50"
+                        >
+                          <app-stroke-icon name="pen" iconClass="h-3.5 w-3.5" />
+                          <span>{{ t('adminSpeaking.edit') }}</span>
+                        </button>
+                        <app-vocabulary-row-actions
+                          [actions]="rowActions(item)"
+                          [label]="t('adminSpeaking.rowActionsLabel', { title: item.title })"
+                          [disabled]="saving()"
+                        />
+                      </div>
+                    }
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </section>
+
+    <app-admin-pagination
+      [currentPage]="currentPage()"
+      [totalPages]="totalPages()"
+      [totalElements]="total()"
+      [pageSize]="pageSize()"
+      [showPageSize]="true"
+      [busy]="loading()"
+      (pageChange)="page.set($event); reload()"
+      (pageSizeChange)="changePageSize($event)"
+    />
+
+    <p class="text-xs text-[var(--color-on-surface-muted)]">
+      {{ t('adminSpeaking.listFooterNote') }}
+    </p>
+  } @else {
+    <!-- ==================== 5-TAB LESSON EDITOR VIEW (preview.html editor) ==================== -->
+    <div class="space-y-5">
+      <button
+        type="button"
+        [disabled]="saving()"
+        (click)="backToList()"
+        class="inline-flex min-h-9 items-center gap-2 rounded-lg px-2 text-sm font-semibold text-[var(--color-brand-600)] transition-colors hover:bg-[var(--color-brand-50)] hover:text-[var(--color-brand-700)]"
+      >
+        <app-stroke-icon name="arrow-left" iconClass="h-4 w-4" />
+        <span>{{ t('adminSpeaking.backToList') }}</span>
+      </button>
+
+      <header class="flex flex-wrap items-start justify-between gap-4">
+        <div>
+          <h1 class="font-display text-2xl font-bold tracking-tight sm:text-3xl">
+            {{ t(editing ? 'adminSpeaking.editHeading' : 'adminSpeaking.createHeading') }}
+          </h1>
+          <p class="mt-1 text-sm text-[var(--color-on-surface-muted)] tabular-nums">
+            @if (editingPublishedVersion !== null) {
+              {{
+                t('adminSpeaking.publicVersionNote', {
+                  version: editingPublishedVersion,
+                  revision: revision ?? 1,
+                })
+              }}
+            } @else {
+              {{ t('adminSpeaking.unpublishedDraftNote') }}
+            }
+            @if (isDirty()) {
+              ·
+              <span class="font-semibold text-[var(--color-brand-600)]">{{
+                t('adminSpeaking.unsaved')
+              }}</span>
+            }
+          </p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2.5">
+          @if (editing) {
+            <button
+              type="button"
+              [disabled]="saving()"
+              (click)="startSandbox(editing)"
+              class="inline-flex min-h-10 items-center gap-2 rounded-xl border border-[var(--color-outline)] bg-[var(--color-surface-bright)] px-4 py-2 text-sm font-semibold text-[var(--color-on-surface)] hover:bg-[var(--color-surface-muted)] disabled:opacity-50"
+            >
+              <app-stroke-icon name="mic" iconClass="h-4 w-4 text-[var(--color-brand-600)]" />
+              <span>{{ t('adminSpeaking.runSandbox') }}</span>
+            </button>
+          }
+          <button
+            type="button"
+            [disabled]="saving()"
+            (click)="save()"
+            class="btn-primary min-h-10 px-5 py-2 text-sm"
+          >
+            {{ t(saving() ? 'adminSpeaking.saving' : 'adminSpeaking.saveDraft') }}
+          </button>
+        </div>
+      </header>
+
+      <!-- In-Page Unsaved Discard Prompt -->
+      @if (discardPromptTarget()) {
+        <div class="banner-warning flex flex-wrap items-center justify-between gap-3" role="alert">
+          <span
+            >{{ t('adminSpeaking.discardDraftTitle') }}
+            {{ t('adminSpeaking.unsavedConfirm') }}</span
+          >
+          <div class="flex gap-2">
+            <button
+              type="button"
+              (click)="confirmDiscard()"
+              class="min-h-8 rounded-lg bg-[var(--color-danger-600)] px-3 text-xs font-semibold text-[var(--color-surface-bright)]"
+            >
+              {{ t('adminSpeaking.discardDraftConfirm') }}
+            </button>
+            <button
+              type="button"
+              (click)="discardPromptTarget.set(null)"
+              class="min-h-8 rounded-lg border border-[var(--color-outline)] bg-[var(--color-surface-bright)] px-3 text-xs font-semibold text-[var(--color-on-surface)]"
+            >
+              {{ t('adminSpeaking.keepEditing') }}
+            </button>
+          </div>
+        </div>
+      }
+
+      @if (savedMessage() && !isDirty()) {
+        <div class="banner-success flex items-center gap-2" role="status">
+          <app-stroke-icon name="check" iconClass="h-4 w-4 shrink-0" />
+          <span>{{ t('adminSpeaking.savedToast') }}</span>
+        </div>
+      }
+
+      @if (error()) {
+        <div class="banner-error flex items-center gap-2" role="alert">
+          <app-stroke-icon name="alert-circle" iconClass="h-4 w-4 shrink-0" />
+          <span>{{ t('adminSpeaking.errors.' + error()) }}</span>
+        </div>
+      }
+
+      <!-- 5 Editor Tabs (preview.html .tabs) -->
+      <div
+        class="flex gap-6 overflow-x-auto border-b border-[var(--hairline-strong)] scrollbar-none"
+        role="tablist"
+      >
+        @for (tab of editorTabs; track tab) {
+          <button
+            type="button"
+            role="tab"
+            [attr.aria-selected]="editorTab() === tab"
+            (click)="editorTab.set(tab)"
+            class="whitespace-nowrap border-b-2 py-3 text-sm font-semibold transition-colors"
+            [class.border-[var(--color-brand-500)]]="editorTab() === tab"
+            [class.text-[var(--color-brand-600)]]="editorTab() === tab"
+            [class.border-transparent]="editorTab() !== tab"
+            [class.text-[var(--color-on-surface-muted)]]="editorTab() !== tab"
+          >
+            {{ t('adminSpeaking.tabs.' + tab) }}
+          </button>
+        }
+      </div>
+
+      <!-- 2-Column Editor Split (preview.html .editor: Form Card Left | Content Status & Version History Right) -->
+      <div class="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_300px]">
+        <!-- Left Editor Card -->
+        <form
+          class="admin-surface-card space-y-6 p-6 shadow-[var(--shadow-admin-surface)]"
+          (ngSubmit)="save()"
+        >
+          @switch (editorTab()) {
+            @case ('general') {
+              <fieldset class="grid gap-5 sm:grid-cols-2" [disabled]="saving()">
+                <legend class="mb-2 font-display text-lg font-semibold sm:col-span-2">
+                  {{ t('adminSpeaking.sectionGeneral') }}
+                </legend>
+
+                <label class="text-sm sm:col-span-2" for="speaking-title">
+                  <span class="mb-1.5 block font-semibold">{{
+                    t('adminSpeaking.fields.title')
+                  }}</span>
+                  <input
+                    id="speaking-title"
+                    [placeholder]="t('inputHints.speaking.title')"
+                    class="field-control w-full"
+                    name="title"
+                    maxlength="120"
+                    required
+                    [(ngModel)]="draft.title"
+                  />
+                </label>
+
+                <label class="text-sm sm:col-span-2" for="speaking-summary">
+                  <span class="mb-1.5 block font-semibold">{{
+                    t('adminSpeaking.fields.summary')
+                  }}</span>
+                  <textarea
+                    id="speaking-summary"
+                    [placeholder]="t('inputHints.speaking.summary')"
+                    rows="3"
+                    class="field-control w-full"
+                    name="summary"
+                    maxlength="500"
+                    [(ngModel)]="draft.summary"
+                  ></textarea>
+                </label>
+
+                <div class="text-sm">
+                  <label for="speaking-level" class="mb-1.5 block font-semibold">{{
+                    t('adminSpeaking.fields.level')
+                  }}</label>
+                  <ng-select
+                    labelForId="speaking-level"
+                    name="level"
+                    appDropdownDefaults
+                    [disabled]="saving()"
+                    [clearable]="false"
+                    [(ngModel)]="draft.level"
+                  >
+                    @for (level of levels; track level) {
+                      <ng-option [value]="level">{{ level }}</ng-option>
+                    }
+                  </ng-select>
+                </div>
+
+                <div class="text-sm">
+                  <label for="speaking-lesson-mode" class="mb-1.5 block font-semibold">{{
+                    t('adminSpeaking.lessonMode')
+                  }}</label>
+                  <ng-select
+                    labelForId="speaking-lesson-mode"
+                    name="lessonMode"
+                    appDropdownDefaults
+                    [clearable]="false"
+                    [disabled]="saving() || lessonModeLocked"
+                    [(ngModel)]="draft.lessonMode"
+                  >
+                    <ng-option value="ROLEPLAY">{{ t('speaking.roleplayTitle') }}</ng-option>
+                    <ng-option value="TOPIC">{{ t('speaking.topicTitle') }}</ng-option>
+                  </ng-select>
+                  @if (lessonModeLocked) {
+                    <p class="mt-1.5 text-xs text-[var(--color-on-surface-muted)]">
+                      {{ t('adminSpeaking.modeLockedHint') }}
+                    </p>
+                  }
+                </div>
+
+                <label class="text-sm" for="speaking-estimate">
+                  <span class="mb-1.5 block font-semibold">{{
+                    t('adminSpeaking.fields.estimate')
+                  }}</span>
+                  <input
+                    id="speaking-estimate"
+                    [placeholder]="t('inputHints.speaking.minutes')"
+                    class="field-control w-full tabular-nums"
+                    type="number"
+                    name="estimate"
+                    min="1"
+                    max="30"
+                    [(ngModel)]="draft.content.estimatedMinutes"
+                  />
+                </label>
+
+                <div class="text-sm sm:col-span-2">
+                  <label for="speaking-topics" class="mb-1.5 block font-semibold">{{
+                    t('adminSpeaking.fields.topics')
+                  }}</label>
+                  <ng-select
+                    labelForId="speaking-topics"
+                    [placeholder]="t('inputHints.speaking.topics')"
+                    name="topics"
+                    appDropdownDefaults
+                    [disabled]="saving()"
+                    [multiple]="true"
+                    [(ngModel)]="draft.topicIds"
+                  >
+                    @for (topic of topics(); track topic.id) {
+                      <ng-option [value]="topic.id" [disabled]="!topic.active">{{
+                        topicDisplayName(topic)
+                      }}</ng-option>
+                    }
+                  </ng-select>
+                  <p class="mt-1.5 text-xs text-[var(--color-on-surface-muted)]">
+                    {{ t('adminSpeaking.sharedTopics') }}
+                  </p>
+                </div>
+              </fieldset>
+            }
+
+            @case ('content') {
+              <fieldset class="grid gap-5 sm:grid-cols-2" [disabled]="saving()">
+                <legend class="mb-2 font-display text-lg font-semibold sm:col-span-2">
+                  {{ t('adminSpeaking.sectionContent') }}
+                </legend>
+
+                <label class="text-sm sm:col-span-2" for="speaking-background">
+                  <span class="mb-1.5 block font-semibold">{{
+                    t('adminSpeaking.fields.background')
+                  }}</span>
+                  <textarea
+                    id="speaking-background"
+                    [placeholder]="t('inputHints.speaking.background')"
+                    rows="3"
+                    class="field-control w-full"
+                    name="background"
+                    maxlength="2000"
+                    [(ngModel)]="draft.background"
+                  ></textarea>
+                </label>
+
+                <label class="text-sm sm:col-span-2" for="speaking-brief">
+                  <span class="mb-1.5 block font-semibold">{{
+                    t('adminSpeaking.fields.brief')
+                  }}</span>
+                  <textarea
+                    id="speaking-brief"
+                    [placeholder]="t('inputHints.speaking.brief')"
+                    rows="2"
+                    class="field-control w-full"
+                    name="brief"
+                    maxlength="2000"
+                    [(ngModel)]="draft.content.learnerBrief"
+                  ></textarea>
+                </label>
+
+                <label class="text-sm" for="speaking-partner">
+                  <span class="mb-1.5 block font-semibold">{{
+                    t('adminSpeaking.fields.partner')
+                  }}</span>
+                  <input
+                    id="speaking-partner"
+                    [placeholder]="t('inputHints.speaking.partner')"
+                    class="field-control w-full"
+                    name="partner"
+                    maxlength="160"
+                    [(ngModel)]="draft.partnerRole"
+                  />
+                </label>
+
+                <label class="text-sm" for="speaking-learner">
+                  <span class="mb-1.5 block font-semibold">{{
+                    t('adminSpeaking.fields.learner')
+                  }}</span>
+                  <input
+                    id="speaking-learner"
+                    [placeholder]="t('inputHints.speaking.learner')"
+                    class="field-control w-full"
+                    name="learner"
+                    maxlength="160"
+                    [(ngModel)]="draft.learnerRole"
+                  />
+                </label>
+
+                <label class="text-sm sm:col-span-2" for="speaking-opening">
+                  <span class="mb-1.5 block font-semibold">{{
+                    t('adminSpeaking.fields.opening')
+                  }}</span>
+                  <textarea
+                    id="speaking-opening"
+                    [placeholder]="t('inputHints.speaking.opening')"
+                    rows="2"
+                    class="field-control w-full"
+                    name="opening"
+                    maxlength="1000"
+                    [(ngModel)]="draft.opening"
+                  ></textarea>
+                </label>
+
+                <label class="text-sm" for="speaking-vocab">
+                  <span class="mb-1.5 block font-semibold">{{
+                    t('adminSpeaking.fields.vocabulary')
+                  }}</span>
+                  <textarea
+                    id="speaking-vocab"
+                    [placeholder]="t('inputHints.speaking.vocabulary')"
+                    rows="3"
+                    class="field-control w-full"
+                    name="vocabulary"
+                    [(ngModel)]="vocabularyText"
+                  ></textarea>
+                </label>
+
+                <label class="text-sm" for="speaking-phrases">
+                  <span class="mb-1.5 block font-semibold">{{
+                    t('adminSpeaking.fields.phrases')
+                  }}</span>
+                  <textarea
+                    id="speaking-phrases"
+                    [placeholder]="t('inputHints.speaking.phrases')"
+                    rows="3"
+                    class="field-control w-full"
+                    name="phrases"
+                    [(ngModel)]="phrasesText"
+                  ></textarea>
+                </label>
+
+                @if (draft.lessonMode === 'TOPIC') {
+                  <div class="space-y-4 border-t border-[var(--hairline)] pt-4 sm:col-span-2">
+                    <h3 class="font-display text-base font-semibold">
+                      {{ t('adminSpeaking.topicQuestions') }}
+                    </h3>
+                    @for (question of draft.content.questions; track question.id; let i = $index) {
+                      <div
+                        class="space-y-3 rounded-xl border border-[var(--hairline-strong)] bg-[var(--color-surface)] p-4"
+                      >
+                        <label class="block text-sm font-semibold" [for]="'topic-prompt-' + i">
+                          {{ t('speaking.topicQuestion') }} {{ i + 1 }}
+                          <textarea
+                            class="field-control mt-1.5 w-full font-normal"
+                            rows="2"
+                            [id]="'topic-prompt-' + i"
+                            [placeholder]="t('inputHints.speaking.question')"
+                            [name]="'topic-prompt-' + i"
+                            maxlength="300"
+                            [(ngModel)]="question.prompt"
+                          ></textarea>
+                        </label>
+                        <label class="block text-xs font-semibold" [for]="'topic-followups-' + i">
+                          {{ t('adminSpeaking.followUpsLabel') }}
+                          <textarea
+                            class="field-control mt-1.5 w-full text-sm font-normal"
+                            rows="2"
+                            [id]="'topic-followups-' + i"
+                            [placeholder]="t('inputHints.speaking.followUps')"
+                            [name]="'topic-followups-' + i"
+                            [ngModel]="followUpsText(question)"
+                            (ngModelChange)="setFollowUps(question, $event)"
+                          ></textarea>
+                        </label>
+                        <div class="flex flex-wrap items-end justify-between gap-3">
+                          <label class="text-xs font-semibold" [for]="'topic-seconds-' + i">
+                            {{ t('adminSpeaking.targetSeconds') }}
+                            <input
+                              class="field-control mt-1 w-32 py-1.5 text-sm tabular-nums font-normal"
+                              type="number"
+                              min="20"
+                              max="300"
+                              [id]="'topic-seconds-' + i"
+                              [placeholder]="t('inputHints.speaking.seconds')"
+                              [name]="'topic-seconds-' + i"
+                              [(ngModel)]="question.targetSeconds"
+                            />
+                          </label>
+                          <div class="flex flex-wrap gap-2">
+                            <button
+                              type="button"
+                              class="btn-table"
+                              [disabled]="i === 0"
+                              (click)="moveQuestion(i, -1)"
+                            >
+                              {{ t('adminSpeaking.moveUp') }}
+                            </button>
+                            <button
+                              type="button"
+                              class="btn-table"
+                              [disabled]="i + 1 === draft.content.questions.length"
+                              (click)="moveQuestion(i, 1)"
+                            >
+                              {{ t('adminSpeaking.moveDown') }}
+                            </button>
+                            <button
+                              type="button"
+                              class="btn-table text-[var(--color-danger-600)]"
+                              (click)="removeQuestion(i)"
+                            >
+                              {{ t('adminSpeaking.removeQuestion') }}
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+                    }
+                    <button
+                      type="button"
+                      [disabled]="draft.content.questions.length >= 10"
+                      (click)="addQuestion()"
+                      class="inline-flex min-h-9 items-center gap-1.5 rounded-xl border border-[var(--color-outline)] bg-[var(--color-surface-bright)] px-3.5 text-xs font-semibold text-[var(--color-brand-600)] hover:bg-[var(--color-brand-50)]"
+                    >
+                      <app-stroke-icon name="plus" iconClass="h-3.5 w-3.5" />
+                      <span>{{ t('adminSpeaking.addQuestion') }}</span>
+                    </button>
+                  </div>
+                }
+              </fieldset>
+            }
+
+            @case ('goals') {
+              <fieldset class="space-y-4" [disabled]="saving()">
+                <legend class="font-display text-lg font-semibold">
+                  {{ t('adminSpeaking.sectionGoals') }}
+                </legend>
+                <p class="text-sm text-[var(--color-on-surface-muted)]">
+                  {{ t('adminSpeaking.noObjectives') }}
+                </p>
+
+                @for (objective of draft.content.objectives; track objective.id; let i = $index) {
+                  <div
+                    class="space-y-3 rounded-xl border border-[var(--hairline-strong)] bg-[var(--color-surface)] p-4"
+                  >
+                    <div class="grid gap-3 sm:grid-cols-2">
+                      <label class="text-sm" [for]="'objective-title-' + i">
+                        <span class="mb-1.5 block font-semibold"
+                          >{{ t('adminSpeaking.fields.objectiveTitle') }} {{ i + 1 }}</span
+                        >
+                        <input
+                          class="field-control w-full"
+                          [id]="'objective-title-' + i"
+                          [placeholder]="t('inputHints.speaking.objective')"
+                          [name]="'objective-title-' + i"
+                          maxlength="160"
+                          [(ngModel)]="objective.title"
+                        />
+                      </label>
+                      <label class="text-sm" [for]="'objective-criteria-' + i">
+                        <span class="mb-1.5 block font-semibold">{{
+                          t('adminSpeaking.fields.criteria')
+                        }}</span>
+                        <input
+                          class="field-control w-full"
+                          [id]="'objective-criteria-' + i"
+                          [placeholder]="t('inputHints.speaking.criteria')"
+                          [name]="'objective-criteria-' + i"
+                          maxlength="1000"
+                          [(ngModel)]="objective.criteria"
+                        />
+                      </label>
+                    </div>
+                    <div class="flex flex-wrap items-center justify-between gap-3">
+                      <label
+                        class="inline-flex cursor-pointer items-center gap-2 text-xs font-medium"
+                      >
+                        <input
+                          type="checkbox"
+                          class="h-4 w-4 accent-[var(--color-brand-600)]"
+                          [name]="'required-' + i"
+                          [(ngModel)]="objective.required"
+                        />
+                        <span>{{ t('adminSpeaking.required') }}</span>
+                      </label>
+                      <button
+                        type="button"
+                        class="btn-table text-[var(--color-danger-600)]"
+                        (click)="removeObjective(i)"
+                      >
+                        {{ t('adminSpeaking.removeObjective') }}
+                      </button>
+                    </div>
+                  </div>
+                }
+
+                <button
+                  type="button"
+                  [disabled]="draft.content.objectives.length >= 10"
+                  (click)="addObjective()"
+                  class="inline-flex min-h-9 items-center gap-1.5 rounded-xl border border-[var(--color-outline)] bg-[var(--color-surface-bright)] px-4 text-xs font-semibold text-[var(--color-brand-600)] hover:bg-[var(--color-brand-50)] disabled:opacity-50"
+                >
+                  <app-stroke-icon name="plus" iconClass="h-3.5 w-3.5" />
+                  <span>{{ t('adminSpeaking.addObjective') }}</span>
+                </button>
+              </fieldset>
+            }
+
+            @case ('assessment') {
+              <fieldset class="space-y-5" [disabled]="saving()">
+                <legend class="font-display text-lg font-semibold">
+                  {{ t('adminSpeaking.sectionAssessment') }}
+                </legend>
+
+                <div class="grid gap-2.5 sm:grid-cols-2">
+                  @for (dim of assessmentKeys; track dim) {
+                    <div
+                      class="flex items-center gap-2.5 rounded-xl border border-[var(--hairline)] bg-[var(--color-surface)] px-3.5 py-2.5 text-sm"
+                    >
+                      <span
+                        class="grid h-5 w-5 shrink-0 place-items-center rounded-full bg-[var(--color-success-50)] text-[var(--color-success-700)]"
+                      >
+                        <app-stroke-icon name="check" iconClass="h-3.5 w-3.5" />
+                      </span>
+                      <span>{{ t('adminSpeaking.assessmentDimensions.' + dim) }}</span>
+                    </div>
+                  }
+                </div>
+
+                <label class="block text-sm" for="speaking-constraints">
+                  <span class="mb-1.5 block font-semibold">{{
+                    t('adminSpeaking.fields.constraints')
+                  }}</span>
+                  <textarea
+                    id="speaking-constraints"
+                    [placeholder]="t('inputHints.speaking.constraints')"
+                    rows="3"
+                    class="field-control w-full"
+                    name="constraints"
+                    [(ngModel)]="constraintsText"
+                  ></textarea>
+                </label>
+
+                <label class="block text-sm" for="speaking-notes">
+                  <span class="mb-1.5 block font-semibold">{{
+                    t('adminSpeaking.fields.notes')
+                  }}</span>
+                  <textarea
+                    id="speaking-notes"
+                    [placeholder]="t('inputHints.speaking.notes')"
+                    rows="3"
+                    class="field-control w-full"
+                    name="notes"
+                    maxlength="2000"
+                    [(ngModel)]="draft.content.assessmentNotes"
+                  ></textarea>
+                </label>
+
+                <div
+                  class="rounded-xl border border-[var(--color-brand-200)] bg-[var(--color-brand-50)] p-4 text-xs leading-5 text-[var(--color-brand-700)]"
+                >
+                  {{ t('adminSpeaking.assessmentAudioNote') }}
+                </div>
+              </fieldset>
+            }
+
+            @case ('publish') {
+              <div class="space-y-5">
+                <h2 class="font-display text-lg font-semibold">
+                  {{ t('adminSpeaking.sectionPublish') }}
+                </h2>
+
+                <!-- Learner Preview Card (excludes private criteria & assessmentNotes) -->
+                <section
+                  class="space-y-4 rounded-2xl border border-[var(--hairline-strong)] bg-[var(--color-surface)] p-5"
+                >
+                  <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                      <p
+                        class="text-2xs font-bold uppercase tracking-wider text-[var(--color-brand-600)]"
+                      >
+                        {{ t('adminSpeaking.previewDraft') }}
+                      </p>
+                      <h3 class="mt-0.5 font-display text-lg font-bold">
+                        {{ draft.title || t('adminSpeaking.createHeading') }}
+                      </h3>
+                    </div>
+                    <span
+                      class="rounded-lg border border-[var(--color-brand-200)] bg-[var(--color-brand-50)] px-2.5 py-1 text-xs font-bold text-[var(--color-brand-700)] tabular-nums"
+                    >
+                      {{ draft.level }} ·
+                      {{
+                        t('speaking.minutesUnit', { count: draft.content.estimatedMinutes || 5 })
+                      }}
+                    </span>
+                  </div>
+                  @if (draft.summary) {
+                    <p class="text-sm text-[var(--color-on-surface-muted)]">{{ draft.summary }}</p>
+                  }
+                  @if (draft.content.learnerBrief) {
+                    <div
+                      class="rounded-xl border border-[var(--hairline)] bg-[var(--color-surface-bright)] p-3.5 text-sm"
+                    >
+                      <p class="text-xs font-semibold text-[var(--color-brand-600)]">
+                        {{ t('speaking.preparation') }}
+                      </p>
+                      <p class="mt-1 whitespace-pre-line">{{ draft.content.learnerBrief }}</p>
+                    </div>
+                  }
+                  <hr class="border-t border-[var(--hairline)]" />
+                  <p class="text-xs font-medium text-[var(--color-on-surface-muted)]">
+                    {{ t('speaking.aiRoleLabel') }}:
+                    <strong class="text-[var(--color-on-surface)]">{{
+                      draft.partnerRole || '—'
+                    }}</strong>
+                    · {{ t('speaking.yourRoleLabel') }}:
+                    <strong class="text-[var(--color-on-surface)]">{{
+                      draft.learnerRole || '—'
+                    }}</strong>
+                  </p>
+                  @if (draft.opening) {
+                    <div
+                      class="max-w-lg rounded-2xl rounded-tl-sm border border-[var(--hairline-strong)] bg-[var(--color-surface-bright)] px-4 py-3 text-sm"
+                    >
+                      {{ draft.opening }}
+                    </div>
+                  }
+                  @if (draft.content.objectives.length) {
+                    <ul class="space-y-2 pt-1 text-sm">
+                      @for (goal of draft.content.objectives; track goal.id) {
+                        <li class="flex items-start gap-2">
+                          <app-stroke-icon
+                            name="target"
+                            iconClass="mt-1 h-3.5 w-3.5 shrink-0 text-[var(--color-brand-600)]"
+                          />
+                          <span class="font-medium">{{ goal.title || '—' }}</span>
+                          @if (goal.required) {
+                            <span
+                              class="rounded-full bg-[var(--color-brand-50)] px-2 py-0.5 text-2xs font-semibold text-[var(--color-brand-700)]"
+                            >
+                              {{ t('speaking.requiredObjective') }}
+                            </span>
+                          }
+                        </li>
+                      }
+                    </ul>
+                  }
+                  @if (parsedVocabulary().length) {
+                    <div class="flex flex-wrap gap-1.5 pt-1">
+                      @for (word of parsedVocabulary(); track $index) {
+                        <span
+                          class="rounded-lg border border-[var(--hairline)] bg-[var(--color-surface-bright)] px-2.5 py-0.5 text-xs"
+                          >{{ word }}</span
+                        >
+                      }
+                    </div>
+                  }
+                  @if (parsedPhrases().length) {
+                    <ul class="space-y-1 pt-1 text-xs text-[var(--color-on-surface-muted)]">
+                      @for (phrase of parsedPhrases(); track $index) {
+                        <li>“{{ phrase }}”</li>
+                      }
+                    </ul>
+                  }
+                </section>
+
+                <!-- Interactive Pre-Publish Checklist -->
+                <section
+                  class="space-y-3 rounded-2xl border border-[var(--hairline)] bg-[var(--color-surface-bright)] p-5"
+                >
+                  <h3 class="font-display text-sm font-semibold">
+                    {{ t('adminSpeaking.publishChecklistTitle') }}
+                  </h3>
+                  <div class="grid gap-2 sm:grid-cols-2">
+                    @for (check of publishChecks(); track check.key) {
+                      <button
+                        type="button"
+                        (click)="editorTab.set(check.tab)"
+                        class="flex items-center justify-between gap-2.5 rounded-xl border px-3.5 py-2.5 text-left text-xs font-medium transition-colors"
+                        [class.border-[var(--color-success-200)]]="check.ok"
+                        [class.bg-[var(--color-success-50)]]="check.ok"
+                        [class.text-[var(--color-success-700)]]="check.ok"
+                        [class.border-[var(--color-warning-200)]]="!check.ok"
+                        [class.bg-[var(--color-warning-50)]]="!check.ok"
+                        [class.text-[var(--color-warning-700)]]="!check.ok"
+                      >
+                        <span class="flex items-center gap-2">
+                          <app-stroke-icon
+                            [name]="check.ok ? 'check' : 'alert-circle'"
+                            iconClass="h-4 w-4 shrink-0"
+                          />
+                          <span>{{ t('adminSpeaking.publishChecks.' + check.key) }}</span>
+                        </span>
+                        <app-stroke-icon
+                          name="arrow-right"
+                          iconClass="h-3.5 w-3.5 shrink-0 opacity-70"
+                        />
+                      </button>
+                    }
+                  </div>
+                </section>
+
+                @if (isPublishReady()) {
+                  <div class="banner-success" role="status">
+                    {{ t('adminSpeaking.publishReady') }} {{ t('adminSpeaking.previewLimit') }}
+                  </div>
+                } @else {
+                  <div class="banner-warning" role="status">
+                    {{ t('adminSpeaking.publishIncomplete') }}
+                  </div>
+                }
+
+                <button
+                  type="button"
+                  [disabled]="saving() || !isPublishReady()"
+                  (click)="publishFromEditor()"
+                  class="btn-primary gap-2 text-sm"
+                >
+                  <span>{{
+                    t(
+                      editingPublishedVersion !== null
+                        ? 'adminSpeaking.publishNewVersion'
+                        : 'adminSpeaking.publishFirstVersion'
+                    )
+                  }}</span>
+                  <app-stroke-icon name="arrow-right" iconClass="h-4 w-4" />
+                </button>
+              </div>
+            }
+          }
+
+          <!-- Step Navigation Footer inside Editor Card -->
+          <div
+            class="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--hairline)] pt-5"
+          >
+            <div class="flex flex-wrap gap-2.5">
+              <button type="submit" [disabled]="saving()" class="btn-secondary">
+                {{ t(saving() ? 'adminSpeaking.saving' : 'adminSpeaking.saveDraft') }}
+              </button>
+              <button
+                type="button"
+                [disabled]="saving()"
+                (click)="backToList()"
+                class="btn-secondary"
+              >
+                {{ t('adminSpeaking.cancelEdit') }}
+              </button>
+            </div>
+
+            @if (editorTab() !== 'publish') {
+              <button
+                type="button"
+                class="btn-primary min-h-10 gap-2 px-5 py-2 text-sm"
+                (click)="nextEditorTab()"
+              >
+                <span>{{ t('adminSpeaking.continueNext') }}</span>
+                <app-stroke-icon name="arrow-right" iconClass="h-4 w-4" />
+              </button>
+            }
+          </div>
+        </form>
+
+        <!-- Right Sidebar: Content Status & Immutable Version History -->
+        <aside class="space-y-4">
+          <section class="admin-surface-card space-y-3 p-5 shadow-[var(--shadow-admin-surface)]">
+            <h2 class="font-display text-base font-semibold">
+              {{ t('adminSpeaking.contentStatusTitle') }}
+            </h2>
+            <p class="text-xs leading-5 text-[var(--color-on-surface-muted)]">
+              @if (editingPublishedVersion !== null) {
+                {{
+                  t('adminSpeaking.contentStatusPublished', { version: editingPublishedVersion })
+                }}
+              } @else {
+                {{ t('adminSpeaking.contentStatusDraft') }}
+              }
+            </p>
+
+            @if (versions().length) {
+              <hr class="border-t border-[var(--hairline)]" />
+              <h3
+                class="text-xs font-semibold uppercase tracking-wider text-[var(--color-on-surface-muted)]"
+              >
+                {{ t('adminSpeaking.versionHistory') }}
+              </h3>
+              <ul class="divide-y divide-[var(--hairline)]">
+                @for (version of versions(); track version.versionNo) {
+                  <li class="space-y-1.5 py-2.5 first:pt-1 last:pb-0 text-xs">
+                    <div class="flex items-center justify-between gap-2">
+                      <span
+                        class="rounded-md bg-[var(--color-brand-50)] px-2 py-0.5 font-bold text-[var(--color-brand-700)] tabular-nums"
+                      >
+                        v{{ version.versionNo }}
+                      </span>
+                      <span class="font-medium text-[var(--color-on-surface-muted)]">{{
+                        version.level
+                      }}</span>
+                    </div>
+                    <p class="font-medium text-[var(--color-on-surface)]">{{ version.title }}</p>
+                    <button
+                      type="button"
+                      [disabled]="saving()"
+                      (click)="restoreVersion(version.versionNo)"
+                      class="btn-table mt-1"
+                    >
+                      {{ t('adminSpeaking.restoreToDraft') }}
+                    </button>
+                  </li>
+                }
+              </ul>
+            }
+          </section>
+
+          <div
+            class="rounded-2xl border border-[var(--color-brand-200)] bg-[var(--color-brand-50)] p-4 text-xs leading-5 text-[var(--color-brand-700)]"
+          >
+            {{ t('adminSpeaking.snapshotSafetyNote') }}
+          </div>
+        </aside>
+      </div>
+    </div>
+  }
+</section>

@@ -7,6 +7,7 @@ import {
   effect,
   inject,
   signal,
+  untracked,
 } from '@angular/core';
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -153,7 +154,8 @@ import { ActiveStudyTracker } from '../../home/services/active-study-tracker';
           @if (isTypingMode(view()?.itemMode ?? view()?.mode)) {
             <button
               pButton
-              [text]="true"
+              severity="secondary"
+              [outlined]="true"
               type="button"
               class="min-h-11"
               data-reveal
@@ -188,7 +190,7 @@ import { ActiveStudyTracker } from '../../home/services/active-study-tracker';
         <button
           type="button"
           pButton
-          [text]="true"
+          [outlined]="true"
           severity="secondary"
           size="small"
           class="relative mt-2 h-8 px-3 text-sm before:absolute before:-inset-2 before:content-['']"
@@ -216,6 +218,7 @@ export class PlayerPage implements OnDestroy {
   private destroyed = false;
   private leaving = false;
   private lastOccurrence: string | null = null;
+  private lastAutoPlayed: string | null = null;
   readonly typedInput = signal('');
   readonly ratings = ['AGAIN', 'HARD', 'GOOD', 'EASY'] as const;
 
@@ -238,13 +241,33 @@ export class PlayerPage implements OnDestroy {
           sessionId,
           ['QUESTION', 'REVEALED', 'CHECKED'].includes(phase) && !this.leaveDialogOpen(),
         );
-      const occurrence = this.store.state().snapshot?.occurrenceId ?? null;
+      const card = this.store.state().snapshot;
+      const occurrence = card?.occurrenceId ?? null;
+      const leaveOpen = this.leaveDialogOpen();
       if (occurrence !== this.lastOccurrence) {
         this.typedInput.set('');
       }
-      if (occurrence !== this.lastOccurrence || phase === 'COMPLETED' || phase === 'ABANDONED')
+      if (
+        occurrence !== this.lastOccurrence ||
+        leaveOpen ||
+        !['QUESTION', 'REVEALED'].includes(phase)
+      )
         this.audio.stop();
       this.lastOccurrence = occurrence;
+      if (
+        phase === 'QUESTION' &&
+        !leaveOpen &&
+        card?.status === 'ACTIVE' &&
+        occurrence &&
+        (card.itemMode ?? card.mode) === 'LISTENING'
+      ) {
+        const playbackKey = card.sessionId + ':' + occurrence;
+        // Only a new question occurrence auto-plays, not typing, reveal or retries.
+        if (playbackKey !== this.lastAutoPlayed) {
+          this.lastAutoPlayed = playbackKey;
+          untracked(() => this.audio.playListening(card.audioUrl, card.listeningText));
+        }
+      }
     });
   }
 

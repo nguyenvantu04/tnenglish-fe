@@ -118,7 +118,7 @@ type Column = 'lessons' | 'words' | 'level' | 'status' | 'updated';
           </button>
           <button
             type="button"
-            class="min-h-8 rounded-lg border border-[var(--hairline-strong)] bg-[var(--color-surface-bright)] px-3 text-xs font-medium text-[var(--color-on-surface)] hover:bg-[var(--color-surface-muted)] transition disabled:opacity-50"
+            class="btn-secondary btn-secondary-compact"
             [disabled]="busy() || working()"
             (click)="bulkPublication(false)"
           >
@@ -126,7 +126,7 @@ type Column = 'lessons' | 'words' | 'level' | 'status' | 'updated';
           </button>
           <button
             type="button"
-            class="min-h-8 rounded-lg px-2 text-xs font-medium text-[var(--color-on-surface-muted)] hover:bg-[var(--color-surface-muted)] hover:text-[var(--color-on-surface)] transition disabled:opacity-50"
+            class="btn-secondary btn-secondary-compact"
             [disabled]="working()"
             (click)="selected.set(emptySelection)"
           >

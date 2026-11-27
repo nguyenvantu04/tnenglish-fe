@@ -4,15 +4,12 @@ import {
   DestroyRef,
   effect,
   untracked,
-  computed,
   inject,
   signal,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { Subscription } from 'rxjs';
-import { RadioButton } from 'primeng/radiobutton';
 import { ButtonModule } from 'primeng/button';
 import { CardModule } from 'primeng/card';
 import { StrokeIcon } from '../../../shared/components/stroke-icon/stroke-icon';
@@ -20,20 +17,16 @@ import { TranslocoDirective } from '@jsverse/transloco';
 import { VocabularyNextApi } from '../api/vocabulary-next.api';
 import { ProgressStatsDto, VocabularyApiError } from '../api/vocabulary-next.models';
 import { StudyIdentity } from '../auth/study-identity';
-import { SessionStudyStore } from '../session/session-study.store';
-
-const REVIEW_MODES = ['FLASHCARD', 'REVERSE'] as const;
+import { StudySessionDialog } from '../components/study-session-dialog';
 
 @Component({
   selector: 'app-vocab-review',
   standalone: true,
-  providers: [SessionStudyStore],
   imports: [
     RouterLink,
-    FormsModule,
     StrokeIcon,
     TranslocoDirective,
-    RadioButton,
+    StudySessionDialog,
     ButtonModule,
     CardModule,
   ],
@@ -73,42 +66,16 @@ const REVIEW_MODES = ['FLASHCARD', 'REVERSE'] as const;
               {{ t('vocabNext.review.subtitle') }}
             </p>
 
-            <fieldset class="my-6 text-left">
-              <legend class="font-display text-base font-semibold">
-                {{ t('vocabNext.setup.mode') }}
-              </legend>
-              <div class="mt-3 grid gap-2 sm:grid-cols-2">
-                @for (m of modes; track m) {
-                  <label
-                    class="flex cursor-pointer items-center gap-3 rounded-lg border border-[var(--hairline-strong)] p-4 has-checked:border-[var(--color-brand-600)] has-checked:bg-[var(--color-brand-50)]"
-                  >
-                    <p-radiobutton
-                      name="reviewMode"
-                      [value]="m"
-                      [(ngModel)]="selectedMode"
-                      [ariaLabel]="t('vocabNext.modes.' + m)"
-                    />
-                    <span>
-                      <span class="block text-sm font-medium">{{ t('vocabNext.modes.' + m) }}</span>
-                      <span class="mt-1 block text-sm text-[var(--color-on-surface-muted)]">{{
-                        t('vocabNext.setup.descriptions.' + m)
-                      }}</span>
-                    </span>
-                  </label>
-                }
-              </div>
-            </fieldset>
-
-            <p class="mb-4 text-sm text-[var(--color-on-surface-muted)]">
-              {{ t('vocabNext.setup.srsNote') }}
+            <p class="mb-4 mt-4 text-sm text-[var(--color-on-surface-muted)]">
+              {{ t('vocabNext.review.configureNote') }}
             </p>
             <button
               pButton
               data-start-review
               type="button"
               class="min-h-11 w-full sm:w-auto px-8"
-              [disabled]="starting()"
-              (click)="startReview()"
+              [disabled]="studyOpen()"
+              (click)="studyOpen.set(true)"
             >
               {{ t('vocabNext.review.startBtn') }}
             </button>
@@ -136,34 +103,24 @@ const REVIEW_MODES = ['FLASHCARD', 'REVERSE'] as const;
             </div>
           </p-card>
         }
-
-        @if (hasStartError()) {
-          <div class="banner-error mt-4" role="alert">
-            <p>{{ t(startErrorMessageKey()) }}</p>
-            @if (canRetryStart()) {
-              <button pButton type="button" class="mt-3 min-h-11" (click)="store.retry()">
-                {{ t('vocabNext.player.retry') }}
-              </button>
-            }
-          </div>
-        }
       }
     </section>
+    <app-study-session-dialog
+      [visible]="studyOpen()"
+      source="DAILY_DUE"
+      (closed)="studyOpen.set(false)"
+    />
   `,
 })
 export class ReviewPage {
   private readonly api = inject(VocabularyNextApi);
-  readonly store = inject(SessionStudyStore);
   readonly identity = inject(StudyIdentity);
   private statsRequest?: Subscription;
   private readonly destroyRef = inject(DestroyRef);
 
-  readonly modes = REVIEW_MODES;
-  selectedMode: 'FLASHCARD' | 'REVERSE' = 'FLASHCARD';
-
+  readonly studyOpen = signal(false);
   readonly stats = signal<ProgressStatsDto | null>(null);
   readonly loading = signal(true);
-  readonly starting = computed(() => this.store.state().phase === 'SUBMITTING');
   readonly error = signal<VocabularyApiError | null>(null);
 
   constructor() {
@@ -200,52 +157,5 @@ export class ReviewPage {
           this.loading.set(false);
         },
       });
-  }
-
-  hasStartError(): boolean {
-    return [
-      'DEPENDENCY',
-      'ERROR',
-      'VALIDATION',
-      'PAYWALL',
-      'UNAUTHORIZED',
-      'ACCOUNT_BLOCKED',
-      'MAINTENANCE',
-    ].includes(this.store.state().phase);
-  }
-
-  canRetryStart(): boolean {
-    return ['DEPENDENCY', 'ERROR', 'VALIDATION'].includes(this.store.state().phase);
-  }
-
-  startErrorMessageKey(): string {
-    switch (this.store.state().phase) {
-      case 'UNAUTHORIZED':
-        return 'vocabNext.errors.login';
-      case 'PAYWALL':
-        return 'vocabNext.errors.premium';
-      case 'ACCOUNT_BLOCKED':
-        return 'vocabNext.errors.account';
-      case 'MAINTENANCE':
-        return 'vocabNext.errors.writesDisabled';
-      case 'VALIDATION':
-        return 'vocabNext.errors.validation';
-      case 'DEPENDENCY':
-        return 'vocabNext.errors.dependency';
-      default:
-        return 'vocabNext.errors.generic';
-    }
-  }
-
-  startReview(): void {
-    if (this.starting() || !this.identity.userId()) return;
-    this.store.create({
-      source: 'DAILY_DUE',
-      sourceId: null,
-      intent: 'SRS',
-      mode: this.selectedMode,
-      limit: 20,
-      seed: Date.now(),
-    });
   }
 }

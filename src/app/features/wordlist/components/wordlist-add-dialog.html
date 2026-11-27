@@ -1,0 +1,440 @@
+<p-dialog
+  *transloco="let t"
+  [visible]="visible()"
+  (visibleChange)="!$event && close()"
+  [modal]="true"
+  [draggable]="false"
+  [resizable]="false"
+  [blockScroll]="true"
+  [focusTrap]="true"
+  [focusOnShow]="false"
+  [dismissableMask]="false"
+  [closable]="!busy()"
+  [closeOnEscape]="false"
+  [closeAriaLabel]="t('wordlist.actions.cancel')"
+  [motionOptions]="{ disabled: true }"
+  [maskMotionOptions]="{ disabled: true }"
+  styleClass="wordlist-dialog"
+  [style]="{ width: '64rem', maxWidth: 'calc(100vw - 2rem)', borderRadius: 'var(--radius-token)' }"
+  [pt]="{
+    root: { 'aria-labelledby': 'wordlist-add-title' },
+    content: { style: { overflowY: 'auto', maxHeight: 'calc(90dvh - 10rem)' } },
+  }"
+>
+  <ng-template #header>
+    <div class="min-w-0 pr-4">
+      <h2
+        id="wordlist-add-title"
+        class="font-display text-xl font-bold text-[var(--color-on-surface)]"
+      >
+        {{ t(isEdit() ? 'wordlist.edit.title' : 'wordlist.add.title') }}
+      </h2>
+      <p class="mt-1 text-sm text-[var(--color-on-surface-muted)]">
+        {{ t('wordlist.editor.subtitle') }}
+      </p>
+    </div>
+  </ng-template>
+
+  <form id="wordlist-editor" (ngSubmit)="submit(false)" class="pt-1">
+    <fieldset [disabled]="busy()" class="min-w-0">
+      @if (!isEdit()) {
+        <div
+          class="mb-6 rounded-[12px] border border-[var(--hairline)] bg-[var(--color-surface)] p-4"
+        >
+          <label for="wla-target" class="mb-2 block text-sm font-semibold">{{
+            t('wordlist.editor.destination')
+          }}</label>
+          <ng-select
+            #targetSelect
+            labelForId="wla-target"
+            [keyDownFn]="targetKeyDown"
+            [ariaLabel]="t('wordlist.editor.destination')"
+            [ngModel]="targetSetId()"
+            (ngModelChange)="targetSetId.set($event)"
+            name="targetSet"
+            [placeholder]="t('wordlist.editor.noSet')"
+            [clearable]="false"
+            [disabled]="busy()"
+          >
+            <ng-option [value]="null">{{ t('wordlist.editor.noSet') }}</ng-option>
+            @for (set of sets(); track set.id) {
+              <ng-option [value]="set.id">{{ set.name }}</ng-option>
+            }
+          </ng-select>
+          <p class="mt-2 text-xs text-[var(--color-on-surface-muted)]">
+            {{ t('wordlist.editor.destinationHint') }}
+          </p>
+        </div>
+      } @else {
+        <p
+          class="mb-6 rounded-[12px] bg-[var(--color-surface-muted)] p-3 text-xs text-[var(--color-on-surface-muted)]"
+        >
+          {{ t('wordlist.editor.editHint') }}
+        </p>
+      }
+      <div class="grid min-w-0 gap-6 lg:grid-cols-[minmax(0,1fr)_18rem]">
+        <div class="min-w-0 space-y-6">
+          <section class="space-y-4" aria-labelledby="wla-core">
+            <div>
+              <h3 id="wla-core" class="text-base font-semibold">{{ t('wordlist.editor.core') }}</h3>
+              <p id="wla-word-help" class="mt-1 text-xs text-[var(--color-on-surface-muted)]">
+                {{ t('wordlist.editor.requiredHint') }}
+              </p>
+            </div>
+            <div>
+              <label for="wla-word" class="mb-2 block text-sm font-medium"
+                >{{ t('wordlist.fields.word') }}
+                <span class="text-[var(--color-brand-600)]">*</span></label
+              >
+              <div
+                class="field flex min-h-11 items-center px-3"
+                [class.field-invalid]="!!wordError()"
+              >
+                <input
+                  #wordInputEl
+                  id="wla-word"
+                  class="w-full border-none bg-transparent text-base font-medium shadow-none outline-none"
+                  type="text"
+                  [disabled]="isEdit() || busy()"
+                  [placeholder]="t('wordlist.add.wordPlaceholder')"
+                  [ngModel]="word()"
+                  (ngModelChange)="onWordChange($event)"
+                  name="word"
+                  maxlength="100"
+                  autocomplete="off"
+                  required
+                  aria-describedby="wla-word-help wla-word-error"
+                  [attr.aria-invalid]="!!wordError()"
+                />
+              </div>
+              @if (wordError()) {
+                <p
+                  id="wla-word-error"
+                  class="mt-2 text-xs text-[var(--color-danger-600)]"
+                  role="alert"
+                >
+                  {{ wordError() }}
+                </p>
+              }
+              <div class="mt-2 min-h-4 text-xs text-[var(--color-on-surface-muted)]" role="status">
+                @if (lookingUp()) {
+                  {{ t('wordlist.capture.lookingUp') }}
+                } @else if (foundInCatalog()) {
+                  {{ t('wordlist.editor.catalogHint') }}
+                }
+              </div>
+            </div>
+            <div>
+              <label for="wla-meaning" class="mb-2 block text-sm font-medium">{{
+                t('wordlist.fields.meaning')
+              }}</label>
+              <div class="field flex items-start p-3">
+                <textarea
+                  #meaningInputEl
+                  id="wla-meaning"
+                  rows="2"
+                  class="w-full resize-y border-none bg-transparent text-sm shadow-none outline-none"
+                  [placeholder]="t('wordlist.add.meaningPlaceholder')"
+                  [ngModel]="meaning()"
+                  (ngModelChange)="meaning.set($event)"
+                  name="meaning"
+                  maxlength="500"
+                  aria-describedby="wla-meaning-help"
+                ></textarea>
+              </div>
+              <p id="wla-meaning-help" class="mt-2 text-xs text-[var(--color-on-surface-muted)]">
+                {{ t('wordlist.editor.meaningHint') }}
+              </p>
+            </div>
+            <div class="grid gap-4 sm:grid-cols-2">
+              <div>
+                <label for="wla-ipa" class="mb-2 block text-sm font-medium">{{
+                  t('wordlist.fields.pronunciation')
+                }}</label>
+                <div class="field flex min-h-11 items-center px-3">
+                  <input
+                    id="wla-ipa"
+                    class="font-ipa w-full border-none bg-transparent text-sm shadow-none outline-none"
+                    [placeholder]="t('wordlist.add.ipaPlaceholder')"
+                    [ngModel]="pronunciation()"
+                    (ngModelChange)="pronunciation.set($event)"
+                    name="pronunciation"
+                    maxlength="255"
+                  />
+                </div>
+              </div>
+              <div>
+                <label for="wla-pos" class="mb-2 block text-sm font-medium">{{
+                  t('wordlist.fields.partOfSpeech')
+                }}</label>
+                <ng-select
+                  #posSelect
+                  [keyDownFn]="posKeyDown"
+                  labelForId="wla-pos"
+                  [ariaLabel]="t('wordlist.fields.partOfSpeech')"
+                  [placeholder]="t('wordlist.add.selectPos')"
+                  [searchable]="false"
+                  [clearable]="false"
+                  [disabled]="busy()"
+                  [ngModel]="partOfSpeech()"
+                  (ngModelChange)="partOfSpeech.set($event ?? '')"
+                  name="partOfSpeech"
+                >
+                  <ng-option value="">{{ t('wordlist.add.selectPos') }}</ng-option>
+                  @for (pos of posOptions; track pos) {
+                    <ng-option [value]="pos">{{ t('wordlist.partOfSpeech.' + pos) }}</ng-option>
+                  }
+                  @if (customPartOfSpeech(); as customPos) {
+                    <ng-option [value]="customPos">{{ customPos }}</ng-option>
+                  }
+                </ng-select>
+              </div>
+            </div>
+          </section>
+          <section
+            class="space-y-4 border-t border-[var(--hairline)] pt-6"
+            aria-labelledby="wla-context-title"
+          >
+            <h3 id="wla-context-title" class="text-base font-semibold">
+              {{ t('wordlist.editor.contextTitle') }}
+            </h3>
+            <div>
+              <label for="wla-context" class="mb-2 block text-sm font-medium">{{
+                t('wordlist.fields.context')
+              }}</label>
+              <div class="field flex items-start p-3">
+                <textarea
+                  id="wla-context"
+                  rows="2"
+                  class="w-full resize-y border-none bg-transparent text-base shadow-none outline-none"
+                  [placeholder]="t('wordlist.add.contextPlaceholder')"
+                  [ngModel]="contextSentence()"
+                  (ngModelChange)="contextSentence.set($event)"
+                  name="contextSentence"
+                  maxlength="1000"
+                ></textarea>
+              </div>
+              <p class="mt-2 text-xs text-[var(--color-on-surface-muted)]">
+                {{ t('wordlist.editor.contextHint') }}
+              </p>
+            </div>
+            <div>
+              <label for="wla-note" class="mb-2 block text-sm font-medium">{{
+                t('wordlist.editor.privateNote')
+              }}</label>
+              <div class="field flex items-start p-3">
+                <textarea
+                  id="wla-note"
+                  rows="2"
+                  class="w-full resize-y border-none bg-transparent text-sm shadow-none outline-none"
+                  [placeholder]="t('wordlist.add.notePlaceholder')"
+                  [ngModel]="note()"
+                  (ngModelChange)="note.set($event)"
+                  name="note"
+                  maxlength="1000"
+                ></textarea>
+              </div>
+            </div>
+          </section>
+        </div>
+        <aside class="min-w-0 space-y-4">
+          <section
+            class="rounded-2xl border border-[var(--hairline)] bg-[var(--color-surface)] p-4"
+            aria-labelledby="wla-preview-title"
+          >
+            <h3
+              id="wla-preview-title"
+              class="mb-3 text-xs font-semibold text-[var(--color-on-surface-muted)]"
+            >
+              {{ t('wordlist.editor.preview') }}
+            </h3>
+            @if (imagePreview(); as image) {
+              @if (!imageFailed()) {
+                <img
+                  [src]="image"
+                  [alt]="t('wordlist.images.wordAlt', { word: word() })"
+                  referrerpolicy="no-referrer"
+                  class="aspect-square w-full rounded-[12px] bg-[var(--color-surface-bright)] object-contain"
+                  (error)="imageFailed.set(true)"
+                />
+              } @else {
+                <p
+                  class="rounded-[12px] bg-[var(--color-surface-muted)] p-4 text-xs text-[var(--color-on-surface-muted)]"
+                  role="status"
+                >
+                  {{ t('wordlist.images.previewError') }}
+                </p>
+              }
+            } @else {
+              <div
+                class="flex aspect-[4/3] flex-col items-center justify-center gap-3 rounded-[12px] border border-dashed border-[var(--color-outline)] text-center text-[var(--color-on-surface-muted)]"
+              >
+                <app-stroke-icon name="book" iconClass="h-7 w-7" />
+                <p class="text-xs">{{ t('wordlist.editor.imageEmpty') }}</p>
+              </div>
+            }
+            <p class="mt-4 break-words font-display text-xl font-semibold">
+              {{ word() || t('wordlist.editor.previewWord') }}
+            </p>
+            @if (pronunciation() || partOfSpeech()) {
+              <p class="mt-1 break-words text-xs text-[var(--color-on-surface-muted)]">
+                <span class="font-ipa">{{ pronunciation() }}</span> {{ partOfSpeech() }}
+              </p>
+            }
+            <p class="mt-2 break-words text-sm text-[var(--color-on-surface-muted)]">
+              {{ meaning() || t('wordlist.editor.previewMeaning') }}
+            </p>
+            @if (contextSentence()) {
+              <p
+                class="mt-3 break-words border-l-2 border-[var(--color-brand-200)] pl-3 text-sm italic"
+              >
+                {{ contextSentence() }}
+              </p>
+            }
+          </section>
+          <section class="space-y-3" aria-labelledby="wla-image-title">
+            <h3 id="wla-image-title" class="text-sm font-semibold">
+              {{ t('wordlist.images.title') }}
+            </h3>
+            <input
+              #imageFile
+              type="file"
+              accept="image/jpeg,image/png,image/gif"
+              class="hidden"
+              (change)="uploadImage($event)"
+            />
+            <div class="flex flex-wrap gap-2">
+              <button
+                pButton
+                type="button"
+                severity="secondary"
+                [outlined]="true"
+                (click)="imageFile.click()"
+                [disabled]="busy()"
+              >
+                {{ t(uploading() ? 'wordlist.images.uploading' : 'wordlist.images.upload') }}
+              </button>
+              @if (imageUrl()) {
+                <button
+                  pButton
+                  type="button"
+                  severity="secondary"
+                  [outlined]="true"
+                  (click)="setImage('')"
+                  [disabled]="busy()"
+                >
+                  {{ t('wordlist.images.remove') }}
+                </button>
+              }
+            </div>
+            <label for="wla-image" class="block text-xs text-[var(--color-on-surface-muted)]">{{
+              t('wordlist.images.url')
+            }}</label>
+            <div class="field flex min-h-11 items-center px-3">
+              <input
+                id="wla-image"
+                type="text"
+                inputmode="url"
+                class="w-full border-none bg-transparent text-sm shadow-none outline-none"
+                name="imageUrl"
+                maxlength="500"
+                [ngModel]="imageUrl()"
+                (ngModelChange)="setImage($event)"
+                [disabled]="busy()"
+                [placeholder]="t('wordlist.editor.urlPlaceholder')"
+                aria-describedby="wla-image-help wla-image-error"
+                [attr.aria-invalid]="!!imageError()"
+              />
+            </div>
+            <p
+              id="wla-image-help"
+              class="text-xs leading-relaxed text-[var(--color-on-surface-muted)]"
+            >
+              {{ t('wordlist.images.hint') }}
+            </p>
+            @if (imageError(); as key) {
+              <p id="wla-image-error" class="text-xs text-[var(--color-danger-600)]" role="alert">
+                {{ t(key) }}
+              </p>
+            }
+          </section>
+        </aside>
+      </div>
+      @if (!isEdit()) {
+        <details class="mt-6 rounded-[12px] border border-[var(--hairline)] p-4">
+          <summary class="cursor-pointer rounded-lg text-sm font-semibold">
+            {{ t('wordlist.editor.examples') }}
+          </summary>
+          <p class="mt-2 text-xs text-[var(--color-on-surface-muted)]">
+            {{ t('wordlist.editor.examplesHint') }}
+          </p>
+          <div class="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+            @for (example of examples; track example.word) {
+              <button
+                type="button"
+                class="min-w-0 rounded-[12px] border border-[var(--hairline)] bg-[var(--color-surface)] p-2 text-left hover:border-[var(--color-brand-500)]"
+                [disabled]="busy()"
+                (click)="useExample(example)"
+              >
+                <img
+                  [src]="example.imageUrl"
+                  alt=""
+                  class="aspect-square w-full rounded-lg object-contain"
+                  loading="lazy"
+                />
+                <span class="mt-2 block break-words text-xs font-semibold">{{ example.word }}</span>
+              </button>
+            }
+          </div>
+        </details>
+      }
+    </fieldset>
+  </form>
+  <ng-template #footer>
+    <div
+      class="flex w-full flex-wrap items-center justify-between gap-3 border-t border-[var(--hairline)] pt-4"
+    >
+      <button
+        pButton
+        type="button"
+        severity="secondary"
+        [outlined]="true"
+        [disabled]="busy()"
+        (click)="close()"
+      >
+        {{ t('wordlist.actions.cancel') }}
+      </button>
+      <div class="flex flex-wrap items-center gap-2">
+        @if (!isEdit()) {
+          <button
+            pButton
+            type="button"
+            severity="secondary"
+            [outlined]="true"
+            [disabled]="busy() || !word().trim() || !!imageError()"
+            (click)="submit(true)"
+          >
+            {{ t('wordlist.add.saveAndAddAnother') }}
+          </button>
+        }
+        <button
+          pButton
+          type="submit"
+          form="wordlist-editor"
+          [disabled]="busy() || (!isEdit() && !word().trim()) || !!imageError()"
+          [loading]="saving()"
+        >
+          {{
+            t(
+              isEdit()
+                ? 'wordlist.actions.save'
+                : targetSetId()
+                  ? 'wordlist.editor.saveToSet'
+                  : 'wordlist.actions.saveToList'
+            )
+          }}
+        </button>
+      </div>
+    </div>
+  </ng-template>
+</p-dialog>

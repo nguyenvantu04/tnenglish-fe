@@ -1,63 +1,74 @@
-<div class="recorder-card" *transloco="let t">
-  <!-- Trạng thái: xin quyền bị từ chối -->
-  <div *ngIf="state() === 'denied'" class="denied-box" role="alert">
-    <span class="denied-icon" aria-hidden="true"><app-stroke-icon name="mic-off" iconClass="h-7 w-7" /></span>
-    <p class="denied-title">{{ t('shadowing.recorder.denied') }}</p>
-    <p class="denied-help">{{ t('shadowing.recorder.deniedHelp') }}</p>
-  </div>
-
-  <!-- Trạng thái: lỗi mic -->
-  <div *ngIf="state() === 'error' && errorMessage()" class="denied-box" role="alert">
-    <p class="denied-title">{{ t(errorMessage()!) }}</p>
-    <button type="button" (click)="reset()" class="btn-retry">{{ t('common.retry') }}</button>
-  </div>
-
-  <!-- Level meter + đồng hồ (hiện khi đang ghi hoặc đã ghi) -->
-  <div
-    *ngIf="state() === 'recording' || state() === 'recorded'"
-    class="meter"
-    role="progressbar"
-    [attr.aria-valuenow]="elapsedSeconds()"
-    [attr.aria-valuemin]="0"
-    [attr.aria-valuemax]="maxDurationSeconds()"
-    [attr.aria-valuetext]="elapsedSeconds() + 's'"
-  >
-    <div
-      class="meter-track"
-      [class.meter-track--live]="state() === 'recording'"
-      [style.--rec-level]="level()"
-    >
-      <div
-        *ngFor="let bar of meterBars"
-        class="meter-bar"
-        [class.meter-bar--live]="state() === 'recording'"
-        [style.height.%]="barHeight(bar)"
-      ></div>
+<div *transloco="let t">
+  @if (state() === 'denied') {
+    <div class="mic-error" role="alert">
+      <app-stroke-icon name="mic-off" iconClass="h-5 w-5" />
+      <div>
+        <p>{{ t('shadowing.recorder.denied') }}</p>
+        <p>{{ t('shadowing.recorder.deniedHelp') }}</p>
+      </div>
     </div>
-    <div class="meter-meta">
-      <span class="meter-time tabular-nums">{{ elapsedSeconds() }}s</span>
-      <span *ngIf="state() === 'recording'" class="meter-remaining">
-        {{ t('shadowing.recorder.remaining', { s: remainingSeconds() }) }}
-      </span>
+  }
+  @if (state() === 'error') {
+    <p class="mic-error" role="alert">{{ t(errorMessage() || 'shadowing.recorder.micError') }}</p>
+  }
+  @if (state() !== 'recorded') {
+    <div class="recording-prompt">
+      <h2>
+        {{
+          t(
+            isRecording() || state() === 'stopping'
+              ? 'shadowing.flow.recording'
+              : 'shadowing.flow.yourTurn'
+          )
+        }}
+      </h2>
+      <p>
+        {{
+          t(state() === 'requesting' ? 'shadowing.flow.permission' : 'shadowing.flow.recordHint')
+        }}
+      </p>
     </div>
-  </div>
-
-  <!-- Nút điều khiển -->
-  <div class="controls">
-    <button
-      *ngIf="state() === 'idle' || state() === 'denied'"
-      type="button"
-      class="btn-record"
-      [disabled]="disabled()"
-      (click)="start()"
-    >
-      <span class="btn-record-dot" aria-hidden="true"></span>
-      {{ t('shadowing.recorder.start') }}
-    </button>
-
-    <button *ngIf="state() === 'recording'" type="button" class="btn-stop" (click)="stop()">
-      <span class="btn-stop-square" aria-hidden="true"></span>
-      {{ t('shadowing.recorder.stop') }}
-    </button>
-  </div>
+    <div class="recording-actions">
+      <button
+        #control
+        type="button"
+        class="record-action"
+        [class.record-action--live]="isRecording()"
+        [disabled]="disabled() || state() === 'requesting' || state() === 'stopping'"
+        (click)="isRecording() ? stop() : start()"
+      >
+        @if (isRecording()) {
+          <span class="stop-mark" aria-hidden="true"></span>
+        } @else {
+          <app-stroke-icon name="mic" iconClass="h-5 w-5" />
+        }
+        {{
+          t(
+            state() === 'requesting'
+              ? 'shadowing.flow.requesting'
+              : state() === 'stopping'
+                ? 'shadowing.flow.stopping'
+                : isRecording()
+                  ? 'shadowing.recorder.stop'
+                  : 'shadowing.recorder.start'
+          )
+        }}
+        @if (isRecording()) {
+          <span class="record-time">{{ formatTime() }}</span>
+        }
+      </button>
+      @if (state() === 'requesting') {
+        <button type="button" class="cancel-request" (click)="cancelRequest()">
+          {{ t('common.cancel') }}
+        </button>
+      } @else {
+        <span class="record-limit">{{
+          t('shadowing.flow.recordLimit', { seconds: maxDurationSeconds() })
+        }}</span>
+      }
+    </div>
+    @if (isRecording()) {
+      <div class="mic-level" aria-hidden="true"><span [style.width.%]="level() * 100"></span></div>
+    }
+  }
 </div>

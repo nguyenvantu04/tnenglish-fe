@@ -1,0 +1,13 @@
+:host {
+  display: contents;
+}
+
+.dropzone {
+  background: var(--color-surface);
+  cursor: pointer;
+}
+
+.dropzone:hover {
+  background: var(--color-brand-50);
+  border-color: var(--color-brand-300);
+}

@@ -256,7 +256,8 @@ import { FileUploadComponent } from '../../../../shared/components/file-upload/f
               pButton
               type="button"
               size="small"
-              [text]="true"
+              severity="secondary"
+              [outlined]="true"
               (click)="topicTarget.set(null)"
             >
               {{ t('adminTopics.close') }}
@@ -606,6 +607,7 @@ import { FileUploadComponent } from '../../../../shared/components/file-upload/f
                     <input
                       pInputText
                       id="admin-word-set-name"
+                      [placeholder]="t('formExamples.unit')"
                       name="wordSetName"
                       [(ngModel)]="current.draft.name"
                       required
@@ -618,6 +620,7 @@ import { FileUploadComponent } from '../../../../shared/components/file-upload/f
                     <textarea
                       pTextarea
                       id="admin-word-set-description"
+                      [placeholder]="t('formExamples.description')"
                       name="wordSetDescription"
                       [(ngModel)]="current.draft.description"
                       rows="2"
@@ -705,6 +708,7 @@ import { FileUploadComponent } from '../../../../shared/components/file-upload/f
                     <textarea
                       pTextarea
                       id="admin-import-csv"
+                      [placeholder]="t('inputHints.vocabulary.csv')"
                       [ngModel]="importCsv()"
                       (ngModelChange)="changeImportCsv($event)"
                       rows="5"
@@ -868,6 +872,7 @@ import { FileUploadComponent } from '../../../../shared/components/file-upload/f
                               <textarea
                                 pTextarea
                                 [id]="'admin-create-' + field.key"
+                                [placeholder]="t('inputHints.vocabulary.' + field.key)"
                                 [name]="field.key"
                                 [(ngModel)]="newWordDetails[field.key]"
                                 rows="3"
@@ -893,6 +898,7 @@ import { FileUploadComponent } from '../../../../shared/components/file-upload/f
                               <input
                                 pInputText
                                 [id]="'admin-create-' + field.key"
+                                [placeholder]="t('inputHints.vocabulary.' + field.key)"
                                 [name]="field.key"
                                 [type]="field.key.toLowerCase().endsWith('url') ? 'url' : 'text'"
                                 [(ngModel)]="newWordDetails[field.key]"
@@ -980,6 +986,7 @@ import { FileUploadComponent } from '../../../../shared/components/file-upload/f
                         pTextarea
                         rows="3"
                         [id]="'admin-word-' + field.key"
+                        [placeholder]="t('inputHints.vocabulary.' + field.key)"
                         [name]="field.key"
                         [(ngModel)]="current.draft[field.key]"
                         [maxlength]="field.max"
@@ -1004,6 +1011,7 @@ import { FileUploadComponent } from '../../../../shared/components/file-upload/f
                       <input
                         pInputText
                         [id]="'admin-word-' + field.key"
+                        [placeholder]="t('inputHints.vocabulary.' + field.key)"
                         [name]="field.key"
                         [type]="field.key.toLowerCase().endsWith('url') ? 'url' : 'text'"
                         [(ngModel)]="current.draft[field.key]"

@@ -6,6 +6,7 @@ import {
   ApiEnvelope,
   CollectionCardDto,
   CreateSessionBody,
+  SessionAvailabilityDto,
   PageDto,
   SessionActionBody,
   SessionViewDto,
@@ -148,6 +149,21 @@ export class VocabularyNextApi {
       map((envelope) => envelope.data),
       catchError(toApiError),
     );
+  }
+
+  sessionAvailability(
+    source: CreateSessionBody['source'],
+    sourceId: number | null,
+    intent: CreateSessionBody['intent'],
+  ): Observable<SessionAvailabilityDto> {
+    let params = new HttpParams().set('source', source).set('intent', intent);
+    if (sourceId != null) params = params.set('sourceId', sourceId);
+    return this.http
+      .get<ApiEnvelope<SessionAvailabilityDto>>(`${this.root}/me/sessions/availability`, { params })
+      .pipe(
+        map((body) => body.data),
+        catchError(toApiError),
+      );
   }
 
   action(sessionId: string, body: SessionActionBody): Observable<SessionViewDto> {

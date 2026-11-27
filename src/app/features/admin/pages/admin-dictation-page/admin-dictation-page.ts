@@ -8,7 +8,8 @@ import { FormsModule } from '@angular/forms';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { NgSelectComponent } from '@ng-select/ng-select';
 import { AdminDictationService } from '../../services/admin-dictation.service';
-import { AdminCategoryService } from '../../services/admin-category.service';
+import { AdminTopicsApi } from '../../services/admin-topics.api';
+import { AdminTopicAssignment } from '../../components/admin-topic-assignment/admin-topic-assignment';
 import {
   AdminDictationLessonAutoCreateRequest,
   AdminDictationLessonResponse,
@@ -42,6 +43,7 @@ const LEVEL_OPTIONS: Exclude<DictationLevel, null>[] = ['A1', 'A2', 'B1', 'B2', 
     AdminPaginationComponent,
     AdminSearchFiltersComponent,
     StrokeIcon,
+    AdminTopicAssignment,
   ],
   templateUrl: './admin-dictation-page.html',
   styleUrl: '../../styles/admin-shells.css',
@@ -49,7 +51,7 @@ const LEVEL_OPTIONS: Exclude<DictationLevel, null>[] = ['A1', 'A2', 'B1', 'B2', 
 })
 export class AdminDictationPageComponent {
   private readonly service = inject(AdminDictationService);
-  private readonly categoryService = inject(AdminCategoryService);
+  private readonly categoryService = inject(AdminTopicsApi);
   private readonly toast = inject(ToastService);
   private readonly videoNotifications = inject(VideoNotificationWebSocketService);
   private readonly i18n = inject(AdminI18nService);
@@ -164,15 +166,17 @@ export class AdminDictationPageComponent {
   /** Nạp danh sách chủ đề cho dropdown (chỉ gọi khi mở form). */
   private loadCategories(): void {
     this.categoryService
-      .getAll({ size: 100 })
+      .all('dictation')
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (res) =>
           this.categoryOptions.set(
-            (res.data?.items ?? []).map((item: { id: number; name: string }) => ({
-              id: item.id,
-              name: item.name,
-            })),
+            res
+              .filter((item) => item.active)
+              .map((item: { id: number; name: string }) => ({
+                id: item.id,
+                name: item.name,
+              })),
           ),
         error: () => this.categoryOptions.set([]),
       });
@@ -199,7 +203,7 @@ export class AdminDictationPageComponent {
       youtubeUrl,
       title: this.formTitle().trim() || undefined,
       level: this.formLevel(),
-      categoryId: this.formCategoryId(),
+      categoryId: null,
     };
 
     this.submitting.set(true);
@@ -209,9 +213,10 @@ export class AdminDictationPageComponent {
             this.audioFile()!,
             this.formTitle().trim(),
             this.formLevel(),
+            null,
             this.formCategoryId(),
           )
-        : this.service.createAuto(payload);
+        : this.service.createAuto(payload, this.formCategoryId());
     operation.pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: () => {
         this.submitting.set(false);

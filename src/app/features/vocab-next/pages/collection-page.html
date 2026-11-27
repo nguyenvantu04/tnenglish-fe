@@ -1,3 +1,8 @@
+<app-study-session-dialog
+  [visible]="!!selectedUnit()"
+  [unit]="selectedUnit()"
+  (closed)="selectedUnit.set(null)"
+/>
 <section class="vocab-page space-y-6" *transloco="let t">
   <nav
     class="flex flex-wrap items-center gap-2 text-sm"
@@ -83,10 +88,10 @@
           </div>
           <div class="flex flex-wrap gap-3">
             @if (startSet(); as first) {
-              <a pButton [routerLink]="['/vocab', slug(), first.id, 'setup']"
-                >{{ t('vocabNext.collection.startCta', { order: lessonOrder(first) })
-                }}<app-stroke-icon name="arrow-left" iconClass="h-4 w-4 rotate-180"
-              /></a>
+              <button pButton type="button" (click)="selectedUnit.set(first)">
+                {{ t('vocabNext.collection.startCta', { order: lessonOrder(first) })
+                }}<app-stroke-icon name="arrow-left" iconClass="h-4 w-4 rotate-180" />
+              </button>
             }
             <a pButton [outlined]="true" [routerLink]="['/vocab', slug(), 'games']"
               ><app-stroke-icon name="gamepad" iconClass="h-4 w-4" />{{
@@ -157,10 +162,10 @@
                   >{{ t('vocabNext.collection.openSet') }}</a
                 >
                 @if (hasWords(set)) {
-                  <a pButton size="small" [routerLink]="['/vocab', slug(), set.id, 'setup']"
-                    >{{ t('vocabNext.collection.study')
-                    }}<app-stroke-icon name="arrow-left" iconClass="h-3.5 w-3.5 rotate-180"
-                  /></a>
+                  <button pButton type="button" size="small" (click)="selectedUnit.set(set)">
+                    {{ t('vocabNext.collection.study')
+                    }}<app-stroke-icon name="arrow-left" iconClass="h-3.5 w-3.5 rotate-180" />
+                  </button>
                 }</div></ng-template
           ></p-card>
         }
@@ -212,14 +217,16 @@
                   >{{ t('vocabNext.collection.openSet') }}</a
                 >
                 @if (hasWords(set)) {
-                  <a
+                  <button
                     pButton
+                    type="button"
                     size="small"
-                    [routerLink]="['/vocab', slug(), set.id, 'setup']"
+                    (click)="selectedUnit.set(set)"
                     [attr.aria-label]="t('vocabNext.collection.studyUnit', { name: set.name })"
-                    >{{ t('vocabNext.collection.study')
-                    }}<app-stroke-icon name="arrow-left" iconClass="h-3.5 w-3.5 rotate-180"
-                  /></a>
+                  >
+                    {{ t('vocabNext.collection.study')
+                    }}<app-stroke-icon name="arrow-left" iconClass="h-3.5 w-3.5 rotate-180" />
+                  </button>
                 }
               </div>
             </td></tr

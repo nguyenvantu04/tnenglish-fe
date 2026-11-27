@@ -77,8 +77,8 @@
         t('admin.common.pagination.perPage')
       }}</span>
       <ng-select
-        class="h-9 w-20 rounded-lg text-xs font-semibold tabular-nums [&_.ng-select-container]:h-9 [&_.ng-select-container]:min-h-9 [&_.ng-select-container]:rounded-lg"
-        dropdownPosition="bottom"
+        class="w-20 text-xs font-semibold tabular-nums [&_.ng-select-container]:h-9 [&_.ng-select-container]:min-h-9 [&_.ng-select-container]:rounded-lg"
+        dropdownPosition="auto"
         [items]="pageSizeOptions()"
         [ngModel]="pageSize()"
         (ngModelChange)="resize($event)"

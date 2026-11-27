@@ -1,4 +1,5 @@
-import { Routes } from '@angular/router';
+import { inject } from '@angular/core';
+import { Router, Routes } from '@angular/router';
 import { numericWordSetCanMatch } from './vocab-route.match';
 import { SessionStudyStore } from './session/session-study.store';
 import { studyLeaveGuard } from './session/study-leave.guard';
@@ -23,19 +24,26 @@ export const VOCAB_NEXT_ROUTES: Routes = [
       },
       {
         path: 'review',
-        loadComponent: () => import('./pages/review-page').then((m) => m.ReviewPage),
-        data: { titleKey: 'vocabNext.routeTitles.review' },
+        pathMatch: 'full',
+        redirectTo: ({ queryParams }) =>
+          inject(Router).createUrlTree(['/vocab'], {
+            queryParams: { ...queryParams, review: '1' },
+          }),
       },
       {
         path: 'daily/setup',
-        loadComponent: () => import('./pages/setup-page').then((m) => m.SetupPage),
-        data: { source: 'DAILY_DUE', titleKey: 'vocabNext.routeTitles.setup' },
+        pathMatch: 'full',
+        redirectTo: ({ queryParams }) =>
+          inject(Router).createUrlTree(['/vocab'], {
+            queryParams: { ...queryParams, review: '1' },
+          }),
       },
       {
         path: ':slug/:wordSetId/setup',
-        canMatch: [numericWordSetCanMatch],
-        loadComponent: () => import('./pages/setup-page').then((m) => m.SetupPage),
-        data: { source: 'WORD_SET', titleKey: 'vocabNext.routeTitles.setup' },
+        redirectTo: ({ params, queryParams }) =>
+          inject(Router).createUrlTree(['/vocab', params['slug'], params['wordSetId']], {
+            queryParams: { ...queryParams, study: '1' },
+          }),
       },
       {
         path: ':slug/:wordSetId/games',

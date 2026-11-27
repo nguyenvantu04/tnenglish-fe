@@ -42,7 +42,7 @@ export class SessionStudyStore implements OnDestroy {
     this.reset();
   }
 
-  create(body: CreateSessionBody): void {
+  create(body: CreateSessionBody, onCreated?: () => void): void {
     const current = this.state();
     if (current.phase === 'SUBMITTING') return;
     const reuse = sameCreateBody(current.createBody, body) && current.createKey;
@@ -56,9 +56,11 @@ export class SessionStudyStore implements OnDestroy {
           if (!this.current(token)) return;
           // CREATE is acknowledged before navigating: never leave its owner SUBMITTING.
           // A new session must not be rejected by a previous session's binding.
-          this.state.update((state) => reduceStudy(
-            { ...state, boundSessionId: null }, { type: 'ack', view },
-          ));
+          this.state.update((state) =>
+            reduceStudy({ ...state, boundSessionId: null }, { type: 'ack', view }),
+          );
+          // Persist setup preferences before navigation destroys the dialog owner.
+          onCreated?.();
           void this.router.navigate(['/vocab', 'sessions', view.sessionId]);
         },
         error: (error: VocabularyApiError) => this.onFail(error, token),

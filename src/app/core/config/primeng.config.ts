@@ -10,7 +10,7 @@ export const tnEnglishThemeTokens = {
         light: {
           root: {
             secondary: {
-              background: 'var(--color-surface-muted)',
+              background: 'var(--color-surface-bright)',
               hoverBackground: 'var(--color-brand-50)',
               activeBackground: 'var(--color-brand-100)',
               borderColor: 'var(--color-outline)',
@@ -19,6 +19,25 @@ export const tnEnglishThemeTokens = {
               color: 'var(--color-on-surface)',
               hoverColor: 'var(--color-brand-700)',
               activeColor: 'var(--color-brand-700)',
+              focusRing: {
+                color: 'var(--color-brand-500)',
+                shadow: 'none',
+              },
+            },
+            danger: {
+              background: 'var(--color-danger-600)',
+              hoverBackground: 'var(--color-danger-700)',
+              activeBackground: 'var(--color-danger-700)',
+              borderColor: 'var(--color-danger-600)',
+              hoverBorderColor: 'var(--color-danger-700)',
+              activeBorderColor: 'var(--color-danger-700)',
+              color: 'var(--color-surface-bright)',
+              hoverColor: 'var(--color-surface-bright)',
+              activeColor: 'var(--color-surface-bright)',
+              focusRing: {
+                color: 'var(--color-brand-500)',
+                shadow: 'none',
+              },
             },
           },
           outlined: {
@@ -33,6 +52,12 @@ export const tnEnglishThemeTokens = {
               color: 'var(--color-on-surface)',
               hoverBackground: 'var(--color-surface-muted)',
               activeBackground: 'var(--color-brand-50)',
+            },
+            danger: {
+              borderColor: 'var(--color-danger-600)',
+              color: 'var(--color-danger-600)',
+              hoverBackground: 'var(--color-danger-50)',
+              activeBackground: 'var(--color-danger-100)',
             },
           },
         },

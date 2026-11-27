@@ -1,0 +1,139 @@
+<main
+  *transloco="let t"
+  class="min-h-dvh bg-[var(--color-surface)] px-4 py-8 text-[var(--color-on-surface)] sm:px-8"
+>
+  <div class="mx-auto max-w-4xl space-y-6">
+    <header class="flex flex-wrap items-center justify-between gap-4">
+      <a routerLink="/" class="font-display text-lg font-bold text-[var(--color-brand-600)]"
+        >TN English</a
+      >
+      <a routerLink="/home/wordlist" class="text-sm font-medium text-[var(--color-brand-600)]">{{
+        t('wordlist.shared.back')
+      }}</a>
+    </header>
+    @if (loading()) {
+      <p class="py-12 text-sm text-[var(--color-on-surface-muted)]" role="status">
+        {{ t('wordlist.shared.loading') }}
+      </p>
+    } @else if (unavailable() || loadError()) {
+      <div class="app-card space-y-4 rounded-2xl p-6" role="alert">
+        <h1 class="font-display text-xl font-semibold">
+          {{ t(unavailable() ? 'wordlist.shared.unavailable' : 'wordlist.shared.loadError') }}
+        </h1>
+        <button pButton type="button" severity="secondary" (click)="load()">
+          {{ t('wordlist.shared.retry') }}
+        </button>
+      </div>
+    } @else if (data(); as set) {
+      <section class="space-y-4 border-b border-[var(--hairline-strong)] pb-6">
+        <p class="text-sm text-[var(--color-on-surface-muted)]">{{ t('wordlist.shared.title') }}</p>
+        <h1 class="break-words font-display text-3xl font-bold">{{ set.name }}</h1>
+        @if (set.description) {
+          <p
+            class="max-w-prose break-words text-base leading-relaxed text-[var(--color-on-surface-muted)]"
+          >
+            {{ set.description }}
+          </p>
+        }
+        <p class="text-sm tabular-nums text-[var(--color-on-surface-muted)]">
+          {{ t('wordlist.shared.count', { count: set.words.length }) }}
+        </p>
+        <p class="text-sm text-[var(--color-on-surface-muted)]">
+          {{ t('wordlist.shared.privacy') }}
+        </p>
+        @if (result(); as copy) {
+          <div class="banner-success space-y-3" role="status">
+            <p>
+              {{
+                t('wordlist.shared.copied', {
+                  created: copy.createdWords,
+                  existing: copy.existingWords,
+                })
+              }}
+            </p>
+            <a
+              routerLink="/home/wordlist"
+              [queryParams]="{ set: copy.set.id }"
+              class="inline-flex rounded-lg text-sm font-semibold underline"
+              >{{ t('wordlist.shared.openCopy') }}</a
+            >
+          </div>
+        } @else {
+          <button
+            pButton
+            type="button"
+            [loading]="copying()"
+            [disabled]="copying()"
+            (click)="copy()"
+          >
+            {{
+              t(
+                copying()
+                  ? 'wordlist.shared.copying'
+                  : isAuthenticated()
+                    ? 'wordlist.shared.copy'
+                    : 'wordlist.shared.login'
+              )
+            }}
+          </button>
+        }
+        @if (copyError()) {
+          <p class="banner-error" role="alert">{{ t('wordlist.shared.copyError') }}</p>
+        }
+        <p class="text-xs text-[var(--color-on-surface-muted)]">
+          {{ t('wordlist.shared.copyHint') }}
+        </p>
+      </section>
+      @if (!set.words.length) {
+        <p class="py-8 text-sm text-[var(--color-on-surface-muted)]">
+          {{ t('wordlist.shared.empty') }}
+        </p>
+      }
+      <ul class="grid gap-4 sm:grid-cols-2">
+        @for (word of shownWords(); track $index; let i = $index) {
+          <li class="app-card min-w-0 space-y-3 rounded-2xl p-4 sm:p-6">
+            <h2 class="break-words font-display text-xl font-semibold">{{ word.word }}</h2>
+            @if (word.pronunciation || word.partOfSpeech) {
+              <p class="font-ipa text-sm text-[var(--color-on-surface-muted)]">
+                {{ word.pronunciation }} {{ word.partOfSpeech }}
+              </p>
+            }
+            @if (word.meaning) {
+              <p class="break-words text-base">{{ word.meaning }}</p>
+            }
+            @if (!failedImages().has(i)) {
+              @if (image(word.imageUrl); as url) {
+                <img
+                  [src]="url"
+                  [alt]="t('wordlist.images.wordAlt', { word: word.word })"
+                  loading="lazy"
+                  referrerpolicy="no-referrer"
+                  class="h-32 w-full rounded-[12px] bg-[var(--color-surface-muted)] object-contain"
+                  (error)="failed(i)"
+                />
+              }
+            }
+            @if (word.contextSentence) {
+              <p
+                class="break-words text-base italic leading-relaxed text-[var(--color-on-surface-muted)]"
+              >
+                {{ word.contextSentence }}
+              </p>
+            }
+          </li>
+        }
+      </ul>
+      @if (hasMore()) {
+        <button
+          pButton
+          type="button"
+          severity="secondary"
+          [outlined]="true"
+          (click)="shownCount.set(shownCount() + 50)"
+        >
+          {{ t('wordlist.shared.showMore') }}
+        </button>
+      }
+    }
+  </div>
+</main>

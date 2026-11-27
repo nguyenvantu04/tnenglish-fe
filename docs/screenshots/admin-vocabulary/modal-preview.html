@@ -1,0 +1,441 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Preview: Modal Sửa bài từ vựng tinh gọn</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Lexend:wght@500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        --font-sans: 'Inter', system-ui, sans-serif;
+        --font-display: 'Lexend', system-ui, sans-serif;
+        --color-brand-50: #fff1f7;
+        --color-brand-100: #ffe9f0;
+        --color-brand-200: #ffcfdf;
+        --color-brand-500: #d92d7d;
+        --color-brand-600: #b8205f;
+        --color-brand-700: #94174a;
+        --color-surface: #faf8f9;
+        --color-surface-bright: #ffffff;
+        --color-surface-muted: #f3eef0;
+        --color-on-surface: #211a1c;
+        --color-on-surface-muted: #6c5b5f;
+        --color-outline: #857377;
+        --hairline: rgba(133, 115, 119, 0.18);
+        --hairline-strong: rgba(133, 115, 119, 0.24);
+        --radius-token: 12px;
+        --shadow-card: 0 30px 80px -30px rgba(33, 26, 28, 0.18);
+        --shadow-modal: 0 25px 50px -12px rgba(33, 26, 28, 0.25);
+      }
+
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+
+      body {
+        font-family: var(--font-sans);
+        background: rgba(33, 26, 28, 0.45);
+        color: var(--color-on-surface);
+        min-height: 100vh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 2rem 1rem;
+      }
+
+      .modal-container {
+        background: var(--color-surface-bright);
+        width: 100%;
+        max-width: 580px;
+        border-radius: 20px;
+        box-shadow: var(--shadow-modal);
+        overflow: hidden;
+        border: 1px solid var(--hairline);
+        animation: rise 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+      }
+
+      @keyframes rise {
+        from {
+          opacity: 0;
+          transform: translateY(16px) scale(0.98);
+        }
+        to {
+          opacity: 1;
+          transform: translateY(0) scale(1);
+        }
+      }
+
+      .modal-header {
+        padding: 1.5rem 1.75rem 1rem;
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        border-bottom: 1px solid var(--hairline);
+      }
+
+      .modal-title {
+        font-family: var(--font-display);
+        font-size: 1.25rem;
+        font-weight: 700;
+        color: var(--color-on-surface);
+        line-height: 1.3;
+      }
+
+      .modal-subtitle {
+        font-size: 0.875rem;
+        color: var(--color-brand-600);
+        font-weight: 500;
+        margin-top: 0.25rem;
+      }
+
+      .btn-close {
+        background: transparent;
+        border: none;
+        color: var(--color-on-surface-muted);
+        cursor: pointer;
+        padding: 0.35rem;
+        border-radius: 8px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        transition: all 0.15s;
+      }
+
+      .btn-close:hover {
+        background: var(--color-surface-muted);
+        color: var(--color-on-surface);
+      }
+
+      .modal-body {
+        padding: 1.5rem 1.75rem;
+        display: flex;
+        flex-direction: column;
+        gap: 1.25rem;
+      }
+
+      .form-group {
+        display: flex;
+        flex-direction: column;
+        gap: 0.5rem;
+      }
+
+      .form-label {
+        font-size: 0.875rem;
+        font-weight: 600;
+        color: var(--color-on-surface);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+      }
+
+      .required-star {
+        color: #dc2626;
+        margin-left: 2px;
+      }
+
+      .form-control {
+        width: 100%;
+        min-height: 42px;
+        padding: 0.625rem 0.875rem;
+        font-size: 0.875rem;
+        font-family: inherit;
+        color: var(--color-on-surface);
+        background: var(--color-surface);
+        border: 1px solid var(--color-outline);
+        border-radius: var(--radius-token);
+        outline: none;
+        transition:
+          border-color 0.15s,
+          box-shadow 0.15s,
+          background-color 0.15s;
+      }
+
+      .form-control:focus {
+        background: #ffffff;
+        border-color: var(--color-brand-500);
+        box-shadow: 0 0 0 3px rgba(217, 45, 125, 0.15);
+      }
+
+      textarea.form-control {
+        resize: vertical;
+        min-height: 68px;
+        line-height: 1.5;
+      }
+
+      .helper-text {
+        font-size: 0.75rem;
+        color: var(--color-on-surface-muted);
+        line-height: 1.4;
+      }
+
+      /* Group select styling */
+      .group-selection-box {
+        border: 1px solid var(--hairline);
+        border-radius: 14px;
+        padding: 1rem;
+        background: var(--color-surface-muted);
+        display: flex;
+        flex-direction: column;
+        gap: 0.75rem;
+      }
+
+      .custom-select {
+        appearance: none;
+        background-image: url("data:image/svg+xml;charset=UTF-8,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%236c5b5f' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3e%3cpolyline points='6 9 12 15 18 9'%3e%3c/polyline%3e%3c/svg%3e");
+        background-repeat: no-repeat;
+        background-position: right 0.75rem center;
+        background-size: 1rem;
+        padding-right: 2.25rem;
+      }
+
+      /* Level badge banner */
+      .inherited-level-box {
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+        background: #ffffff;
+        border: 1px solid var(--hairline);
+        border-radius: 12px;
+        padding: 0.625rem 0.875rem;
+      }
+
+      .level-tag {
+        background: var(--color-brand-50);
+        color: var(--color-brand-700);
+        border: 1px solid var(--color-brand-200);
+        font-size: 0.75rem;
+        font-weight: 700;
+        padding: 0.2rem 0.6rem;
+        border-radius: 999px;
+      }
+
+      .level-desc {
+        font-size: 0.8125rem;
+        color: var(--color-on-surface-muted);
+      }
+
+      /* Modal footer */
+      .modal-footer {
+        padding: 1.125rem 1.75rem;
+        background: var(--color-surface);
+        border-top: 1px solid var(--hairline);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1rem;
+      }
+
+      .footer-danger-action {
+        font-size: 0.8125rem;
+        font-weight: 500;
+        color: #dc2626;
+        background: transparent;
+        border: none;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        gap: 0.35rem;
+        padding: 0.25rem;
+        border-radius: 6px;
+        transition: opacity 0.15s;
+      }
+
+      .footer-danger-action:hover {
+        text-decoration: underline;
+      }
+
+      .footer-buttons {
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+        margin-left: auto;
+      }
+
+      .btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.5rem;
+        min-height: 40px;
+        padding: 0 1.25rem;
+        border-radius: var(--radius-token);
+        font-size: 0.875rem;
+        font-weight: 600;
+        font-family: inherit;
+        cursor: pointer;
+        transition: all 0.18s ease;
+      }
+
+      .btn-secondary {
+        background: var(--color-surface-bright);
+        border: 1px solid var(--color-outline);
+        color: var(--color-on-surface);
+      }
+
+      .btn-secondary:hover {
+        background: var(--color-surface-muted);
+      }
+
+      .btn-primary {
+        background: var(--color-brand-500);
+        border: 1px solid transparent;
+        color: #ffffff;
+        box-shadow: 0 1px 3px rgba(217, 45, 125, 0.3);
+      }
+
+      .btn-primary:hover {
+        background: var(--color-brand-600);
+      }
+
+      .badge-clean {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.35rem;
+        font-size: 0.7rem;
+        font-weight: 600;
+        padding: 0.15rem 0.5rem;
+        background: #ecfdf5;
+        color: #047857;
+        border: 1px solid #a7f3d0;
+        border-radius: 6px;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="modal-container" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+      <!-- Header -->
+      <div class="modal-header">
+        <div>
+          <h2 id="modal-title" class="modal-title">Sửa bài từ vựng</h2>
+          <p class="modal-subtitle">Unit 1 – 03. Fun and games - Part 1</p>
+        </div>
+        <button type="button" class="btn-close" aria-label="Đóng modal">
+          <svg
+            width="20"
+            height="20"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+
+      <!-- Body: 1 Form duy nhất, loại bỏ hoàn toàn các tab kỹ thuật rác -->
+      <form class="modal-body">
+        <!-- Field 1: Tên bài -->
+        <div class="form-group">
+          <label class="form-label" for="lesson-name">
+            <span>Tên bài từ vựng <span class="required-star">*</span></span>
+          </label>
+          <input
+            id="lesson-name"
+            type="text"
+            class="form-control"
+            value="Unit 1 – 03. Fun and games - Part 1"
+            placeholder="VD: Unit 1 – Part 1"
+            required
+          />
+          <p class="helper-text">Tên hiển thị của bài học trong danh sách và khu vực luyện tập.</p>
+        </div>
+
+        <!-- Field 2: Mô tả bài học -->
+        <div class="form-group">
+          <label class="form-label" for="lesson-desc">Mô tả bài học</label>
+          <textarea
+            id="lesson-desc"
+            class="form-control"
+            placeholder="Mô tả nội dung hoặc chủ điểm ngữ pháp của bài…"
+          >
+03. Fun and games - Part 1 — CEFR B1.</textarea
+          >
+        </div>
+
+        <!-- Field 3: Phân nhóm chủ đề (Thay thế hoàn toàn 3 ô groupKey, groupLabel, groupOrder) -->
+        <div class="form-group">
+          <label class="form-label" for="lesson-group">
+            <span>Chủ đề / Nhóm bài học</span>
+            <span class="badge-clean">✓ Tự động đồng bộ</span>
+          </label>
+          <div class="group-selection-box">
+            <select id="lesson-group" class="form-control custom-select">
+              <option value="topic:03-fun-and-games" selected>
+                📂 03. Fun and games (Chủ đề 3 · Đã có 2 bài)
+              </option>
+              <option value="topic:06-learning-and-doing">
+                📂 06. Learning and doing (Chủ đề 6 · Đã có 2 bài)
+              </option>
+              <option value="topic:09-coming-and-going">
+                📂 09. Coming and going (Chủ đề 9 · Đã có 2 bài)
+              </option>
+              <option value="topic:12-friends-and-relations">
+                📂 12. Friends and relations (Chủ đề 12 · Đã có 2 bài)
+              </option>
+              <option value="none">-- Không nhóm (Bài học đứng riêng lẻ) --</option>
+              <option value="new">+ Nhập tên nhóm mới...</option>
+            </select>
+            <p class="helper-text">
+              Chỉ cần chọn chủ đề, hệ thống sẽ tự động liên kết các Part cùng nhóm và hiển thị dạng
+              thư mục trên giao diện.
+            </p>
+          </div>
+        </div>
+
+        <!-- Field 4: Trình độ CEFR (Tự động thích ứng: Đơn cấp tự khóa, Đa cấp mới cho chọn) -->
+        <div class="form-group">
+          <label class="form-label">Trình độ CEFR</label>
+          <div class="inherited-level-box">
+            <span class="level-tag">B1</span>
+            <span class="level-desc"
+              >Kế thừa trực tiếp từ bộ từ <strong>Destination B1</strong> (Toàn bộ bài học đều là
+              B1)</span
+            >
+          </div>
+        </div>
+      </form>
+
+      <!-- Footer: Chỉ 1 nút Lưu duy nhất -->
+      <div class="modal-footer">
+        <button
+          type="button"
+          class="footer-danger-action"
+          title="Chỉ xóa được khi bài trống và chưa có lịch sử học"
+        >
+          <svg
+            width="15"
+            height="15"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <polyline points="3 6 5 6 21 6"></polyline>
+            <path
+              d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"
+            ></path>
+          </svg>
+          Xóa bài trống
+        </button>
+
+        <div class="footer-buttons">
+          <button type="button" class="btn btn-secondary">Hủy</button>
+          <button type="button" class="btn btn-primary">Lưu thay đổi</button>
+        </div>
+      </div>
+    </div>
+  </body>
+</html>

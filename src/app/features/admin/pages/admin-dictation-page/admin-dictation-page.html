@@ -329,6 +329,9 @@
                 maxlength="255"
                 [disabled]="submitting()"
                 [required]="sourceMode() === 'audio'"
+                [placeholder]="
+                  t(sourceMode() === 'audio' ? 'inputHints.lessonTitle' : 'inputHints.youtubeTitle')
+                "
                 [ngModel]="formTitle()"
                 (ngModelChange)="formTitle.set($event)"
               />
@@ -354,7 +357,8 @@
                 class="mt-1"
                 appendTo="body"
                 [items]="categoryOptions()"
-                [ariaLabel]="t('admin.dictation.categoryLabel')"
+                [ariaLabel]="t('adminModules.dictation.categories')"
+                [disabled]="submitting()"
                 bindLabel="name"
                 bindValue="id"
                 [ngModel]="formCategoryId()"
@@ -459,6 +463,7 @@
             </p>
           }
 
+          <div class="mt-5"><app-admin-topic-assignment module="dictation" [id]="detail.id" /></div>
           <div class="mt-5">
             <h4 class="text-sm font-semibold text-[var(--color-on-surface)]">
               {{ t('admin.dictation.detailTitle') }}

@@ -6,37 +6,91 @@ export class StudyAudio {
   private current: HTMLAudioElement | null = null;
   private playbackSequence = 0;
   readonly listeningError = signal(false);
+  private listeningCleanup: (() => void) | null = null;
 
   playListening(url: string | null, text: string | null | undefined): void {
     this.stop();
     const sequence = this.playbackSequence;
+    const active = () => sequence === this.playbackSequence;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    let utterance: SpeechSynthesisUtterance | null = null;
+    let voicesChanged: (() => void) | null = null;
+    const clearPending = () => {
+      clearTimeout(timer);
+      if (voicesChanged && typeof speechSynthesis !== 'undefined') {
+        speechSynthesis.removeEventListener('voiceschanged', voicesChanged);
+        voicesChanged = null;
+      }
+    };
+    this.listeningCleanup = () => {
+      clearPending();
+      if (utterance) utterance.onstart = utterance.onend = utterance.onerror = null;
+    };
+    const fail = () => {
+      if (!active()) return;
+      clearPending();
+      this.listeningError.set(true);
+    };
     let fallbackStarted = false;
     const fallback = () => {
-      if (sequence !== this.playbackSequence || fallbackStarted) return;
+      if (!active() || fallbackStarted) return;
       fallbackStarted = true;
+      clearPending();
+      if (this.current) {
+        this.current.onerror = this.current.onplaying = null;
+        this.current.pause();
+        this.current.src = '';
+        this.current = null;
+      }
       const spoken = text?.trim();
-      if (!spoken || typeof speechSynthesis === 'undefined'
-        || typeof SpeechSynthesisUtterance !== 'function') {
-        this.listeningError.set(true);
+      if (
+        !spoken ||
+        typeof speechSynthesis === 'undefined' ||
+        typeof SpeechSynthesisUtterance !== 'function'
+      ) {
+        fail();
         return;
       }
-      try {
-        if (this.current) {
-          this.current.onerror = null;
-          this.current.pause();
-          this.current.src = '';
-          this.current = null;
+      const speak = () => {
+        if (!active()) return;
+        const voice = speechSynthesis
+          .getVoices()
+          .find((candidate) => /^en[-_]/i.test(candidate.lang));
+        if (!voice) {
+          fail();
+          return;
         }
-        const utterance = new SpeechSynthesisUtterance(spoken);
-        utterance.lang = 'en-US';
-        const voice = speechSynthesis.getVoices().find((candidate) => /^en[-_]/i.test(candidate.lang));
-        if (voice) utterance.voice = voice;
-        utterance.onerror = () => {
-          if (sequence === this.playbackSequence) this.listeningError.set(true);
-        };
-        speechSynthesis.speak(utterance);
+        clearPending();
+        try {
+          utterance = new SpeechSynthesisUtterance(spoken);
+          utterance.lang = voice.lang;
+          utterance.voice = voice;
+          utterance.onstart = clearPending;
+          utterance.onend = clearPending;
+          utterance.onerror = fail;
+          // Some engines silently accept speak() without ever starting.
+          timer = setTimeout(() => {
+            if (!active()) return;
+            fail();
+            speechSynthesis.cancel();
+          }, 6000);
+          speechSynthesis.speak(utterance);
+        } catch {
+          fail();
+        }
+      };
+      try {
+        if (speechSynthesis.getVoices().some((voice) => /^en[-_]/i.test(voice.lang))) {
+          speak();
+        } else {
+          voicesChanged = () => {
+            if (speechSynthesis.getVoices().some((voice) => /^en[-_]/i.test(voice.lang))) speak();
+          };
+          speechSynthesis.addEventListener('voiceschanged', voicesChanged);
+          timer = setTimeout(fail, 2500);
+        }
       } catch {
-        if (sequence === this.playbackSequence) this.listeningError.set(true);
+        fail();
       }
     };
     const safeUrl = safeMediaUrl(url);
@@ -48,6 +102,8 @@ export class StudyAudio {
       const audio = new Audio(safeUrl);
       this.current = audio;
       audio.onerror = fallback;
+      audio.onplaying = clearPending;
+      timer = setTimeout(fallback, 8000);
       void audio.play().catch(fallback);
     } catch {
       fallback();
@@ -86,8 +142,10 @@ export class StudyAudio {
 
   stop(): void {
     this.playbackSequence++;
+    this.listeningCleanup?.();
+    this.listeningCleanup = null;
     this.listeningError.set(false);
-    if (this.current) this.current.onerror = null;
+    if (this.current) this.current.onerror = this.current.onplaying = null;
     if (typeof speechSynthesis !== 'undefined') {
       speechSynthesis.cancel();
     }

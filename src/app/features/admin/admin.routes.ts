@@ -1,4 +1,5 @@
 import { Routes } from '@angular/router';
+import type { AdminSpeakingPage } from './pages/admin-speaking-page/admin-speaking-page';
 
 export const ADMIN_ROUTES: Routes = [
   {
@@ -25,8 +26,8 @@ export const ADMIN_ROUTES: Routes = [
       },
       {
         path: 'topics',
-        loadComponent: () => import('./pages/admin-topics-page/admin-topics-page').then(m => m.AdminTopicsPage),
-        title: 'Topics — TN English Admin',
+        redirectTo: 'vocabulary/categories',
+        pathMatch: 'full',
       },
       {
         path: 'categories',
@@ -38,21 +39,101 @@ export const ADMIN_ROUTES: Routes = [
       },
       {
         path: 'vocabulary',
-        loadComponent: () => import('./pages/admin-vocabulary-page/admin-vocabulary-page').then((m) => m.AdminVocabularyPage),
+        children: [
+          { path: '', redirectTo: 'lessons', pathMatch: 'full' },
+          {
+            path: 'lessons',
+            loadComponent: () =>
+              import('./pages/admin-vocabulary-page/admin-vocabulary-page').then(
+                (m) => m.AdminVocabularyPage,
+              ),
+          },
+          {
+            path: 'categories',
+            loadComponent: () =>
+              import('./pages/admin-topics-page/admin-topics-page').then((m) => m.AdminTopicsPage),
+            data: { module: 'vocabulary' },
+          },
+        ],
         title: 'Vocabulary — TN English Admin',
       },
       {
         path: 'speaking',
-        loadComponent: () => import('./pages/admin-speaking-page').then((m) => m.AdminSpeakingPage),
+        children: [
+          { path: '', redirectTo: 'lessons', pathMatch: 'full' },
+          {
+            path: 'lessons',
+            canDeactivate: [(component: AdminSpeakingPage) => component.canLeave()],
+            loadComponent: () =>
+              import('./pages/admin-speaking-page/admin-speaking-page').then(
+                (m) => m.AdminSpeakingPage,
+              ),
+          },
+          {
+            path: 'categories',
+            loadComponent: () =>
+              import('./pages/admin-topics-page/admin-topics-page').then((m) => m.AdminTopicsPage),
+            data: { module: 'speaking' },
+          },
+          {
+            path: 'statistics',
+            loadComponent: () =>
+              import('./pages/admin-speaking-page/admin-speaking-operations-page').then(
+                (m) => m.AdminSpeakingOperationsPage,
+              ),
+            data: { view: 'statistics' },
+          },
+          {
+            path: 'settings',
+            loadComponent: () =>
+              import('./pages/admin-speaking-page/admin-speaking-operations-page').then(
+                (m) => m.AdminSpeakingOperationsPage,
+              ),
+            data: { view: 'settings' },
+          },
+        ],
         title: 'Speaking — TN English Admin',
       },
       {
         path: 'dictation',
-        loadComponent: () =>
-          import('./pages/admin-dictation-page/admin-dictation-page').then(
-            (m) => m.AdminDictationPageComponent,
-          ),
+        children: [
+          { path: '', redirectTo: 'lessons', pathMatch: 'full' },
+          {
+            path: 'lessons',
+            loadComponent: () =>
+              import('./pages/admin-dictation-page/admin-dictation-page').then(
+                (m) => m.AdminDictationPageComponent,
+              ),
+          },
+          {
+            path: 'categories',
+            loadComponent: () =>
+              import('./pages/admin-topics-page/admin-topics-page').then((m) => m.AdminTopicsPage),
+            data: { module: 'dictation' },
+          },
+        ],
         title: 'Dictation — TN English Admin',
+      },
+      {
+        path: 'shadowing',
+        children: [
+          { path: '', redirectTo: 'lessons', pathMatch: 'full' },
+          {
+            path: 'lessons',
+            canDeactivate: [(component: { canLeave(): boolean }) => component.canLeave()],
+            loadComponent: () =>
+              import('./pages/admin-shadowing-page/admin-shadowing-page').then(
+                (m) => m.AdminShadowingPage,
+              ),
+          },
+          {
+            path: 'categories',
+            loadComponent: () =>
+              import('./pages/admin-topics-page/admin-topics-page').then((m) => m.AdminTopicsPage),
+            data: { module: 'shadowing' },
+          },
+        ],
+        title: 'Shadowing — TN English Admin',
       },
     ],
   },

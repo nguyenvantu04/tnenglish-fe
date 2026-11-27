@@ -1,0 +1,455 @@
+<section *transloco="let t" class="w-full min-w-0 space-y-6">
+  <header class="flex flex-wrap items-start justify-between gap-4">
+    <div class="max-w-3xl">
+      <h1 class="font-display text-3xl font-semibold text-[var(--color-on-surface)]">
+        {{ t('adminModules.shadowing.lessons') }}
+      </h1>
+      <p class="mt-2 text-sm leading-6 text-[var(--color-on-surface-muted)]">
+        {{ t('adminShadowing.description') }}
+      </p>
+    </div>
+    <button id="shadowing-create" pButton type="button" [disabled]="busy()" (click)="open()">
+      <app-stroke-icon name="plus" iconClass="h-4 w-4" />{{ t('adminShadowing.create') }}
+    </button>
+  </header>
+  <form (ngSubmit)="search()" class="flex flex-wrap gap-2">
+    <div class="field flex min-h-10 w-full items-center gap-2 px-3 sm:w-80">
+      <app-stroke-icon name="search" iconClass="h-4 w-4 shrink-0" />
+      <input
+        name="keyword"
+        [(ngModel)]="keyword"
+        maxlength="100"
+        [attr.aria-label]="t('adminShadowing.search')"
+        [placeholder]="t('adminShadowing.search')"
+        class="min-w-0 w-full border-none bg-transparent text-sm shadow-none outline-none"
+      />
+    </div>
+    <button pButton type="submit" [outlined]="true" [disabled]="loading() || busy()">
+      {{ t('adminTopics.searchButton') }}
+    </button>
+  </form>
+  @if (error(); as message) {
+    @if (page() && !showEditor() && !statusTarget()) {
+      <p-message severity="error" role="alert">{{ t(message) }}</p-message>
+    }
+  }
+  @if (topicsError()) {
+    <div class="banner-warning flex flex-wrap items-center justify-between gap-3" role="status">
+      <span>{{ t('adminTopics.loadError') }}</span
+      ><button pButton type="button" severity="secondary" [outlined]="true" (click)="loadTopics()">
+        {{ t('common.retry') }}
+      </button>
+    </div>
+  }
+  <div
+    class="overflow-hidden rounded-2xl border border-[var(--hairline)] bg-[var(--color-surface-bright)]"
+  >
+    @if (loading()) {
+      <p role="status" class="p-8 text-sm text-[var(--color-on-surface-muted)]">
+        {{ t('adminTopics.loading') }}
+      </p>
+    } @else if (listFailed()) {
+      <div class="p-8 text-center">
+        <p class="text-sm text-[var(--color-on-surface-muted)]">
+          {{ t('adminShadowing.loadError') }}
+        </p>
+        <button pButton type="button" severity="secondary" [outlined]="true" (click)="load()">
+          {{ t('common.retry') }}
+        </button>
+      </div>
+    } @else if (!page()?.items?.length) {
+      <div class="p-8 text-center">
+        <p class="text-sm text-[var(--color-on-surface-muted)]">{{ t('adminShadowing.empty') }}</p>
+        <button pButton type="button" severity="secondary" [outlined]="true" (click)="load()">
+          {{ t('common.retry') }}
+        </button>
+      </div>
+    } @else {
+      <div class="overflow-x-auto">
+        <table class="w-full min-w-[640px] text-left text-sm">
+          <caption class="sr-only">
+            {{
+              t('adminModules.shadowing.lessons')
+            }}
+          </caption>
+          <thead class="bg-[var(--color-surface)] text-[var(--color-on-surface-muted)]">
+            <tr>
+              <th scope="col" class="px-4 py-3">{{ t('adminShadowing.title') }}</th>
+              <th scope="col" class="px-4 py-3">{{ t('adminTopics.assignTitle') }}</th>
+              <th scope="col" class="px-4 py-3">{{ t('adminTopics.status') }}</th>
+              <th scope="col" class="px-4 py-3 text-right">{{ t('adminTopics.actions') }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (lesson of page()!.items; track lesson.id) {
+              <tr class="border-t border-[var(--hairline)] align-top">
+                <td class="max-w-sm px-4 py-4">
+                  <p class="break-words font-semibold text-[var(--color-on-surface)]">
+                    {{ lesson.title }}
+                  </p>
+                  <p class="mt-1 text-xs tabular-nums text-[var(--color-on-surface-muted)]">
+                    {{ lesson.level || '—' }} ·
+                    {{ t('adminShadowing.sentenceCount', { count: lesson.sentenceCount }) }}
+                  </p>
+                </td>
+                <td class="px-4 py-4 text-[var(--color-on-surface-muted)]">
+                  {{ topicName(lesson.topicId) }}
+                </td>
+                <td class="px-4 py-4">
+                  <span
+                    class="inline-block rounded-full px-2 py-1 text-xs"
+                    [class.bg-[var(--color-success-50)]]="lesson.status === 'PUBLISHED'"
+                    [class.text-[var(--color-success-700)]]="lesson.status === 'PUBLISHED'"
+                    [class.bg-[var(--color-surface-muted)]]="lesson.status !== 'PUBLISHED'"
+                    [class.text-[var(--color-on-surface-muted)]]="lesson.status !== 'PUBLISHED'"
+                    >{{ t(statusKey(lesson.status)) }}</span
+                  >
+                </td>
+                <td class="px-4 py-4">
+                  <div class="flex flex-wrap justify-end gap-2">
+                    <button
+                      type="button"
+                      class="btn-table"
+                      [disabled]="busy()"
+                      (click)="open(lesson)"
+                    >
+                      {{
+                        t(lesson.status === 'DRAFT' ? 'adminTopics.edit' : 'adminShadowing.view')
+                      }}
+                    </button>
+                    @if (lesson.status === 'DRAFT') {
+                      <button
+                        type="button"
+                        class="btn-table"
+                        [disabled]="busy()"
+                        (click)="askStatus(lesson, 'PUBLISHED')"
+                      >
+                        {{ t('adminShadowing.publish') }}
+                      </button>
+                    }
+                    @if (lesson.status === 'PUBLISHED') {
+                      <button
+                        type="button"
+                        class="btn-table"
+                        [disabled]="busy()"
+                        (click)="askStatus(lesson, 'DRAFT')"
+                      >
+                        {{ t('adminShadowing.unpublish') }}
+                      </button>
+                    }
+                    @if (lesson.status !== 'ARCHIVED') {
+                      <button
+                        type="button"
+                        class="btn-table"
+                        [disabled]="busy()"
+                        (click)="askStatus(lesson, 'ARCHIVED')"
+                      >
+                        {{ t('adminShadowing.archive') }}
+                      </button>
+                    }
+                    @if (lesson.status === 'ARCHIVED') {
+                      <button
+                        type="button"
+                        class="btn-table"
+                        [disabled]="busy()"
+                        (click)="askStatus(lesson, 'DRAFT')"
+                      >
+                        {{ t('adminShadowing.restore') }}
+                      </button>
+                    }
+                  </div>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      <app-admin-pagination
+        [currentPage]="page()!.page"
+        [totalPages]="page()!.totalPages"
+        [totalElements]="page()!.totalElements"
+        (pageChange)="changePage($event)"
+      />
+    }
+  </div>
+  <p-dialog
+    [visible]="showEditor()"
+    (visibleChange)="!$event && close()"
+    (onHide)="restoreFocus()"
+    [modal]="true"
+    [blockScroll]="true"
+    [closeOnEscape]="false"
+    [closeAriaLabel]="t('common.close')"
+    [closable]="!busy()"
+    [draggable]="false"
+    [resizable]="false"
+    [header]="t(editingId() ? 'adminShadowing.editor' : 'adminShadowing.create')"
+    [style]="{ width: '64rem', maxWidth: 'calc(100vw - 2rem)' }"
+  >
+    @if (editorLoading()) {
+      <p role="status">{{ t('adminTopics.loading') }}</p>
+    } @else {
+      <form (ngSubmit)="save()" class="space-y-6">
+        @if (error(); as message) {
+          <p-message severity="error" role="alert">{{ t(message) }}</p-message>
+        }
+        @if (readOnly()) {
+          <p class="banner-info">{{ t('adminShadowing.readOnlyHint') }}</p>
+        }
+        <p class="text-sm leading-6 text-[var(--color-on-surface-muted)]">
+          {{ t('adminShadowing.historyHint') }}
+        </p>
+        <fieldset [disabled]="busy() || readOnly() || reloadRequired()" class="space-y-4">
+          <legend class="sr-only">{{ t('adminShadowing.editor') }}</legend>
+          <label for="shadowing-title" class="grid gap-2 text-sm font-medium"
+            >{{ t('adminShadowing.title') }}
+            <input
+              id="shadowing-title"
+              [placeholder]="t('inputHints.shadowing.title')"
+              name="title"
+              class="field-control w-full"
+              [(ngModel)]="draft.title"
+              maxlength="255"
+              required
+          /></label>
+          <label for="shadowing-description" class="grid gap-2 text-sm font-medium"
+            >{{ t('adminTopics.descriptionLabel') }}
+            <textarea
+              id="shadowing-description"
+              [placeholder]="t('inputHints.shadowing.description')"
+              name="description"
+              class="field-control w-full"
+              [(ngModel)]="draft.description"
+              maxlength="1000"
+              rows="2"
+            ></textarea>
+          </label>
+          <div class="grid gap-4 sm:grid-cols-2">
+            <div class="grid gap-2 text-sm">
+              <label for="shadowing-topic">{{ t('adminTopics.assignTitle') }}</label>
+              <ng-select
+                labelForId="shadowing-topic"
+                [placeholder]="t('inputHints.shadowing.topic')"
+                name="topic"
+                [items]="topicOptions()"
+                bindLabel="name"
+                bindValue="id"
+                [(ngModel)]="draft.topicId"
+                [disabled]="busy() || readOnly() || reloadRequired()"
+                [searchable]="true"
+                [clearable]="true"
+              >
+                <ng-template ng-option-tmp let-item="item"
+                  >{{ item.name }}
+                  @if (!item.active) {
+                    ({{ t('adminTopics.retired') }})
+                  }
+                </ng-template>
+              </ng-select>
+            </div>
+            <div class="grid gap-2 text-sm">
+              <label for="shadowing-level">{{ t('adminShadowing.level') }}</label>
+              <ng-select
+                labelForId="shadowing-level"
+                [placeholder]="t('inputHints.shadowing.level')"
+                name="level"
+                [items]="levels"
+                [(ngModel)]="draft.level"
+                [searchable]="false"
+                [clearable]="true"
+                [disabled]="busy() || readOnly() || reloadRequired()"
+              />
+            </div>
+          </div>
+          <label for="shadowing-youtube" class="grid gap-2 text-sm font-medium"
+            >{{ t('adminShadowing.youtube') }}
+            <input
+              id="shadowing-youtube"
+              [placeholder]="t('inputHints.shadowing.youtube')"
+              name="youtube"
+              class="field-control w-full"
+              [(ngModel)]="draft.youtubeUrl"
+              maxlength="500"
+              inputmode="url"
+          /></label>
+          <label for="shadowing-audio" class="grid gap-2 text-sm font-medium"
+            >{{ t('adminShadowing.audio') }}
+            <input
+              id="shadowing-audio"
+              [placeholder]="t('inputHints.shadowing.audio')"
+              name="audio"
+              class="field-control w-full"
+              [(ngModel)]="draft.audioUrl"
+              maxlength="500"
+              inputmode="url"
+          /></label>
+          <label for="shadowing-audio-upload" class="grid gap-2 text-sm"
+            >{{ t('adminShadowing.upload') }}
+            <input
+              id="shadowing-audio-upload"
+              type="file"
+              accept="audio/mpeg,audio/wav,audio/x-wav,audio/mp4,audio/x-m4a,audio/ogg,audio/webm"
+              (change)="upload($event)"
+              class="field-control w-full text-sm"
+          /></label>
+          <p class="text-xs leading-5 text-[var(--color-on-surface-muted)]">
+            {{ t('adminShadowing.audioHint') }}
+          </p>
+          <label for="shadowing-thumbnail" class="grid gap-2 text-sm font-medium"
+            >{{ t('adminShadowing.thumbnail') }}
+            <input
+              id="shadowing-thumbnail"
+              [placeholder]="t('inputHints.shadowing.thumbnail')"
+              name="thumbnail"
+              class="field-control w-full"
+              [(ngModel)]="draft.thumbnailUrl"
+              maxlength="500"
+              inputmode="url"
+          /></label>
+          @if (draft.audioUrl) {
+            <audio
+              controls
+              preload="none"
+              [src]="asset(draft.audioUrl)"
+              class="w-full"
+              [attr.aria-label]="t('adminShadowing.audio')"
+            ></audio>
+          }
+          <div class="flex items-center justify-between gap-3">
+            <h2 class="text-lg font-semibold">{{ t('adminShadowing.sentences') }}</h2>
+            <button
+              pButton
+              type="button"
+              [outlined]="true"
+              size="small"
+              [disabled]="draft.sentences.length >= 500"
+              (click)="addSentence()"
+            >
+              {{ t('adminShadowing.addSentence') }}
+            </button>
+          </div>
+          <ol class="space-y-4">
+            @for (sentence of draft.sentences; track sentence; let i = $index) {
+              <li class="space-y-3 rounded-xl border border-[var(--hairline)] p-4">
+                <div class="flex items-center justify-between gap-3">
+                  <h3 class="text-sm font-semibold tabular-nums">
+                    {{ t('adminShadowing.sentenceLabel', { count: i + 1 }) }}
+                  </h3>
+                  <button
+                    type="button"
+                    class="btn-table"
+                    (click)="removeSentence(i)"
+                    [attr.aria-label]="t('adminShadowing.removeSentence', { count: i + 1 })"
+                  >
+                    <app-stroke-icon name="x" iconClass="h-4 w-4" />
+                  </button>
+                </div>
+                <div class="grid grid-cols-2 gap-4">
+                  <label [for]="'sentence-start-' + i" class="grid gap-2 text-sm"
+                    >{{ t('adminShadowing.start') }}
+                    <input
+                      [id]="'sentence-start-' + i"
+                      [placeholder]="t('inputHints.shadowing.start')"
+                      [name]="'start-' + i"
+                      type="number"
+                      min="0"
+                      max="86400"
+                      step="0.01"
+                      [(ngModel)]="sentence.startTime"
+                      class="field-control w-full min-w-0 tabular-nums"
+                      required
+                  /></label>
+                  <label [for]="'sentence-end-' + i" class="grid gap-2 text-sm"
+                    >{{ t('adminShadowing.end') }}
+                    <input
+                      [id]="'sentence-end-' + i"
+                      [placeholder]="t('inputHints.shadowing.end')"
+                      [name]="'end-' + i"
+                      type="number"
+                      min="0"
+                      max="86400"
+                      step="0.01"
+                      [(ngModel)]="sentence.endTime"
+                      class="field-control w-full min-w-0 tabular-nums"
+                      required
+                  /></label>
+                </div>
+                <label [for]="'sentence-text-' + i" class="grid gap-2 text-sm"
+                  >{{ t('adminShadowing.transcript') }}
+                  <textarea
+                    [id]="'sentence-text-' + i"
+                    [placeholder]="t('inputHints.shadowing.transcript')"
+                    [name]="'text-' + i"
+                    [(ngModel)]="sentence.transcript"
+                    rows="2"
+                    maxlength="2000"
+                    class="field-control w-full"
+                    required
+                  ></textarea>
+                </label>
+                @if (!validSentence(sentence)) {
+                  <p class="text-xs text-[var(--color-danger-600)]">
+                    {{ t('adminShadowing.sentenceInvalid') }}
+                  </p>
+                }
+              </li>
+            }
+          </ol>
+        </fieldset>
+        <div class="flex flex-wrap justify-end gap-2 border-t border-[var(--hairline)] pt-4">
+          <button pButton type="button" [outlined]="true" [disabled]="busy()" (click)="close()">
+            {{ t('common.close') }}
+          </button>
+          @if (!readOnly()) {
+            <button pButton type="submit" [disabled]="busy() || reloadRequired() || !validDraft()">
+              {{ t('admin.common.save') }}
+            </button>
+          }
+        </div>
+      </form>
+    }
+  </p-dialog>
+  <p-dialog
+    [visible]="!!statusTarget()"
+    (visibleChange)="!busy() && !$event && statusTarget.set(null)"
+    (onHide)="restoreFocus()"
+    [modal]="true"
+    [blockScroll]="true"
+    [closeOnEscape]="false"
+    [closeAriaLabel]="t('common.close')"
+    [closable]="!busy()"
+    [draggable]="false"
+    [resizable]="false"
+    [header]="t('adminShadowing.statusTitle')"
+    [style]="{ width: '30rem', maxWidth: 'calc(100vw - 2rem)' }"
+  >
+    @if (statusTarget(); as target) {
+      <p class="text-sm font-semibold">{{ target.lesson.title }}</p>
+      <p class="mt-3 text-sm leading-6 text-[var(--color-on-surface-muted)]">
+        {{ t('adminShadowing.statusHint', { status: t(statusKey(target.next)) }) }}
+      </p>
+      @if (error(); as message) {
+        <p-message severity="error" role="alert">{{ t(message) }}</p-message>
+      }
+      <div class="mt-6 flex justify-end gap-2">
+        <button
+          pButton
+          type="button"
+          [outlined]="true"
+          [disabled]="busy()"
+          (click)="statusTarget.set(null)"
+        >
+          {{ t('common.cancel') }}
+        </button>
+        <button
+          pButton
+          type="button"
+          [disabled]="busy() || statusReloadRequired()"
+          (click)="confirmStatus()"
+        >
+          {{ t('admin.common.confirm') }}
+        </button>
+      </div>
+    }
+  </p-dialog>
+</section>

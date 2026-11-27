@@ -1,0 +1,51 @@
+/** Original, app-owned illustrations shared by the editor and downloadable import examples. */
+export const WORDLIST_EXAMPLES = [
+  {
+    word: 'serendipity',
+    meaning: 'sự tình cờ may mắn',
+    pronunciation: '/ˌser.ənˈdɪp.ə.ti/',
+    partOfSpeech: 'noun',
+    contextSentence: 'Finding this book was pure serendipity.',
+    note: 'Từ vựng nâng cao',
+  },
+  {
+    word: 'resilient',
+    meaning: 'kiên cường, phục hồi nhanh',
+    pronunciation: '/rɪˈzɪl.jənt/',
+    partOfSpeech: 'adjective',
+    contextSentence: 'She remained resilient in the face of difficulties.',
+    note: 'Miêu tả tính cách',
+  },
+  {
+    word: 'eloquent',
+    meaning: 'hùng hồn, lưu loát',
+    pronunciation: '/ˈel.ə.kwənt/',
+    partOfSpeech: 'adjective',
+    contextSentence: 'An eloquent speaker won the entire audience over.',
+    note: 'Phong cách nói',
+  },
+  {
+    word: 'ephemeral',
+    meaning: 'phù du, chóng tàn',
+    pronunciation: '/ɪˈfem.ər.əl/',
+    partOfSpeech: 'adjective',
+    contextSentence: 'Fame in the digital age is often ephemeral.',
+    note: 'Từ vựng văn học',
+  },
+  {
+    word: 'meticulous',
+    meaning: 'tỉ mỉ, kỹ lưỡng',
+    pronunciation: '/məˈtɪk.jə.ləs/',
+    partOfSpeech: 'adjective',
+    contextSentence: 'He is meticulous about his work.',
+    note: 'Tác phong làm việc',
+  },
+  {
+    word: 'ubiquitous',
+    meaning: 'có mặt khắp nơi, phổ biến',
+    pronunciation: '/juːˈbɪk.wə.təs/',
+    partOfSpeech: 'adjective',
+    contextSentence: 'Smartphones have become ubiquitous.',
+    note: 'Tính phổ biến',
+  },
+].map((example) => ({ ...example, imageUrl: `/wordlist/examples/${example.word}.webp` }));

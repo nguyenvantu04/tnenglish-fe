@@ -131,6 +131,11 @@ export interface CreateSessionBody {
   seed: number;
 }
 
+export interface SessionAvailabilityDto {
+  counts: Record<CreateSessionBody['mode'], number>;
+  maxSessionWords: number;
+}
+
 export interface SessionActionBody {
   clientEventId: string;
   occurrenceId: string;

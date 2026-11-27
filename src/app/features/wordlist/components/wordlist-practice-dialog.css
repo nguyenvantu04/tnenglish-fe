@@ -1,0 +1,16 @@
+:host {
+  --practice-width: 48rem;
+  --practice-max-width: calc(100vw - 2rem);
+  --practice-height: auto;
+  --practice-max-height: calc(100dvh - 2rem);
+  --practice-radius: var(--radius-token);
+}
+@media (width < 640px), (height < 640px) {
+  :host {
+    --practice-width: 100vw;
+    --practice-max-width: 100vw;
+    --practice-height: 100dvh;
+    --practice-max-height: 100dvh;
+    --practice-radius: 0;
+  }
+}

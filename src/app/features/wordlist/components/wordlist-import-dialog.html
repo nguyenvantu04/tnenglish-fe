@@ -1,0 +1,309 @@
+<p-dialog
+  *transloco="let t"
+  [visible]="visible()"
+  (visibleChange)="!$event && close()"
+  [modal]="true"
+  [draggable]="false"
+  [resizable]="false"
+  [blockScroll]="true"
+  [focusTrap]="true"
+  [dismissableMask]="false"
+  [closable]="!importing()"
+  [closeOnEscape]="false"
+  [closeAriaLabel]="t('wordlist.actions.cancel')"
+  [motionOptions]="{ disabled: true }"
+  [maskMotionOptions]="{ disabled: true }"
+  styleClass="wordlist-dialog"
+  [style]="{ width: '64rem', maxWidth: 'calc(100vw - 2rem)', borderRadius: 'var(--radius-token)' }"
+  [pt]="{
+    root: { 'aria-labelledby': 'wordlist-import-title' },
+    content: { style: { overflowY: 'auto', maxHeight: 'calc(90dvh - 10rem)' } },
+  }"
+>
+  <ng-template #header>
+    <div class="min-w-0 pr-4">
+      <h2 id="wordlist-import-title" class="font-display text-xl font-bold">
+        {{ t('wordlist.import.title') }}
+      </h2>
+      <p class="mt-1 text-sm text-[var(--color-on-surface-muted)]">
+        {{ t('wordlist.import.subtitle') }}
+      </p>
+    </div>
+  </ng-template>
+  <div class="min-w-0 space-y-6 pt-1">
+    <div class="rounded-[12px] border border-[var(--hairline)] bg-[var(--color-surface)] p-4">
+      <label for="wli-target" class="mb-2 block text-sm font-semibold">{{
+        t('wordlist.editor.destination')
+      }}</label>
+      <ng-select
+        #targetSelect
+        labelForId="wli-target"
+        [keyDownFn]="selectKey"
+        [ngModel]="targetSetId()"
+        (ngModelChange)="targetSetId.set($event)"
+        [placeholder]="t('wordlist.editor.noSet')"
+        [clearable]="false"
+        [disabled]="importing()"
+      >
+        <ng-option [value]="null">{{ t('wordlist.editor.noSet') }}</ng-option>
+        @for (set of sets(); track set.id) {
+          <ng-option [value]="set.id">{{ set.name }}</ng-option>
+        }
+      </ng-select>
+      <p class="mt-2 text-xs text-[var(--color-on-surface-muted)]">
+        {{ t('wordlist.editor.destinationHint') }}
+      </p>
+    </div>
+    <input
+      #fileInputEl
+      type="file"
+      class="hidden"
+      accept=".xlsx,.xls,.csv"
+      (change)="onFileSelected($event)"
+    />
+    @if (step() === 'upload') {
+      <div class="grid gap-6 lg:grid-cols-2">
+        <section class="min-w-0 space-y-4" aria-labelledby="wli-template">
+          <div>
+            <h3 id="wli-template" class="text-base font-semibold">
+              {{ t('wordlist.import.prepare') }}
+            </h3>
+            <p class="mt-2 text-sm text-[var(--color-on-surface-muted)]">
+              {{ t('wordlist.import.templateHint') }}
+            </p>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button
+              pButton
+              type="button"
+              severity="secondary"
+              [outlined]="true"
+              (click)="downloadTemplate('xlsx')"
+            >
+              {{ t('wordlist.import.downloadXlsx') }}
+            </button>
+            <button
+              pButton
+              type="button"
+              severity="secondary"
+              [outlined]="true"
+              (click)="downloadTemplate('csv')"
+            >
+              {{ t('wordlist.import.downloadCsv') }}
+            </button>
+          </div>
+          <p class="text-xs leading-relaxed text-[var(--color-on-surface-muted)]">
+            {{ t('wordlist.import.templateGuide') }}
+          </p>
+          <dl
+            class="divide-y divide-[var(--hairline)] rounded-[12px] border border-[var(--hairline)] px-3"
+          >
+            @for (col of columns; track col.key) {
+              <div class="flex items-center justify-between gap-3 py-2 text-xs">
+                <dt class="font-semibold">
+                  {{ col.header }}
+                  @if (col.required) {
+                    <span class="text-[var(--color-brand-600)]">*</span>
+                  }
+                </dt>
+                <dd class="text-[var(--color-on-surface-muted)] tabular-nums">
+                  {{ t('wordlist.import.charLimit', { count: col.limit }) }}
+                </dd>
+              </div>
+            }
+          </dl>
+        </section>
+        <section
+          class="dropzone flex min-w-0 flex-col items-center justify-center rounded-2xl border-2 border-dashed border-[var(--color-outline)] p-6 text-center"
+          [class.bg-[var(--color-brand-50)]]="isDragging()"
+          (dragover)="onDragOver($event)"
+          (dragleave)="onDragLeave($event)"
+          (drop)="onDrop($event)"
+          aria-labelledby="wli-upload"
+        >
+          <span
+            class="grid h-14 w-14 place-items-center rounded-2xl bg-[var(--color-brand-50)] text-[var(--color-brand-600)]"
+            ><app-stroke-icon name="upload" iconClass="h-7 w-7"
+          /></span>
+          <h3 id="wli-upload" class="mt-4 text-base font-semibold">
+            {{ t('wordlist.import.dragTitle') }}
+          </h3>
+          <p class="mt-2 text-xs text-[var(--color-on-surface-muted)]">
+            {{ t('wordlist.import.dragSubtitle') }}
+          </p>
+          <button pButton type="button" class="mt-6" (click)="triggerFileInput()">
+            {{ t('wordlist.import.browseBtn') }}
+          </button>
+          <p class="mt-4 text-xs text-[var(--color-on-surface-muted)]">
+            {{ t('wordlist.import.uploadLimits') }}
+          </p>
+        </section>
+      </div>
+    }
+    @if (parseError()) {
+      <p class="banner-error" role="alert">{{ parseError() }}</p>
+    }
+    @if (step() === 'parsing' || step() === 'importing') {
+      <div class="flex flex-col items-center gap-3 py-12" aria-busy="true" role="status">
+        <app-stroke-icon
+          name="refresh"
+          iconClass="h-8 w-8 animate-spin text-[var(--color-brand-600)]"
+        />
+        <p class="text-sm font-semibold">
+          {{
+            t(
+              step() === 'parsing' ? 'wordlist.import.parsingText' : 'wordlist.import.importingText'
+            )
+          }}
+        </p>
+      </div>
+    }
+    @if (step() === 'preview' && parsedData(); as data) {
+      <section class="min-w-0 space-y-4" aria-labelledby="wli-preview">
+        <div class="flex flex-wrap items-start justify-between gap-3">
+          <div class="min-w-0">
+            <h3 id="wli-preview" class="text-base font-semibold">
+              {{ t('wordlist.import.review') }}
+            </h3>
+            <p class="mt-1 break-all text-xs text-[var(--color-on-surface-muted)]">
+              {{ data.fileName }}
+            </p>
+          </div>
+          <div class="flex flex-wrap gap-2 text-xs font-semibold tabular-nums" role="status">
+            <span class="rounded-full bg-[var(--color-surface-muted)] px-3 py-1">{{
+              t('wordlist.import.totalRows', { count: data.totalRows })
+            }}</span>
+            <span
+              class="rounded-full bg-[var(--color-success-50)] px-3 py-1 text-[var(--color-success-700)]"
+              >{{ t('wordlist.import.validRows', { count: data.validRows.length }) }}</span
+            >
+            @if (data.invalidCount) {
+              <span
+                class="rounded-full bg-[var(--color-danger-50)] px-3 py-1 text-[var(--color-danger-600)]"
+                >{{ t('wordlist.import.invalidRows', { count: data.invalidCount }) }}</span
+              >
+            }
+          </div>
+        </div>
+        <p class="text-xs leading-relaxed text-[var(--color-on-surface-muted)]">
+          {{ t('wordlist.import.mergeHint') }}
+        </p>
+        @if (data.invalidCount) {
+          <p class="banner-warning" role="status">{{ t('wordlist.import.invalidHint') }}</p>
+        }
+        @if (missingMeanings()) {
+          <p class="banner-warning" role="status">
+            {{ t('wordlist.import.missingMeanings', { count: missingMeanings() }) }}
+          </p>
+        }
+        <ul class="max-h-96 space-y-3 overflow-y-auto p-1">
+          @for (row of data.parsedRows.slice(0, 50); track row.rowNumber) {
+            <li
+              class="rounded-[12px] border border-[var(--hairline)] p-4"
+              [class.bg-[var(--color-danger-50)]]="!row.valid"
+            >
+              <div class="flex items-start gap-3">
+                @if (wordImage(row.imageUrl); as image) {
+                  @if (!failedImages().has(row.rowNumber)) {
+                    <img
+                      [src]="image"
+                      [alt]="t('wordlist.images.wordAlt', { word: row.word })"
+                      referrerpolicy="no-referrer"
+                      class="h-16 w-16 shrink-0 rounded-lg bg-[var(--color-surface-muted)] object-contain"
+                      (error)="imageFailed(row.rowNumber)"
+                    />
+                  }
+                }
+                <div class="min-w-0 flex-1">
+                  <div class="flex flex-wrap items-center justify-between gap-2">
+                    <h4 class="break-words text-base font-semibold">
+                      {{ row.word || t('wordlist.import.emptyWord') }}
+                    </h4>
+                    <span class="text-xs text-[var(--color-on-surface-muted)] tabular-nums">{{
+                      t('wordlist.import.row', { count: row.rowNumber })
+                    }}</span>
+                  </div>
+                  <p class="mt-1 break-words text-sm">
+                    {{ row.meaning || t('wordlist.import.noMeaning') }}
+                  </p>
+                  @if (row.pronunciation || row.partOfSpeech) {
+                    <p class="mt-1 break-words text-xs text-[var(--color-on-surface-muted)]">
+                      <span class="font-ipa">{{ row.pronunciation }}</span> {{ row.partOfSpeech }}
+                    </p>
+                  }
+                  @if (row.contextSentence) {
+                    <p class="mt-2 break-words text-sm italic">{{ row.contextSentence }}</p>
+                  }
+                  @if (row.note) {
+                    <p class="mt-2 break-words text-xs text-[var(--color-on-surface-muted)]">
+                      {{ t('wordlist.editor.privateNote') }}: {{ row.note }}
+                    </p>
+                  }
+                  @if (row.imageUrl) {
+                    <p class="mt-2 break-all text-xs text-[var(--color-on-surface-muted)]">
+                      {{ t('wordlist.images.title') }}: {{ row.imageUrl }}
+                    </p>
+                  }
+                  @if (failedImages().has(row.rowNumber)) {
+                    <p class="mt-2 text-xs text-[var(--color-warning-700)]">
+                      {{ t('wordlist.images.previewError') }}
+                    </p>
+                  }
+                  <p
+                    class="mt-2 flex items-center gap-1 text-xs font-semibold"
+                    [class.text-[var(--color-success-700)]]="row.valid"
+                    [class.text-[var(--color-danger-600)]]="!row.valid"
+                  >
+                    <app-stroke-icon [name]="row.valid ? 'check' : 'x'" iconClass="h-4 w-4" />{{
+                      row.valid ? t('wordlist.import.valid') : t(row.errorReason!)
+                    }}
+                  </p>
+                </div>
+              </div>
+            </li>
+          }
+        </ul>
+        @if (previewLimited()) {
+          <p class="text-center text-xs text-[var(--color-on-surface-muted)]">
+            {{ t('wordlist.import.previewLimited', { total: data.totalRows }) }}
+          </p>
+        }
+      </section>
+    }
+  </div>
+  <ng-template #footer>
+    <div class="flex w-full flex-wrap justify-between gap-3 border-t border-[var(--hairline)] pt-4">
+      <button
+        pButton
+        type="button"
+        severity="secondary"
+        [outlined]="true"
+        [disabled]="importing()"
+        (click)="close()"
+      >
+        {{ t('wordlist.actions.cancel') }}
+      </button>
+      @if (step() === 'preview') {
+        <div class="flex flex-wrap gap-2">
+          <button
+            pButton
+            type="button"
+            severity="secondary"
+            [outlined]="true"
+            (click)="chooseAnotherFile()"
+          >
+            {{ t('wordlist.import.chooseAnother') }}</button
+          ><button
+            pButton
+            type="button"
+            [disabled]="!parsedData()?.validRows?.length || importing()"
+            [loading]="importing()"
+            (click)="confirmImport()"
+          >
+            {{ t('wordlist.import.confirmBtn', { count: parsedData()?.validRows?.length ?? 0 }) }}
+          </button>
+        </div>
+      }
+    </div>
+  </ng-template>
+</p-dialog>

@@ -2,13 +2,14 @@
   <header class="rise flex flex-wrap items-start justify-between gap-4">
     <div class="max-w-3xl">
       <h1 class="font-display text-3xl font-semibold text-[var(--color-on-surface)]">
-        {{ t('adminTopics.title') }}
+        {{ t(titleKey) }}
       </h1>
       <p class="mt-2 text-sm leading-6 text-[var(--color-on-surface-muted)]">
-        {{ t('adminTopics.description') }}
+        {{ t(descriptionKey) }}
       </p>
     </div>
     <button
+      id="module-category-create"
       type="button"
       [disabled]="busy()"
       (click)="open()"
@@ -24,9 +25,7 @@
   }
 
   <form (ngSubmit)="load()" class="flex flex-wrap items-center gap-2">
-    <div
-      class="field isolate relative flex min-h-10 w-72 sm:w-80 items-center gap-2 rounded-xl border border-[var(--color-outline)] bg-[var(--color-surface-bright)] px-3 py-1.5 focus-within:border-[var(--color-brand-500)] focus-within:ring-2 focus-within:ring-[var(--color-brand-500)]/20 transition-all"
-    >
+    <div class="field isolate relative flex min-h-10 w-full sm:w-80 items-center gap-2 px-3 py-1.5">
       <app-stroke-icon
         name="search"
         iconClass="h-4 w-4 shrink-0 text-[var(--color-on-surface-muted)]"
@@ -35,6 +34,8 @@
         id="topic-search"
         name="keyword"
         type="text"
+        [attr.aria-label]="t('adminTopics.search')"
+        [disabled]="busy()"
         [(ngModel)]="keyword"
         maxlength="100"
         [placeholder]="t('adminTopics.search')"
@@ -73,7 +74,7 @@
     } @else if (listFailed()) {
       <div class="flex flex-col items-center justify-center py-16 text-center">
         <p class="text-sm text-[var(--color-danger-600)]">{{ t('adminTopics.loadError') }}</p>
-        <button type="button" class="btn mt-3" (click)="load()">
+        <button type="button" class="btn-secondary mt-3" (click)="load()">
           {{ t('adminTopics.reload') }}
         </button>
       </div>
@@ -104,7 +105,7 @@
         <table class="w-full min-w-[700px] text-left text-sm">
           <caption class="sr-only">
             {{
-              t('adminTopics.title')
+              t(titleKey)
             }}
           </caption>
           <thead
@@ -162,7 +163,7 @@
                   <div class="flex justify-end items-center gap-2">
                     <button
                       type="button"
-                      class="inline-flex min-h-8 items-center rounded-lg px-2.5 text-xs font-semibold text-[var(--color-brand-600)] hover:bg-[var(--color-brand-50)] transition-colors disabled:opacity-50"
+                      class="btn-secondary btn-secondary-compact"
                       [disabled]="busy()"
                       (click)="open(topic)"
                     >
@@ -170,7 +171,7 @@
                     </button>
                     <button
                       type="button"
-                      class="inline-flex min-h-8 items-center rounded-lg border border-[var(--hairline-strong)] bg-[var(--color-surface-bright)] px-2.5 text-xs font-medium text-[var(--color-on-surface)] hover:bg-[var(--color-surface-muted)] transition-colors disabled:opacity-50"
+                      class="btn-secondary btn-secondary-compact"
                       [disabled]="busy()"
                       (click)="toggle(topic)"
                     >
@@ -200,6 +201,8 @@
     (visibleChange)="!busy() && showEditor.set($event)"
     [modal]="true"
     [blockScroll]="true"
+    [closeAriaLabel]="t('common.close')"
+    [closeOnEscape]="false"
     [closable]="!busy()"
     [draggable]="false"
     [resizable]="false"
@@ -245,6 +248,7 @@
         }}<input
           pInputText
           id="topic-name-en"
+          [placeholder]="t('inputHints.topicNameEn')"
           name="nameEn"
           [(ngModel)]="nameEn"
           maxlength="100"
@@ -275,10 +279,51 @@
           (click)="showEditor.set(false)"
         >
           {{ t('adminTopics.cancel') }}</button
-        ><button pButton type="submit" [disabled]="busy()">
+        ><button pButton type="submit" [disabled]="busy() || reloadRequired() || !name.trim()">
           {{ t('adminTopics.save') }}
         </button>
       </div>
     </form>
+  </p-dialog>
+  <p-dialog
+    [visible]="!!statusTarget()"
+    (visibleChange)="!busy() && !$event && statusTarget.set(null)"
+    (onHide)="restoreEditorFocus()"
+    [modal]="true"
+    [blockScroll]="true"
+    [closeAriaLabel]="t('common.close')"
+    [closeOnEscape]="false"
+    [closable]="!busy()"
+    [draggable]="false"
+    [resizable]="false"
+    [header]="t(statusTarget()?.active ? 'adminTopics.retire' : 'adminTopics.reactivate')"
+    [style]="{ width: '28rem', maxWidth: 'calc(100vw - 2rem)' }"
+  >
+    <p class="text-sm font-semibold text-[var(--color-on-surface)]">{{ statusTarget()?.name }}</p>
+    <p class="mt-3 text-sm leading-6 text-[var(--color-on-surface-muted)]">
+      {{ t('adminModules.statusHint') }}
+    </p>
+    @if (error(); as message) {
+      <p-message severity="error" role="alert">{{ t(message) }}</p-message>
+    }
+    <div class="mt-6 flex justify-end gap-2">
+      <button
+        pButton
+        type="button"
+        [outlined]="true"
+        [disabled]="busy()"
+        (click)="statusTarget.set(null)"
+      >
+        {{ t('common.cancel') }}
+      </button>
+      <button
+        pButton
+        type="button"
+        [disabled]="busy() || statusReloadRequired()"
+        (click)="confirmStatus()"
+      >
+        {{ t('admin.common.confirm') }}
+      </button>
+    </div>
   </p-dialog>
 </section>

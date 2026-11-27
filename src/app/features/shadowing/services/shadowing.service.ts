@@ -3,6 +3,8 @@ import { inject, Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 import { ApiResponse } from '../../../core/dto/api-response.dto';
 import { API_CONFIG } from '../../../core/config/api.config';
+import { PageResponse } from '../../../core/dto/page-response.dto';
+import { DictationLessonResponse } from '../../dictation/dto/dictation-lesson.dto';
 import {
   ShadowingAttempt,
   ShadowingLessonContent,
@@ -12,20 +14,26 @@ import {
 
 /**
  * Gọi microservice shadowing-service (qua gateway, route /shadowing/**)
- * và endpoint đọc nội dung dictation cho shadowing (api).
+ * Đọc bài học và transcript từ kho Shadowing riêng; không gọi catalog Dictation.
  */
 @Injectable({ providedIn: 'root' })
 export class ShadowingService {
   private readonly http = inject(HttpClient);
   private readonly base = `${API_CONFIG.baseUrl}/shadowing`;
-  private readonly dictationBase = `${API_CONFIG.baseUrl}/dictation-lessons`;
+  getAll(params: { page: number; size: number; topicId: number | null }) {
+    let query = new HttpParams().set('page', params.page).set('size', params.size);
+    if (params.topicId) query = query.set('topicId', params.topicId);
+    return this.http.get<ApiResponse<PageResponse<DictationLessonResponse>>>(
+      `${this.base}/lessons`,
+      { params: query },
+    );
+  }
 
   /** Bài học PUBLISHED kèm transcript + mốc từ HIỆN ĐẦY ĐỦ (chế độ shadowing). */
   getShadowingContent(lessonId: number): Observable<ApiResponse<ShadowingLessonContent>> {
-    return this.http.get<ApiResponse<ShadowingLessonContent>>(
-      `${this.dictationBase}/${lessonId}/shadowing-content`,
-      { withCredentials: API_CONFIG.withCredentials },
-    );
+    return this.http.get<ApiResponse<ShadowingLessonContent>>(`${this.base}/lessons/${lessonId}`, {
+      withCredentials: API_CONFIG.withCredentials,
+    });
   }
 
   getScoringOptions(): Observable<ApiResponse<ShadowingScoringOptions>> {

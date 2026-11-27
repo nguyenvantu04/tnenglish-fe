@@ -21,14 +21,14 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ApiResponse } from '../../../../core/dto/api-response.dto';
 
 import { HomeSidebarComponent } from '../../../home/components/home-sidebar/home-sidebar';
-import { DictationService } from '../../../dictation/services/dictation.service';
+import { ShadowingService } from '../../services/shadowing.service';
 import { DictationLessonResponse } from '../../../dictation/dto/dictation-lesson.dto';
 import { PageResponse } from '../../../../core/dto/page-response.dto';
 import { API_CONFIG } from '../../../../core/config/api.config';
 import { StrokeIcon } from '../../../../shared/components/stroke-icon/stroke-icon';
 import { PaginationComponent } from '../../../../shared/components/pagination/pagination';
 
-/** Danh sách bài luyện shadowing — dùng lại nội dung bài dictation đã publish. */
+/** Shadowing owns its published lesson catalog independently of Dictation. */
 @Component({
   selector: 'app-shadowing-list-page',
   standalone: true,
@@ -48,7 +48,7 @@ import { PaginationComponent } from '../../../../shared/components/pagination/pa
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ShadowingListPageComponent {
-  private readonly dictationService = inject(DictationService);
+  private readonly dictationService = inject(ShadowingService);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
   private request = 0;
@@ -175,6 +175,8 @@ export class ShadowingListPageComponent {
   getFullAssetUrl(relativePath: string | null): string {
     if (!relativePath) return '';
     if (relativePath.startsWith('http')) return relativePath;
+    if (relativePath.startsWith('/shadowing/catalog-media/'))
+      return `${API_CONFIG.baseUrl}${relativePath}`;
     const cleanPath = relativePath.replace(/\\/g, '/').replace(/^uploads\//i, '');
     return `${API_CONFIG.baseUrl}/uploads/${cleanPath}`;
   }

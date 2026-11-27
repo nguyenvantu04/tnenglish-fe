@@ -117,7 +117,8 @@
                 ><div class="flex flex-wrap justify-end gap-2">
                   <button
                     pButton
-                    [text]="true"
+                    severity="secondary"
+                    [outlined]="true"
                     size="small"
                     type="button"
                     (click)="openHowTo(game.kind)"
@@ -243,7 +244,8 @@
                 ><div class="flex flex-wrap justify-end gap-2">
                   <button
                     pButton
-                    [text]="true"
+                    severity="secondary"
+                    [outlined]="true"
                     size="small"
                     type="button"
                     (click)="openHowTo(game.kind)"
@@ -569,7 +571,7 @@
           <div class="mt-6 flex flex-wrap justify-end gap-2 border-t border-[var(--hairline)] pt-4">
             <button
               type="button"
-              class="relative h-8 rounded-lg px-3 text-sm font-semibold text-[var(--color-on-surface-muted)] before:absolute before:-inset-2 before:content-['']"
+              class="btn-secondary btn-secondary-compact"
               (click)="closeHowTo()"
             >
               {{ t('vocabNext.games.closeGuide') }}
@@ -804,7 +806,7 @@
         <div class="mt-5 flex flex-wrap items-center justify-center gap-3 text-sm font-semibold">
           <button
             type="button"
-            class="relative h-8 px-2 text-[var(--color-brand-700)] before:absolute before:-inset-2 before:content-['']"
+            class="btn-secondary btn-secondary-compact"
             (click)="openShooterHowTo()"
           >
             {{ t('vocabNext.games.howToPlay') }}
@@ -812,7 +814,7 @@
           <span class="text-[var(--color-outline)]" aria-hidden="true">·</span>
           <button
             type="button"
-            class="relative h-8 px-2 text-[var(--color-on-surface-muted)] before:absolute before:-inset-2 before:content-['']"
+            class="btn-secondary btn-secondary-compact"
             (click)="openShooterSettings()"
           >
             {{ t('vocabNext.games.shooter.customizeTitle') }}

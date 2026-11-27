@@ -152,6 +152,7 @@
               >
               <input
                 id="profile-name"
+                [placeholder]="t('inputHints.displayName')"
                 type="text"
                 autocomplete="name"
                 required
@@ -206,6 +207,7 @@
               >
               <input
                 id="profile-goal"
+                [placeholder]="t('inputHints.dailyMinutes')"
                 type="number"
                 min="0"
                 [ngModel]="draft().dailyGoalMinutes"

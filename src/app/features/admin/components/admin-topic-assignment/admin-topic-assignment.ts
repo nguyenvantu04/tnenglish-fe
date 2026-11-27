@@ -7,6 +7,7 @@ import {
   output,
   signal,
   effect,
+  untracked,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
@@ -16,7 +17,8 @@ import { ButtonModule } from 'primeng/button';
 import { CheckboxModule } from 'primeng/checkbox';
 import { RadioButtonModule } from 'primeng/radiobutton';
 import { MessageModule } from 'primeng/message';
-import { Observable, forkJoin } from 'rxjs';
+import { Observable, Subscription, forkJoin, timeout } from 'rxjs';
+import { AuthService } from '../../../../core/services/auth.service';
 import {
   AdminTopic,
   AdminTopicsApi,
@@ -52,7 +54,7 @@ import {
           </p>
         </div>
         <a
-          routerLink="/admin/topics"
+          [routerLink]="'/admin/' + module() + '/categories'"
           class="text-sm font-semibold text-[var(--color-brand-600)] underline underline-offset-4"
           >{{ t('adminTopics.manage') }}</a
         >
@@ -150,6 +152,9 @@ export class AdminTopicAssignment {
   readonly changed = output<void>();
   private readonly api = inject(AdminTopicsApi);
   private readonly destroy = inject(DestroyRef);
+  private readonly auth = inject(AuthService);
+  private read?: Subscription;
+  private write?: Subscription;
   readonly options = signal<AdminTopic[]>([]);
   readonly assignment = signal<CollectionTopicAssignment | LessonTopicAssignment | null>(null);
   readonly loading = signal(true);
@@ -164,28 +169,39 @@ export class AdminTopicAssignment {
     effect(() => {
       this.id();
       this.module();
-      this.load();
+      this.auth.authRevision();
+      untracked(() => {
+        this.write?.unsubscribe();
+        this.busy.set(false);
+        this.options.set([]);
+        this.selected = [];
+        this.single = null;
+        this.load();
+      });
     });
   }
   load() {
-    const request = ++this.request;
+    if (this.busy()) return;
+    const request = ++this.request,
+      revision = this.auth.authRevision();
+    this.read?.unsubscribe();
     this.loading.set(true);
     this.error.set(null);
     this.saved.set(false);
     this.blocked.set(false);
     this.assignment.set(null);
     // Fetch every page so existing/retired links are not silently lost beyond the first 200 topics.
-    forkJoin({
-      topics: this.api.all(),
+    this.read = forkJoin({
+      topics: this.api.all(this.module()),
       assignment:
         this.module() === 'vocabulary'
           ? this.api.collection(this.id())
           : this.api.lesson(this.id()),
     })
-      .pipe(takeUntilDestroyed(this.destroy))
+      .pipe(timeout(15000), takeUntilDestroyed(this.destroy))
       .subscribe({
         next: ({ topics, assignment }) => {
-          if (request !== this.request) return;
+          if (request !== this.request || revision !== this.auth.authRevision()) return;
           this.assignment.set(assignment);
           this.selected = 'topicIds' in assignment ? [...assignment.topicIds] : [];
           this.single = 'topicId' in assignment ? assignment.topicId : null;
@@ -195,7 +211,7 @@ export class AdminTopicAssignment {
           this.loading.set(false);
         },
         error: () => {
-          if (request === this.request) {
+          if (request === this.request && revision === this.auth.authRevision()) {
             this.loading.set(false);
             this.error.set('adminTopics.loadError');
           }
@@ -205,6 +221,8 @@ export class AdminTopicAssignment {
   save() {
     const current = this.assignment();
     if (!current || this.busy() || this.blocked()) return;
+    const request = this.request,
+      revision = this.auth.authRevision();
     this.busy.set(true);
     this.error.set(null);
     this.saved.set(false);
@@ -212,14 +230,16 @@ export class AdminTopicAssignment {
       'topicIds' in current
         ? this.api.saveCollection(current, this.selected)
         : this.api.saveLesson(current, this.single);
-    operation.pipe(takeUntilDestroyed(this.destroy)).subscribe({
+    this.write = operation.pipe(timeout(15000), takeUntilDestroyed(this.destroy)).subscribe({
       next: (updated) => {
+        if (request !== this.request || revision !== this.auth.authRevision()) return;
         this.assignment.set(updated);
         this.busy.set(false);
         this.saved.set(true);
         this.changed.emit();
       },
       error: (e) => {
+        if (request !== this.request || revision !== this.auth.authRevision()) return;
         this.busy.set(false);
         this.blocked.set(e.status === 409);
         this.error.set(e.status === 409 ? 'adminTopics.conflict' : 'adminTopics.assignmentError');

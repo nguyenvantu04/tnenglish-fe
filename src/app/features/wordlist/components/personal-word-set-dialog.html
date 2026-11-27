@@ -1,0 +1,251 @@
+<p-dialog
+  *transloco="let t"
+  [visible]="!!mode()"
+  (visibleChange)="!$event && close()"
+  (onShow)="shown()"
+  [modal]="true"
+  [draggable]="false"
+  [resizable]="false"
+  [blockScroll]="true"
+  [focusTrap]="true"
+  [closable]="!busy()"
+  [closeOnEscape]="false"
+  [dismissableMask]="false"
+  [closeAriaLabel]="t('wordlist.actions.cancel')"
+  [header]="t('wordlist.sets.dialog.' + (mode() ?? 'create'))"
+  [style]="{ width: '32rem', maxWidth: 'calc(100vw - 2rem)', borderRadius: 'var(--radius-token)' }"
+  [pt]="{ content: { style: { overflowY: 'auto', maxHeight: 'calc(100dvh - 12rem)' } } }"
+>
+  <div class="space-y-4 pt-1">
+    @if (error(); as key) {
+      <p class="banner-error" role="alert">{{ t(key) }}</p>
+    }
+    @if (mode() === 'create' || mode() === 'edit') {
+      <form class="space-y-4" (ngSubmit)="submit()">
+        <p class="text-sm leading-relaxed text-[var(--color-on-surface-muted)]">
+          {{ t('wordlist.workspace.createIntro') }}
+        </p>
+        <div>
+          <label for="personal-set-name" class="mb-1 block text-sm font-medium">{{
+            t('wordlist.sets.name')
+          }}</label>
+          <input
+            #nameInput
+            id="personal-set-name"
+            class="field-control w-full"
+            name="setName"
+            maxlength="100"
+            required
+            [placeholder]="t('wordlist.workspace.namePlaceholder')"
+            [ngModel]="name()"
+            (ngModelChange)="name.set($event)"
+            [disabled]="busy()"
+          />
+        </div>
+        <div>
+          <label for="personal-set-description" class="mb-1 block text-sm font-medium">{{
+            t('wordlist.sets.description')
+          }}</label>
+          <textarea
+            id="personal-set-description"
+            [placeholder]="t('inputHints.setDescription')"
+            class="field-control w-full resize-y"
+            rows="3"
+            name="setDescription"
+            maxlength="500"
+            [ngModel]="description()"
+            (ngModelChange)="description.set($event)"
+            [disabled]="busy()"
+          ></textarea>
+        </div>
+        @if (mode() === 'create') {
+          <fieldset
+            class="space-y-3 rounded-[12px] border border-[var(--hairline)] bg-[var(--color-surface)] p-4"
+            [disabled]="busy()"
+          >
+            <legend class="px-1 text-sm font-semibold">
+              {{ t('wordlist.workspace.afterCreate') }}
+            </legend>
+            @for (action of ['add', 'import', 'later']; track action) {
+              <label
+                class="flex cursor-pointer items-start gap-3 rounded-lg p-2 hover:bg-[var(--color-surface-muted)]"
+              >
+                <input
+                  type="radio"
+                  name="nextAction"
+                  [value]="action"
+                  [ngModel]="nextAction()"
+                  (ngModelChange)="nextAction.set($event)"
+                  class="mt-1 accent-[var(--color-brand-600)]"
+                />
+                <span class="min-w-0"
+                  ><span class="block text-sm font-medium">{{
+                    t('wordlist.workspace.next.' + action)
+                  }}</span
+                  ><span class="mt-1 block text-xs text-[var(--color-on-surface-muted)]">{{
+                    t('wordlist.workspace.nextHint.' + action)
+                  }}</span></span
+                >
+              </label>
+            }
+          </fieldset>
+        }
+        <p class="text-xs text-[var(--color-on-surface-muted)]">
+          {{ t('wordlist.sets.groupHint') }}
+        </p>
+      </form>
+    } @else if (mode() === 'delete') {
+      <p class="text-sm text-[var(--color-on-surface)]">
+        {{ t('wordlist.sets.deleteMessage', { name: current()?.name }) }}
+      </p>
+      <p class="text-sm text-[var(--color-on-surface-muted)]">
+        {{ t('wordlist.sets.deleteHint') }}
+      </p>
+    } @else if (mode() === 'addWord') {
+      <p class="text-sm text-[var(--color-on-surface-muted)]">
+        {{ t('wordlist.sets.addWordHint', { word: word()?.word }) }}
+      </p>
+      <label for="personal-set-target" class="mb-1 block text-sm font-medium">{{
+        t('wordlist.sets.select')
+      }}</label>
+      <ng-select
+        #targetSelect
+        labelForId="personal-set-target"
+        [keyDownFn]="selectKey"
+        [searchable]="true"
+        [clearable]="false"
+        [placeholder]="t('wordlist.sets.select')"
+        [ngModel]="targetId()"
+        (ngModelChange)="targetId.set($event)"
+        [disabled]="busy()"
+      >
+        @for (set of sets(); track set.id) {
+          <ng-option [value]="set.id">{{ set.name }}</ng-option>
+        }
+      </ng-select>
+    } @else if (mode() === 'share') {
+      <h3 class="break-words text-base font-semibold">{{ current()?.name }}</h3>
+      <p class="text-sm text-[var(--color-on-surface-muted)]">{{ t('wordlist.sets.shareHint') }}</p>
+      <p class="text-xs text-[var(--color-on-surface-muted)]">
+        {{ t('wordlist.sets.sharePrivacy') }}
+      </p>
+      @if (current()?.shareToken) {
+        <label for="personal-set-link" class="mb-1 block text-xs font-medium">{{
+          t('wordlist.sets.link')
+        }}</label>
+        <input
+          id="personal-set-link"
+          class="field-control w-full text-sm"
+          readonly
+          [value]="shareLink()"
+          (focus)="$any($event.target).select()"
+        />
+        <div class="flex flex-wrap gap-2">
+          <button pButton type="button" [disabled]="busy()" (click)="copyLink()">
+            {{ t(copied() ? 'wordlist.sets.copied' : 'wordlist.sets.copyLink') }}
+          </button>
+          <a class="btn-secondary" [href]="shareLink()" target="_blank" rel="noopener noreferrer">{{
+            t('wordlist.sets.viewLink')
+          }}</a>
+        </div>
+        @if (confirmShare(); as action) {
+          <div class="banner-warning space-y-3" role="alert">
+            <p>{{ t('wordlist.sets.confirm.' + action) }}</p>
+            <div class="flex flex-wrap gap-2">
+              <button
+                pButton
+                type="button"
+                severity="secondary"
+                [disabled]="busy()"
+                (click)="confirmShare.set(null)"
+              >
+                {{ t('wordlist.actions.cancel') }}
+              </button>
+              <button
+                pButton
+                type="button"
+                severity="danger"
+                [disabled]="busy()"
+                (click)="updateShare(action)"
+              >
+                {{ t('wordlist.sets.confirmAction') }}
+              </button>
+            </div>
+          </div>
+        } @else {
+          <div class="flex flex-wrap gap-3">
+            <button
+              pButton
+              type="button"
+              severity="secondary"
+              [outlined]="true"
+              [disabled]="busy()"
+              (click)="confirmShare.set('rotate')"
+            >
+              {{ t('wordlist.sets.rotate') }}
+            </button>
+            <button
+              pButton
+              type="button"
+              severity="danger"
+              [outlined]="true"
+              [disabled]="busy()"
+              (click)="confirmShare.set('revoke')"
+            >
+              {{ t('wordlist.sets.revoke') }}
+            </button>
+          </div>
+        }
+      } @else {
+        <p class="text-sm text-[var(--color-on-surface-muted)]">{{ t('wordlist.sets.private') }}</p>
+        <button
+          pButton
+          type="button"
+          [disabled]="busy()"
+          [loading]="busy()"
+          (click)="updateShare('enable')"
+        >
+          {{ t('wordlist.sets.enableShare') }}
+        </button>
+      }
+    }
+  </div>
+  <ng-template #footer>
+    <div class="flex w-full justify-end gap-2">
+      <button
+        pButton
+        type="button"
+        severity="secondary"
+        [outlined]="true"
+        [disabled]="busy()"
+        (click)="close()"
+      >
+        {{ t(mode() === 'share' ? 'wordlist.sets.close' : 'wordlist.actions.cancel') }}
+      </button>
+      @if (mode() !== 'share') {
+        <button
+          pButton
+          type="button"
+          [severity]="mode() === 'delete' ? 'danger' : 'primary'"
+          [loading]="busy()"
+          [disabled]="
+            busy() ||
+            ((mode() === 'create' || mode() === 'edit') && !name().trim()) ||
+            (mode() === 'addWord' && !targetId())
+          "
+          (click)="submit()"
+        >
+          {{
+            t(
+              mode() === 'delete'
+                ? 'wordlist.actions.delete'
+                : mode() === 'create'
+                  ? 'wordlist.workspace.createContinue'
+                  : 'wordlist.actions.save'
+            )
+          }}
+        </button>
+      }
+    </div>
+  </ng-template>
+</p-dialog>

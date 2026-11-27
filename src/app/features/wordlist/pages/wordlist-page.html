@@ -6,56 +6,177 @@
   />
 
   <main class="min-w-0 flex-1 overflow-y-auto">
-    <div class="learner-page">
+    <div class="learner-page space-y-6">
       <!-- Header -->
-      <header class="flex flex-wrap items-start gap-3">
-        <button
-          type="button"
-          (click)="openDrawer()"
-          class="mt-1 grid h-10 w-10 shrink-0 place-items-center rounded-lg border border-[var(--hairline)] bg-[var(--color-surface-bright)] text-[var(--color-on-surface)] hover:bg-[var(--color-surface-container)] lg:hidden"
-          [attr.aria-label]="t('featurePlaceholder.openMenu')"
-          [attr.aria-expanded]="drawerOpen()"
-          aria-controls="home-sidebar-wordlist"
-        >
-          <app-stroke-icon name="list" iconClass="h-5 w-5" />
-        </button>
-        <div class="min-w-0 flex-1">
-          <h1
-            class="font-display text-3xl font-extrabold tracking-tight text-[var(--color-on-surface)]"
+      <header class="flex flex-wrap items-start justify-between gap-4">
+        <div class="flex items-start gap-3">
+          <button
+            type="button"
+            (click)="openDrawer()"
+            class="mt-1 grid h-10 w-10 shrink-0 place-items-center rounded-lg border border-[var(--hairline)] bg-[var(--color-surface-bright)] text-[var(--color-on-surface)] hover:bg-[var(--color-surface-container)] lg:hidden"
+            [attr.aria-label]="t('featurePlaceholder.openMenu')"
+            [attr.aria-expanded]="drawerOpen()"
+            aria-controls="home-sidebar-wordlist"
           >
-            {{ t('wordlist.title') }}
-          </h1>
-          <p class="mt-2 max-w-prose text-sm text-[var(--color-on-surface-muted)]">
-            {{ t('wordlist.subtitle') }}
-          </p>
-        </div>
-        @if (isAuthenticated() && practicePhase() === 'idle') {
-          <div class="flex shrink-0 items-center gap-2">
-            <button
-              type="button"
-              class="inline-flex min-h-11 items-center gap-2 rounded-xl border border-[var(--color-outline)] bg-[var(--color-surface-bright)] px-4 text-sm font-semibold text-[var(--color-on-surface)] hover:bg-[var(--color-surface-muted)]"
-              [attr.aria-expanded]="addOpen()"
-              aria-controls="wordlist-add"
-              (click)="toggleAdd()"
+            <app-stroke-icon name="list" iconClass="h-5 w-5" />
+          </button>
+          <div class="min-w-0 flex-1">
+            <h1
+              class="font-display text-3xl font-extrabold tracking-tight text-[var(--color-on-surface)]"
             >
-              <app-stroke-icon name="plus" iconClass="h-4 w-4" />
-              {{ t('wordlist.actions.add') }}
-            </button>
-            <button
-              type="button"
-              class="btn-primary gap-2"
-              [disabled]="!store.learningCount()"
-              (click)="startPractice()"
-            >
-              <app-stroke-icon name="refresh" iconClass="h-4 w-4" />
-              {{ t('wordlist.actions.practice') }}
-            </button>
+              {{ t('wordlist.title') }}
+            </h1>
+            <p class="mt-1.5 max-w-prose text-sm text-[var(--color-on-surface-muted)]">
+              {{ t('wordlist.subtitle') }}
+            </p>
           </div>
+        </div>
+
+        @if (isAuthenticated()) {
+          <button
+            pButton
+            type="button"
+            severity="secondary"
+            [outlined]="true"
+            (click)="manageSet('create')"
+          >
+            <app-stroke-icon name="plus" iconClass="h-4 w-4" />{{ t('wordlist.sets.create') }}
+          </button>
         }
       </header>
 
+      @if (isAuthenticated()) {
+        <section
+          class="app-card space-y-4 rounded-2xl p-4 sm:p-6"
+          aria-labelledby="wordlist-sets-heading"
+        >
+          <div class="flex flex-wrap items-start justify-between gap-4">
+            <div class="min-w-0 flex-1">
+              <h2
+                id="wordlist-sets-heading"
+                class="text-sm font-semibold text-[var(--color-on-surface-muted)]"
+              >
+                {{ t('wordlist.sets.title') }}
+              </h2>
+              <label for="wordlist-set" class="sr-only">{{ t('wordlist.sets.select') }}</label>
+              <ng-select
+                class="mt-3 w-full sm:max-w-sm"
+                labelForId="wordlist-set"
+                [ariaLabel]="t('wordlist.sets.select')"
+                [ngModel]="setId()"
+                (ngModelChange)="selectSet($event)"
+                [searchable]="true"
+                [clearable]="false"
+                [loading]="setsLoading()"
+                [placeholder]="t('wordlist.sets.all')"
+              >
+                <ng-option [value]="null">{{ t('wordlist.sets.all') }}</ng-option>
+                @for (set of sets(); track set.id) {
+                  <ng-option [value]="set.id">{{ set.name }} ({{ set.wordCount }})</ng-option>
+                }
+              </ng-select>
+            </div>
+            @if (selectedSet()) {
+              <div class="flex flex-wrap gap-2">
+                <button
+                  pButton
+                  type="button"
+                  severity="secondary"
+                  [outlined]="true"
+                  (click)="manageSet('edit')"
+                >
+                  {{ t('wordlist.sets.edit') }}
+                </button>
+                <button
+                  pButton
+                  type="button"
+                  severity="secondary"
+                  [outlined]="true"
+                  (click)="manageSet('share')"
+                >
+                  {{ t('wordlist.sets.share') }}
+                </button>
+                <details class="relative">
+                  <summary class="btn-secondary cursor-pointer">
+                    {{ t('wordlist.workspace.more') }}
+                  </summary>
+                  <div
+                    class="absolute right-0 z-10 mt-2 rounded-[12px] border border-[var(--hairline)] bg-[var(--color-surface-bright)] p-2 shadow-[var(--shadow-card-hover)]"
+                  >
+                    <button
+                      pButton
+                      type="button"
+                      severity="danger"
+                      [text]="true"
+                      (click)="manageSet('delete')"
+                    >
+                      {{ t('wordlist.sets.delete') }}
+                    </button>
+                  </div>
+                </details>
+              </div>
+            }
+          </div>
+          <div
+            class="flex flex-wrap items-end justify-between gap-4 border-t border-[var(--hairline)] pt-4"
+          >
+            <div class="min-w-0 flex-1">
+              <h3 class="break-words font-display text-xl font-semibold">
+                {{ selectedSet()?.name || t('wordlist.sets.all') }}
+              </h3>
+              <p class="mt-2 max-w-prose break-words text-sm text-[var(--color-on-surface-muted)]">
+                {{
+                  selectedSet()?.description ||
+                    t(selectedSet() ? 'wordlist.sets.selectedHint' : 'wordlist.workspace.allHint')
+                }}
+              </p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <!-- Nút Thêm từ thủ công -->
+              <button
+                type="button"
+                class="inline-flex min-h-11 items-center gap-2 rounded-xl border border-[var(--color-outline)] bg-[var(--color-surface-bright)] px-4 text-sm font-semibold text-[var(--color-on-surface)] hover:bg-[var(--color-surface-muted)]"
+                (click)="openAdd()"
+              >
+                <app-stroke-icon name="plus" iconClass="h-4 w-4" />
+                {{ t('wordlist.actions.add') }}
+              </button>
+
+              <!-- Nút Nhập từ file Excel -->
+              <button
+                type="button"
+                class="inline-flex min-h-11 items-center gap-2 rounded-xl border border-[var(--color-outline)] bg-[var(--color-surface-bright)] px-4 text-sm font-semibold text-[var(--color-on-surface)] hover:bg-[var(--color-brand-50)] hover:text-[var(--color-brand-600)]"
+                (click)="openImport()"
+              >
+                <app-stroke-icon name="upload" iconClass="h-4 w-4" />
+                {{ t('wordlist.actions.importExcel') }}
+              </button>
+
+              <!-- Nút Ôn tập -->
+              <button
+                type="button"
+                class="btn-primary gap-2"
+                [disabled]="!(counts()?.total ?? totalElements()) || loading()"
+                (click)="openPractice()"
+              >
+                <app-stroke-icon name="refresh" iconClass="h-4 w-4" />
+                {{ t('wordlist.actions.practice') }}
+              </button>
+            </div>
+          </div>
+          @if (setsError()) {
+            <div class="banner-error" role="alert">
+              <p>{{ t('wordlist.sets.loadError') }}</p>
+              <button pButton type="button" severity="secondary" (click)="refreshSets()">
+                {{ t('wordlist.actions.retry') }}
+              </button>
+            </div>
+          }
+        </section>
+      }
+
       @if (!isAuthenticated()) {
-        <!-- Khách -->
+        <!-- Khách chưa đăng nhập -->
         <section class="mt-8 flex justify-center">
           <div class="app-card w-full max-w-md rounded-2xl p-6 text-center sm:p-8">
             <span
@@ -74,322 +195,115 @@
             </button>
           </div>
         </section>
-      } @else if (practicePhase() !== 'idle') {
-        <!-- ===== Chế độ ôn tập ===== -->
-        <section class="mt-6 flex justify-center" aria-live="polite">
-          <div class="app-card w-full max-w-xl rounded-2xl p-6 sm:p-8">
-            <div class="flex items-center justify-between gap-3">
-              <h2 class="text-xl font-semibold text-[var(--color-on-surface)]">
-                {{ t('wordlist.practice.title') }}
-              </h2>
-              <button
-                type="button"
-                class="relative inline-flex h-8 items-center gap-2 rounded-lg px-3 text-sm font-semibold text-[var(--color-on-surface-muted)] hover:bg-[var(--color-surface-muted)] before:absolute before:-inset-2 before:content-['']"
-                (click)="exitPractice()"
-              >
-                <app-stroke-icon name="x" iconClass="h-4 w-4" />
-                {{ t('wordlist.practice.exit') }}
-              </button>
-            </div>
-
-            @switch (practicePhase()) {
-              @case ('loading') {
-                <div class="mt-6" aria-busy="true">
-                  <div class="skeleton skeleton-line h-8 w-1/2"></div>
-                  <div class="skeleton skeleton-line mt-3 h-4 w-3/4"></div>
-                </div>
-              }
-              @case ('empty') {
-                <div class="mt-6 text-center">
-                  <span
-                    class="mx-auto grid h-14 w-14 place-items-center rounded-2xl bg-[var(--color-success-50)] text-[var(--color-success-700)]"
-                  >
-                    <app-stroke-icon name="trophy" iconClass="h-7 w-7" />
-                  </span>
-                  <p class="mt-4 text-sm text-[var(--color-on-surface-muted)]">
-                    {{ t('wordlist.practice.nothing') }}
-                  </p>
-                  <button type="button" class="btn-primary mt-6" (click)="exitPractice()">
-                    {{ t('wordlist.practice.back') }}
-                  </button>
-                </div>
-              }
-              @case ('done') {
-                <div class="mt-6 text-center">
-                  <span
-                    class="mx-auto grid h-14 w-14 place-items-center rounded-2xl bg-[var(--color-brand-50)] text-[var(--color-brand-600)]"
-                  >
-                    <app-stroke-icon name="party" iconClass="h-7 w-7" />
-                  </span>
-                  <h3 class="mt-4 text-lg font-semibold text-[var(--color-on-surface)]">
-                    {{ t('wordlist.practice.doneTitle') }}
-                  </h3>
-                  <p class="mx-auto mt-2 max-w-md text-sm text-[var(--color-on-surface-muted)]">
-                    {{
-                      t('wordlist.practice.doneBody', {
-                        correct: practiceCorrect(),
-                        total: practiceWords().length,
-                        streak: masteryStreak,
-                      })
-                    }}
-                  </p>
-                  <div class="mt-6 flex flex-wrap justify-center gap-3">
-                    <button
-                      type="button"
-                      class="inline-flex min-h-11 items-center rounded-xl border border-[var(--color-outline)] px-4 text-sm font-semibold text-[var(--color-on-surface)] hover:bg-[var(--color-surface-muted)]"
-                      (click)="exitPractice()"
-                    >
-                      {{ t('wordlist.practice.back') }}
-                    </button>
-                    <button type="button" class="btn-primary" (click)="startPractice()">
-                      {{ t('wordlist.practice.again') }}
-                    </button>
-                  </div>
-                </div>
-              }
-              @default {
-                @if (currentPractice(); as w) {
-                  <div class="mt-4">
-                    <p class="text-xs tabular-nums text-[var(--color-on-surface-muted)]">
-                      {{
-                        t('wordlist.practice.progress', {
-                          current: practiceIndex() + 1,
-                          total: practiceWords().length,
-                        })
-                      }}
-                    </p>
-                    <div
-                      class="mt-2 h-2 rounded-full bg-[var(--color-surface-muted)]"
-                      role="progressbar"
-                      aria-valuemin="0"
-                      aria-valuemax="100"
-                      [attr.aria-valuenow]="practiceProgress()"
-                    >
-                      <div
-                        class="h-2 rounded-full bg-[linear-gradient(90deg,var(--color-brand-400),var(--color-brand-600))] transition-[width] duration-[var(--duration-base)]"
-                        [style.width.%]="practiceProgress()"
-                      ></div>
-                    </div>
-                  </div>
-
-                  <div class="mt-8 text-center">
-                    <p class="text-sm text-[var(--color-on-surface-muted)]">
-                      {{ t('wordlist.practice.prompt') }}
-                    </p>
-                    <p
-                      class="mt-3 break-words font-display text-3xl font-bold text-[var(--color-on-surface)]"
-                    >
-                      {{ w.word }}
-                    </p>
-                    @if (w.pronunciation) {
-                      <p class="font-ipa mt-1 text-base text-[var(--color-on-surface-muted)]">
-                        {{ w.pronunciation }}
-                      </p>
-                    }
-                    @if (w.contextSentence) {
-                      <p
-                        class="mx-auto mt-4 max-w-prose text-base italic leading-relaxed text-[var(--color-on-surface-muted)]"
-                      >
-                        “{{ w.contextSentence }}”
-                      </p>
-                    }
-                  </div>
-
-                  @if (practicePhase() === 'revealed') {
-                    <div class="mt-6 rounded-xl bg-[var(--color-brand-50)] px-4 py-3 text-center">
-                      <p class="text-lg font-semibold text-[var(--color-on-surface)]">
-                        {{ w.meaning || t('wordlist.list.noMeaning') }}
-                      </p>
-                      @if (w.note) {
-                        <p class="mt-1 text-sm text-[var(--color-on-surface-muted)]">
-                          {{ w.note }}
-                        </p>
-                      }
-                    </div>
-                    <div class="mt-6 grid grid-cols-2 gap-3">
-                      <button
-                        type="button"
-                        class="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-[var(--color-danger-200)] bg-[var(--color-danger-50)] px-4 text-sm font-semibold text-[var(--color-danger-600)] hover:bg-[var(--color-danger-100)]"
-                        (click)="answer(false)"
-                      >
-                        <app-stroke-icon name="x" iconClass="h-4 w-4" />
-                        {{ t('wordlist.practice.forgot') }}
-                      </button>
-                      <button
-                        type="button"
-                        class="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-[var(--color-success-200)] bg-[var(--color-success-50)] px-4 text-sm font-semibold text-[var(--color-success-700)] hover:bg-[var(--color-success-100)]"
-                        (click)="answer(true)"
-                      >
-                        <app-stroke-icon name="check" iconClass="h-4 w-4" />
-                        {{ t('wordlist.practice.know') }}
-                      </button>
-                    </div>
-                  } @else {
-                    <div class="mt-8 flex justify-center">
-                      <button type="button" class="btn-primary gap-2" (click)="reveal()">
-                        <app-stroke-icon name="eye" iconClass="h-4 w-4" />
-                        {{ t('wordlist.practice.reveal') }}
-                      </button>
-                    </div>
-                  }
-                }
-              }
-            }
-          </div>
-        </section>
       } @else {
-        <!-- ===== Thống kê ===== -->
-        <section class="mt-6 grid grid-cols-3 gap-3" [attr.aria-label]="t('wordlist.title')">
-          <div class="app-card rounded-xl p-4">
-            <p class="text-xs text-[var(--color-on-surface-muted)]">
-              {{ t('wordlist.stats.total') }}
-            </p>
-            <p
-              class="mt-1 font-display text-2xl font-bold tabular-nums text-[var(--color-on-surface)]"
-            >
-              {{ store.totalCount() }}
-            </p>
+        <!-- KPI Cards -->
+        <section class="grid grid-cols-1 gap-4 sm:grid-cols-3">
+          <div class="kpi-card">
+            <div class="flex items-center gap-3">
+              <span
+                class="kpi-icon-box bg-[var(--color-surface-muted)] text-[var(--color-on-surface-muted)]"
+              >
+                <app-stroke-icon name="bookmark" iconClass="h-5 w-5" />
+              </span>
+              <div>
+                <p
+                  class="text-xs font-semibold uppercase tracking-wider text-[var(--color-on-surface-muted)]"
+                >
+                  {{ t('wordlist.stats.total') }}
+                </p>
+                <p
+                  class="mt-1 font-display text-2xl font-extrabold text-[var(--color-on-surface)] tabular-nums"
+                >
+                  {{ counts()?.total ?? totalElements() }}
+                </p>
+              </div>
+            </div>
           </div>
-          <div class="app-card rounded-xl p-4">
-            <p class="text-xs text-[var(--color-on-surface-muted)]">
-              {{ t('wordlist.stats.learning') }}
-            </p>
-            <p
-              class="mt-1 font-display text-2xl font-bold tabular-nums text-[var(--color-brand-600)]"
-            >
-              {{ store.learningCount() }}
-            </p>
+
+          <div class="kpi-card">
+            <div class="flex items-center gap-3">
+              <span class="kpi-icon-box bg-[var(--color-brand-50)] text-[var(--color-brand-600)]">
+                <app-stroke-icon name="clock" iconClass="h-5 w-5" />
+              </span>
+              <div>
+                <p
+                  class="text-xs font-semibold uppercase tracking-wider text-[var(--color-on-surface-muted)]"
+                >
+                  {{ t('wordlist.stats.learning') }}
+                </p>
+                <p
+                  class="mt-1 font-display text-2xl font-extrabold text-[var(--color-brand-600)] tabular-nums"
+                >
+                  {{ counts()?.learning ?? 0 }}
+                </p>
+              </div>
+            </div>
           </div>
-          <div class="app-card rounded-xl p-4">
-            <p class="text-xs text-[var(--color-on-surface-muted)]">
-              {{ t('wordlist.stats.mastered') }}
-            </p>
-            <p
-              class="mt-1 font-display text-2xl font-bold tabular-nums text-[var(--color-success-700)]"
-            >
-              {{ store.counts()?.mastered ?? 0 }}
-            </p>
+
+          <div class="kpi-card">
+            <div class="flex items-center gap-3">
+              <span
+                class="kpi-icon-box bg-[var(--color-success-50)] text-[var(--color-success-700)]"
+              >
+                <app-stroke-icon name="check" iconClass="h-5 w-5" />
+              </span>
+              <div>
+                <p
+                  class="text-xs font-semibold uppercase tracking-wider text-[var(--color-on-surface-muted)]"
+                >
+                  {{ t('wordlist.stats.mastered') }}
+                </p>
+                <p
+                  class="mt-1 font-display text-2xl font-extrabold text-[var(--color-success-700)] tabular-nums"
+                >
+                  {{ counts()?.mastered ?? 0 }}
+                </p>
+              </div>
+            </div>
           </div>
         </section>
 
-        <!-- ===== Thêm từ thủ công ===== -->
-        @if (addOpen()) {
-          <section id="wordlist-add" class="app-card mt-6 max-w-4xl rounded-xl p-4 sm:p-6">
-            <h2 class="text-xl font-semibold text-[var(--color-on-surface)]">
-              {{ t('wordlist.add.title') }}
-            </h2>
-            <form class="mt-4 grid gap-4 sm:grid-cols-2" (ngSubmit)="submitAdd()">
-              <div>
-                <label
-                  for="wordlist-add-word"
-                  class="mb-1 block text-sm font-medium text-[var(--color-on-surface)]"
-                  >{{ t('wordlist.fields.word') }}</label
-                >
-                <input
-                  id="wordlist-add-word"
-                  name="word"
-                  type="text"
-                  maxlength="100"
-                  autocomplete="off"
-                  required
-                  class="field-control text-sm"
-                  [class.border-[var(--color-danger-600)]]="addError()"
-                  [attr.aria-invalid]="addError()"
-                  [attr.aria-describedby]="addError() ? 'wordlist-add-error' : null"
-                  [ngModel]="addWord()"
-                  (ngModelChange)="addWord.set($event)"
-                />
-                @if (addError()) {
-                  <p id="wordlist-add-error" class="mt-1 text-xs text-[var(--color-danger-600)]">
-                    {{ t('wordlist.add.wordRequired') }}
-                  </p>
-                }
-              </div>
-              <div>
-                <label
-                  for="wordlist-add-meaning"
-                  class="mb-1 block text-sm font-medium text-[var(--color-on-surface)]"
-                  >{{ t('wordlist.fields.meaning') }}</label
-                >
-                <input
-                  id="wordlist-add-meaning"
-                  name="meaning"
-                  type="text"
-                  maxlength="500"
-                  autocomplete="off"
-                  class="field-control text-sm"
-                  [ngModel]="addMeaning()"
-                  (ngModelChange)="addMeaning.set($event)"
-                />
-              </div>
-              <div class="sm:col-span-2">
-                <label
-                  for="wordlist-add-note"
-                  class="mb-1 block text-sm font-medium text-[var(--color-on-surface)]"
-                  >{{ t('wordlist.fields.note') }}</label
-                >
-                <textarea
-                  id="wordlist-add-note"
-                  name="note"
-                  rows="2"
-                  maxlength="1000"
-                  class="field-control resize-y text-sm"
-                  [ngModel]="addNote()"
-                  (ngModelChange)="addNote.set($event)"
-                ></textarea>
-              </div>
-              <div class="flex justify-end gap-3 sm:col-span-2">
+        <!-- Thanh Tìm kiếm & Bộ lọc -->
+        <section class="space-y-3">
+          <div class="flex flex-wrap items-center gap-3">
+            <!-- Ô tìm kiếm Pattern A -->
+            <div class="field flex min-h-11 flex-1 items-center gap-2 px-3 sm:max-w-md">
+              <app-stroke-icon
+                name="search"
+                iconClass="h-4 w-4 text-[var(--color-on-surface-muted)]"
+              />
+              <input
+                type="search"
+                class="w-full border-none bg-transparent text-sm shadow-none outline-none"
+                [ngModel]="keyword()"
+                (ngModelChange)="onKeyword($event)"
+                [placeholder]="t('wordlist.filters.search')"
+                [attr.aria-label]="t('wordlist.filters.searchLabel')"
+              />
+              @if (keyword()) {
                 <button
                   type="button"
-                  class="inline-flex min-h-11 items-center rounded-xl px-4 text-sm font-semibold text-[var(--color-on-surface-muted)] hover:bg-[var(--color-surface-muted)]"
-                  (click)="toggleAdd()"
+                  class="text-[var(--color-on-surface-muted)] hover:text-[var(--color-on-surface)]"
+                  (click)="clearKeyword()"
+                  [attr.aria-label]="t('wordlist.actions.cancel')"
                 >
-                  {{ t('wordlist.actions.cancel') }}
+                  <app-stroke-icon name="x" iconClass="h-4 w-4" />
                 </button>
-                <button type="submit" class="btn-primary" [disabled]="adding()">
-                  {{ t('wordlist.actions.save') }}
-                </button>
-              </div>
-            </form>
-          </section>
-        }
+              }
+            </div>
 
-        <!-- ===== Bộ lọc ===== -->
-        <section class="mt-6 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-          <div class="field flex min-h-11 w-full items-center gap-2 px-4 lg:max-w-sm">
-            <app-stroke-icon
-              name="search"
-              iconClass="h-4 w-4 text-[var(--color-on-surface-muted)]"
-            />
-            <label for="wordlist-search" class="sr-only">{{
-              t('wordlist.filters.searchLabel')
-            }}</label>
-            <input
-              id="wordlist-search"
-              type="search"
-              autocomplete="off"
-              class="w-full border-none bg-transparent text-sm shadow-none outline-none"
-              [placeholder]="t('wordlist.filters.search')"
-              [value]="keyword()"
-              (input)="onKeyword($any($event.target).value)"
-            />
-          </div>
-          <div class="flex flex-wrap items-center gap-3">
+            <!-- Tab trạng thái (Segmented) -->
             <div
-              class="flex flex-wrap gap-2"
-              role="group"
-              [attr.aria-label]="t('wordlist.filters.status')"
+              class="flex flex-wrap items-center rounded-xl border border-[var(--hairline-strong)] bg-[var(--color-surface-bright)] p-1 text-xs font-semibold"
             >
               @for (tab of statusTabs; track tab) {
                 <button
                   type="button"
-                  class="relative inline-flex h-8 items-center rounded-full border px-3 text-xs font-semibold transition-colors duration-[var(--duration-micro)] before:absolute before:-inset-2 before:content-['']"
-                  [class]="
-                    status() === tab
-                      ? 'border-[var(--color-brand-500)] bg-[var(--color-brand-500)] text-white'
-                      : 'border-[var(--color-outline)] bg-[var(--color-surface-bright)] text-[var(--color-on-surface)] hover:bg-[var(--color-brand-50)]'
-                  "
-                  [attr.aria-pressed]="status() === tab"
+                  class="rounded-lg px-3 py-1.5 transition-colors"
+                  [class.bg-[var(--color-brand-500)]]="status() === tab"
+                  [class.text-white]="status() === tab"
+                  [class.text-[var(--color-on-surface-muted)]]="status() !== tab"
+                  [class.hover:text-[var(--color-on-surface)]]="status() !== tab"
                   (click)="setStatus(tab)"
                 >
                   {{
@@ -398,9 +312,20 @@
                         (tab === 'ALL' ? 'all' : tab === 'LEARNING' ? 'learning' : 'mastered')
                     )
                   }}
+                  <span class="ml-1 opacity-75 tabular-nums"
+                    >({{
+                      tab === 'ALL'
+                        ? (counts()?.total ?? totalElements())
+                        : tab === 'LEARNING'
+                          ? (counts()?.learning ?? 0)
+                          : (counts()?.mastered ?? 0)
+                    }})</span
+                  >
                 </button>
               }
             </div>
+
+            <!-- Dropdown Nguồn -->
             <label for="wordlist-source" class="sr-only">{{ t('wordlist.filters.source') }}</label>
             <ng-select
               labelForId="wordlist-source"
@@ -414,10 +339,12 @@
                 <ng-option [value]="opt">{{ t('wordlist.source.' + opt) }}</ng-option>
               }
             </ng-select>
+
+            <!-- Dropdown Sắp xếp -->
             <label for="wordlist-sort" class="sr-only">{{ t('wordlist.filters.sort') }}</label>
             <ng-select
               labelForId="wordlist-sort"
-              class="w-full sm:w-44"
+              class="w-full sm:w-40"
               [ngModel]="sort()"
               (ngModelChange)="setSort($event)"
               [clearable]="false"
@@ -429,8 +356,8 @@
           </div>
         </section>
 
-        <!-- ===== Danh sách ===== -->
-        <section class="mt-4" [attr.aria-busy]="loading()">
+        <!-- Danh sách từ vựng -->
+        <section [attr.aria-busy]="loading()">
           @if (error()) {
             <div class="banner-error" role="alert">
               <p>{{ t('wordlist.errors.load') }}</p>
@@ -441,66 +368,102 @@
           } @else if (loading() && !words().length) {
             <div class="grid gap-3">
               @for (i of [1, 2, 3]; track i) {
-                <div class="app-card rounded-xl p-4">
-                  <div class="skeleton skeleton-line h-5 w-1/3"></div>
-                  <div class="skeleton skeleton-line mt-2 h-4 w-2/3"></div>
+                <div class="app-card rounded-xl p-5">
+                  <div class="skeleton h-6 w-1/4 rounded-lg"></div>
+                  <div class="skeleton mt-3 h-4 w-2/3 rounded-lg"></div>
                 </div>
               }
             </div>
           } @else if (!words().length) {
-            <div class="app-card flex flex-col items-center rounded-2xl p-8 text-center">
+            <!-- Empty state -->
+            <div class="app-card flex flex-col items-center rounded-2xl p-8 sm:p-12 text-center">
               <span
-                class="grid h-14 w-14 place-items-center rounded-2xl bg-[var(--color-brand-50)] text-[var(--color-brand-600)]"
+                class="grid h-16 w-16 place-items-center rounded-2xl bg-[var(--color-brand-50)] text-[var(--color-brand-600)]"
               >
-                <app-stroke-icon name="bookmark" iconClass="h-7 w-7" />
+                <app-stroke-icon name="bookmark" iconClass="h-8 w-8" />
               </span>
               @if (isFiltered()) {
-                <p class="mt-4 text-sm text-[var(--color-on-surface-muted)]">
-                  {{ t('wordlist.empty.filtered') }}
-                </p>
-              } @else {
                 <h2 class="mt-4 text-lg font-semibold text-[var(--color-on-surface)]">
-                  {{ t('wordlist.empty.title') }}
+                  {{ t('wordlist.empty.filtered') }}
+                </h2>
+                <button
+                  type="button"
+                  class="btn-secondary mt-4"
+                  (click)="setStatus('ALL'); setSource('ALL'); clearKeyword()"
+                >
+                  {{ t('vocabNext.hub.clearFilters') }}
+                </button>
+              } @else {
+                <h2 class="mt-4 text-xl font-bold text-[var(--color-on-surface)]">
+                  {{ t(selectedSet() ? 'wordlist.workspace.emptyTitle' : 'wordlist.empty.title') }}
                 </h2>
                 <p class="mt-2 max-w-md text-sm text-[var(--color-on-surface-muted)]">
-                  {{ t('wordlist.empty.body') }}
+                  {{ t(selectedSet() ? 'wordlist.workspace.emptyBody' : 'wordlist.empty.body') }}
                 </p>
-                <button type="button" class="btn-primary mt-6 gap-2" (click)="toggleAdd()">
-                  <app-stroke-icon name="plus" iconClass="h-4 w-4" />
-                  {{ t('wordlist.actions.add') }}
-                </button>
+                <div class="mt-6 flex flex-wrap justify-center gap-3">
+                  <button type="button" class="btn-primary gap-2" (click)="openAdd()">
+                    <app-stroke-icon name="plus" iconClass="h-4 w-4" />
+                    {{ t('wordlist.actions.add') }}
+                  </button>
+                  <button
+                    type="button"
+                    class="inline-flex min-h-11 items-center gap-2 rounded-xl border border-[var(--color-outline)] bg-[var(--color-surface-bright)] px-4 text-sm font-semibold text-[var(--color-on-surface)] hover:bg-[var(--color-brand-50)] hover:text-[var(--color-brand-600)]"
+                    (click)="openImport()"
+                  >
+                    <app-stroke-icon name="upload" iconClass="h-4 w-4" />
+                    {{ t('wordlist.actions.importExcel') }}
+                  </button>
+                </div>
               }
             </div>
           } @else {
             <ul class="grid gap-3">
               @for (w of words(); track w.id) {
-                <li class="app-card rounded-xl p-4 sm:p-6">
-                  <div class="flex items-start gap-3">
+                <li class="app-card rounded-2xl p-4 sm:p-5 transition-shadow hover:shadow-md">
+                  <div
+                    class="grid grid-cols-[2rem_minmax(0,1fr)] items-start gap-3 sm:grid-cols-[2rem_minmax(0,1fr)_auto] sm:gap-4"
+                  >
+                    <!-- Nút phát âm -->
                     <button
                       type="button"
-                      class="relative mt-1 grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-[var(--color-surface-muted)] text-[var(--color-on-surface-muted)] hover:bg-[var(--color-brand-50)] hover:text-[var(--color-brand-600)] before:absolute before:-inset-2 before:content-['']"
+                      class="audio-btn mt-0.5"
                       [attr.aria-label]="t('wordlist.actions.listen') + ': ' + w.word"
                       (click)="play(w)"
                     >
                       <app-stroke-icon name="volume" iconClass="h-4 w-4" />
                     </button>
 
-                    <div class="min-w-0 flex-1">
-                      <div class="flex flex-wrap items-baseline gap-x-2 gap-y-1">
+                    <!-- Nội dung từ vựng -->
+                    <div class="min-w-0 flow-root">
+                      @if (!failedImages().has(w.id)) {
+                        @if (wordImage(w.imageUrl); as image) {
+                          <img
+                            [src]="image"
+                            [alt]="t('wordlist.images.wordAlt', { word: w.word })"
+                            loading="lazy"
+                            referrerpolicy="no-referrer"
+                            class="float-right mb-3 ml-3 h-20 w-20 rounded-[12px] bg-[var(--color-surface-muted)] object-contain sm:h-24 sm:w-24"
+                            (error)="imageFailed(w.id)"
+                          />
+                        }
+                      }
+                      <div class="flex flex-wrap items-center gap-x-2.5 gap-y-1">
                         <h3
-                          class="break-words font-display text-lg font-semibold text-[var(--color-on-surface)]"
+                          class="break-words font-display text-lg font-bold text-[var(--color-on-surface)]"
                         >
                           {{ w.word }}
                         </h3>
                         @if (w.pronunciation) {
-                          <span class="font-ipa text-sm text-[var(--color-on-surface-muted)]">{{
-                            w.pronunciation
-                          }}</span>
+                          <span class="font-ipa text-sm text-[var(--color-on-surface-muted)]">
+                            {{ w.pronunciation }}
+                          </span>
                         }
                         @if (w.partOfSpeech) {
-                          <span class="text-xs italic text-[var(--color-on-surface-muted)]">{{
-                            w.partOfSpeech
-                          }}</span>
+                          <span
+                            class="rounded bg-[var(--color-surface-muted)] px-1.5 py-0.5 text-2xs italic text-[var(--color-on-surface-muted)]"
+                          >
+                            {{ w.partOfSpeech }}
+                          </span>
                         }
                         @if (w.mastered) {
                           <span
@@ -511,170 +474,138 @@
                           </span>
                         }
                         <span
-                          class="rounded-full bg-[var(--color-surface-muted)] px-2 py-0.5 text-2xs font-semibold text-[var(--color-on-surface-muted)]"
+                          class="rounded-full bg-[var(--color-surface-muted)] px-2 py-0.5 text-2xs font-medium text-[var(--color-on-surface-muted)]"
                         >
                           {{ t('wordlist.source.' + w.source) }}
                         </span>
                       </div>
 
-                      @if (editingId() === w.id) {
-                        <form class="mt-3 grid gap-3 sm:grid-cols-2" (ngSubmit)="saveEdit(w)">
-                          <div>
-                            <label
-                              [for]="'wl-meaning-' + w.id"
-                              class="mb-1 block text-xs font-medium text-[var(--color-on-surface)]"
-                              >{{ t('wordlist.fields.meaning') }}</label
-                            >
-                            <input
-                              [id]="'wl-meaning-' + w.id"
-                              name="meaning"
-                              type="text"
-                              maxlength="500"
-                              class="field-control text-sm"
-                              [ngModel]="draft().meaning"
-                              (ngModelChange)="patchDraft('meaning', $event)"
-                            />
-                          </div>
-                          <div>
-                            <label
-                              [for]="'wl-ipa-' + w.id"
-                              class="mb-1 block text-xs font-medium text-[var(--color-on-surface)]"
-                              >{{ t('wordlist.fields.pronunciation') }}</label
-                            >
-                            <input
-                              [id]="'wl-ipa-' + w.id"
-                              name="pronunciation"
-                              type="text"
-                              maxlength="255"
-                              class="field-control font-ipa text-sm"
-                              [ngModel]="draft().pronunciation"
-                              (ngModelChange)="patchDraft('pronunciation', $event)"
-                            />
-                          </div>
-                          <div class="sm:col-span-2">
-                            <label
-                              [for]="'wl-note-' + w.id"
-                              class="mb-1 block text-xs font-medium text-[var(--color-on-surface)]"
-                              >{{ t('wordlist.fields.note') }}</label
-                            >
-                            <textarea
-                              [id]="'wl-note-' + w.id"
-                              name="note"
-                              rows="2"
-                              maxlength="1000"
-                              class="field-control resize-y text-sm"
-                              [ngModel]="draft().note"
-                              (ngModelChange)="patchDraft('note', $event)"
-                            ></textarea>
-                          </div>
-                          <div class="flex justify-end gap-2 sm:col-span-2">
-                            <button
-                              type="button"
-                              class="inline-flex h-9 items-center rounded-xl px-3 text-sm font-semibold text-[var(--color-on-surface-muted)] hover:bg-[var(--color-surface-muted)]"
-                              (click)="cancelEdit()"
-                            >
-                              {{ t('wordlist.actions.cancel') }}
-                            </button>
-                            <button
-                              type="submit"
-                              class="btn-primary min-h-9 py-1.5"
-                              [disabled]="busyId() === w.id"
-                            >
-                              {{ t('wordlist.actions.save') }}
-                            </button>
-                          </div>
-                        </form>
-                      } @else {
+                      <!-- Nghĩa tiếng Việt -->
+                      <p
+                        class="mt-1.5 break-words text-base font-medium text-[var(--color-on-surface)]"
+                        [class.text-[var(--color-on-surface-muted)]]="!w.meaning"
+                        [class.italic]="!w.meaning"
+                      >
+                        {{ w.meaning || t('wordlist.list.noMeaning') }}
+                      </p>
+
+                      <div class="mt-3 flex flex-wrap gap-3">
+                        @if (sets().length) {
+                          <button
+                            type="button"
+                            class="btn-secondary btn-secondary-compact"
+                            (click)="manageSet('addWord', w)"
+                          >
+                            {{ t('wordlist.sets.addWord') }}
+                          </button>
+                        }
+                        @if (setId()) {
+                          <button
+                            type="button"
+                            class="btn-secondary btn-secondary-compact"
+                            [disabled]="busyId() === w.id"
+                            (click)="removeFromSet(w)"
+                          >
+                            {{ t('wordlist.sets.removeWord') }}
+                          </button>
+                        }
+                      </div>
+
+                      <!-- Câu ví dụ ngữ cảnh -->
+                      @if (w.contextSentence) {
                         <p
-                          class="mt-1 text-base text-[var(--color-on-surface)]"
-                          [class.text-[var(--color-on-surface-muted)]]="!w.meaning"
-                          [class.italic]="!w.meaning"
+                          class="mt-2 max-w-prose border-l-2 border-[var(--color-brand-300)] pl-3 text-sm italic leading-relaxed text-[var(--color-on-surface-muted)]"
+                          appWordCapture
+                          captureSource="OTHER"
                         >
-                          {{ w.meaning || t('wordlist.list.noMeaning') }}
-                        </p>
-                        @if (w.contextSentence) {
-                          <p
-                            class="mt-2 max-w-prose border-l-2 border-[var(--color-brand-200)] pl-3 text-sm italic leading-relaxed text-[var(--color-on-surface-muted)]"
-                            appWordCapture
-                            captureSource="OTHER"
-                          >
-                            {{ w.contextSentence }}
-                          </p>
-                        }
-                        @if (w.note) {
-                          <p
-                            class="mt-2 flex items-start gap-2 text-sm text-[var(--color-on-surface)]"
-                          >
-                            <app-stroke-icon
-                              name="pen"
-                              iconClass="mt-0.5 h-4 w-4 shrink-0 text-[var(--color-on-surface-muted)]"
-                            />
-                            <span class="break-words">{{ w.note }}</span>
-                          </p>
-                        }
-                        <p class="mt-2 text-xs tabular-nums text-[var(--color-on-surface-muted)]">
-                          {{
-                            t('wordlist.list.savedAt', { date: (w.createdAt | date: 'dd/MM/yyyy') })
-                          }}
-                          @if (w.reviewCount) {
-                            · {{ t('wordlist.list.reviews', { count: w.reviewCount }) }}
-                          }
+                          {{ w.contextSentence }}
                         </p>
                       }
-                    </div>
 
-                    @if (editingId() !== w.id) {
-                      <div class="flex shrink-0 flex-col gap-1 sm:flex-row">
-                        <button
-                          type="button"
-                          class="relative grid h-8 w-8 place-items-center rounded-lg text-[var(--color-on-surface-muted)] hover:bg-[var(--color-success-50)] hover:text-[var(--color-success-700)] before:absolute before:-inset-1 before:content-[''] disabled:opacity-50"
-                          [attr.aria-label]="
-                            (w.mastered
-                              ? t('wordlist.actions.markLearning')
-                              : t('wordlist.actions.markMastered')) +
-                            ': ' +
-                            w.word
-                          "
-                          [attr.aria-pressed]="w.mastered"
-                          [title]="
-                            w.mastered
-                              ? t('wordlist.actions.markLearning')
-                              : t('wordlist.actions.markMastered')
-                          "
-                          [disabled]="busyId() === w.id"
-                          (click)="toggleMastered(w)"
+                      <!-- Ghi chú riêng -->
+                      @if (w.note) {
+                        <p
+                          class="mt-2 flex items-start gap-2 text-xs text-[var(--color-on-surface-muted)]"
                         >
                           <app-stroke-icon
-                            [name]="w.mastered ? 'refresh' : 'check'"
-                            iconClass="h-4 w-4"
+                            name="pen"
+                            iconClass="mt-0.5 h-3.5 w-3.5 shrink-0 text-[var(--color-brand-600)]"
                           />
-                        </button>
-                        <button
-                          type="button"
-                          class="relative grid h-8 w-8 place-items-center rounded-lg text-[var(--color-on-surface-muted)] hover:bg-[var(--color-brand-50)] hover:text-[var(--color-brand-600)] before:absolute before:-inset-1 before:content-['']"
-                          [attr.aria-label]="t('wordlist.actions.edit') + ': ' + w.word"
-                          [title]="t('wordlist.actions.edit')"
-                          (click)="startEdit(w)"
-                        >
-                          <app-stroke-icon name="pen" iconClass="h-4 w-4" />
-                        </button>
-                        <button
-                          type="button"
-                          class="relative grid h-8 w-8 place-items-center rounded-lg text-[var(--color-on-surface-muted)] hover:bg-[var(--color-danger-50)] hover:text-[var(--color-danger-600)] before:absolute before:-inset-1 before:content-[''] disabled:opacity-50"
-                          [attr.aria-label]="t('wordlist.actions.delete') + ': ' + w.word"
-                          [title]="t('wordlist.actions.delete')"
-                          [disabled]="busyId() === w.id"
-                          (click)="remove(w)"
-                        >
-                          <app-stroke-icon name="delete" iconClass="h-4 w-4" />
-                        </button>
-                      </div>
-                    }
+                          <span class="break-words">{{ w.note }}</span>
+                        </p>
+                      }
+
+                      <!-- Meta: ngày lưu, số lần ôn -->
+                      <p class="mt-2 text-xs tabular-nums text-[var(--color-on-surface-muted)]">
+                        {{
+                          t('wordlist.list.savedAt', { date: (w.createdAt | date: 'dd/MM/yyyy') })
+                        }}
+                        @if (w.reviewCount) {
+                          · {{ t('wordlist.list.reviews', { count: w.reviewCount }) }}
+                        }
+                      </p>
+                    </div>
+
+                    <!-- Hành động trên từ -->
+                    <div
+                      class="col-start-2 flex shrink-0 items-center justify-end gap-2 sm:col-start-3 sm:row-start-1"
+                    >
+                      <!-- Toggle Mastered -->
+                      <button
+                        type="button"
+                        class="action-icon-btn"
+                        [class.text-[var(--color-success-700)]]="w.mastered"
+                        [class.bg-[var(--color-success-50)]]="w.mastered"
+                        [attr.aria-label]="
+                          (w.mastered
+                            ? t('wordlist.actions.markLearning')
+                            : t('wordlist.actions.markMastered')) +
+                          ': ' +
+                          w.word
+                        "
+                        [title]="
+                          w.mastered
+                            ? t('wordlist.actions.markLearning')
+                            : t('wordlist.actions.markMastered')
+                        "
+                        [disabled]="busyId() === w.id"
+                        (click)="toggleMastered(w)"
+                      >
+                        <app-stroke-icon
+                          [name]="w.mastered ? 'refresh' : 'check'"
+                          iconClass="h-4 w-4"
+                        />
+                      </button>
+
+                      <!-- Edit -->
+                      <button
+                        type="button"
+                        class="action-icon-btn"
+                        [attr.aria-label]="t('wordlist.actions.edit') + ': ' + w.word"
+                        [title]="t('wordlist.actions.edit')"
+                        (click)="openEdit(w)"
+                      >
+                        <app-stroke-icon name="pen" iconClass="h-4 w-4" />
+                      </button>
+
+                      <!-- Delete -->
+                      <button
+                        type="button"
+                        class="action-icon-btn hover:bg-[var(--color-danger-50)] hover:text-[var(--color-danger-600)]"
+                        [attr.aria-label]="t('wordlist.actions.delete') + ': ' + w.word"
+                        [title]="t('wordlist.actions.delete')"
+                        [disabled]="busyId() === w.id"
+                        (click)="confirmDelete(w)"
+                      >
+                        <app-stroke-icon name="delete" iconClass="h-4 w-4" />
+                      </button>
+                    </div>
                   </div>
                 </li>
               }
             </ul>
 
+            <!-- Phân trang -->
             <app-pagination
               class="mt-8 block"
               [currentPage]="page()"
@@ -690,7 +621,8 @@
           }
         </section>
 
-        <p class="banner-info mt-8 flex items-start gap-2" role="note">
+        <!-- Mẹo sử dụng -->
+        <p class="banner-info mt-6 flex items-start gap-2" role="note">
           <app-stroke-icon name="lightbulb" iconClass="mt-0.5 h-4 w-4 shrink-0" />
           <span>{{ t('wordlist.howTo') }}</span>
         </p>
@@ -698,3 +630,90 @@
     </div>
   </main>
 </div>
+
+<!-- ==================== MODALS ==================== -->
+
+<!-- Modal Thêm / Sửa từ -->
+<app-wordlist-add-dialog
+  [visible]="addOpen()"
+  [editWord]="editingWord()"
+  [sets]="sets()"
+  [setId]="setId()"
+  (closed)="closeAdd()"
+  (saved)="onWordSaved($event)"
+/>
+
+<!-- Modal Nhập từ file Excel / CSV -->
+<app-wordlist-import-dialog
+  [visible]="importOpen()"
+  [sets]="sets()"
+  [setId]="setId()"
+  (closed)="importOpen.set(false)"
+  (imported)="onImported($event)"
+/>
+
+<!-- Modal & Player Ôn tập Sổ từ -->
+<app-wordlist-practice-dialog
+  [visible]="practiceOpen()"
+  [counts]="counts()"
+  [setId]="setId()"
+  (closed)="practiceOpen.set(false)"
+  (reviewed)="reload()"
+/>
+
+<app-personal-word-set-dialog
+  [mode]="setDialog()"
+  [set]="selectedSet()"
+  [sets]="sets()"
+  [word]="membershipWord()"
+  (closed)="setDialog.set(null)"
+  (changed)="onSetsChanged($event)"
+  (created)="onSetCreated($event)"
+/>
+
+<!-- Modal Xác nhận xoá từ -->
+<p-dialog
+  *transloco="let t"
+  [visible]="!!deletingWord()"
+  (visibleChange)="!$event && cancelDelete()"
+  [modal]="true"
+  [draggable]="false"
+  [resizable]="false"
+  [blockScroll]="true"
+  [closable]="!busyId()"
+  [closeOnEscape]="!busyId()"
+  [header]="t('wordlist.confirmDeleteModal.title')"
+  [style]="{ width: '28rem', maxWidth: 'calc(100vw - 2rem)', borderRadius: 'var(--radius-token)' }"
+>
+  <div class="pt-1">
+    <p class="text-sm text-[var(--color-on-surface-muted)]">
+      {{ t('wordlist.confirmDeleteModal.message', { word: deletingWord()?.word }) }}
+    </p>
+  </div>
+
+  <ng-template #footer>
+    <div class="flex justify-end gap-2 pt-2">
+      <button
+        pButton
+        type="button"
+        severity="secondary"
+        [outlined]="true"
+        [disabled]="!!busyId()"
+        (click)="cancelDelete()"
+      >
+        {{ t('wordlist.confirmDeleteModal.cancel') }}
+      </button>
+      <button
+        pButton
+        type="button"
+        severity="danger"
+        class="bg-[var(--color-danger-600)] text-white hover:bg-[var(--color-danger-700)]"
+        [disabled]="!!busyId()"
+        [loading]="!!busyId()"
+        (click)="executeDelete()"
+      >
+        {{ t('wordlist.confirmDeleteModal.delete') }}
+      </button>
+    </div>
+  </ng-template>
+</p-dialog>

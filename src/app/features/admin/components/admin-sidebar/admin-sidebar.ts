@@ -11,31 +11,52 @@ import {
   signal,
   PLATFORM_ID,
 } from '@angular/core';
-import { Router, RouterLink, RouterLinkActive } from '@angular/router';
+import { NavigationEnd, Router, RouterLink, RouterLinkActive } from '@angular/router';
+import { filter } from 'rxjs';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { DOCUMENT, isPlatformBrowser } from '@angular/common';
 import { CdkTrapFocus } from '@angular/cdk/a11y';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
-import { toSignal } from '@angular/core/rxjs-interop';
 import { UserService } from '../../../user/services/user-service';
 import { AuthService } from '../../../../core/services/auth.service';
-import { MenuModule } from 'primeng/menu';
 import { ButtonModule } from 'primeng/button';
-import { MenuItem } from 'primeng/api';
-import { StrokeIcon } from '../../../../shared/components/stroke-icon/stroke-icon';
+import { StrokeIcon, StrokeIconName } from '../../../../shared/components/stroke-icon/stroke-icon';
 
 interface NavItem {
-  readonly icon: string;
+  readonly icon: StrokeIconName;
   readonly labelKey: string;
   readonly route: string;
+  readonly links?: readonly { route: string; key: string }[];
 }
 
 const NAV_ITEMS: readonly NavItem[] = [
-  { icon: 'dashboard', labelKey: 'admin.nav.dashboard', route: '/admin/dashboard' },
+  { icon: 'layout-dashboard', labelKey: 'admin.nav.dashboard', route: '/admin/dashboard' },
   { icon: 'users', labelKey: 'admin.nav.users', route: '/admin/users' },
-  { icon: 'vocabSets', labelKey: 'adminVocab.title', route: '/admin/vocabulary' },
-  { icon: 'dictation', labelKey: 'admin.nav.dictation', route: '/admin/dictation' },
-  { icon: 'speaking', labelKey: 'admin.nav.speaking', route: '/admin/speaking' },
-  { icon: 'categories', labelKey: 'adminTopics.title', route: '/admin/topics' },
+  ...(['vocabulary', 'dictation', 'shadowing', 'speaking'] as const).map(
+    (module): NavItem => ({
+      icon:
+        module === 'vocabulary'
+          ? 'book'
+          : module === 'dictation'
+            ? 'headphones'
+            : module === 'shadowing'
+              ? 'audio-lines'
+              : 'mic',
+      labelKey: `adminModules.${module}.title`,
+      route: `/admin/${module}`,
+      links: [
+        { route: `/admin/${module}/lessons`, key: `adminModules.${module}.lessons` },
+        { route: `/admin/${module}/categories`, key: `adminModules.${module}.categories` },
+        ...(module === 'speaking'
+          ? [
+              { route: '/admin/speaking/statistics', key: 'adminSpeaking.statistics' },
+              { route: '/admin/speaking/settings', key: 'adminSpeaking.settings' },
+            ]
+          : []),
+      ],
+    }),
+  ),
+  { icon: 'layers', labelKey: 'adminModules.legacySeries', route: '/admin/categories' },
 ];
 
 @Component({
@@ -46,7 +67,6 @@ const NAV_ITEMS: readonly NavItem[] = [
     RouterLinkActive,
     TranslocoDirective,
     CdkTrapFocus,
-    MenuModule,
     ButtonModule,
     StrokeIcon,
   ],
@@ -62,7 +82,6 @@ export class AdminSidebarComponent {
   private readonly platformId = inject(PLATFORM_ID);
   private readonly document = inject(DOCUMENT);
   private readonly transloco = inject(TranslocoService);
-  private readonly translations = toSignal(this.transloco.selectTranslation());
   private drawerOpener: HTMLElement | null = null;
 
   @HostListener('document:keydown.escape', ['$event'])
@@ -79,33 +98,33 @@ export class AdminSidebarComponent {
   readonly mobileOpen = input<boolean>(false);
   readonly closeMobile = output<void>();
 
-  private navigationItem(item: NavItem): MenuItem {
-    return {
-      ...item,
-      label: item.labelKey,
-      routerLink: item.route,
-      command: () => this.onNavClick(),
-    };
-  }
-  readonly groups: MenuItem[] = [
+  readonly groups: readonly { label: string; items: readonly NavItem[] }[] = [
     { label: 'admin.nav.overviewGroup', items: [NAV_ITEMS[0]] },
-    {
-      label: 'admin.nav.contentGroup',
-      items: [NAV_ITEMS[2], NAV_ITEMS[3], NAV_ITEMS[4], NAV_ITEMS[5]],
-    },
+    { label: 'admin.nav.contentGroup', items: NAV_ITEMS.slice(2) },
     { label: 'admin.nav.peopleGroup', items: [NAV_ITEMS[1]] },
-  ].map((group) => ({ ...group, items: group.items.map((item) => this.navigationItem(item)) }));
-  readonly navigationGroups = computed(() => {
-    this.translations();
-    return this.groups.map((group) => ({
-      ...group,
-      label: this.transloco.translate(group.label!),
-      items: group.items?.map((item) => ({
-        ...item,
-        label: this.transloco.translate(item.label!),
-      })),
-    }));
-  });
+  ];
+  readonly openGroups = signal(
+    new Set(
+      NAV_ITEMS.filter((item) => item.links && this.isActive(item.route)).map((item) => item.route),
+    ),
+  );
+  groupOpen(route: string): boolean {
+    return this.openGroups().has(route);
+  }
+  toggleGroup(route: string) {
+    this.closeMenu();
+    if (this.collapsed() && !this.mobileOpen()) {
+      this.toggleCollapse();
+      this.openGroups.update((value) => new Set([...value, route]));
+      return;
+    }
+    this.openGroups.update((value) => {
+      const next = new Set(value);
+      if (next.has(route)) next.delete(route);
+      else next.add(route);
+      return next;
+    });
+  }
   readonly userName = signal<string | undefined>(undefined);
   readonly userEmail = signal<string | undefined>(undefined);
   readonly avatarUrl = signal<string | undefined>(undefined);
@@ -126,6 +145,15 @@ export class AdminSidebarComponent {
   });
 
   constructor() {
+    this.router.events
+      .pipe(
+        filter((event) => event instanceof NavigationEnd),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe(() => {
+        const active = NAV_ITEMS.find((item) => item.links && this.isActive(item.route));
+        if (active) this.openGroups.update((value) => new Set([...value, active.route]));
+      });
     effect(() => {
       if (this.mobileOpen()) {
         this.drawerOpener =
@@ -148,7 +176,13 @@ export class AdminSidebarComponent {
         this.avatarUrl.set(res.data?.avatarUrl);
       },
     });
-    this.destroyRef.onDestroy(() => sub.unsubscribe());
+    const langSub = this.transloco.langChanges$.subscribe((lang) => {
+      this.currentLang.set(lang);
+    });
+    this.destroyRef.onDestroy(() => {
+      sub.unsubscribe();
+      langSub.unsubscribe();
+    });
   }
 
   toggleCollapse(): void {
@@ -196,7 +230,8 @@ export class AdminSidebarComponent {
 
   isActive(route: string): boolean {
     // Simple prefix check is good enough for admin section
-    return this.router.url.startsWith(route);
+    const path = this.router.url.split(/[?#]/)[0];
+    return path === route || path.startsWith(route + '/');
   }
 
   logout(): void {

@@ -72,7 +72,9 @@
 
 .landing-ghost {
   justify-content: center;
-  border-radius: 0.75rem;
+  border: 1px solid var(--color-outline);
+  border-radius: var(--radius-token);
+  background: var(--color-surface-bright);
   color: var(--color-on-surface-muted);
   transition:
     background-color var(--duration-micro) ease,
@@ -137,13 +139,13 @@
 }
 
 .landing-button-secondary {
-  border-color: var(--hairline-strong);
+  border-color: var(--color-outline);
   background: var(--color-surface-bright);
   color: var(--color-on-surface);
 }
 
 .landing-button-secondary:hover {
-  border-color: var(--color-brand-200);
+  border-color: var(--color-brand-600);
   background: var(--color-brand-50);
   color: var(--color-brand-700);
 }
@@ -446,9 +448,11 @@
   min-height: 2rem;
   align-items: center;
   gap: 6px;
+  border: 1px solid var(--color-outline);
   border-radius: 8px;
-  padding-inline: 8px;
-  color: var(--color-brand-600);
+  background: var(--color-surface-bright);
+  padding-inline: 12px;
+  color: var(--color-on-surface);
   font-size: 0.875rem;
   font-weight: 600;
   transition: background-color var(--duration-micro) ease;
@@ -469,7 +473,7 @@
   min-height: 2.5rem;
   align-items: center;
   gap: 8px;
-  border: 1px solid var(--color-brand-200);
+  border: 1px solid var(--color-outline);
   border-radius: var(--radius-token);
   background: var(--color-surface-bright);
   padding-inline: 1rem;
@@ -925,7 +929,7 @@
   flex: none;
   align-items: center;
   gap: 0.45rem;
-  border: 1px solid var(--hairline-strong);
+  border: 1px solid var(--color-outline);
   border-radius: 9999px;
   background: var(--color-surface-bright);
   padding-inline: 0.75rem;
@@ -2242,7 +2246,6 @@
 .landing-final .landing-button-primary:hover {
   background: var(--color-brand-700);
 }
-
 
 /* Motion conveys entry and response; all decorative loops remain disabled. */
 @media (prefers-reduced-motion: no-preference) {

@@ -4,6 +4,20 @@ import { adminGuard } from './core/guards/admin.guard';
 
 export const routes: Routes = [
   {
+    path: 'shared/word-sets/:token',
+    loadComponent: () =>
+      import('./features/wordlist/pages/shared-word-set-page').then((m) => m.SharedWordSetPage),
+    data: { titleKey: 'wordlist.shared.title' },
+  },
+  {
+    path: 'preview/shadowing',
+    loadComponent: () =>
+      import('./features/shadowing/preview/shadowing-preview').then(
+        (m) => m.ShadowingPreviewComponent,
+      ),
+    title: 'Shadowing Preview — TN English',
+  },
+  {
     path: 'premium/return',
     loadComponent: () =>
       import('./features/premium/pages/payment-return-page/payment-return-page').then(

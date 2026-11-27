@@ -619,7 +619,7 @@
                     </p>
                     <button
                       type="button"
-                      class="flex items-center gap-1 text-xs text-[var(--color-on-surface-muted)] transition hover:text-[var(--color-on-surface)] disabled:opacity-40"
+                      class="btn-secondary btn-secondary-compact"
                       [disabled]="isSentenceComplete()"
                       (click)="showAllWords()"
                     >
@@ -784,7 +784,7 @@
               <span>{{ t(submitError()!) }}</span>
               <button
                 type="button"
-                class="text-xs font-bold underline text-[var(--color-danger-700)]"
+                class="btn-secondary btn-secondary-compact"
                 (click)="submitAnswer()"
               >
                 {{ t('dictation.retry') }}
@@ -917,7 +917,7 @@
               <div class="flex items-center gap-3">
                 <button
                   type="button"
-                  class="text-xs font-bold text-[var(--color-on-surface-muted)] underline underline-offset-2 transition hover:text-[var(--color-brand-600)]"
+                  class="btn-secondary btn-secondary-compact btn-secondary-danger"
                   (click)="openResetConfirm()"
                 >
                   {{ t('dictation.resetProgress') }}

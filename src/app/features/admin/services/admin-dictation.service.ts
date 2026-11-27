@@ -64,12 +64,14 @@ export class AdminDictationService {
     title: string,
     level: string | null,
     categoryId: number | null,
+    topicId: number | null = null,
   ): Observable<ApiResponse<AdminDictationLessonResponse>> {
     const body = new FormData();
     body.append('file', file);
     body.append('title', title);
     if (level) body.append('level', level);
     if (categoryId !== null) body.append('categoryId', String(categoryId));
+    if (topicId !== null) body.append('topicId', String(topicId));
     return this.http.post<ApiResponse<AdminDictationLessonResponse>>(`${this.base}/audio`, body, {
       withCredentials: API_CONFIG.withCredentials,
     });
@@ -78,8 +80,10 @@ export class AdminDictationService {
   /** Tạo bài nghe hoàn toàn tự động từ YouTube (yt-dlp + subs + cắt audio) */
   createAuto(
     payload: AdminDictationLessonAutoCreateRequest,
+    topicId: number | null = null,
   ): Observable<ApiResponse<AdminDictationLessonResponse>> {
     return this.http.post<ApiResponse<AdminDictationLessonResponse>>(`${this.base}/auto`, payload, {
+      params: topicId === null ? {} : { topicId },
       withCredentials: API_CONFIG.withCredentials,
     });
   }

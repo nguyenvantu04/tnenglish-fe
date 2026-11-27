@@ -1,0 +1,72 @@
+<ng-container *transloco="let t">
+  @if (visible()) {
+    <div class="transcript-reader">
+      <div
+        #viewport
+        id="shadowing-transcript-text"
+        class="transcript-viewport"
+        role="region"
+        [attr.aria-label]="t('shadowing.flow.transcriptRegion', { position: position() })"
+        [attr.aria-describedby]="isOverflowing() ? 'shadowing-transcript-help' : null"
+        [attr.tabindex]="isOverflowing() ? 0 : null"
+      >
+        <p
+          #content
+          class="transcript-text"
+          lang="en"
+          appWordCapture
+          captureSource="SHADOWING"
+          [captureRef]="captureRef()"
+        >
+          {{ text() }}
+        </p>
+      </div>
+      @if (isOverflowing()) {
+        <span id="shadowing-transcript-help" class="sr-only">{{
+          t('shadowing.flow.scrollTranscript')
+        }}</span>
+      }
+    </div>
+  } @else {
+    <p class="hidden-transcript">
+      <app-stroke-icon name="eye-off" iconClass="h-4 w-4" />{{
+        t('shadowing.flow.hiddenTranscript')
+      }}
+    </p>
+  }
+  <dialog
+    #dialog
+    id="shadowing-transcript-dialog"
+    class="transcript-dialog"
+    aria-labelledby="shadowing-transcript-title"
+    (click)="onBackdrop($event)"
+    (close)="restoreFocus()"
+  >
+    <div class="transcript-dialog-content" [cdkTrapFocus]="expanded()">
+      <header class="transcript-dialog-header">
+        <h2 id="shadowing-transcript-title">
+          {{ t('shadowing.flow.fullTranscript') }} <span>{{ position() }}</span>
+        </h2>
+        <button
+          type="button"
+          class="close-transcript"
+          autofocus
+          (click)="close()"
+          [attr.aria-label]="t('shadowing.flow.closeTranscript')"
+        >
+          <app-stroke-icon name="x" iconClass="h-5 w-5" />
+        </button>
+      </header>
+      <div
+        class="full-transcript"
+        tabindex="0"
+        role="region"
+        [attr.aria-label]="t('shadowing.flow.fullTranscript')"
+      >
+        @if (visible()) {
+          <p class="transcript-text" lang="en">{{ text() }}</p>
+        }
+      </div>
+    </div>
+  </dialog>
+</ng-container>

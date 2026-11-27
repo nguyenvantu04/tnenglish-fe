@@ -49,7 +49,10 @@ export type StrokeIconName =
   | 'more-horizontal'
   | 'columns'
   | 'upload'
-  | 'image';
+  | 'image'
+  | 'layout-dashboard'
+  | 'users'
+  | 'audio-lines';
 
 @Component({
   selector: 'app-stroke-icon',

@@ -3,11 +3,12 @@ import { NavigationEnd, Router, RouterOutlet } from '@angular/router';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { filter } from 'rxjs/operators';
 import { AdminSidebarComponent } from '../admin-sidebar/admin-sidebar';
+import { LanguageSwitcherComponent } from '../../../../shared/components/language-switcher/language-switcher';
 
 @Component({
   selector: 'app-admin-layout',
   standalone: true,
-  imports: [AdminSidebarComponent, RouterOutlet, TranslocoDirective],
+  imports: [AdminSidebarComponent, RouterOutlet, TranslocoDirective, LanguageSwitcherComponent],
   templateUrl: './admin-layout.html',
   styleUrl: './admin-layout.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

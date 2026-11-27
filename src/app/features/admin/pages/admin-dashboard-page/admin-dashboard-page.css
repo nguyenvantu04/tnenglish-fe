@@ -78,9 +78,9 @@
   min-height: 2.5rem;
   align-items: center;
   gap: 0.5rem;
-  border: 1px solid rgba(133, 115, 119, 0.16);
-  border-radius: 0.75rem;
-  background: #ffffff;
+  border: 1px solid var(--color-outline);
+  border-radius: var(--radius-token);
+  background: var(--color-surface-bright);
   padding: 0.55rem 0.95rem;
   font-size: 0.8125rem;
   font-weight: 600;
@@ -93,8 +93,8 @@
 }
 
 .admin-dash-btn:hover:not(:disabled) {
-  border-color: rgba(133, 115, 119, 0.24);
-  background: #fafafa;
+  border-color: var(--color-brand-600);
+  background: var(--color-surface-muted);
   box-shadow: 0 4px 12px -8px rgba(33, 26, 28, 0.18);
 }
 

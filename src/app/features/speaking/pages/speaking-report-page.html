@@ -1,27 +1,553 @@
-<main class="learner-page" *transloco="let t">
-  <a routerLink="../.." class="text-sm">{{ t('speaking.back') }}</a>
-  <h1 class="mt-3 font-display text-2xl font-semibold">{{ t('speaking.reportTitle') }}</h1>
-  @if (report(); as report) {
-    <p class="mt-2 text-sm" role="status">{{ t('speaking.reportStatus.' + report.status) }} · {{ report.completeness }}</p>
-    @if (report.status === 'FAILED' && report.retryable) { <button class="mt-3 h-8 rounded-md border px-3 text-sm" type="button" [disabled]="busy()" (click)="retry()">{{ t('speaking.retryReport') }}</button> }
-    <p class="mt-4 max-w-prose text-sm" appWordCapture captureSource="SPEAKING" [captureRef]="id">{{ report.summary }}</p>
-    <p class="mt-3 text-xs text-[var(--color-on-surface-muted)]">{{ t('speaking.reportTranscriptOnly') }}</p>
-    <p class="mt-2 text-xs">{{ t('speaking.noPronunciation') }}</p>
-    @for (item of report.detail?.evidence ?? []; track item.turnId) {
-      <article class="mt-4 border-t border-[var(--color-outline)] pt-3 text-sm">
-        <p class="max-w-prose text-base" appWordCapture captureSource="SPEAKING" [captureRef]="id">{{ item.text }}</p>
-        <p class="mt-1 text-xs text-[var(--color-on-surface-muted)]">{{ t('speaking.noOriginalAudio') }}</p>
-        <p class="mt-1 text-xs">{{ t('speaking.practiceLimit') }}</p>
-        <button class="mt-2 h-8 rounded-lg border px-3 text-sm" type="button" [disabled]="practiceState() === 'pending' || practiceState() === 'recording'" (click)="practice(item.turnId)">{{ t('speaking.practiceAgain') }}</button>
-        @if (practiceTarget() === item.turnId) {
-          <p class="mt-2 text-sm" role="status">{{ t('speaking.practiceState.' + practiceState()) }}</p>
-          @if (practiceState() === 'pending' || practiceState() === 'recording') { <button class="mt-2 h-8 rounded-lg border px-3 text-sm" type="button" (click)="stopPractice()">{{ t('speaking.stopRecord') }}</button> }
-          @if (practiceState() === 'ready') { <button class="mt-2 h-8 rounded-lg border px-3 text-sm" type="button" (click)="listenPractice()">{{ t('speaking.listenLocal') }}</button> }
+<div
+  class="flex h-[100dvh] w-full overflow-hidden bg-[var(--color-surface)] text-[var(--color-on-surface)]"
+  *transloco="let t"
+>
+  <app-home-sidebar [mobileOpen]="drawer()" (closeMobile)="drawer.set(false)" />
+
+  <main class="min-w-0 flex-1 overflow-y-auto">
+    <div class="learner-page space-y-6">
+      <!-- Top Bar -->
+      <div class="flex items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <button
+            type="button"
+            (click)="drawer.set(true)"
+            class="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-[var(--hairline-strong)] bg-[var(--color-surface-bright)] lg:hidden"
+            [attr.aria-label]="t('sidebar.openMenu')"
+            [attr.aria-expanded]="drawer()"
+          >
+            <app-stroke-icon name="list" iconClass="h-5 w-5" />
+          </button>
+          <a
+            routerLink="/home/speaking/history"
+            class="inline-flex min-h-9 items-center gap-2 rounded-lg px-2 text-sm font-semibold text-[var(--color-brand-600)] transition-colors hover:bg-[var(--color-brand-50)] hover:text-[var(--color-brand-700)]"
+          >
+            <app-stroke-icon name="arrow-left" iconClass="h-4 w-4" />
+            <span>{{ t('speaking.backToHistory') }}</span>
+          </a>
+        </div>
+        <div class="flex items-center gap-2.5">
+          <button
+            type="button"
+            [disabled]="busy()"
+            (click)="refresh()"
+            class="inline-flex min-h-9 items-center gap-1.5 rounded-xl border border-[var(--color-outline)] bg-[var(--color-surface-bright)] px-3.5 py-1.5 text-xs font-semibold text-[var(--color-on-surface)] hover:bg-[var(--color-surface-muted)] disabled:opacity-50"
+          >
+            <app-stroke-icon name="refresh" iconClass="h-3.5 w-3.5" />
+            <span>{{ t('speaking.refreshStatus') }}</span>
+          </button>
+          <app-language-switcher />
+        </div>
+      </div>
+
+      @if (error()) {
+        <div class="banner-error mx-auto max-w-3xl" role="alert">
+          {{ t('speaking.' + error()) }}
+        </div>
+      }
+
+      @if (pollingEnded()) {
+        <div class="banner-info mx-auto max-w-3xl" role="status">
+          {{ t('speaking.pollingEnded') }}
+        </div>
+      }
+
+      <!-- Focused AI English Teacher Result Stack -->
+      <div class="mx-auto max-w-3xl space-y-6">
+        <!-- Hero AI Teacher Summary Card -->
+        <section
+          class="rounded-2xl border border-[var(--hairline-strong)] bg-[var(--color-surface-bright)] p-6 shadow-[var(--shadow-admin-surface)] sm:p-8"
+        >
+          <div class="flex flex-wrap items-start justify-between gap-4">
+            <div class="flex items-start gap-3.5">
+              <span
+                class="grid h-12 w-12 shrink-0 place-items-center rounded-2xl border border-[var(--color-brand-200)] bg-[var(--color-brand-50)] text-[var(--color-brand-600)]"
+              >
+                <app-stroke-icon name="award" iconClass="h-6 w-6" />
+              </span>
+              <div>
+                <p
+                  class="text-2xs font-bold uppercase tracking-wider text-[var(--color-brand-600)]"
+                >
+                  {{ t('speaking.teacherEyebrow') }}
+                </p>
+                <h1
+                  class="mt-1 font-display text-xl font-bold text-[var(--color-on-surface)] sm:text-2xl"
+                >
+                  {{
+                    t(userTurnCount() ? 'speaking.teacherHeading' : 'speaking.resultEmptyHeading')
+                  }}
+                </h1>
+                @if (session(); as sess) {
+                  <p class="mt-1 text-sm font-medium text-[var(--color-on-surface-muted)]">
+                    {{ sess.title }} · {{ sess.level }} ·
+                    {{
+                      t(
+                        sess.mode === 'REALTIME'
+                          ? 'speaking.modeBadgeRealtime'
+                          : 'speaking.modeBadgeTurnBased'
+                      )
+                    }}
+                  </p>
+                }
+              </div>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2">
+              @if (averageRubricScore(); as avg) {
+                <span
+                  class="inline-flex items-center gap-1.5 rounded-full border border-[var(--color-brand-200)] bg-[var(--color-brand-50)] px-3 py-1 text-xs font-bold text-[var(--color-brand-700)] tabular-nums"
+                >
+                  <app-stroke-icon
+                    name="star"
+                    iconClass="h-3.5 w-3.5 text-[var(--color-brand-600)]"
+                  />
+                  <span>{{ t('speaking.rubricOutOfFour', { score: avg }) }}</span>
+                </span>
+              }
+              @if (report(); as report) {
+                <span
+                  class="rounded-full px-3 py-1 text-xs font-semibold"
+                  [class.bg-[var(--color-success-50)]]="report.status === 'COMPLETED'"
+                  [class.text-[var(--color-success-700)]]="report.status === 'COMPLETED'"
+                  [class.bg-[var(--color-danger-50)]]="report.status === 'FAILED'"
+                  [class.text-[var(--color-danger-600)]]="report.status === 'FAILED'"
+                  [class.bg-[var(--color-surface-muted)]]="
+                    report.status !== 'COMPLETED' && report.status !== 'FAILED'
+                  "
+                  [class.text-[var(--color-on-surface-muted)]]="
+                    report.status !== 'COMPLETED' && report.status !== 'FAILED'
+                  "
+                  role="status"
+                >
+                  {{ t('speaking.reportStatus.' + report.status) }}
+                </span>
+              }
+            </div>
+          </div>
+
+          @if (isGenerating()) {
+            <div
+              class="mt-5 flex items-start gap-3.5 rounded-xl border border-[var(--color-brand-200)] bg-[var(--color-brand-50)] p-4"
+              role="status"
+            >
+              <span
+                class="mt-0.5 grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-[var(--color-surface-bright)] text-[var(--color-brand-600)]"
+              >
+                <app-stroke-icon name="sparkles" iconClass="h-4 w-4 motion-safe:animate-pulse" />
+              </span>
+              <div>
+                <p class="text-sm font-semibold text-[var(--color-brand-700)]">
+                  {{ t('speaking.teacherGeneratingTitle') }}
+                </p>
+                <p class="mt-1 text-xs leading-5 text-[var(--color-on-surface-muted)]">
+                  {{ t('speaking.teacherGeneratingBody') }}
+                </p>
+              </div>
+            </div>
+          } @else if (teacherCommentary()) {
+            <div
+              class="mt-5 rounded-xl border border-[var(--hairline)] bg-[var(--color-surface)] p-4 sm:p-5"
+              appWordCapture
+              captureSource="SPEAKING"
+              [captureRef]="id"
+            >
+              <p class="text-2xs font-bold uppercase tracking-wider text-[var(--color-brand-600)]">
+                {{ t('speaking.teacherCoachLabel') }}
+              </p>
+              <p
+                class="mt-2 whitespace-pre-line text-sm leading-7 text-[var(--color-on-surface)] sm:text-base"
+              >
+                {{ teacherCommentary() }}
+              </p>
+              @if (report()?.detail?.textOnlyPractice) {
+                <p
+                  class="mt-3 rounded-lg border border-[var(--color-brand-200)] bg-[var(--color-brand-50)] px-3 py-2 text-xs text-[var(--color-brand-700)]"
+                >
+                  {{ t('speaking.reportTextOnlyNote') }}
+                </p>
+              }
+            </div>
+          } @else if (report()?.status === 'UNAVAILABLE') {
+            <p
+              class="mt-5 rounded-xl border border-[var(--hairline)] bg-[var(--color-surface)] p-4 text-xs leading-5 text-[var(--color-on-surface-muted)]"
+            >
+              {{ t('speaking.reportDisabledFallbackNote') }}
+            </p>
+          }
+
+          @if (
+            (report()?.status === 'FAILED' || report()?.status === 'UNAVAILABLE') &&
+            report()?.retryable
+          ) {
+            <div class="mt-4">
+              <button
+                type="button"
+                [disabled]="busy()"
+                (click)="retry()"
+                class="btn-primary gap-2 text-sm"
+              >
+                <app-stroke-icon name="sparkles" iconClass="h-4 w-4" />
+                <span>{{
+                  t(
+                    report()?.status === 'UNAVAILABLE'
+                      ? 'speaking.generateTeacherReport'
+                      : 'speaking.retryReport'
+                  )
+                }}</span>
+              </button>
+            </div>
+          }
+        </section>
+
+        <!-- Strengths & Next-Step Coaching Grid -->
+        @if (strengths().length || nextStepTip()) {
+          <div class="grid gap-4 md:grid-cols-2">
+            @if (strengths().length) {
+              <section
+                class="rounded-2xl border border-[var(--color-success-200)] bg-[var(--color-success-50)] p-5 sm:p-6"
+              >
+                <div class="flex items-center gap-2.5">
+                  <span
+                    class="grid h-8 w-8 shrink-0 place-items-center rounded-xl bg-[var(--color-surface-bright)] text-[var(--color-success-700)]"
+                  >
+                    <app-stroke-icon name="check" iconClass="h-4 w-4" />
+                  </span>
+                  <h2 class="font-display text-base font-semibold text-[var(--color-on-surface)]">
+                    {{ t('speaking.strengthsTitle') }}
+                  </h2>
+                </div>
+                <ul class="mt-3.5 space-y-2.5">
+                  @for (point of strengths(); track $index) {
+                    <li
+                      class="flex items-start gap-2.5 text-sm leading-6 text-[var(--color-on-surface)]"
+                    >
+                      <span
+                        class="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--color-success-700)]"
+                        aria-hidden="true"
+                      ></span>
+                      <span>{{ point }}</span>
+                    </li>
+                  }
+                </ul>
+              </section>
+            }
+
+            @if (nextStepTip()) {
+              <section
+                class="rounded-2xl border border-[var(--color-brand-200)] bg-[var(--color-brand-50)] p-5 sm:p-6"
+              >
+                <div class="flex items-center gap-2.5">
+                  <span
+                    class="grid h-8 w-8 shrink-0 place-items-center rounded-xl bg-[var(--color-surface-bright)] text-[var(--color-brand-600)]"
+                  >
+                    <app-stroke-icon name="lightbulb" iconClass="h-4 w-4" />
+                  </span>
+                  <h2 class="font-display text-base font-semibold text-[var(--color-on-surface)]">
+                    {{ t('speaking.nextStepTitle') }}
+                  </h2>
+                </div>
+                <p class="mt-3.5 text-sm leading-6 text-[var(--color-on-surface)]">
+                  {{ nextStepTip() }}
+                </p>
+              </section>
+            }
+          </div>
         }
-      </article>
-    }
-  }
-  @if (pollingEnded()) { <p class="mt-4 text-sm" role="status">{{ t('speaking.pollingEnded') }}</p> }
-  <button class="mt-4 h-8 rounded-lg border px-3 text-sm" type="button" [disabled]="busy()" (click)="refresh()">{{ t('speaking.refreshStatus') }}</button>
-  @if (error()) { <p class="mt-4 text-sm" role="alert">{{ t('speaking.' + error()) }}</p> }
-</main>
+
+        <!-- 3 KPI Stat Cards -->
+        <div class="grid gap-4 sm:grid-cols-3">
+          <div
+            class="rounded-2xl border border-[var(--hairline-strong)] bg-[var(--color-surface-bright)] p-5 shadow-[var(--shadow-admin-surface)]"
+          >
+            <p class="text-xs font-medium text-[var(--color-on-surface-muted)]">
+              {{ t('speaking.statTurns') }}
+            </p>
+            <p
+              class="mt-2 font-display text-2xl font-bold text-[var(--color-on-surface)] tabular-nums"
+            >
+              {{ userTurnCount() }}
+            </p>
+          </div>
+          <div
+            class="rounded-2xl border border-[var(--hairline-strong)] bg-[var(--color-surface-bright)] p-5 shadow-[var(--shadow-admin-surface)]"
+          >
+            <p class="text-xs font-medium text-[var(--color-on-surface-muted)]">
+              {{ t('speaking.statObjectives') }}
+            </p>
+            <p
+              class="mt-2 font-display text-2xl font-bold text-[var(--color-brand-600)] tabular-nums"
+            >
+              @if (resolvedObjectives().length) {
+                {{ achievedObjectivesCount() }}/{{ resolvedObjectives().length }}
+              } @else {
+                —
+              }
+            </p>
+          </div>
+          <div
+            class="rounded-2xl border border-[var(--hairline-strong)] bg-[var(--color-surface-bright)] p-5 shadow-[var(--shadow-admin-surface)]"
+          >
+            <p class="text-xs font-medium text-[var(--color-on-surface-muted)]">
+              {{ t('speaking.statCorrections') }}
+            </p>
+            <p
+              class="mt-2 font-display text-2xl font-bold text-[var(--color-on-surface)] tabular-nums"
+            >
+              {{ resolvedCorrections().length }}
+            </p>
+          </div>
+        </div>
+
+        <!-- 0–4 Speaking Rubric Card -->
+        @if (report()?.detail?.rubricScores; as scores) {
+          <section
+            class="rounded-2xl border border-[var(--hairline-strong)] bg-[var(--color-surface-bright)] p-6 shadow-[var(--shadow-admin-surface)]"
+          >
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h2 class="font-display text-lg font-semibold">{{ t('speaking.rubricTitle') }}</h2>
+                <p class="mt-1 text-xs leading-5 text-[var(--color-on-surface-muted)]">
+                  {{ t('speaking.rubricLimit') }}
+                </p>
+              </div>
+              @if (averageRubricScore(); as avg) {
+                <div
+                  class="rounded-xl border border-[var(--color-brand-200)] bg-[var(--color-brand-50)] px-3.5 py-2 text-right"
+                >
+                  <p class="text-2xs font-medium text-[var(--color-on-surface-muted)]">
+                    {{ t('speaking.overallRubricLabel') }}
+                  </p>
+                  <p
+                    class="font-display text-lg font-bold text-[var(--color-brand-700)] tabular-nums"
+                  >
+                    {{ avg }} / 4.0
+                  </p>
+                </div>
+              }
+            </div>
+            <dl class="mt-5 space-y-3.5">
+              @for (dimension of rubricDimensions; track dimension) {
+                <div class="space-y-1.5">
+                  <div class="flex justify-between gap-3 text-sm">
+                    <dt class="font-medium text-[var(--color-on-surface)]">
+                      {{ t('speaking.rubric.' + dimension) }}
+                    </dt>
+                    <dd class="font-semibold text-[var(--color-brand-600)] tabular-nums">
+                      {{ scores[dimension] }}/4
+                    </dd>
+                  </div>
+                  <div class="h-2 overflow-hidden rounded-full bg-[var(--color-surface-muted)]">
+                    <div
+                      class="h-full rounded-full bg-[var(--color-brand-500)]"
+                      [style.width.%]="((scores[dimension] || 0) / 4) * 100"
+                    ></div>
+                  </div>
+                </div>
+              }
+            </dl>
+          </section>
+        }
+
+        <!-- Objectives & Corrections Main Card -->
+        <section
+          class="space-y-6 rounded-2xl border border-[var(--hairline-strong)] bg-[var(--color-surface-bright)] p-6 shadow-[var(--shadow-admin-surface)] sm:p-8"
+        >
+          @if (resolvedObjectives().length) {
+            <div>
+              <h2 class="font-display text-lg font-semibold text-[var(--color-on-surface)]">
+                {{ t('speaking.objectiveTitle') }}
+              </h2>
+              <div class="mt-4 space-y-3">
+                @for (objective of resolvedObjectives(); track objective.id) {
+                  <article
+                    class="rounded-xl border border-[var(--hairline)] bg-[var(--color-surface)] p-4"
+                  >
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                      <div class="flex items-center gap-2.5">
+                        @if (objective.status === 'ACHIEVED') {
+                          <span
+                            class="grid h-5 w-5 shrink-0 place-items-center rounded-full border border-[var(--color-success-200)] bg-[var(--color-success-50)] text-[var(--color-success-700)]"
+                          >
+                            <app-stroke-icon name="check" iconClass="h-3.5 w-3.5" />
+                          </span>
+                        } @else {
+                          <span
+                            class="grid h-5 w-5 shrink-0 place-items-center rounded-full border border-[var(--hairline-strong)] bg-[var(--color-surface-bright)] text-[var(--color-on-surface-muted)]"
+                          >
+                            <app-stroke-icon name="target" iconClass="h-3 w-3" />
+                          </span>
+                        }
+                        <h3 class="text-sm font-semibold text-[var(--color-on-surface)]">
+                          {{ objective.label }}
+                        </h3>
+                      </div>
+                      <span
+                        class="rounded-full px-2.5 py-0.5 text-2xs font-semibold"
+                        [class.bg-[var(--color-success-50)]]="objective.status === 'ACHIEVED'"
+                        [class.text-[var(--color-success-700)]]="objective.status === 'ACHIEVED'"
+                        [class.bg-[var(--color-surface-muted)]]="objective.status !== 'ACHIEVED'"
+                        [class.text-[var(--color-on-surface-muted)]]="
+                          objective.status !== 'ACHIEVED'
+                        "
+                      >
+                        {{ t('speaking.objectiveStatus.' + objective.status) }}
+                      </span>
+                    </div>
+                    @if (objective.reason) {
+                      <p class="mt-2 text-xs leading-5 text-[var(--color-on-surface-muted)]">
+                        {{ objective.reason }}
+                      </p>
+                    }
+                    @for (evidence of objective.evidence; track $index) {
+                      <blockquote
+                        class="mt-2 rounded-r-lg border-l-2 border-[var(--color-brand-300)] bg-[var(--color-brand-50)] px-3 py-1.5 text-xs text-[var(--color-on-surface)]"
+                      >
+                        {{ evidence.quote }}
+                      </blockquote>
+                    }
+                  </article>
+                }
+              </div>
+            </div>
+            <hr class="border-t border-[var(--hairline)]" />
+          }
+
+          <!-- Corrections Section -->
+          <div>
+            <h2 class="font-display text-lg font-semibold text-[var(--color-on-surface)]">
+              {{ t('speaking.feedbackCardTitle') }}
+            </h2>
+            @if (resolvedCorrections().length) {
+              <div class="mt-4 divide-y divide-[var(--hairline)]">
+                @for (fix of resolvedCorrections(); track $index) {
+                  <article class="py-4 first:pt-0 last:pb-0">
+                    <span
+                      class="inline-block rounded-md bg-[var(--color-brand-50)] px-2.5 py-0.5 text-2xs font-semibold text-[var(--color-brand-700)]"
+                    >
+                      {{ t('speaking.correctionType.' + fix.type) }}
+                    </span>
+                    <p
+                      class="mt-2 text-sm sm:text-base"
+                      appWordCapture
+                      captureSource="SPEAKING"
+                      [captureRef]="id"
+                    >
+                      <del class="text-[var(--color-danger-600)]">{{ fix.original }}</del>
+                      <span class="mx-2 text-[var(--color-on-surface-muted)]">→</span>
+                      <strong class="font-semibold text-[var(--color-success-700)]">{{
+                        fix.correction
+                      }}</strong>
+                    </p>
+                    <p class="mt-1.5 text-sm leading-6 text-[var(--color-on-surface-muted)]">
+                      {{ fix.explanation }}
+                    </p>
+                  </article>
+                }
+              </div>
+            } @else {
+              <p class="mt-2 text-sm text-[var(--color-on-surface-muted)]">
+                {{ t('speaking.feedbackEmptyNote') }}
+              </p>
+            }
+          </div>
+
+          <hr class="border-t border-[var(--hairline)]" />
+
+          <p class="text-xs leading-5 text-[var(--color-on-surface-muted)]">
+            {{ t('speaking.reportTranscriptOnly') }} {{ t('speaking.noPronunciation') }}
+          </p>
+        </section>
+
+        <!-- Spoken Evidence & Local Replay Practice -->
+        @if (practiceItems().length) {
+          <section
+            class="rounded-2xl border border-[var(--hairline-strong)] bg-[var(--color-surface-bright)] p-6 shadow-[var(--shadow-admin-surface)]"
+          >
+            <h2 class="font-display text-lg font-semibold">{{ t('speaking.yourTurnsTitle') }}</h2>
+            <p class="mt-1 text-xs text-[var(--color-on-surface-muted)]">
+              {{ t('speaking.noOriginalAudio') }} {{ t('speaking.practiceLimit') }}
+            </p>
+            <div class="mt-4 divide-y divide-[var(--hairline)]">
+              @for (item of practiceItems(); track item.turnId) {
+                <article class="py-4 first:pt-0 last:pb-0">
+                  <p
+                    class="text-sm leading-6 text-[var(--color-on-surface)] sm:text-base"
+                    appWordCapture
+                    captureSource="SPEAKING"
+                    [captureRef]="id"
+                  >
+                    {{ item.text }}
+                  </p>
+                  <div class="mt-2.5 flex flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      [disabled]="practiceState() === 'pending' || practiceState() === 'recording'"
+                      (click)="practice(item.turnId)"
+                      class="inline-flex min-h-8 items-center gap-1.5 rounded-lg border border-[var(--color-outline)] bg-[var(--color-surface)] px-3 py-1 text-xs font-semibold text-[var(--color-brand-600)] hover:bg-[var(--color-brand-50)] disabled:opacity-50"
+                    >
+                      <app-stroke-icon name="mic" iconClass="h-3.5 w-3.5" />
+                      <span>{{ t('speaking.practiceAgain') }}</span>
+                    </button>
+
+                    @if (practiceTarget() === item.turnId) {
+                      <span class="text-xs text-[var(--color-on-surface-muted)]" role="status">
+                        {{ t('speaking.practiceState.' + practiceState()) }}
+                      </span>
+                      @if (practiceState() === 'pending' || practiceState() === 'recording') {
+                        <button
+                          type="button"
+                          (click)="stopPractice()"
+                          class="min-h-8 rounded-lg bg-[var(--color-danger-600)] px-3 py-1 text-xs font-semibold text-[var(--color-surface-bright)]"
+                        >
+                          {{ t('speaking.stopRecord') }}
+                        </button>
+                      }
+                      @if (practiceState() === 'ready') {
+                        <button
+                          type="button"
+                          (click)="listenPractice()"
+                          class="inline-flex min-h-8 items-center gap-1.5 rounded-lg bg-[var(--color-brand-600)] px-3 py-1 text-xs font-semibold text-[var(--color-surface-bright)]"
+                        >
+                          <app-stroke-icon name="play" iconClass="h-3.5 w-3.5" />
+                          <span>{{ t('speaking.listenLocal') }}</span>
+                        </button>
+                      }
+                    }
+                  </div>
+                </article>
+              }
+            </div>
+          </section>
+        }
+
+        <!-- Bottom Action Row -->
+        <div class="flex flex-wrap items-center justify-between gap-3 pt-2">
+          <div class="flex flex-wrap items-center gap-3">
+            <a
+              routerLink="/home/speaking"
+              class="inline-flex min-h-11 items-center gap-2 rounded-xl border border-[var(--color-outline)] bg-[var(--color-surface-bright)] px-5 py-2.5 text-sm font-semibold text-[var(--color-on-surface)] hover:bg-[var(--color-surface-muted)]"
+            >
+              {{ t('speaking.backToLibrary') }}
+            </a>
+            <a
+              [routerLink]="['/home/speaking/sessions', id]"
+              class="inline-flex min-h-11 items-center gap-2 rounded-xl border border-[var(--color-outline)] bg-[var(--color-surface-bright)] px-4 py-2.5 text-sm font-medium text-[var(--color-on-surface-muted)] hover:text-[var(--color-on-surface)]"
+            >
+              {{ t('speaking.viewConversation') }}
+            </a>
+          </div>
+          @if (session()?.scenarioId; as scenarioId) {
+            <a
+              [routerLink]="['/home/speaking/scenarios', scenarioId]"
+              class="btn-primary gap-2 text-sm"
+            >
+              <app-stroke-icon name="refresh" iconClass="h-4 w-4" />
+              <span>{{ t('speaking.practiceAgainLesson') }}</span>
+            </a>
+          }
+        </div>
+      </div>
+    </div>
+  </main>
+</div>

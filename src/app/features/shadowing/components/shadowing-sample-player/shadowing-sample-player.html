@@ -1,0 +1,106 @@
+<div *transloco="let t">
+  @if (mode() === 'audio') {
+    <audio
+      #audioEl
+      [src]="src() || undefined"
+      preload="metadata"
+      (loadedmetadata)="onAudioReady()"
+      (play)="onAudioPlay()"
+      (pause)="onAudioPause()"
+      (timeupdate)="onAudioTime()"
+      (ended)="ended()"
+      (error)="onError()"
+    ></audio>
+  } @else if (videoId()) {
+    <div
+      class="source-video"
+      [class.source-video--disabled]="disabled()"
+      [attr.inert]="disabled() ? '' : null"
+    >
+      <div class="source-video-media" inert>
+        <app-youtube-player
+          [videoId]="videoId()"
+          [autoLoop]="false"
+          [playbackRate]="rate()"
+          [showOverlayControls]="false"
+          (ready)="onVideoReady()"
+          (currentTimeChange)="onVideoTime($event)"
+          (isPlayingChange)="onVideoPlaying($event)"
+          (segmentEnded)="ended()"
+        />
+      </div>
+      <button
+        type="button"
+        class="source-video-hit"
+        (click)="toggle()"
+        [disabled]="disabled() || !ready()"
+        [attr.aria-label]="t(playing() || waiting() ? 'dictation.pause' : 'shadowing.playSentence')"
+      ></button>
+    </div>
+  }
+  <div class="player-label-row">
+    <span>{{ t('shadowing.flow.sampleVoice') }}</span
+    ><span class="player-time"
+      >{{ formatTime(elapsed()) }} <span>/ {{ formatTime(span()) }}</span></span
+    >
+  </div>
+  <div class="sample-player-row">
+    <button
+      type="button"
+      class="sample-play"
+      (click)="toggle()"
+      [disabled]="disabled() || !ready() || !sourceAvailable()"
+      [attr.aria-label]="t(playing() || waiting() ? 'dictation.pause' : 'shadowing.playSentence')"
+    >
+      <app-stroke-icon [name]="playing() || waiting() ? 'pause' : 'play'" iconClass="h-5 w-5" />
+    </button>
+    <input
+      class="audio-seek"
+      type="range"
+      min="0"
+      [max]="span() || 0.1"
+      step="0.1"
+      [value]="elapsed()"
+      [style.--played]="progress() + '%'"
+      (input)="seek($event)"
+      [disabled]="disabled() || !ready()"
+      [attr.aria-label]="t('shadowing.flow.seekSample')"
+      [attr.aria-valuetext]="formatTime(elapsed()) + ' / ' + formatTime(span())"
+    />
+    <button
+      type="button"
+      class="speed-button"
+      [disabled]="disabled()"
+      (click)="cycleRate()"
+      [attr.aria-label]="t('shadowing.flow.speed', { rate: rate() })"
+    >
+      {{ rate() }}×
+    </button>
+  </div>
+  <div class="sample-tools">
+    <button type="button" (click)="replay()" [disabled]="disabled() || !ready()">
+      <app-stroke-icon name="refresh" iconClass="h-4 w-4" />{{ t('shadowing.flow.replay') }}
+    </button>
+    <button
+      type="button"
+      (click)="toggleLoop()"
+      [disabled]="disabled()"
+      [attr.aria-pressed]="loop()"
+    >
+      <app-stroke-icon name="refresh" iconClass="h-4 w-4" />{{ t('shadowing.flow.loop')
+      }}<span class="loop-indicator" [class.loop-on]="loop()" aria-hidden="true"></span>
+    </button>
+  </div>
+  @if (waiting()) {
+    <p class="player-status" role="status">{{ t('shadowing.flow.loopWaiting') }}</p>
+  }
+  @if (error() || youtube()?.error()) {
+    <div class="player-error" role="alert">
+      {{ t('shadowing.flow.sampleError') }}
+      <button type="button" (click)="retry()">{{ t('common.retry') }}</button>
+    </div>
+  }
+  @if (!sourceAvailable()) {
+    <p class="player-status" role="status">{{ t('shadowing.flow.noSource') }}</p>
+  }
+</div>

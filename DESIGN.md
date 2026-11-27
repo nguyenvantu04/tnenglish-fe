@@ -284,13 +284,14 @@ Nguyên tắc: phản hồi tương tác ≤ 200ms; khối lớn dùng expo-out 
 | `btn-table`         | Compact 32px | pill, `::before` nới vùng chạm; biến thể `-warning/-success/-danger` chỉ cho hành động mang trạng thái                            |
 | `pButton` (PrimeNG) | theo `size`  | màu đã map token trong `core/config/primeng.config.ts`                                                                            |
 
-Thứ bậc: tối đa **1 nút primary** mỗi nhóm hành động; nút phụ dùng outlined/text. Nút phá huỷ dùng `danger-600` nền + xác nhận.
+Thứ bậc: tối đa **1 nút primary** mỗi nhóm hành động. **Nút hành động phụ phải có viền nhìn rõ**, dùng PrimeNG `severity="secondary" [outlined]="true"` hoặc `.btn-secondary` (40px); biến thể `.btn-secondary-compact` giữ visual 32px và nới vùng chạm bằng pseudo-element. Không dùng kiểu chỉ chữ cho Hủy, Đóng, Thử lại, tải mẫu, chỉnh sửa hoặc chia sẻ. Hành động nguy hiểm dùng chữ/viền `danger-600` (`.btn-secondary-danger` hoặc PrimeNG outlined danger); nút xác nhận phá huỷ mới dùng nền `danger-600`. Liên kết điều hướng, tab, menu, nút icon và control media vẫn giữ contract riêng, không ép thành nút có viền hàng loạt. Nhãn UI viết đầy đủ “và” / “and”, không viết tắt bằng `&`.
 
 ### 2.2 Form controls (R11)
 
 - **Pattern A** `.field`: container `rgba(255,255,255,.85)`, viền `outline`, radius 12px, `min-h-11`; `:focus-within` → viền `brand-500` + `--focus-ring-field`. Con: `w-full bg-transparent outline-none border-none shadow-none`.
 - **Pattern B** `field-control`: input/textarea độc lập tự sở hữu viền + ring qua `:focus-visible`; dropdown dùng contract §2.2.1.
 - Label luôn hiển thị phía trên (không dùng placeholder thay label). Lỗi: chữ `danger-600` dưới field + `aria-describedby`, viền `danger-600`; placeholder giữ màu muted.
+- Ô text/textarea trống có gợi ý ngắn, cụ thể qua Transloco (ví dụ nội dung, định dạng hoặc hành vi khi để trống); gợi ý không phải giá trị mặc định và không thay hướng dẫn bắt buộc. Dropdown chưa chọn có lời mời chọn đúng ngữ cảnh. Không thêm placeholder cho checkbox, file, range, ô readonly đã có dữ liệu hoặc ngày native; không ghi đè giá trị để tạo cảm giác đã điền.
 
 ```html
 <label for="email" class="mb-1.5 block text-sm font-medium text-[var(--color-on-surface)]"

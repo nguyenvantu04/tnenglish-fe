@@ -8,8 +8,10 @@ import { TranslocoDirective } from '@jsverse/transloco';
 import { HomeSidebarComponent } from '../../home/components/home-sidebar/home-sidebar';
 import { LanguageSwitcherComponent } from '../../../shared/components/language-switcher/language-switcher';
 import { StrokeIcon } from '../../../shared/components/stroke-icon/stroke-icon';
+import { SpeakingMicCheckComponent } from '../components/speaking-mic-check';
+import { SpeakingVoicePreviewComponent } from '../components/speaking-voice-preview';
 import { SpeakingApi } from '../speaking.api';
-import { SpeakingOptions, SpeakingScenario } from '../speaking.models';
+import { SpeakingOptions, SpeakingScenario, SpeakingSession } from '../speaking.models';
 
 @Component({
   selector: 'app-speaking-detail-page',
@@ -24,6 +26,8 @@ import { SpeakingOptions, SpeakingScenario } from '../speaking.models';
     StrokeIcon,
     RouterLink,
     TranslocoDirective,
+    SpeakingMicCheckComponent,
+    SpeakingVoicePreviewComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './speaking-detail-page.html',
@@ -32,6 +36,8 @@ export class SpeakingDetailPage {
   private readonly api = inject(SpeakingApi);
   private readonly router = inject(Router);
   private readonly destroy = inject(DestroyRef);
+
+  readonly loading = signal(true);
   readonly busy = signal(false);
   private request?: {
     key: string;
@@ -39,28 +45,55 @@ export class SpeakingDetailPage {
     supportMode: string;
     durationSeconds: number;
     ageConfirmed: boolean;
+    voiceName: string;
   };
   readonly drawer = signal(false);
   readonly item = signal<SpeakingScenario | null>(null);
   readonly duration = signal(300);
   readonly support = signal('MINIMAL');
-  readonly adult = signal(false);
-  readonly consent = signal(false);
+  readonly voice = signal('');
+  readonly feedbackTiming = signal<'turn' | 'end'>('turn');
   readonly error = signal('');
   readonly options = signal<SpeakingOptions | null>(null);
+  readonly openSession = signal<SpeakingSession | null>(null);
+
   constructor() {
     this.api
       .options()
       .pipe(takeUntilDestroyed(this.destroy))
-      .subscribe({ next: (value) => this.options.set(value), error: () => this.error.set('load') });
+      .subscribe({
+        next: (value) => {
+          this.options.set(value);
+          this.voice.set(value.defaultVoice ?? value.voices?.[0] ?? '');
+        },
+        error: () => this.error.set('load'),
+      });
     this.api
       .scenario(inject(ActivatedRoute).snapshot.paramMap.get('id') ?? '')
       .pipe(takeUntilDestroyed(this.destroy))
       .subscribe({
-        next: (value) => this.item.set(value),
-        error: () => this.error.set('load'),
+        next: (value) => {
+          this.item.set(value);
+          this.loading.set(false);
+        },
+        error: () => {
+          this.loading.set(false);
+          this.error.set('load');
+        },
+      });
+    this.api
+      .history(0)
+      .pipe(takeUntilDestroyed(this.destroy))
+      .subscribe({
+        next: (value) =>
+          this.openSession.set(
+            value.items.find((s) => ['READY', 'IN_PROGRESS', 'FINISHING'].includes(s.status)) ??
+              null,
+          ),
+        error: () => {},
       });
   }
+
   create() {
     const item = this.item();
     if (!this.options()?.newSessionsEnabled) {
@@ -68,9 +101,14 @@ export class SpeakingDetailPage {
       return;
     }
     if (!item || this.busy()) return;
-    if (!this.adult() || !this.consent()) {
-      this.error.set('consentError');
-      return;
+    if (
+      this.request &&
+      (this.request.scenarioId !== item.id ||
+        this.request.supportMode !== this.support() ||
+        this.request.durationSeconds !== this.duration() ||
+        this.request.voiceName !== this.voice())
+    ) {
+      this.request = undefined;
     }
     this.request ??= {
       key: crypto.randomUUID(),
@@ -78,19 +116,24 @@ export class SpeakingDetailPage {
       supportMode: this.support(),
       durationSeconds: this.duration(),
       ageConfirmed: true,
+      voiceName: this.voice(),
     };
     this.busy.set(true);
+    this.error.set('');
     this.api
       .create(this.request, this.request.key)
       .pipe(takeUntilDestroyed(this.destroy))
       .subscribe({
         next: (session) => {
           this.busy.set(false);
+          try {
+            sessionStorage.setItem('tn_speaking_fb_' + session.id, this.feedbackTiming());
+          } catch {}
           void this.router.navigate(['/home/speaking/sessions', session.id]);
         },
-        error: () => {
+        error: (err) => {
           this.busy.set(false);
-          this.error.set('create');
+          this.error.set(err?.status === 409 ? 'activeElsewhereError' : 'create');
         },
       });
   }

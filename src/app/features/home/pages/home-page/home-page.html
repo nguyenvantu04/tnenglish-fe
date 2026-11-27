@@ -99,10 +99,7 @@
             @if (week().loading) {
               <div class="skeleton mt-3 h-8 w-16"></div>
             } @else if (week().error) {
-              <button
-                class="mt-2 min-h-11 text-xs text-[var(--color-brand-600)]"
-                (click)="loadWeek()"
-              >
+              <button class="btn-secondary btn-secondary-compact mt-2" (click)="loadWeek()">
                 {{ t('learningHome.retry') }}
               </button>
             } @else {
@@ -121,10 +118,7 @@
             @if (vocab().loading) {
               <div class="skeleton mt-3 h-8 w-16"></div>
             } @else if (vocab().error) {
-              <button
-                class="mt-2 min-h-11 text-xs text-[var(--color-brand-600)]"
-                (click)="loadVocab()"
-              >
+              <button class="btn-secondary btn-secondary-compact mt-2" (click)="loadVocab()">
                 {{ t('learningHome.retry') }}
               </button>
             } @else {

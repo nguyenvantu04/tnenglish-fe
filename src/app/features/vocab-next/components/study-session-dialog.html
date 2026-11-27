@@ -1,0 +1,394 @@
+<p-dialog
+  *transloco="let t"
+  [visible]="visible()"
+  (visibleChange)="!$event && close()"
+  [modal]="true"
+  [draggable]="false"
+  [resizable]="false"
+  [blockScroll]="true"
+  [focusTrap]="true"
+  [focusOnShow]="false"
+  [dismissableMask]="false"
+  [closable]="!busy()"
+  [closeOnEscape]="false"
+  [closeAriaLabel]="t('vocabNext.setup.cancel')"
+  [motionOptions]="{ disabled: true }"
+  [maskMotionOptions]="{ disabled: true }"
+  styleClass="study-session-dialog"
+  [style]="dialogStyle"
+  [pt]="{
+    root: {
+      'aria-labelledby': 'study-session-title',
+      'aria-describedby': 'study-session-subtitle',
+    },
+    content: { style: { overflowY: 'auto', minHeight: '0' } },
+  }"
+  (onShow)="focusHeading()"
+  (onHide)="restoreFocus()"
+>
+  <ng-template #header>
+    <div class="min-w-0 pr-4">
+      <h2
+        #heading
+        id="study-session-title"
+        tabindex="-1"
+        class="font-display text-xl font-semibold outline-none"
+      >
+        {{
+          t(
+            adapter()?.titleKey ??
+              (dailyReview() ? 'vocabNext.setup.dailyOpen' : 'vocabNext.setup.title')
+          )
+        }}
+      </h2>
+      <p
+        id="study-session-subtitle"
+        class="mt-2 text-sm leading-6 text-[var(--color-on-surface-muted)]"
+      >
+        @if (adapter(); as customSource) {
+          {{ t(customSource.subtitleKey) }}
+        } @else if (unit(); as current) {
+          {{ current.vocabularySetName }} · {{ current.name }} ·
+          <span class="tabular-nums">{{
+            t('vocabNext.setup.batchWords', { count: current.wordCount })
+          }}</span>
+        } @else {
+          {{ t('vocabNext.setup.dailySubtitle') }}
+        }
+      </p>
+    </div>
+  </ng-template>
+  <div class="space-y-6" [attr.aria-busy]="loading() || busy()">
+    <fieldset [disabled]="busy()">
+      <legend class="mb-3 text-sm font-semibold">{{ t('vocabNext.setup.mode') }}</legend>
+      <div class="grid auto-rows-fr grid-cols-1 gap-3 sm:grid-cols-2">
+        @for (item of modes; track item.value) {
+          <label
+            class="mode-card"
+            [class.is-selected]="mode() === item.value"
+            [class.is-disabled]="!!error() || !availability()?.counts?.[item.value]"
+          >
+            <input
+              class="sr-only"
+              type="radio"
+              name="session-mode"
+              [value]="item.value"
+              [checked]="mode() === item.value"
+              [disabled]="loading() || !!error() || !availability()?.counts?.[item.value]"
+              (change)="selectMode(item.value)"
+              [attr.aria-describedby]="
+                'study-mode-description-' +
+                item.value +
+                (!error() &&
+                availability() &&
+                (hasAvailableWords() || (!dailyReview() && !adapter())) &&
+                !availability()?.counts?.[item.value]
+                  ? ' study-mode-unavailable-' + item.value
+                  : '')
+              "
+            />
+            <app-stroke-icon
+              [name]="item.icon"
+              iconClass="h-5 w-5"
+              class="mt-1 shrink-0 text-[var(--color-brand-600)]"
+            />
+            <span class="min-w-0 flex-1">
+              <span class="block text-sm font-semibold">{{
+                t('vocabNext.modes.' + item.value)
+              }}</span>
+              <span
+                [id]="'study-mode-description-' + item.value"
+                class="mt-1 block text-xs leading-5 text-[var(--color-on-surface-muted)]"
+              >
+                {{ t('vocabNext.setup.descriptions.' + item.value) }}
+              </span>
+            </span>
+          </label>
+        }
+      </div>
+      @if (!error() && availability() && (hasAvailableWords() || (!dailyReview() && !adapter()))) {
+        <div class="mt-3 space-y-2" aria-live="polite">
+          @for (item of modes; track item.value) {
+            @if (!availability()?.counts?.[item.value]) {
+              <p
+                [id]="'study-mode-unavailable-' + item.value"
+                class="text-xs leading-5 text-[var(--color-on-surface-muted)]"
+              >
+                <span class="font-semibold">{{ t('vocabNext.modes.' + item.value) }}:</span>
+                {{ t(unavailableKey(item.value)) }}
+              </p>
+            }
+          }
+        </div>
+      }
+    </fieldset>
+    @if (adapter()) {
+      <fieldset [disabled]="busy()">
+        <legend class="mb-3 text-sm font-semibold">{{ t('wordlist.practice.scopeLabel') }}</legend>
+        <div class="grid auto-rows-fr grid-cols-1 gap-3 sm:grid-cols-2">
+          @for (onlyLearning of [true, false]; track onlyLearning) {
+            <label class="purpose-choice" [class.is-selected]="learningOnly() === onlyLearning">
+              <input
+                class="sr-only"
+                type="radio"
+                name="wordlist-scope"
+                [checked]="learningOnly() === onlyLearning"
+                [value]="onlyLearning"
+                (change)="selectScope(onlyLearning)"
+              />
+              <span class="text-sm font-semibold">{{
+                t(onlyLearning ? 'wordlist.practice.scopeLearning' : 'wordlist.practice.scopeAll')
+              }}</span>
+            </label>
+          }
+        </div>
+      </fieldset>
+    } @else if (!dailyReview()) {
+      <fieldset [disabled]="busy()">
+        <legend class="mb-3 text-sm font-semibold">{{ t('vocabNext.setup.intent') }}</legend>
+        <div class="grid auto-rows-fr grid-cols-1 gap-3 sm:grid-cols-2">
+          @for (option of intents; track option) {
+            <label class="purpose-choice" [class.is-selected]="intent() === option">
+              <input
+                class="sr-only"
+                type="radio"
+                name="session-intent"
+                [value]="option"
+                [checked]="intent() === option"
+                (change)="selectIntent(option)"
+              />
+              <span class="purpose-icon" aria-hidden="true">
+                <app-stroke-icon [name]="option === 'SRS' ? 'clock' : 'play'" iconClass="h-4 w-4" />
+              </span>
+              <span class="min-w-0 flex-1">
+                <span class="block text-sm font-semibold">{{
+                  t(option === 'SRS' ? 'vocabNext.setup.srs' : 'vocabNext.setup.cram')
+                }}</span>
+                <span class="mt-1 block text-xs leading-5 text-[var(--color-on-surface-muted)]">
+                  {{
+                    t(
+                      option === 'SRS'
+                        ? 'vocabNext.setup.srsPurposeNote'
+                        : 'vocabNext.setup.cramPurposeNote'
+                    )
+                  }}
+                </span>
+              </span>
+            </label>
+          }
+        </div>
+      </fieldset>
+    }
+    <fieldset [disabled]="loading() || !!error() || busy() || max() === 0">
+      <legend class="mb-3 w-full">
+        <span class="flex flex-wrap items-baseline justify-between gap-2">
+          <span class="text-sm font-semibold">{{ t('vocabNext.setup.batchTitle') }}</span>
+          <span class="text-xs tabular-nums text-[var(--color-on-surface-muted)]" role="status">
+            @if (!error()) {
+              {{
+                t(loading() ? 'vocabNext.setup.loading' : 'vocabNext.setup.available', {
+                  count: available(),
+                })
+              }}
+            }
+          </span>
+        </span>
+      </legend>
+      @if (availability() && max()) {
+        <div class="flex flex-wrap gap-2">
+          @for (size of quickSizes(); track size) {
+            <label
+              class="choice-button flex-1 tabular-nums"
+              [class.is-selected]="!custom() && count() === size"
+            >
+              <input
+                class="sr-only"
+                type="radio"
+                name="session-size"
+                [checked]="!custom() && count() === size"
+                [value]="size"
+                (change)="selectSize(size)"
+              />
+              {{ t('vocabNext.setup.batchWords', { count: size }) }}
+            </label>
+          }
+          <label class="choice-button flex-1" [class.is-selected]="custom()">
+            <input
+              class="sr-only"
+              type="radio"
+              name="session-size"
+              [checked]="custom()"
+              value="custom"
+              (change)="enableCustom()"
+            />
+            {{ t('vocabNext.setup.custom') }}
+          </label>
+        </div>
+        @if (custom()) {
+          <div class="mt-3 flex flex-wrap items-center gap-3">
+            <label for="study-session-count" class="sr-only">{{
+              t('vocabNext.setup.batchTitle')
+            }}</label>
+            <div
+              class="field flex w-44 items-center gap-2 px-2"
+              [class.count-invalid]="!validCount()"
+            >
+              <button
+                type="button"
+                class="step-button"
+                [disabled]="validCount() && count() <= 1"
+                [attr.aria-label]="t('vocabNext.setup.decrease')"
+                (click)="step(-1)"
+              >
+                <span aria-hidden="true">−</span>
+              </button>
+              <input
+                id="study-session-count"
+                [placeholder]="t('inputHints.wordCount', { max: max() })"
+                class="count-input min-w-0 w-full border-none bg-transparent text-center text-sm tabular-nums shadow-none outline-none"
+                type="number"
+                inputmode="numeric"
+                min="1"
+                [max]="max()"
+                step="1"
+                [value]="countText()"
+                (input)="inputCount($event)"
+                [attr.aria-invalid]="!validCount()"
+                aria-describedby="study-count-help study-count-error"
+              />
+              <button
+                type="button"
+                class="step-button"
+                [disabled]="validCount() && count() >= max()"
+                [attr.aria-label]="t('vocabNext.setup.increase')"
+                (click)="step(1)"
+              >
+                <app-stroke-icon name="plus" iconClass="h-4 w-4" />
+              </button>
+            </div>
+            <p
+              id="study-count-help"
+              class="text-xs tabular-nums text-[var(--color-on-surface-muted)]"
+            >
+              {{ t('vocabNext.setup.range', { max: max() }) }}
+            </p>
+          </div>
+          @if (!validCount()) {
+            <p
+              id="study-count-error"
+              class="mt-2 text-xs text-[var(--color-danger-600)]"
+              role="alert"
+            >
+              {{ t('vocabNext.setup.invalidCount', { max: max() }) }}
+            </p>
+          }
+        }
+        @if (available() !== max()) {
+          <p class="mt-2 text-xs text-[var(--color-on-surface-muted)]">
+            {{ t('vocabNext.setup.sessionCap', { max: max() }) }}
+          </p>
+        }
+        @if (!adapter()) {
+          <p class="mt-2 text-xs leading-5 text-[var(--color-on-surface-muted)]">
+            {{ t('vocabNext.setup.distinctNote') }}
+          </p>
+        }
+      }
+    </fieldset>
+    @if (!identity.userId() || error()?.status === 401 || store.state().phase === 'UNAUTHORIZED') {
+      <div class="banner-info" role="status">
+        <p>{{ t('vocabNext.errors.login') }}</p>
+        <a pButton class="mt-3" routerLink="/auth" [queryParams]="{ next: loginNext() }">
+          {{ t('vocabNext.common.loginAction') }}
+        </a>
+      </div>
+    } @else if (loading() && !availability()) {
+      <div
+        class="skeleton h-11 rounded-xl"
+        role="status"
+        [attr.aria-label]="t('vocabNext.setup.loading')"
+      ></div>
+    } @else if (error()) {
+      <div class="banner-error" role="alert">
+        <p>
+          {{
+            t(
+              error()?.status === 401
+                ? 'vocabNext.errors.login'
+                : error()?.status === 403
+                  ? 'vocabNext.errors.premium'
+                  : 'vocabNext.errors.generic'
+            )
+          }}
+        </p>
+        <button pButton type="button" [outlined]="true" class="mt-3" (click)="reload()">
+          {{ t('common.retry') }}
+        </button>
+      </div>
+    } @else if (!loading() && max() === 0) {
+      <div class="rounded-xl bg-[var(--color-surface-muted)] p-4" role="status">
+        <p class="text-sm font-semibold">
+          {{
+            t(
+              dailyReview() && !hasAvailableWords()
+                ? 'vocabNext.review.noDueTitle'
+                : 'vocabNext.setup.emptyTitle'
+            )
+          }}
+        </p>
+        <p class="mt-1 text-xs leading-5 text-[var(--color-on-surface-muted)]">
+          {{ t(unavailableKey(mode())) }}
+        </p>
+      </div>
+    }
+    @if (startError()) {
+      <p class="banner-error" role="alert">
+        {{
+          t(
+            startError()?.domainCode === 'INSUFFICIENT_ELIGIBLE_WORDS'
+              ? 'vocabNext.setup.availabilityChanged'
+              : 'vocabNext.errors.generic'
+          )
+        }}
+      </p>
+    }
+    @if (store.state().phase !== 'UNAUTHORIZED' && failureKey(); as key) {
+      <p class="banner-error" role="alert">{{ t(key) }}</p>
+    }
+  </div>
+  <ng-template #footer>
+    <div class="flex w-full flex-wrap items-center justify-between gap-3">
+      <p class="text-sm tabular-nums text-[var(--color-on-surface-muted)]" aria-live="polite">
+        @if (validCount() && !error()) {
+          {{ t('vocabNext.setup.batchWords', { count: count() }) }} ·
+          {{ t('vocabNext.modes.' + mode()) }}
+        } @else {
+          {{ t('vocabNext.setup.summaryPending') }}
+        }
+      </p>
+      <div class="flex w-full gap-3 sm:w-auto">
+        <button
+          pButton
+          type="button"
+          severity="secondary"
+          [outlined]="true"
+          class="flex-1 sm:flex-none"
+          [disabled]="busy()"
+          (click)="close()"
+        >
+          {{ t('vocabNext.setup.cancel') }}
+        </button>
+        <button
+          pButton
+          type="button"
+          class="flex-1 sm:flex-none"
+          [disabled]="!canStart()"
+          [loading]="busy()"
+          (click)="start()"
+        >
+          {{ t(dailyReview() ? 'vocabNext.review.startBtn' : 'vocabNext.setup.start') }}
+        </button>
+      </div>
+    </div>
+  </ng-template>
+</p-dialog>
