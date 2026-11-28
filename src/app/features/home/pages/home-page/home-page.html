@@ -1,477 +1,871 @@
 <div class="flex h-[100dvh] w-full overflow-hidden bg-[var(--color-surface)]" *transloco="let t">
   <app-home-sidebar [mobileOpen]="drawerOpen()" (closeMobile)="closeDrawer()" />
   <main class="min-w-0 flex-1 overflow-y-auto">
-    <div class="learner-page">
-      <header class="mb-6 flex items-start justify-between gap-3">
-        <div class="flex min-w-0 items-start gap-3">
+    <div class="learner-page space-y-6">
+      <!-- Page header -->
+      <header class="flex items-center justify-between gap-3">
+        <div class="flex min-w-0 items-center gap-3">
           <button
             type="button"
             (click)="openDrawer()"
-            class="mt-1 grid h-10 w-10 shrink-0 place-items-center rounded-lg border border-[var(--hairline)] bg-[var(--color-surface-bright)] text-[var(--color-on-surface)] transition hover:bg-[var(--color-surface-container)] lg:hidden"
+            class="grid h-10 w-10 shrink-0 place-items-center rounded-lg border border-[var(--hairline)] bg-[var(--color-surface-bright)] text-[var(--color-on-surface)] transition hover:bg-[var(--color-surface-container)] lg:hidden"
             [attr.aria-label]="t('sidebar.openMenu')"
             [attr.aria-expanded]="drawerOpen()"
           >
-            <app-stroke-icon name="list" iconClass="h-5 w-5" />
+            <app-stroke-icon name="menu" iconClass="h-5 w-5" />
           </button>
           <div class="min-w-0">
-            <p class="text-xs text-[var(--color-on-surface-muted)]">
-              {{ t('learningHome.space') }}
+            <p class="text-xs font-medium text-[var(--color-on-surface-muted)]">
+              {{ formattedDate() }}
             </p>
-            <h1 class="mt-1 font-display text-2xl font-semibold tracking-tight sm:text-3xl">
-              {{ t('learningHome.greeting') }}
+            <h1 class="mt-0.5 font-display text-xl font-semibold tracking-tight sm:text-3xl">
+              @if (userName(); as name) {
+                {{ t('learningHome.greetingNamed', { name }) }}
+              } @else {
+                {{ t('learningHome.greeting') }}
+              }
             </h1>
           </div>
         </div>
         <app-language-switcher class="shrink-0" />
       </header>
-      <section
-        class="home-panel flex flex-wrap items-center gap-4 p-4 sm:px-6"
-        [attr.aria-label]="t('learningHome.continue')"
+
+      <!-- Tier 1 & 2:
+           Mobile (<md): Hero+Metrics → Due Review → Chart
+           Tablet/Small Desktop (md..lg): Hero+Metrics (full) → [Due Review | Chart] side-by-side
+           Desktop (xl+): [Hero+Metrics | Chart] matched height → Due Review (full-width bar) -->
+      <div
+        class="grid items-stretch gap-4 sm:gap-6 md:grid-cols-2 xl:grid-cols-[minmax(0,1fr)_380px] 2xl:grid-cols-[minmax(0,1fr)_410px]"
       >
-        <span
-          class="hidden h-12 w-12 shrink-0 place-items-center rounded-xl bg-[var(--color-brand-50)] text-[var(--color-brand-600)] sm:grid"
-          ><app-stroke-icon name="headphones" iconClass="h-6 w-6"
-        /></span>
-        <div class="min-w-0 flex-1 basis-48">
-          <p class="text-xs text-[var(--color-on-surface-muted)]">
-            {{ t('learningHome.continue') }}
-          </p>
-          @if (resume().loading || vocab().loading) {
-            <div class="skeleton mt-2 h-5 w-3/4"></div>
-          } @else if (dictationResume(); as current) {
-            <h2 class="mt-1 line-clamp-2 font-display text-base font-semibold">
-              {{ current.lesson.title }}
-            </h2>
-            <p class="mt-1 text-xs tabular-nums text-[var(--color-on-surface-muted)]">
-              {{
-                t('learningHome.sentencesDone', {
-                  count: current.completed,
-                  total: current.lesson.sentenceCount,
-                })
-              }}
-            </p>
-          } @else if (vocab().value?.resume; as current) {
-            <h2 class="mt-1 font-semibold">{{ t('learningHome.vocabularySession') }}</h2>
-            <p class="mt-1 text-xs tabular-nums text-[var(--color-on-surface-muted)]">
-              {{ t('learningHome.wordsDone', { count: current.completed, total: current.total }) }}
-            </p>
-          } @else if (resume().error || vocab().error) {
-            <p class="mt-1 text-sm" role="alert">{{ t('learningHome.resumeError') }}</p>
-          } @else {
-            <h2 class="mt-1 font-semibold">{{ t('learningHome.newStart') }}</h2>
-            <p class="mt-1 text-sm text-[var(--color-on-surface-muted)]">
-              {{ t('learningHome.noResume') }}
-            </p>
-          }
-        </div>
-        @if (!resume().loading && !vocab().loading) {
-          @if (dictationResume(); as current) {
-            <a
-              class="btn-primary gap-2"
-              [routerLink]="['/home/dictation', current.lesson.id]"
-              [queryParams]="{ sentence: current.sentenceId }"
-              >{{ t('learningHome.resume') }}<app-stroke-icon name="chevron-right"
-            /></a>
-          } @else if (vocab().value?.resume; as current) {
-            <a class="btn-primary gap-2" [routerLink]="['/vocab/sessions', current.sessionId]"
-              >{{ t('learningHome.resume') }}<app-stroke-icon name="chevron-right"
-            /></a>
-          } @else if (resume().error || vocab().error) {
-            <button type="button" class="home-secondary" (click)="loadResume(); loadVocab()">
-              {{ t('learningHome.retry') }}
-            </button>
-          } @else {
-            <a class="btn-primary gap-2" routerLink="/home/dictation"
-              >{{ t('learningHome.chooseLesson') }}<app-stroke-icon name="chevron-right"
-            /></a>
-          }
-        }
-      </section>
-      <div class="mt-4">
-        <section
-          class="grid grid-cols-3 gap-2 sm:gap-4"
-          [attr.aria-label]="t('learningHome.stats')"
+        <!-- Left stack: Hero + Metric strip -->
+        <div
+          class="order-1 flex min-w-0 flex-col gap-4 md:col-span-2 xl:col-span-1 xl:col-start-1 xl:row-start-1"
         >
-          <article class="home-panel min-w-0 p-3 sm:p-5">
-            <p class="text-xs leading-5 text-[var(--color-on-surface-muted)]">
-              {{ t('learningHome.studyDays') }}
+          <!-- Hero: Continue learning -->
+          <section
+            class="home-panel home-hero flex flex-1 flex-col justify-center p-4 sm:p-6"
+            [attr.aria-label]="t('learningHome.continue')"
+          >
+            @if (resume().loading || vocab().loading) {
+              <div class="flex items-center gap-4" aria-busy="true">
+                <div
+                  class="skeleton aspect-video w-24 shrink-0 rounded-lg sm:w-52 sm:rounded-xl"
+                ></div>
+                <div class="min-w-0 flex-1 space-y-2.5">
+                  <div class="skeleton h-3.5 w-28"></div>
+                  <div class="skeleton h-5 w-4/5"></div>
+                  <div class="skeleton h-2 w-40"></div>
+                </div>
+              </div>
+            } @else if (dictationResume(); as current) {
+              <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:gap-6">
+                <!-- Thumbnail + heading row on mobile; full thumbnail left on sm+ -->
+                <div class="flex items-start gap-3 sm:contents">
+                  @if (image(current.lesson.thumbnailUrl); as thumb) {
+                    <img
+                      class="aspect-video w-28 shrink-0 rounded-lg border border-[var(--hairline)] object-cover sm:w-52 sm:rounded-xl"
+                      [src]="thumb"
+                      alt=""
+                      (error)="imageFailed(current.lesson.thumbnailUrl)"
+                    />
+                  } @else {
+                    <div
+                      class="home-cover w-28 shrink-0 rounded-lg border border-[var(--hairline)] sm:w-52 sm:rounded-xl"
+                      aria-hidden="true"
+                    >
+                      <app-stroke-icon name="headphones" iconClass="h-6 w-6 sm:h-7 sm:w-7" />
+                    </div>
+                  }
+
+                  <div class="min-w-0 flex-1 sm:hidden">
+                    <div class="flex flex-wrap items-center gap-1.5">
+                      <span class="text-xs font-medium text-[var(--color-brand-600)]">
+                        {{ t('learningHome.continue') }}
+                      </span>
+                      @if (current.lesson.level) {
+                        <span
+                          class="rounded-full bg-[var(--color-surface-muted)] px-2 py-0.5 text-2xs font-semibold text-[var(--color-on-surface)]"
+                        >
+                          {{ current.lesson.level }}
+                        </span>
+                      }
+                    </div>
+                    <h2 class="mt-1 line-clamp-2 font-display text-sm font-semibold leading-snug">
+                      {{ current.lesson.title }}
+                    </h2>
+                  </div>
+                </div>
+
+                <div class="min-w-0 flex-1">
+                  <div class="hidden flex-wrap items-center gap-2 sm:flex">
+                    <span class="text-xs font-medium text-[var(--color-brand-600)]">
+                      {{ t('learningHome.continue') }}
+                    </span>
+                    @if (current.lesson.level) {
+                      <span
+                        class="rounded-full bg-[var(--color-surface-muted)] px-2 py-0.5 text-2xs font-semibold text-[var(--color-on-surface)]"
+                      >
+                        {{ current.lesson.level }}
+                      </span>
+                    }
+                  </div>
+                  <h2
+                    class="mt-1.5 hidden line-clamp-2 font-display text-lg font-semibold leading-snug sm:block"
+                  >
+                    {{ current.lesson.title }}
+                  </h2>
+                  <div class="flex flex-wrap items-center gap-3 sm:mt-3">
+                    <div
+                      class="home-progress-track"
+                      role="progressbar"
+                      [attr.aria-valuenow]="resumeProgressPercent()"
+                      aria-valuemin="0"
+                      aria-valuemax="100"
+                      [attr.aria-label]="t('learningHome.progress')"
+                    >
+                      <div
+                        class="home-progress-fill"
+                        [style.width.%]="resumeProgressPercent()"
+                      ></div>
+                    </div>
+                    <span
+                      class="text-xs font-medium tabular-nums text-[var(--color-on-surface-muted)]"
+                    >
+                      {{
+                        t('learningHome.sentencesDone', {
+                          count: current.completed,
+                          total: current.lesson.sentenceCount,
+                        })
+                      }}
+                    </span>
+                  </div>
+                  <div class="mt-4">
+                    <a
+                      class="btn-primary home-primary-cta w-full gap-2 sm:w-auto"
+                      [routerLink]="['/home/dictation', current.lesson.id]"
+                      [queryParams]="{ sentence: current.sentenceId }"
+                    >
+                      {{ t('learningHome.resume') }}
+                      <app-stroke-icon name="chevron-right" iconClass="h-4 w-4" />
+                    </a>
+                  </div>
+                </div>
+              </div>
+            } @else if (vocabResume(); as current) {
+              <div class="flex flex-wrap items-center justify-between gap-4">
+                <div class="min-w-0 flex-1 basis-56">
+                  <p class="text-xs font-medium text-[var(--color-brand-600)]">
+                    {{ t('learningHome.continue') }}
+                  </p>
+                  <h2 class="mt-1 font-display text-lg font-semibold">
+                    {{ current.title || t('learningHome.vocabularySession') }}
+                  </h2>
+                  <div class="mt-3 flex flex-wrap items-center gap-3">
+                    <div
+                      class="home-progress-track"
+                      role="progressbar"
+                      [attr.aria-valuenow]="resumeProgressPercent()"
+                      aria-valuemin="0"
+                      aria-valuemax="100"
+                      [attr.aria-label]="t('learningHome.progress')"
+                    >
+                      <div
+                        class="home-progress-fill"
+                        [style.width.%]="resumeProgressPercent()"
+                      ></div>
+                    </div>
+                    <span
+                      class="text-xs font-medium tabular-nums text-[var(--color-on-surface-muted)]"
+                    >
+                      {{
+                        t('learningHome.wordsDone', {
+                          count: current.completed,
+                          total: current.total,
+                        })
+                      }}
+                    </span>
+                  </div>
+                </div>
+                <a
+                  class="btn-primary home-primary-cta w-full gap-2 sm:w-auto"
+                  [routerLink]="['/vocab/sessions', current.sessionId]"
+                >
+                  {{ t('learningHome.resume') }}
+                  <app-stroke-icon name="chevron-right" iconClass="h-4 w-4" />
+                </a>
+              </div>
+            } @else if (resume().error || vocab().error) {
+              <div class="flex flex-wrap items-center justify-between gap-4">
+                <p class="text-sm text-[var(--color-on-surface-muted)]" role="alert">
+                  {{ t('learningHome.resumeError') }}
+                </p>
+                <button type="button" class="btn-secondary" (click)="loadResume(); loadVocab()">
+                  {{ t('learningHome.retry') }}
+                </button>
+              </div>
+            } @else {
+              <div class="flex flex-wrap items-center justify-between gap-4">
+                <div class="min-w-0 flex-1 basis-56">
+                  <p class="text-xs font-medium text-[var(--color-brand-600)]">
+                    {{ t('learningHome.continue') }}
+                  </p>
+                  <h2 class="mt-1 font-display text-lg font-semibold">
+                    {{ t('learningHome.newStart') }}
+                  </h2>
+                  <p class="mt-1 text-sm text-[var(--color-on-surface-muted)]">
+                    {{ t('learningHome.noResume') }}
+                  </p>
+                </div>
+                <a
+                  class="btn-primary home-primary-cta w-full gap-2 sm:w-auto"
+                  routerLink="/home/dictation"
+                >
+                  {{ t('learningHome.chooseLesson') }}
+                  <app-stroke-icon name="chevron-right" iconClass="h-4 w-4" />
+                </a>
+              </div>
+            }
+          </section>
+
+          <!-- Compact 3-column Metric Strip (stays horizontal on mobile too) -->
+          <section
+            class="home-panel grid grid-cols-3 divide-x divide-[var(--hairline)]"
+            [attr.aria-label]="t('learningHome.stats')"
+          >
+            <!-- Today -->
+            <div class="min-w-0 px-3 py-3 sm:px-5 sm:py-4">
+              <div class="flex items-center gap-1.5">
+                @if (hasTodayActivity()) {
+                  <span
+                    class="h-2 w-2 shrink-0 rounded-full bg-[var(--color-brand-600)]"
+                    aria-hidden="true"
+                  ></span>
+                }
+                <p class="truncate text-xs font-medium text-[var(--color-on-surface-muted)]">
+                  {{ t('learningHome.todayTime') }}
+                </p>
+              </div>
+              @if (week().loading) {
+                <div class="skeleton mt-1.5 h-6 w-14 sm:h-7 sm:w-20"></div>
+              } @else if (week().error) {
+                <button
+                  type="button"
+                  class="btn-secondary btn-secondary-compact mt-1.5"
+                  (click)="loadWeek()"
+                >
+                  {{ t('learningHome.retry') }}
+                </button>
+              } @else if (isUnderOneMinute(todayActiveSeconds())) {
+                <p class="mt-1 font-display text-lg font-semibold tabular-nums sm:text-2xl">
+                  {{ t('learningHome.lessThanMinute') }}
+                </p>
+              } @else {
+                <p class="mt-1 font-display text-lg font-semibold tabular-nums sm:text-2xl">
+                  {{ dayDisplayMinutes(todayActiveSeconds()) }}
+                  <span class="font-sans text-xs font-normal text-[var(--color-on-surface-muted)]">
+                    {{ t('learningHome.minutes') }}
+                  </span>
+                </p>
+              }
+            </div>
+
+            <!-- This week -->
+            <div class="min-w-0 px-3 py-3 sm:px-5 sm:py-4">
+              <p class="truncate text-xs font-medium text-[var(--color-on-surface-muted)]">
+                {{ t('learningHome.thisWeek') }}
+              </p>
+              @if (week().loading) {
+                <div class="skeleton mt-1.5 h-6 w-16 sm:h-7 sm:w-24"></div>
+              } @else if (week().error) {
+                <button
+                  type="button"
+                  class="btn-secondary btn-secondary-compact mt-1.5"
+                  (click)="loadWeek()"
+                >
+                  {{ t('learningHome.retry') }}
+                </button>
+              } @else {
+                <div class="mt-1 flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+                  <p class="font-display text-lg font-semibold tabular-nums sm:text-2xl">
+                    @if (isWeeklyUnderOneMinute()) {
+                      {{ t('learningHome.lessThanMinute') }}
+                    } @else {
+                      {{ weeklyTotalMinutes() }}
+                      <span
+                        class="font-sans text-xs font-normal text-[var(--color-on-surface-muted)]"
+                      >
+                        {{ t('learningHome.minutes') }}
+                      </span>
+                    }
+                  </p>
+                  <span
+                    class="hidden text-xs tabular-nums text-[var(--color-on-surface-muted)] sm:inline"
+                  >
+                    · {{ t('learningHome.daysRatio', { count: week().value?.studyDays ?? 0 }) }}
+                  </span>
+                </div>
+              }
+            </div>
+
+            <!-- Due today -->
+            <div class="min-w-0 px-3 py-3 sm:px-5 sm:py-4">
+              <p
+                class="truncate text-xs font-medium text-[var(--color-on-surface-muted)] sm:hidden"
+              >
+                {{ t('learningHome.dueShort') }}
+              </p>
+              <p
+                class="hidden truncate text-xs font-medium text-[var(--color-on-surface-muted)] sm:block"
+              >
+                {{ t('learningHome.due') }}
+              </p>
+              @if (vocab().loading) {
+                <div class="skeleton mt-1.5 h-6 w-12 sm:h-7 sm:w-16"></div>
+              } @else if (vocab().error) {
+                <button
+                  type="button"
+                  class="btn-secondary btn-secondary-compact mt-1.5"
+                  (click)="loadVocab()"
+                >
+                  {{ t('learningHome.retry') }}
+                </button>
+              } @else {
+                <p class="mt-1 font-display text-lg font-semibold tabular-nums sm:text-2xl">
+                  {{ vocab().value?.dueToday }}
+                  <span class="font-sans text-xs font-normal text-[var(--color-on-surface-muted)]">
+                    {{ t('learningHome.words') }}
+                  </span>
+                </p>
+              }
+            </div>
+          </section>
+        </div>
+
+        <!-- Right column: Weekly rhythm SVG chart (stretches cleanly to match left stack height) -->
+        <section
+          class="home-panel order-3 flex flex-col justify-between p-5 md:col-span-1 xl:col-start-2 xl:row-start-1"
+          [attr.aria-busy]="week().loading"
+        >
+          <div class="flex items-start justify-between gap-2">
+            <div class="min-w-0">
+              <h2 class="font-display text-base font-semibold text-[var(--color-on-surface)]">
+                {{ t('learningHome.weekRhythm') }}
+              </h2>
+              @if (!week().loading && !week().error && week().value) {
+                @if (inspectedBar(); as bar) {
+                  <p class="mt-1 text-xs font-semibold tabular-nums text-[var(--color-brand-600)]">
+                    {{ t('learningHome.weekdaysFull.' + bar.index) }} ·
+                    @if (bar.underOneMinute) {
+                      {{ t('learningHome.lessThanMinute') }}
+                    } @else {
+                      {{ bar.minutes }} {{ t('learningHome.minutes') }}
+                    }
+                  </p>
+                } @else {
+                  <p class="mt-1 text-xs tabular-nums text-[var(--color-on-surface-muted)]">
+                    @if (isWeeklyUnderOneMinute()) {
+                      {{ t('learningHome.lessThanMinute') }}
+                    } @else {
+                      {{ weeklyTotalMinutes() }} {{ t('learningHome.minutes') }}
+                    }
+                    · {{ t('learningHome.daysRatio', { count: week().value?.studyDays ?? 0 }) }}
+                  </p>
+                }
+              }
+            </div>
+
+            <button
+              type="button"
+              (click)="toggleMeasurementNote()"
+              class="relative grid h-8 w-8 shrink-0 place-items-center rounded-lg text-[var(--color-on-surface-muted)] transition hover:bg-[var(--color-surface-muted)] hover:text-[var(--color-on-surface)] before:content-[''] before:absolute before:-inset-2"
+              [attr.aria-label]="t('learningHome.weekRhythmInfo')"
+              [attr.aria-expanded]="showMeasurementNote()"
+            >
+              <app-stroke-icon name="info" iconClass="h-4 w-4" />
+            </button>
+          </div>
+
+          @if (showMeasurementNote()) {
+            <p
+              class="mt-3 rounded-lg bg-[var(--color-surface)] p-3 text-xs leading-5 text-[var(--color-on-surface-muted)]"
+            >
+              {{ t('learningHome.measurementNote') }}
             </p>
-            @if (week().loading) {
-              <div class="skeleton mt-3 h-8 w-16"></div>
-            } @else if (week().error) {
-              <button class="btn-secondary btn-secondary-compact mt-2" (click)="loadWeek()">
+          }
+
+          @if (week().loading) {
+            <div class="skeleton mt-4 h-44 rounded-xl"></div>
+          } @else if (week().error) {
+            <div class="mt-4">
+              <button type="button" class="btn-secondary" (click)="loadWeek()">
                 {{ t('learningHome.retry') }}
               </button>
-            } @else {
-              <p class="my-2 font-display text-xl font-semibold tabular-nums sm:text-2xl">
-                {{ week().value?.studyDays }} / 7
-              </p>
-            }
-            <p class="hidden text-xs text-[var(--color-on-surface-muted)] sm:block">
-              {{ t('learningHome.thisWeek') }}
-            </p>
-          </article>
-          <article class="home-panel min-w-0 p-3 sm:p-5">
-            <p class="text-xs leading-5 text-[var(--color-on-surface-muted)]">
-              {{ t('learningHome.due') }}
-            </p>
-            @if (vocab().loading) {
-              <div class="skeleton mt-3 h-8 w-16"></div>
-            } @else if (vocab().error) {
-              <button class="btn-secondary btn-secondary-compact mt-2" (click)="loadVocab()">
+            </div>
+          } @else if (week().value) {
+            <div class="mt-3" (mouseleave)="hoverDay(null)">
+              <svg
+                class="home-chart-svg block w-full overflow-visible"
+                viewBox="0 0 320 156"
+                role="img"
+                [attr.aria-label]="t('learningHome.weekRhythm')"
+              >
+                <!-- Horizontal dashed gridlines -->
+                <line
+                  [attr.x1]="chartLeft"
+                  [attr.x2]="chartRight"
+                  [attr.y1]="chartTop"
+                  [attr.y2]="chartTop"
+                  class="home-chart-grid"
+                />
+                <line
+                  [attr.x1]="chartLeft"
+                  [attr.x2]="chartRight"
+                  [attr.y1]="chartMid"
+                  [attr.y2]="chartMid"
+                  class="home-chart-grid"
+                />
+                <line
+                  [attr.x1]="chartLeft"
+                  [attr.x2]="chartRight"
+                  [attr.y1]="chartBottom"
+                  [attr.y2]="chartBottom"
+                  class="home-chart-baseline"
+                />
+
+                <!-- Y-axis labels -->
+                <text [attr.x]="chartLeft - 6" [attr.y]="chartTop + 3.5" class="home-chart-axis">
+                  {{ chartScaleMax() }}{{ t('learningHome.minuteShort') }}
+                </text>
+                <text [attr.x]="chartLeft - 6" [attr.y]="chartMid + 3.5" class="home-chart-axis">
+                  {{ chartScaleMid() }}{{ t('learningHome.minuteShort') }}
+                </text>
+                <text [attr.x]="chartLeft - 6" [attr.y]="chartBottom + 3.5" class="home-chart-axis">
+                  0
+                </text>
+
+                <!-- Weekly average dashed reference line -->
+                @if (avgLineY(); as avgY) {
+                  <line
+                    [attr.x1]="chartLeft"
+                    [attr.x2]="chartRight"
+                    [attr.y1]="avgY"
+                    [attr.y2]="avgY"
+                    class="home-chart-avg"
+                  />
+                }
+
+                <!-- Day columns -->
+                @for (bar of chartBars(); track bar.date) {
+                  @if (hasActivity(bar.seconds)) {
+                    <path
+                      [attr.d]="bar.barPath"
+                      class="home-chart-bar"
+                      [class.is-active]="isHighlightedBar(bar)"
+                      (mouseenter)="hoverDay(bar.index)"
+                      (click)="togglePinDay(bar.index)"
+                    />
+                    @if (isHighlightedBar(bar)) {
+                      <text [attr.x]="bar.centerX" [attr.y]="bar.barY - 6" class="home-chart-value">
+                        {{
+                          bar.underOneMinute ? t('learningHome.lessThanMinuteShort') : bar.minutes
+                        }}
+                      </text>
+                    }
+                  } @else {
+                    <rect
+                      [attr.x]="bar.barX"
+                      [attr.y]="chartBottom - 2"
+                      [attr.width]="barWidth"
+                      height="2"
+                      rx="1"
+                      class="home-chart-empty"
+                      [class.is-active]="isHighlightedBar(bar)"
+                      (mouseenter)="hoverDay(bar.index)"
+                      (click)="togglePinDay(bar.index)"
+                    />
+                    @if (isHighlightedBar(bar)) {
+                      <text
+                        [attr.x]="bar.centerX"
+                        [attr.y]="chartBottom - 8"
+                        class="home-chart-value"
+                      >
+                        0
+                      </text>
+                    }
+                  }
+                }
+              </svg>
+
+              <!-- Interactive X-axis day buttons -->
+              <div class="home-chart-days mt-1 grid grid-cols-7">
+                @for (bar of chartBars(); track bar.date) {
+                  <button
+                    type="button"
+                    class="home-chart-day-btn"
+                    [class.is-today]="bar.isToday"
+                    [class.is-active]="isHighlightedBar(bar)"
+                    [attr.aria-pressed]="isPinnedDay(bar.index)"
+                    [attr.aria-label]="
+                      t('learningHome.weekdaysFull.' + bar.index) +
+                      ': ' +
+                      (bar.underOneMinute
+                        ? t('learningHome.activityUnderMinute')
+                        : t('learningHome.activityMinutes', { count: bar.minutes }))
+                    "
+                    (mouseenter)="hoverDay(bar.index)"
+                    (focus)="hoverDay(bar.index)"
+                    (blur)="hoverDay(null)"
+                    (click)="togglePinDay(bar.index)"
+                  >
+                    <span>{{ t('learningHome.weekdays.' + bar.index) }}</span>
+                    @if (bar.isToday) {
+                      <span class="home-today-dot" aria-hidden="true"></span>
+                    }
+                  </button>
+                }
+              </div>
+            </div>
+
+            <!-- Unambiguous legend footer: dashed avg line + today dot -->
+            <div
+              class="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-[var(--hairline)] pt-3 text-xs tabular-nums text-[var(--color-on-surface-muted)]"
+            >
+              @if (hasActivity(avgMinutesPerStudyDay())) {
+                <span class="inline-flex items-center gap-2">
+                  <span class="home-avg-line-swatch" aria-hidden="true"></span>
+                  {{ t('learningHome.avgPerActiveDay', { count: avgMinutesPerStudyDay() }) }}
+                </span>
+              } @else {
+                <span>{{
+                  t('learningHome.daysRatio', { count: week().value?.studyDays ?? 0 })
+                }}</span>
+              }
+              <span class="inline-flex items-center gap-1.5">
+                <span class="home-today-dot" aria-hidden="true"></span>
+                {{ t('learningHome.today') }}
+              </span>
+            </div>
+          }
+        </section>
+        <!-- Tier 2: Due Review action card (2nd on mobile, left of chart on md/lg, full-width bar on xl+) -->
+        <section
+          class="home-panel order-2 flex flex-col justify-between gap-4 p-4 sm:p-5 md:col-span-1 xl:col-span-2 xl:row-start-2 xl:flex-row xl:items-center xl:justify-between xl:px-6"
+          [attr.aria-label]="t('learningHome.reviewTitle')"
+        >
+          <div class="flex min-w-0 items-center gap-3.5">
+            <span
+              class="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-[var(--color-brand-50)] text-[var(--color-brand-600)]"
+            >
+              <app-stroke-icon name="book" iconClass="h-5 w-5" />
+            </span>
+            <div class="min-w-0">
+              <div class="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5">
+                <h2 class="font-display text-base font-semibold text-[var(--color-on-surface)]">
+                  {{ t('learningHome.reviewTitle') }}
+                </h2>
+                @if (!vocab().loading && !vocab().error) {
+                  <span
+                    class="font-display text-base font-semibold tabular-nums text-[var(--color-brand-600)]"
+                  >
+                    {{ vocab().value?.dueToday }} {{ t('learningHome.words') }}
+                  </span>
+                }
+              </div>
+              @if (vocab().loading) {
+                <div class="skeleton mt-1.5 h-3.5 w-48"></div>
+              } @else if (vocab().error) {
+                <p class="mt-0.5 text-xs text-[var(--color-on-surface-muted)]" role="alert">
+                  {{ t('learningHome.reviewError') }}
+                </p>
+              } @else if (hasDue()) {
+                <p class="mt-0.5 text-xs text-[var(--color-on-surface-muted)]">
+                  {{ t('learningHome.reviewDueCaption') }}
+                </p>
+              } @else {
+                <p class="mt-0.5 text-xs text-[var(--color-on-surface-muted)]">
+                  {{ t('learningHome.noDue') }}
+                </p>
+              }
+            </div>
+          </div>
+
+          @if (!vocab().loading) {
+            @if (vocab().error) {
+              <button type="button" class="btn-secondary shrink-0" (click)="loadVocab()">
                 {{ t('learningHome.retry') }}
               </button>
+            } @else if (hasDue()) {
+              <div class="flex flex-wrap items-center gap-3">
+                @if (showReviewPresets()) {
+                  <div class="flex items-center gap-2">
+                    <span
+                      class="hidden text-xs font-medium text-[var(--color-on-surface-muted)] sm:inline"
+                    >
+                      {{ t('learningHome.timeChoice') }}
+                    </span>
+                    <div
+                      class="inline-flex gap-1 rounded-xl bg-[var(--color-surface)] p-1"
+                      role="group"
+                      [attr.aria-label]="t('learningHome.timeChoice')"
+                    >
+                      @for (size of reviewPresets; track size) {
+                        <button
+                          type="button"
+                          class="home-choice relative min-h-8 rounded-lg px-3 text-xs font-semibold tabular-nums transition before:content-[''] before:absolute before:-inset-1.5"
+                          [attr.aria-pressed]="reviewPreset() === size"
+                          (click)="reviewPreset.set(size)"
+                        >
+                          {{ t('learningHome.sessionSize', { count: size }) }}
+                        </button>
+                      }
+                    </div>
+                  </div>
+                }
+                <a
+                  class="btn-secondary w-full shrink-0 xl:w-auto"
+                  routerLink="/vocab/daily/setup"
+                  [queryParams]="{ limit: reviewLimit() }"
+                >
+                  {{ t('learningHome.reviewAction', { count: reviewLimit() }) }}
+                  <app-stroke-icon name="chevron-right" iconClass="h-4 w-4" />
+                </a>
+              </div>
             } @else {
-              <p class="my-2 font-display text-xl font-semibold tabular-nums sm:text-2xl">
-                {{ vocab().value?.dueToday }}
-              </p>
+              <a class="btn-secondary w-full shrink-0 xl:w-auto" routerLink="/vocab">
+                {{ t('learningHome.exploreCollections') }}
+                <app-stroke-icon name="chevron-right" iconClass="h-4 w-4" />
+              </a>
             }
-            <p class="hidden text-xs text-[var(--color-on-surface-muted)] sm:block">
-              {{ t('learningHome.catalogWords') }}
-            </p>
-          </article>
-          <article class="home-panel min-w-0 p-3 sm:p-5">
-            <p class="text-xs leading-5 text-[var(--color-on-surface-muted)]">
-              {{ t('learningHome.activeTime') }}
-            </p>
-            @if (week().loading) {
-              <div class="skeleton mt-3 h-8 w-16"></div>
-            } @else if (week().error) {
-              <span class="my-2 block text-sm">{{ t('learningHome.unavailable') }}</span>
-            } @else {
-              <p class="my-2 font-display text-xl font-semibold tabular-nums sm:text-2xl">
-                {{ (week().value?.activeSeconds ?? 0) / 60 | number: '1.0-0' }}
-                <span class="font-sans text-xs font-normal">{{ t('learningHome.minutes') }}</span>
-              </p>
-            }
-            <p class="hidden text-xs text-[var(--color-on-surface-muted)] sm:block">
-              {{ t('learningHome.thisWeek') }}
-            </p>
-          </article>
+          }
         </section>
       </div>
-      <div class="mt-8 grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_320px]">
-        <div class="min-w-0 space-y-8">
-          <section class="min-w-0" aria-labelledby="discovery-heading">
-            <div class="flex flex-wrap items-center justify-between gap-4">
-              <h2 id="discovery-heading" class="font-display text-xl font-semibold">
-                {{ t('learningHome.discovery') }}
-              </h2>
-              <a
-                class="inline-flex min-h-11 items-center gap-2 text-sm font-medium text-[var(--color-brand-600)]"
-                [routerLink]="tab() === 'lessons' ? '/home/dictation' : '/vocab'"
-                >{{ t('learningHome.seeAll') }} <app-stroke-icon name="chevron-right"
-              /></a>
-            </div>
+
+      <!-- Tier 3: Full-width 5 skills (spacious single row on desktop) -->
+      <section aria-labelledby="skills-heading">
+        <h2 id="skills-heading" class="mb-3 font-display text-lg font-semibold">
+          {{ t('learningHome.skills') }}
+        </h2>
+        <div class="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5 lg:gap-4">
+          @for (skill of skills; track skill.route) {
+            <a [routerLink]="skill.route" class="home-panel home-card-link group flex flex-col p-4">
+              <div class="flex items-center justify-between gap-2">
+                <span
+                  class="grid h-9 w-9 place-items-center rounded-lg bg-[var(--color-surface-muted)] text-[var(--color-on-surface-muted)] transition group-hover:bg-[var(--color-brand-100)] group-hover:text-[var(--color-brand-600)]"
+                >
+                  <app-stroke-icon [name]="skill.icon" iconClass="h-[18px] w-[18px]" />
+                </span>
+                <app-stroke-icon
+                  name="chevron-right"
+                  iconClass="h-4 w-4 text-[var(--color-on-surface-muted)] transition group-hover:translate-x-0.5 group-hover:text-[var(--color-brand-600)]"
+                />
+              </div>
+              <h3
+                class="mt-3 font-display text-sm font-semibold leading-snug text-[var(--color-on-surface)]"
+              >
+                {{ t(skill.titleKey) }}
+              </h3>
+              <p class="mt-1 text-xs leading-5 text-[var(--color-on-surface-muted)]">
+                {{ t(skill.shortKey) }}
+              </p>
+            </a>
+          }
+        </div>
+      </section>
+
+      <!-- Tier 4: Full-width Discovery -->
+      <section class="min-w-0" aria-labelledby="discovery-heading">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div class="flex flex-wrap items-center gap-3">
+            <h2 id="discovery-heading" class="font-display text-lg font-semibold">
+              {{ t('learningHome.discovery') }}
+            </h2>
             <div
               role="tablist"
               [attr.aria-label]="t('learningHome.discovery')"
-              class="mt-4 inline-flex max-w-full gap-1 rounded-xl bg-[var(--color-surface-bright)] p-1"
+              class="inline-flex gap-1 rounded-xl border border-[var(--hairline)] bg-[var(--color-surface-bright)] p-1"
               (keydown)="tabKey($event)"
             >
               <button
+                type="button"
                 id="discover-lessons"
                 role="tab"
                 aria-controls="discover-panel"
                 [attr.aria-selected]="tab() === 'lessons'"
                 [tabIndex]="tab() === 'lessons' ? 0 : -1"
-                class="home-time min-h-11 rounded-lg px-5 text-sm"
-                [attr.aria-pressed]="tab() === 'lessons'"
+                class="home-tab relative min-h-8 rounded-lg px-3 text-xs font-semibold transition before:content-[''] before:absolute before:-inset-1.5"
                 (click)="selectTab('lessons')"
               >
                 {{ t('learningHome.practiceLessons') }}
               </button>
               <button
+                type="button"
                 id="discover-collections"
                 role="tab"
                 aria-controls="discover-panel"
                 [attr.aria-selected]="tab() === 'collections'"
                 [tabIndex]="tab() === 'collections' ? 0 : -1"
-                class="home-time min-h-11 rounded-lg px-5 text-sm"
-                [attr.aria-pressed]="tab() === 'collections'"
+                class="home-tab relative min-h-8 rounded-lg px-3 text-xs font-semibold transition before:content-[''] before:absolute before:-inset-1.5"
                 (click)="selectTab('collections')"
               >
                 {{ t('learningHome.collections') }}
               </button>
             </div>
-            <div
-              id="discover-panel"
-              role="tabpanel"
-              [attr.aria-labelledby]="'discover-' + tab()"
-              class="mt-5"
-            >
-              @if ((tab() === 'lessons' ? lessons() : collections()).loading) {
-                <div class="grid gap-4 sm:grid-cols-2 2xl:grid-cols-3" aria-busy="true">
-                  @for (i of [1, 2, 3]; track i) {
-                    <div class="home-panel p-4">
-                      <div class="skeleton aspect-video rounded-xl"></div>
-                      <div class="skeleton mt-4 h-5 w-3/4"></div>
-                    </div>
-                  }
-                </div>
-              } @else if ((tab() === 'lessons' ? lessons() : collections()).error) {
-                <div class="home-panel p-6" role="alert">
-                  <p>{{ t('learningHome.discoveryError') }}</p>
-                  <button
-                    class="home-secondary mt-4"
-                    (click)="tab() === 'lessons' ? loadLessons() : loadCollections()"
-                  >
-                    {{ t('learningHome.retry') }}
-                  </button>
-                </div>
-              } @else if (tab() === 'lessons') {
-                <div class="grid gap-4 sm:grid-cols-2 2xl:grid-cols-3">
-                  @for (lesson of lessons().value ?? []; track lesson.id) {
-                    <a
-                      class="home-panel home-skill overflow-hidden"
-                      [routerLink]="['/home/dictation', lesson.id]"
-                    >
-                      @if (image(lesson.thumbnailUrl); as url) {
-                        <img
-                          class="aspect-video w-full object-cover"
-                          [src]="url"
-                          [alt]="lesson.title"
-                          loading="lazy"
-                          (error)="imageFailed(lesson.thumbnailUrl)"
-                        />
-                      } @else {
-                        <div
-                          class="home-cover"
-                          role="img"
-                          [attr.aria-label]="t('learningHome.noCover')"
-                        >
-                          <app-stroke-icon name="headphones" iconClass="h-8 w-8" />
-                        </div>
-                      }
-                      <div class="p-4">
-                        <p class="text-xs text-[var(--color-on-surface-muted)]">
-                          {{ t('learningHome.dictation') }}
-                          @if (lesson.level) {
-                            · {{ lesson.level }}
-                          }
-                        </p>
-                        <h3 class="mt-2 line-clamp-2 font-semibold leading-6">
-                          {{ lesson.title }}
-                        </h3>
-                        <p class="mt-3 text-xs tabular-nums text-[var(--color-on-surface-muted)]">
-                          {{
-                            t('learningHome.mediaDuration', {
-                              count: duration(lesson.durationSeconds),
-                            })
-                          }}
-                          · {{ t('learningHome.sentences', { count: lesson.sentenceCount }) }}
-                        </p>
-                      </div>
-                    </a>
-                  } @empty {
-                    <p
-                      class="home-panel p-6 text-sm text-[var(--color-on-surface-muted)] md:col-span-3"
-                    >
-                      {{ t('learningHome.emptyLessons') }}
-                    </p>
-                  }
-                </div>
-              } @else {
-                <div class="grid gap-4 sm:grid-cols-2 2xl:grid-cols-3">
-                  @for (collection of collections().value ?? []; track collection.id) {
-                    <a
-                      class="home-panel home-skill overflow-hidden"
-                      [routerLink]="['/vocab', collection.slug]"
-                    >
-                      @if (image(collection.thumbnailUrl); as url) {
-                        <img
-                          class="aspect-video w-full object-cover"
-                          [src]="url"
-                          [alt]="collection.name"
-                          loading="lazy"
-                          (error)="imageFailed(collection.thumbnailUrl)"
-                        />
-                      } @else {
-                        <div
-                          class="home-cover"
-                          role="img"
-                          [attr.aria-label]="t('learningHome.noCover')"
-                        >
-                          <app-stroke-icon name="book" iconClass="h-8 w-8" />
-                        </div>
-                      }
-                      <div class="p-4">
-                        <p class="text-xs text-[var(--color-on-surface-muted)]">
-                          {{ isCefrLevel(collection.level) ? 'CEFR ' + collection.level : t(contentLevelLabelKey(collection.level)) }}
-                        </p>
-                        <h3 class="mt-2 line-clamp-2 font-semibold leading-6">
-                          {{ collection.name }}
-                        </h3>
-                        <p class="mt-3 text-xs tabular-nums text-[var(--color-on-surface-muted)]">
-                          {{
-                            t('learningHome.collectionSize', {
-                              count: collection.totalWords,
-                              groups: collection.wordSetCount,
-                            })
-                          }}
-                        </p>
-                      </div>
-                    </a>
-                  } @empty {
-                    <p
-                      class="home-panel p-6 text-sm text-[var(--color-on-surface-muted)] md:col-span-3"
-                    >
-                      {{ t('learningHome.emptyCollections') }}
-                    </p>
-                  }
-                </div>
-              }
-            </div>
-          </section>
-
-          <h2 class="mb-4 mt-8 font-display text-lg font-semibold">
-            {{ t('learningHome.skills') }}
-          </h2>
-          <div class="grid gap-4 sm:grid-cols-2">
-            <a routerLink="/home/dictation" class="home-panel home-skill p-4">
-              <span
-                class="inline-flex rounded-xl bg-[var(--color-surface)] p-3 text-[var(--color-on-surface-muted)]"
-                ><app-stroke-icon name="headphones" iconClass="h-5 w-5"
-              /></span>
-              <h3 class="mt-3 font-semibold">{{ t('learningHome.dictation') }}</h3>
-              <p class="mt-2 text-sm leading-6 text-[var(--color-on-surface-muted)]">
-                {{ t('learningHome.listenDescription') }}
-              </p>
-            </a>
-            <a routerLink="/home/shadowing" class="home-panel home-skill p-4">
-              <span
-                class="inline-flex rounded-xl bg-[var(--color-surface)] p-3 text-[var(--color-on-surface-muted)]"
-                ><app-stroke-icon name="mic" iconClass="h-5 w-5"
-              /></span>
-              <h3 class="mt-3 font-semibold">{{ t('learningHome.shadowing') }}</h3>
-              <p class="mt-2 text-sm leading-6 text-[var(--color-on-surface-muted)]">
-                {{ t('learningHome.speakDescription') }}
-              </p>
-            </a>
           </div>
+          <a
+            class="inline-flex min-h-9 items-center gap-1 rounded-lg px-2 text-xs font-semibold text-[var(--color-brand-600)] transition hover:bg-[var(--color-brand-50)]"
+            [routerLink]="tab() === 'lessons' ? '/home/dictation' : '/vocab'"
+          >
+            {{ t('learningHome.seeAll') }}
+            <app-stroke-icon name="chevron-right" iconClass="h-4 w-4" />
+          </a>
         </div>
-        <aside class="grid min-w-0 gap-6 md:grid-cols-2 xl:grid-cols-1">
-          <section class="home-panel p-4 sm:p-6" [attr.aria-busy]="week().loading">
-            <div class="flex items-center justify-between gap-3">
-              <h2 class="font-display text-lg font-semibold">{{ t('learningHome.weekRhythm') }}</h2>
-              <app-stroke-icon
-                name="clock"
-                iconClass="h-5 w-5 text-[var(--color-on-surface-muted)]"
-              />
-            </div>
-            @if (week().loading) {
-              <div class="skeleton mt-6 h-32"></div>
-            } @else if (week().error) {
-              <button type="button" class="home-secondary mt-4" (click)="loadWeek()">
-                {{ t('learningHome.retry') }}
-              </button>
-            } @else if (week().value; as activity) {
-              <div class="mt-6 grid h-36 grid-cols-7 items-end gap-3">
-                @for (day of activity.days; track day.date; let i = $index) {
-                  <div
-                    class="flex h-full min-w-0 flex-col items-center justify-end gap-2"
-                    [attr.aria-label]="
-                      day.date +
-                      ': ' +
-                      t('learningHome.activityMinutes', {
-                        count: durationMinutes(day.activeSeconds),
-                      })
-                    "
-                  >
-                    <span class="text-xs tabular-nums text-[var(--color-on-surface-muted)]">{{
-                      durationMinutes(day.activeSeconds)
-                    }}</span>
-                    <div
-                      class="flex h-24 w-full items-end rounded-lg bg-[var(--color-surface-muted)]"
-                    >
-                      <span
-                        class="w-full rounded-lg bg-[var(--color-brand-600)]"
-                        [style.height.%]="activityHeight(day.activeSeconds)"
-                      ></span>
-                    </div>
-                    <span class="text-xs text-[var(--color-on-surface-muted)]">{{
-                      t('learningHome.weekdays.' + i)
-                    }}</span>
-                  </div>
-                }
-              </div>
-              <p class="mt-4 text-xs leading-5 text-[var(--color-on-surface-muted)]">
-                {{ t('learningHome.thisWeek') }} · {{ activity.studyDays }} / 7
-                {{ t('learningHome.studyDaysShort') }}
-              </p>
-            }
-          </section>
-          <section class="home-panel p-4 sm:p-6">
-            <p class="text-xs text-[var(--color-on-surface-muted)]">
-              {{ t('learningHome.reviewToday') }}
-            </p>
-            <div
-              class="mt-3 flex gap-2"
-              role="group"
-              [attr.aria-label]="t('learningHome.timeChoice')"
-            >
-              @for (time of timeOptions; track time) {
-                <button
-                  type="button"
-                  class="home-time min-h-8 flex-1 rounded-lg px-2 text-xs tabular-nums"
-                  [attr.aria-pressed]="minutes() === time"
-                  (click)="minutes.set(time)"
-                >
-                  {{ time }} {{ t('learningHome.minutes') }}
-                </button>
+
+        <div
+          id="discover-panel"
+          role="tabpanel"
+          [attr.aria-labelledby]="'discover-' + tab()"
+          class="mt-4"
+        >
+          @if ((tab() === 'lessons' ? lessons() : collections()).loading) {
+            <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3" aria-busy="true">
+              @for (i of [1, 2, 3]; track i) {
+                <div class="home-panel p-4">
+                  <div class="skeleton aspect-video rounded-xl"></div>
+                  <div class="skeleton mt-4 h-4 w-3/4"></div>
+                </div>
               }
             </div>
-            <h2 class="mt-3 font-display text-lg font-semibold">
-              {{ t('learningHome.reviewTitle') }}
-            </h2>
-            @if (vocab().loading) {
-              <div class="skeleton my-5 h-12 w-24"></div>
-            } @else if (vocab().error) {
-              <p class="mt-4 text-sm" role="alert">{{ t('learningHome.reviewError') }}</p>
-              <button class="home-secondary mt-4" (click)="loadVocab()">
+          } @else if ((tab() === 'lessons' ? lessons() : collections()).error) {
+            <div class="home-panel p-5" role="alert">
+              <p class="text-sm text-[var(--color-on-surface-muted)]">
+                {{ t('learningHome.discoveryError') }}
+              </p>
+              <button
+                type="button"
+                class="btn-secondary mt-3"
+                (click)="tab() === 'lessons' ? loadLessons() : loadCollections()"
+              >
                 {{ t('learningHome.retry') }}
               </button>
-            } @else {
-              <p class="my-4 font-display text-3xl font-semibold tabular-nums">
-                {{ vocab().value?.dueToday }}
-                <span class="font-sans text-sm font-normal text-[var(--color-on-surface-muted)]">{{
-                  t('learningHome.words')
-                }}</span>
-              </p>
-              <p class="text-sm leading-6 text-[var(--color-on-surface-muted)]">
-                {{ t('learningHome.reviewMeaning') }}
-              </p>
-              @if (hasDue()) {
-                <p class="mt-3 text-sm tabular-nums text-[var(--color-on-surface-muted)]">
-                  {{
-                    t('learningHome.reviewSelection', {
-                      count: reviewLimit(),
-                      total: vocab().value?.dueToday,
-                    })
-                  }}
-                </p>
+            </div>
+          } @else if (tab() === 'lessons') {
+            <div class="grid gap-4 sm:grid-cols-2" [class.lg:grid-cols-3]="hasThreeLessons()">
+              @for (lesson of discoveryLessons(); track lesson.id) {
                 <a
-                  class="home-secondary mt-5 w-full"
-                  routerLink="/vocab/daily/setup"
-                  [queryParams]="{ limit: reviewLimit() }"
-                  >{{ t('learningHome.reviewAction', { count: reviewLimit() }) }}
-                  <app-stroke-icon name="chevron-right"
-                /></a>
-              } @else {
-                <p class="mt-3 text-sm">{{ t('learningHome.noDue') }}</p>
-                <a class="home-secondary mt-5 w-full" routerLink="/vocab">{{
-                  t('learningHome.exploreCollections')
-                }}</a>
+                  class="home-panel home-card-link group flex flex-col overflow-hidden"
+                  [routerLink]="['/home/dictation', lesson.id]"
+                >
+                  <div class="overflow-hidden">
+                    @if (image(lesson.thumbnailUrl); as url) {
+                      <img
+                        class="aspect-video w-full object-cover transition duration-200 group-hover:scale-[1.02]"
+                        [src]="url"
+                        alt=""
+                        loading="lazy"
+                        (error)="imageFailed(lesson.thumbnailUrl)"
+                      />
+                    } @else {
+                      <div class="home-cover" aria-hidden="true">
+                        <app-stroke-icon name="headphones" iconClass="h-8 w-8" />
+                      </div>
+                    }
+                  </div>
+                  <div class="flex flex-1 flex-col p-4">
+                    <div
+                      class="flex items-center gap-2 text-xs text-[var(--color-on-surface-muted)]"
+                    >
+                      <span>{{ t('learningHome.dictation') }}</span>
+                      @if (lesson.level) {
+                        <span
+                          class="rounded-full bg-[var(--color-surface-muted)] px-2 py-0.5 text-2xs font-semibold text-[var(--color-on-surface)]"
+                        >
+                          {{ lesson.level }}
+                        </span>
+                      }
+                    </div>
+                    <h3
+                      class="mt-1.5 line-clamp-2 text-sm font-semibold leading-5 text-[var(--color-on-surface)]"
+                    >
+                      {{ lesson.title }}
+                    </h3>
+                    <p
+                      class="mt-auto pt-2.5 text-xs tabular-nums text-[var(--color-on-surface-muted)]"
+                    >
+                      {{
+                        t('learningHome.mediaDuration', { count: duration(lesson.durationSeconds) })
+                      }}
+                      · {{ t('learningHome.sentences', { count: lesson.sentenceCount }) }}
+                    </p>
+                  </div>
+                </a>
+              } @empty {
+                <p
+                  class="home-panel p-5 text-sm text-[var(--color-on-surface-muted)] sm:col-span-2 lg:col-span-3"
+                >
+                  {{ t('learningHome.emptyLessons') }}
+                </p>
               }
-            }
-          </section>
-        </aside>
-      </div>
-      <footer
-        class="mt-8 border-t border-[var(--hairline)] pt-4 text-xs leading-5 text-[var(--color-on-surface-muted)]"
-      >
-        {{ t('learningHome.measurementNote') }}
-      </footer>
+            </div>
+          } @else {
+            <div class="grid gap-4 sm:grid-cols-2" [class.lg:grid-cols-3]="hasThreeCollections()">
+              @for (collection of collections().value ?? []; track collection.id) {
+                <a
+                  class="home-panel home-card-link group flex flex-col overflow-hidden"
+                  [routerLink]="['/vocab', collection.slug]"
+                >
+                  <div class="overflow-hidden">
+                    @if (image(collection.thumbnailUrl); as url) {
+                      <img
+                        class="aspect-video w-full object-cover transition duration-200 group-hover:scale-[1.02]"
+                        [src]="url"
+                        alt=""
+                        loading="lazy"
+                        (error)="imageFailed(collection.thumbnailUrl)"
+                      />
+                    } @else {
+                      <div class="home-cover" aria-hidden="true">
+                        <app-stroke-icon name="book" iconClass="h-8 w-8" />
+                      </div>
+                    }
+                  </div>
+                  <div class="flex flex-1 flex-col p-4">
+                    <span
+                      class="w-fit rounded-full bg-[var(--color-surface-muted)] px-2 py-0.5 text-2xs font-semibold text-[var(--color-on-surface)]"
+                    >
+                      {{
+                        isCefrLevel(collection.level)
+                          ? 'CEFR ' + collection.level
+                          : t(contentLevelLabelKey(collection.level))
+                      }}
+                    </span>
+                    <h3
+                      class="mt-1.5 line-clamp-2 text-sm font-semibold leading-5 text-[var(--color-on-surface)]"
+                    >
+                      {{ collection.name }}
+                    </h3>
+                    <p
+                      class="mt-auto pt-2.5 text-xs tabular-nums text-[var(--color-on-surface-muted)]"
+                    >
+                      {{
+                        t('learningHome.collectionSize', {
+                          count: collection.totalWords,
+                          groups: collection.wordSetCount,
+                        })
+                      }}
+                    </p>
+                  </div>
+                </a>
+              } @empty {
+                <p
+                  class="home-panel p-5 text-sm text-[var(--color-on-surface-muted)] sm:col-span-2 lg:col-span-3"
+                >
+                  {{ t('learningHome.emptyCollections') }}
+                </p>
+              }
+            </div>
+          }
+        </div>
+      </section>
     </div>
   </main>
 </div>

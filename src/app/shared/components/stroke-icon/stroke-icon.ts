@@ -52,7 +52,17 @@ export type StrokeIconName =
   | 'image'
   | 'layout-dashboard'
   | 'users'
-  | 'audio-lines';
+  | 'audio-lines'
+  | 'home'
+  | 'bar-chart'
+  | 'message-circle'
+  | 'panel-left'
+  | 'crown'
+  | 'shield'
+  | 'user'
+  | 'globe'
+  | 'log-out'
+  | 'info';
 
 @Component({
   selector: 'app-stroke-icon',

@@ -21,10 +21,11 @@ import { UserService } from '../../../user/services/user-service';
 import { UserResponse } from '../../../user/dto/user.dto';
 import { AuthService } from '../../../../core/services/auth.service';
 import { WordlistStore } from '../../../wordlist/services/wordlist-store';
+import { StrokeIcon, StrokeIconName } from '../../../../shared/components/stroke-icon/stroke-icon';
 
 /** Translation key for each nav item label */
 interface NavItem {
-  readonly icon: string;
+  readonly icon: StrokeIconName;
   readonly labelKey: string;
   readonly route: string;
   /** Badge động: 'wordlist' = số từ đang học trong sổ từ. */
@@ -39,7 +40,7 @@ interface NavGroup {
 @Component({
   selector: 'app-home-sidebar',
   standalone: true,
-  imports: [TranslocoDirective, NgClass, RouterLink, CdkTrapFocus],
+  imports: [TranslocoDirective, NgClass, RouterLink, CdkTrapFocus, StrokeIcon],
   templateUrl: './home-sidebar.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -55,7 +56,12 @@ export class HomeSidebarComponent implements OnInit {
   private drawerOpener: HTMLElement | null = null;
 
   @HostListener('document:keydown.escape', ['$event'])
-  dismissDrawer(event: Event): void {
+  dismissOverlay(event: Event): void {
+    if (this.menuOpen()) {
+      event.preventDefault();
+      this.closeMenu();
+      return;
+    }
     if (!this.mobileOpen()) return;
     event.preventDefault();
     this.closeMobile.emit();
@@ -110,6 +116,9 @@ export class HomeSidebarComponent implements OnInit {
       this.destroyRef.onDestroy(() => mq.removeEventListener('change', listener));
     }
 
+    const langSub = this.transloco.langChanges$.subscribe((lang) => this.currentLang.set(lang));
+    this.destroyRef.onDestroy(() => langSub.unsubscribe());
+
     const sub = this.router.events
       .pipe(filter((e) => e instanceof NavigationEnd))
       .subscribe((e) => this.active.set((e as NavigationEnd).urlAfterRedirects));
@@ -137,32 +146,27 @@ export class HomeSidebarComponent implements OnInit {
   readonly groups: ReadonlyArray<NavGroup> = [
     {
       titleKey: 'sidebar.overview',
-      items: [
-        { icon: 'home', labelKey: 'home.studyOverview', route: '/home' },
-        { icon: 'bar-chart', labelKey: 'sidebar.progress', route: '/home/stats' },
-      ],
+      items: [{ icon: 'home', labelKey: 'home.studyOverview', route: '/home' }],
     },
     {
       titleKey: 'sidebar.practice',
       items: [
-        { icon: 'edit-3', labelKey: 'sidebar.dictation', route: '/home/dictation' },
+        { icon: 'pen', labelKey: 'sidebar.dictation', route: '/home/dictation' },
         { icon: 'mic', labelKey: 'sidebar.shadowing', route: '/home/shadowing' },
         { icon: 'message-circle', labelKey: 'sidebar.speakingPractice', route: '/home/speaking' },
-        { icon: 'book-open', labelKey: 'sidebar.practiceVocab', route: '/vocab' },
+        { icon: 'book', labelKey: 'sidebar.practiceVocab', route: '/vocab' },
         { icon: 'gamepad', labelKey: 'sidebar.games', route: '/vocab/games' },
       ],
     },
     {
       titleKey: 'sidebar.myLibrary',
       items: [
-        { icon: 'play', labelKey: 'sidebar.myVideos', route: '/home/videos' },
         {
           icon: 'list',
           labelKey: 'sidebar.myWordlist',
           route: '/home/wordlist',
           badgeSource: 'wordlist',
         },
-        { icon: 'sparkles', labelKey: 'sidebar.aiDictionary', route: '/home/dictionary' },
       ],
     },
   ];
@@ -229,12 +233,14 @@ export class HomeSidebarComponent implements OnInit {
   goToProfile(): void {
     this.closeMenu();
     this.router.navigate(['/home/profile']);
+    this.closeMobile.emit();
   }
 
   /** Điều hướng tới khu vực quản trị rồi đóng menu (chỉ dành cho ADMIN) */
   goToAdmin(): void {
     this.closeMenu();
     this.router.navigate(['/admin']);
+    this.closeMobile.emit();
   }
 
   /** Chuyển đổi ngôn ngữ vi <-> en, lưu lựa chọn vào localStorage */
@@ -250,6 +256,7 @@ export class HomeSidebarComponent implements OnInit {
   /** Đăng xuất rồi điều hướng về trang đăng nhập */
   logout(): void {
     this.closeMenu();
+    this.closeMobile.emit();
     // Must subscribe — HTTP observables are cold and never fire without it.
     this.authService.logout().subscribe();
 

@@ -27,7 +27,11 @@
       [class.justify-center]="isCompactDisplay()"
     >
       @if (!isCompactDisplay()) {
-        <a routerLink="/home" class="flex items-center gap-2.5 pl-2">
+        <a
+          routerLink="/home"
+          (click)="closeMobile.emit()"
+          class="flex items-center gap-2.5 rounded-xl px-2 py-1"
+        >
           <span
             class="grid h-9 w-9 place-items-center rounded-xl bg-[var(--color-brand-600)] text-[var(--color-surface-bright)] text-sm font-semibold"
           >
@@ -42,42 +46,20 @@
       <button
         type="button"
         (click)="toggleCollapse()"
-        class="hidden lg:grid h-8 w-8 place-items-center rounded-lg text-[var(--color-on-surface-muted)] hover:bg-[var(--color-surface-container)] hover:text-[var(--color-brand-600)] transition"
+        class="relative hidden lg:grid h-8 w-8 place-items-center rounded-lg text-[var(--color-on-surface-muted)] hover:bg-[var(--color-surface-container)] hover:text-[var(--color-brand-600)] transition before:content-[''] before:absolute before:-inset-2"
         [attr.aria-label]="collapsed() ? t('sidebar.expand') : t('sidebar.collapse')"
         [attr.title]="collapsed() ? t('sidebar.expand') : t('sidebar.collapse')"
       >
-        <svg
-          class="h-5 w-5"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="2"
-          stroke-linecap="round"
-          stroke-linejoin="round"
-        >
-          <rect x="3" y="3" width="18" height="18" rx="2"></rect>
-          <line x1="9" y1="3" x2="9" y2="21"></line>
-        </svg>
+        <app-stroke-icon name="panel-left" iconClass="h-5 w-5" />
       </button>
       <!-- Nút đóng drawer mobile -->
       <button
         type="button"
         (click)="closeMobile.emit()"
-        class="grid lg:hidden h-8 w-8 place-items-center rounded-lg text-[var(--color-on-surface-muted)] hover:bg-[var(--color-surface-container)] hover:text-[var(--color-brand-600)] transition"
+        class="relative grid lg:hidden h-8 w-8 place-items-center rounded-lg text-[var(--color-on-surface-muted)] hover:bg-[var(--color-surface-container)] hover:text-[var(--color-brand-600)] transition before:content-[''] before:absolute before:-inset-2"
         [attr.aria-label]="t('sidebar.closeMenu')"
       >
-        <svg
-          class="h-5 w-5"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="2"
-          stroke-linecap="round"
-          stroke-linejoin="round"
-        >
-          <line x1="18" y1="6" x2="6" y2="18" />
-          <line x1="6" y1="6" x2="18" y2="18" />
-        </svg>
+        <app-stroke-icon name="x" iconClass="h-5 w-5" />
       </button>
     </div>
 
@@ -93,9 +75,9 @@
           <ul class="space-y-0.5">
             @for (item of group.items; track item.labelKey) {
               <li>
-                <button
-                  type="button"
-                  (click)="setActive(item.route)"
+                <a
+                  [routerLink]="item.route"
+                  (click)="closeMobile.emit()"
                   class="group flex w-full items-center gap-3 rounded-lg py-2.5 text-sm font-medium transition-colors"
                   [class.px-3]="!isCompactDisplay()"
                   [class.justify-center]="isCompactDisplay()"
@@ -117,179 +99,7 @@
                         : 'text-[var(--color-on-surface-muted)] group-hover:text-[var(--color-brand-500)]'
                     "
                   >
-                    @switch (item.icon) {
-                      @case ('home') {
-                        <svg
-                          class="h-5 w-5"
-                          viewBox="0 0 24 24"
-                          fill="none"
-                          stroke="currentColor"
-                          stroke-width="2"
-                          stroke-linecap="round"
-                          stroke-linejoin="round"
-                          aria-hidden="true"
-                        >
-                          <path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z" />
-                        </svg>
-                      }
-                      @case ('edit-3') {
-                        <svg
-                          class="h-[18px] w-[18px]"
-                          viewBox="0 0 24 24"
-                          fill="none"
-                          stroke="currentColor"
-                          stroke-width="2"
-                          stroke-linecap="round"
-                          stroke-linejoin="round"
-                        >
-                          <path d="M12 20h9" />
-                          <path d="M16.5 3.5a2.121 2.121 0 1 1 3 3L7 19l-4 1 1-4 12.5-12.5z" />
-                        </svg>
-                      }
-                      @case ('mic') {
-                        <svg
-                          class="h-[18px] w-[18px]"
-                          viewBox="0 0 24 24"
-                          fill="none"
-                          stroke="currentColor"
-                          stroke-width="2"
-                          stroke-linecap="round"
-                          stroke-linejoin="round"
-                        >
-                          <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z" />
-                          <path d="M19 10v2a7 7 0 0 1-14 0v-2" />
-                          <line x1="12" y1="19" x2="12" y2="23" />
-                          <line x1="8" y1="23" x2="16" y2="23" />
-                        </svg>
-                      }
-                      @case ('message-circle') {
-                        <svg
-                          class="h-[18px] w-[18px]"
-                          viewBox="0 0 24 24"
-                          fill="none"
-                          stroke="currentColor"
-                          stroke-width="2"
-                          stroke-linecap="round"
-                          stroke-linejoin="round"
-                        >
-                          <path
-                            d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"
-                          />
-                        </svg>
-                      }
-                      @case ('book-open') {
-                        <svg
-                          class="h-[18px] w-[18px]"
-                          viewBox="0 0 24 24"
-                          fill="none"
-                          stroke="currentColor"
-                          stroke-width="2"
-                          stroke-linecap="round"
-                          stroke-linejoin="round"
-                        >
-                          <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z" />
-                          <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z" />
-                        </svg>
-                      }
-                      @case ('play') {
-                        <svg
-                          class="h-[18px] w-[18px]"
-                          viewBox="0 0 24 24"
-                          fill="none"
-                          stroke="currentColor"
-                          stroke-width="2"
-                          stroke-linecap="round"
-                          stroke-linejoin="round"
-                        >
-                          <polygon points="5 3 19 12 5 21 5 3" />
-                        </svg>
-                      }
-                      @case ('list') {
-                        <svg
-                          class="h-[18px] w-[18px]"
-                          viewBox="0 0 24 24"
-                          fill="none"
-                          stroke="currentColor"
-                          stroke-width="2"
-                          stroke-linecap="round"
-                          stroke-linejoin="round"
-                        >
-                          <line x1="8" y1="6" x2="21" y2="6" />
-                          <line x1="8" y1="12" x2="21" y2="12" />
-                          <line x1="8" y1="18" x2="21" y2="18" />
-                          <line x1="3" y1="6" x2="3.01" y2="6" />
-                          <line x1="3" y1="12" x2="3.01" y2="12" />
-                          <line x1="3" y1="18" x2="3.01" y2="18" />
-                        </svg>
-                      }
-                      @case ('sparkles') {
-                        <svg
-                          class="h-[18px] w-[18px]"
-                          viewBox="0 0 24 24"
-                          fill="none"
-                          stroke="currentColor"
-                          stroke-width="2"
-                          stroke-linecap="round"
-                          stroke-linejoin="round"
-                        >
-                          <path
-                            d="M12 3l1.9 5.5L19 10l-5.1 1.5L12 17l-1.9-5.5L5 10l5.1-1.5L12 3z"
-                          />
-                          <path d="M19 17l.7 2 2 .7-2 .7L19 23l-.7-2-2-.7 2-.7L19 17z" />
-                        </svg>
-                      }
-                      @case ('trophy') {
-                        <svg
-                          class="h-[18px] w-[18px]"
-                          viewBox="0 0 24 24"
-                          fill="none"
-                          stroke="currentColor"
-                          stroke-width="2"
-                          stroke-linecap="round"
-                          stroke-linejoin="round"
-                        >
-                          <path d="M6 9H4a2 2 0 0 1-2-2V5h4" />
-                          <path d="M18 9h2a2 2 0 0 0 2-2V5h-4" />
-                          <path d="M6 5v6a6 6 0 0 0 12 0V5z" />
-                          <path d="M9 22h6" />
-                          <path d="M12 17v5" />
-                        </svg>
-                      }
-                      @case ('bar-chart') {
-                        <svg
-                          class="h-[18px] w-[18px]"
-                          viewBox="0 0 24 24"
-                          fill="none"
-                          stroke="currentColor"
-                          stroke-width="2"
-                          stroke-linecap="round"
-                          stroke-linejoin="round"
-                        >
-                          <line x1="12" y1="20" x2="12" y2="10" />
-                          <line x1="18" y1="20" x2="18" y2="4" />
-                          <line x1="6" y1="20" x2="6" y2="16" />
-                        </svg>
-                      }
-                      @case ('gamepad') {
-                        <svg
-                          class="h-[18px] w-[18px]"
-                          viewBox="0 0 24 24"
-                          fill="none"
-                          stroke="currentColor"
-                          stroke-width="2"
-                          stroke-linecap="round"
-                          stroke-linejoin="round"
-                        >
-                          <line x1="6" y1="12" x2="10" y2="12" />
-                          <line x1="8" y1="10" x2="8" y2="14" />
-                          <line x1="15" y1="13" x2="15.01" y2="13" />
-                          <line x1="18" y1="11" x2="18.01" y2="11" />
-                          <path
-                            d="M17.32 5H6.68a4 4 0 0 0-3.978 3.59c-.006.052-.01.101-.017.152C2.604 9.416 2 14.456 2 16a3 3 0 0 0 3 3c1 0 1.5-.5 2-1l1.414-1.414A2 2 0 0 1 9.828 16h4.344a2 2 0 0 1 1.414.586L17 18c.5.5 1 1 2 1a3 3 0 0 0 3-3c0-1.545-.604-6.584-.685-7.258-.007-.05-.011-.1-.017-.151A4 4 0 0 0 17.32 5z"
-                          />
-                        </svg>
-                      }
-                    }
+                    <app-stroke-icon [name]="item.icon" iconClass="h-[18px] w-[18px]" />
                   </span>
                   <span class="flex-1 text-left" [class.hidden]="isCompactDisplay()">{{
                     t(item.labelKey)
@@ -304,7 +114,7 @@
                       </span>
                     }
                   }
-                </button>
+                </a>
               </li>
             }
           </ul>
@@ -317,11 +127,11 @@
       <!-- Settings menu (mở khi bấm vào hồ sơ) -->
       @if (menuOpen()) {
         <!-- Lớp phủ trong suốt để bấm ra ngoài đóng menu -->
-        <div class="fixed inset-0 z-10" (click)="closeMenu()"></div>
+        <div class="fixed inset-0 z-10" (click)="closeMenu()" aria-hidden="true"></div>
         <div
           id="home-sidebar-profile-menu"
           role="menu"
-          class="absolute z-20 overflow-hidden rounded-xl border border-[var(--hairline)] bg-[var(--color-surface-bright)] py-1.5 shadow-lg"
+          class="absolute z-20 overflow-hidden rounded-xl border border-[var(--hairline)] bg-[var(--color-surface-bright)] py-1.5 shadow-[var(--shadow-card-hover)]"
           [class]="
             isCompactDisplay()
               ? 'bottom-2 left-full ml-2 w-56'
@@ -331,113 +141,66 @@
           <!-- Upgrade management -->
           <button
             type="button"
+            role="menuitem"
             (click)="goToPremium()"
             class="flex w-full items-center gap-3 px-4 py-2.5 text-sm font-semibold text-[var(--color-brand-600)] hover:bg-[var(--color-brand-50)] transition"
           >
-            <svg
-              class="h-[18px] w-[18px]"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-            >
-              <path d="M5 16L3 6l5 4 4-7 4 7 5-4-2 10H5z" />
-              <path d="M5 20h14" />
-            </svg>
+            <app-stroke-icon name="crown" iconClass="h-[18px] w-[18px]" />
             {{ t('userMenu.manageUpgrade') }}
           </button>
-          <div class="my-1 border-t border-[var(--hairline)]"></div>
+          <div class="my-1 border-t border-[var(--hairline)]" role="separator"></div>
 
           <!-- Admin panel (chỉ hiện với role ADMIN) -->
           @if (isAdmin()) {
             <button
               type="button"
+              role="menuitem"
               (click)="goToAdmin()"
               class="flex w-full items-center gap-3 px-4 py-2.5 text-sm font-semibold text-[var(--color-brand-600)] hover:bg-[var(--color-brand-50)] transition"
             >
-              <svg
-                class="h-[18px] w-[18px]"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="2"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-              >
-                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
-              </svg>
+              <app-stroke-icon name="shield" iconClass="h-[18px] w-[18px]" />
               {{ t('userMenu.admin') }}
             </button>
-            <div class="my-1 border-t border-[var(--hairline)]"></div>
+            <div class="my-1 border-t border-[var(--hairline)]" role="separator"></div>
           }
           <!-- Profile -->
           <button
             type="button"
+            role="menuitem"
             (click)="goToProfile()"
             class="flex w-full items-center gap-3 px-4 py-2.5 text-sm font-semibold text-[var(--color-on-surface)] hover:bg-[var(--color-surface-container)] transition"
           >
-            <svg
-              class="h-[18px] w-[18px] text-[var(--color-on-surface-muted)]"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-            >
-              <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
-              <circle cx="12" cy="7" r="4" />
-            </svg>
+            <app-stroke-icon
+              name="user"
+              iconClass="h-[18px] w-[18px] text-[var(--color-on-surface-muted)]"
+            />
             {{ t('userMenu.profile') }}
           </button>
           <!-- Language -->
           <button
             type="button"
+            role="menuitem"
             (click)="toggleLanguage()"
             class="flex w-full items-center gap-3 px-4 py-2.5 text-sm font-semibold text-[var(--color-on-surface)] hover:bg-[var(--color-surface-container)] transition"
           >
-            <svg
-              class="h-[18px] w-[18px] text-[var(--color-on-surface-muted)]"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-            >
-              <circle cx="12" cy="12" r="10" />
-              <line x1="2" y1="12" x2="22" y2="12" />
-              <path
-                d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"
-              />
-            </svg>
+            <app-stroke-icon
+              name="globe"
+              iconClass="h-[18px] w-[18px] text-[var(--color-on-surface-muted)]"
+            />
             <span class="flex-1 text-left">{{ t('userMenu.language') }}</span>
             <span class="text-2xs font-bold uppercase text-[var(--color-on-surface-muted)]">{{
               currentLang()
             }}</span>
           </button>
-          <div class="my-1 border-t border-[var(--hairline)]"></div>
+          <div class="my-1 border-t border-[var(--hairline)]" role="separator"></div>
           <!-- Log Out -->
           <button
             type="button"
+            role="menuitem"
             (click)="logout()"
-            class="flex w-full items-center gap-3 px-4 py-2.5 text-sm font-semibold text-[var(--color-danger-600)] hover:bg-[var(--color-surface-container)] transition"
+            class="flex w-full items-center gap-3 px-4 py-2.5 text-sm font-semibold text-[var(--color-danger-600)] hover:bg-[var(--color-danger-50)] transition"
           >
-            <svg
-              class="h-[18px] w-[18px]"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-            >
-              <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
-              <polyline points="16 17 21 12 16 7" />
-              <line x1="21" y1="12" x2="9" y2="12" />
-            </svg>
+            <app-stroke-icon name="log-out" iconClass="h-[18px] w-[18px]" />
             {{ t('userMenu.logout') }}
           </button>
         </div>
@@ -462,32 +225,27 @@
           />
         } @else {
           <span
-            class="grid h-9 w-9 place-items-center rounded-full bg-gradient-to-br from-[var(--color-brand-400)] to-[var(--color-brand-600)] text-sm font-bold text-white"
+            class="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-[var(--color-brand-600)] text-sm font-bold text-[var(--color-surface-bright)]"
           >
             {{ initials() }}
           </span>
         }
         @if (!isCompactDisplay()) {
-          <div class="flex-1 text-left">
-            <p class="text-sm font-bold text-[var(--color-on-surface)]">
+          <div class="min-w-0 flex-1 text-left">
+            <p class="truncate text-sm font-bold text-[var(--color-on-surface)]">
               {{ user()?.userName ?? t('home.free') }}
             </p>
-            <p class="text-2xs font-semibold text-[var(--color-on-surface-muted)]">
+            <p class="truncate text-xs font-medium text-[var(--color-on-surface-muted)]">
               {{ user()?.email ?? t('home.free') }}
             </p>
           </div>
-          <svg
-            class="h-4 w-4 text-[var(--color-on-surface-muted)] transition"
-            [class.rotate-180]="menuOpen()"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="2"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-          >
-            <polyline points="6 9 12 15 18 9" />
-          </svg>
+          <app-stroke-icon
+            name="chevron-down"
+            [iconClass]="
+              'h-4 w-4 shrink-0 text-[var(--color-on-surface-muted)] transition ' +
+              (menuOpen() ? 'rotate-180' : '')
+            "
+          />
         }
       </button>
     </div>

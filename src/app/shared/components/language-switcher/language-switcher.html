@@ -1,11 +1,21 @@
 <button
+  *transloco="let t"
   type="button"
   (click)="toggleLanguage()"
   class="lang-switcher-btn"
-  [attr.aria-label]="'Switch language to ' + (currentLang() === 'vi' ? 'English' : 'Vietnamese')"
+  [attr.aria-label]="
+    currentLang() === 'vi' ? t('sidebar.switchToEnglish') : t('sidebar.switchToVietnamese')
+  "
 >
   <span class="lang-icon" aria-hidden="true">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="2"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+    >
       <path d="M5 8h14" />
       <path d="M4 12h10" />
       <path d="M6 16h8" />
