@@ -9,6 +9,8 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
+import { NgTemplateOutlet } from '@angular/common';
+import { A11yModule } from '@angular/cdk/a11y';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { HomeSidebarComponent } from '../../home/components/home-sidebar/home-sidebar';
@@ -31,6 +33,8 @@ import {
   standalone: true,
   imports: [
     FormsModule,
+    NgTemplateOutlet,
+    A11yModule,
     RouterLink,
     TranslocoDirective,
     WordCaptureDirective,
@@ -51,6 +55,16 @@ export class SpeakingRoomPage {
 
   readonly drawer = signal(false);
   readonly mobilePanelOpen = signal(false);
+  readonly endAction = signal<'finish' | 'cancel' | null>(null);
+  readonly modalOpen = computed(() => this.mobilePanelOpen() || this.endAction() !== null);
+  readonly sessionActive = computed(() =>
+    ['READY', 'IN_PROGRESS'].includes(this.session()?.status ?? ''),
+  );
+  readonly evaluationPending = computed(
+    () =>
+      !!this.objectiveProgress()?.evaluationPending &&
+      ['IN_PROGRESS', 'FINISHING', 'SCORING'].includes(this.session()?.status ?? ''),
+  );
   readonly showTypedInput = signal(false);
   readonly vocabSupportOpen = signal(true);
   readonly feedbackTiming = signal<'turn' | 'end'>('turn');
@@ -188,7 +202,9 @@ export class SpeakingRoomPage {
     try {
       const saved = sessionStorage.getItem('tn_speaking_fb_' + id);
       if (saved === 'end' || saved === 'turn') this.feedbackTiming.set(saved);
-    } catch {}
+    } catch {
+      // Storage is optional; use per-turn feedback when unavailable.
+    }
 
     effect(() => {
       const serverTurns = this.coordinator.serverTurns();
@@ -233,15 +249,33 @@ export class SpeakingRoomPage {
         },
         error: () => this.error.set('load'),
       });
+    const desktop = window.matchMedia('(min-width: 1024px)');
+    const closeMobilePanel = () => {
+      if (desktop.matches) this.mobilePanelOpen.set(false);
+    };
+    desktop.addEventListener('change', closeMobilePanel);
     const clock = window.setInterval(() => this.tick(), 1000);
     this.destroy.onDestroy(() => {
       this.alive = false;
+      desktop.removeEventListener('change', closeMobilePanel);
       window.clearInterval(clock);
       window.clearTimeout(this.statusTimer);
       this.discardRecord();
       this.stopPlayback();
       this.coordinator.cleanup();
     });
+  }
+
+  confirmEnd() {
+    const action = this.endAction();
+    this.endAction.set(null);
+    if (action === 'finish') this.finish();
+    else if (action === 'cancel') this.cancelSession();
+  }
+
+  closePanels() {
+    this.mobilePanelOpen.set(false);
+    this.endAction.set(null);
   }
 
   toggleFeedbackTiming() {
@@ -251,7 +285,9 @@ export class SpeakingRoomPage {
     if (id) {
       try {
         sessionStorage.setItem('tn_speaking_fb_' + id, next);
-      } catch {}
+      } catch {
+        // The preference still applies to this page without persistence.
+      }
     }
   }
 
@@ -493,7 +529,9 @@ export class SpeakingRoomPage {
       utter.lang = 'en-US';
       utter.rate = 0.98;
       window.speechSynthesis.speak(utter);
-    } catch {}
+    } catch {
+      this.error.set('tts');
+    }
   }
 
   onTypedKeydown(event: KeyboardEvent) {
@@ -759,7 +797,9 @@ export class SpeakingRoomPage {
     if ('speechSynthesis' in window) {
       try {
         window.speechSynthesis.cancel();
-      } catch {}
+      } catch {
+        // Native speech playback may already have been released during cleanup.
+      }
     }
   }
 

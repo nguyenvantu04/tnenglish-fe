@@ -14,6 +14,9 @@
   @if (state() !== 'recorded') {
     <div class="recording-prompt">
       <h2>
+        @if (isRecording()) {
+          <span class="record-dot" aria-hidden="true"></span>
+        }
         {{
           t(
             isRecording() || state() === 'stopping'
@@ -21,6 +24,9 @@
               : 'shadowing.flow.yourTurn'
           )
         }}
+        @if (isRecording() || state() === 'stopping') {
+          <span class="record-time">{{ formatTime() }}</span>
+        }
       </h2>
       <p>
         {{
@@ -28,45 +34,47 @@
         }}
       </p>
     </div>
-    <div class="recording-actions">
-      <button
-        #control
-        type="button"
-        class="record-action"
-        [class.record-action--live]="isRecording()"
-        [disabled]="disabled() || state() === 'requesting' || state() === 'stopping'"
-        (click)="isRecording() ? stop() : start()"
-      >
-        @if (isRecording()) {
-          <span class="stop-mark" aria-hidden="true"></span>
-        } @else {
-          <app-stroke-icon name="mic" iconClass="h-5 w-5" />
-        }
-        {{
-          t(
-            state() === 'requesting'
-              ? 'shadowing.flow.requesting'
-              : state() === 'stopping'
-                ? 'shadowing.flow.stopping'
-                : isRecording()
-                  ? 'shadowing.recorder.stop'
-                  : 'shadowing.recorder.start'
-          )
-        }}
-        @if (isRecording()) {
-          <span class="record-time">{{ formatTime() }}</span>
-        }
-      </button>
-      @if (state() === 'requesting') {
-        <button type="button" class="cancel-request" (click)="cancelRequest()">
-          {{ t('common.cancel') }}
+    @if (!externalControls()) {
+      <div class="recording-actions">
+        <button
+          #control
+          type="button"
+          class="record-action"
+          [class.record-action--live]="isRecording()"
+          [disabled]="disabled() || state() === 'requesting' || state() === 'stopping'"
+          (click)="isRecording() ? stop() : start()"
+        >
+          @if (isRecording()) {
+            <span class="stop-mark" aria-hidden="true"></span>
+          } @else {
+            <app-stroke-icon name="mic" iconClass="h-5 w-5" />
+          }
+          {{
+            t(
+              state() === 'requesting'
+                ? 'shadowing.flow.requesting'
+                : state() === 'stopping'
+                  ? 'shadowing.flow.stopping'
+                  : isRecording()
+                    ? 'shadowing.recorder.stop'
+                    : 'shadowing.recorder.start'
+            )
+          }}
+          @if (isRecording()) {
+            <span class="record-time">{{ formatTime() }}</span>
+          }
         </button>
-      } @else {
-        <span class="record-limit">{{
-          t('shadowing.flow.recordLimit', { seconds: maxDurationSeconds() })
-        }}</span>
-      }
-    </div>
+        @if (state() === 'requesting') {
+          <button type="button" class="cancel-request" (click)="cancelRequest()">
+            {{ t('common.cancel') }}
+          </button>
+        } @else {
+          <span class="record-limit">{{
+            t('shadowing.flow.recordLimit', { seconds: maxDurationSeconds() })
+          }}</span>
+        }
+      </div>
+    }
     @if (isRecording()) {
       <div class="mic-level" aria-hidden="true"><span [style.width.%]="level() * 100"></span></div>
     }

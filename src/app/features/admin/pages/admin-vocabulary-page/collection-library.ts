@@ -20,6 +20,7 @@ import { StrokeIcon } from '../../../../shared/components/stroke-icon/stroke-ico
 import { AuthService } from '../../../../core/services/auth.service';
 import { CollectionCardDto, PageDto } from '../../../vocab-next/api/vocabulary-next.models';
 import { AdminVocabularyApi } from '../../services/admin-vocabulary.api';
+import { contentLevelLabelKey, isCefrLevel } from '../../../../core/models/content-level.model';
 
 type Column = 'lessons' | 'words' | 'level' | 'status' | 'updated';
 
@@ -233,7 +234,7 @@ type Column = 'lessons' | 'words' | 'level' | 'status' | 'updated';
                 }
                 @if (visible().has('level')) {
                   <td class="whitespace-nowrap p-4 text-xs">
-                    {{ !row.level || row.level === 'MULTI' ? t('levelPolicy.multi') : row.level }}
+                    {{ isCefrLevel(row.level) ? row.level : t(contentLevelLabelKey(row.level)) }}
                   </td>
                 }
                 @if (visible().has('status')) {
@@ -285,6 +286,8 @@ type Column = 'lessons' | 'words' | 'level' | 'status' | 'updated';
   `,
 })
 export class CollectionLibrary {
+  readonly contentLevelLabelKey = contentLevelLabelKey;
+  readonly isCefrLevel = isCefrLevel;
   readonly page = input<PageDto<CollectionCardDto> | null>(null);
   readonly busy = input(false);
   readonly manage = output<number>();

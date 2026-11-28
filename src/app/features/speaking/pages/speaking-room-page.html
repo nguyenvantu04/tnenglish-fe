@@ -2,9 +2,16 @@
   class="flex h-[100dvh] w-full overflow-hidden bg-[var(--color-surface)] text-[var(--color-on-surface)]"
   *transloco="let t"
 >
-  <app-home-sidebar [mobileOpen]="drawer()" (closeMobile)="drawer.set(false)" />
+  <app-home-sidebar
+    [attr.inert]="modalOpen() ? '' : null"
+    [mobileOpen]="drawer()"
+    (closeMobile)="drawer.set(false)"
+  />
 
-  <main class="flex min-w-0 flex-1 flex-col overflow-y-auto lg:h-[100dvh] lg:overflow-hidden">
+  <main
+    [attr.inert]="modalOpen() ? '' : null"
+    class="flex h-[100dvh] min-w-0 flex-1 flex-col overflow-hidden"
+  >
     @if (session(); as session) {
       <!-- Admin Sandbox Banner -->
       @if (session.purpose === 'ADMIN_TEST') {
@@ -24,7 +31,7 @@
 
       <!-- Sticky Room Top Header -->
       <header
-        class="sticky top-0 z-20 flex shrink-0 flex-wrap items-center justify-between gap-3 border-b border-[var(--hairline)] bg-[var(--color-surface-bright)] px-4 py-3.5 sm:px-6 lg:px-8"
+        class="z-20 grid shrink-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 border-b border-[var(--hairline)] bg-[var(--color-surface-bright)] px-4 py-3 sm:px-6 lg:px-8"
       >
         <div class="flex min-w-0 items-center gap-3">
           <button
@@ -79,7 +86,7 @@
               }
             </div>
             <h1
-              class="mt-0.5 truncate font-display text-base font-bold text-[var(--color-on-surface)] sm:text-lg"
+              class="mt-0.5 hidden truncate font-display text-lg font-bold text-[var(--color-on-surface)] sm:block"
             >
               {{ session.title }}
             </h1>
@@ -89,7 +96,7 @@
         <div class="flex shrink-0 items-center gap-2.5">
           <!-- Friendly Live / Session Status Pill -->
           <span
-            class="inline-flex items-center gap-2 rounded-full border border-[var(--hairline-strong)] bg-[var(--color-surface)] px-3 py-1.5 text-xs font-medium text-[var(--color-on-surface)]"
+            class="hidden items-center gap-2 rounded-full border border-[var(--hairline-strong)] bg-[var(--color-surface)] px-3 py-1.5 text-xs font-medium text-[var(--color-on-surface)] sm:inline-flex"
             role="status"
             aria-atomic="true"
           >
@@ -129,7 +136,7 @@
             <button
               type="button"
               [disabled]="busy()"
-              (click)="cancelSession()"
+              (click)="endAction.set('cancel')"
               class="inline-flex min-h-9 items-center gap-1.5 rounded-xl border border-[var(--color-outline)] bg-[var(--color-surface)] px-3.5 py-1.5 text-xs font-semibold text-[var(--color-on-surface-muted)] transition-colors hover:border-[var(--color-danger-200)] hover:bg-[var(--color-danger-50)] hover:text-[var(--color-danger-600)] disabled:opacity-50"
             >
               <app-stroke-icon name="x" iconClass="h-3.5 w-3.5" />
@@ -139,7 +146,7 @@
             <button
               type="button"
               [disabled]="busy()"
-              (click)="finish()"
+              (click)="endAction.set('finish')"
               class="inline-flex min-h-9 items-center gap-1.5 rounded-xl border border-[var(--color-danger-200)] bg-[var(--color-danger-50)] px-3.5 py-1.5 text-xs font-semibold text-[var(--color-danger-600)] transition-colors hover:bg-[var(--color-danger-100)] disabled:opacity-50"
             >
               <app-stroke-icon name="x" iconClass="h-3.5 w-3.5" />
@@ -161,6 +168,9 @@
           }
           <app-language-switcher class="hidden sm:block" />
         </div>
+        <h1 class="col-span-2 break-words font-display text-base font-bold leading-6 sm:hidden">
+          {{ session.title }}
+        </h1>
       </header>
 
       <!-- Alerts Row -->
@@ -216,6 +226,7 @@
           type="button"
           (click)="mobilePanelOpen.set(!mobilePanelOpen())"
           [attr.aria-expanded]="mobilePanelOpen()"
+          aria-haspopup="dialog"
           class="flex w-full items-center justify-between gap-3 rounded-xl border border-[var(--hairline-strong)] bg-[var(--color-surface-bright)] px-4 py-2.5 text-left text-xs font-semibold"
         >
           <span class="inline-flex items-center gap-2">
@@ -242,11 +253,11 @@
 
       <!-- Main Split Workspace (preview.html .split: Conversation Left | Objectives & Feedback Right) -->
       <div
-        class="flex flex-1 flex-col gap-4 p-4 sm:px-6 lg:grid lg:min-h-0 lg:grid-cols-[minmax(0,1fr)_320px] lg:gap-6 lg:p-6 xl:grid-cols-[minmax(0,1fr)_360px]"
+        class="flex min-h-0 flex-1 flex-col gap-4 p-4 sm:px-6 lg:grid lg:grid-cols-[minmax(0,1fr)_300px] lg:gap-4 lg:p-6 xl:grid-cols-[minmax(0,1fr)_340px]"
       >
         <!-- LEFT COLUMN: Chat & Voice Control Card -->
         <section
-          class="flex min-h-96 flex-1 flex-col overflow-hidden rounded-2xl border border-[var(--hairline-strong)] bg-[var(--color-surface-bright)] shadow-[var(--shadow-admin-surface)] lg:h-full lg:min-h-0"
+          class="flex min-h-0 flex-1 flex-col overflow-y-auto rounded-2xl border border-[var(--hairline-strong)] bg-[var(--color-surface-bright)] shadow-[var(--shadow-admin-surface)] lg:h-full"
         >
           <!-- Partner Header Bar -->
           <div
@@ -262,7 +273,7 @@
                 <p class="truncate text-sm font-semibold text-[var(--color-on-surface)]">
                   {{ session.voiceName || 'Aoede' }}
                 </p>
-                <p class="truncate text-xs text-[var(--color-on-surface-muted)]">
+                <p class="text-xs leading-5 text-[var(--color-on-surface-muted)]">
                   {{ t('speaking.aiPartnerSubtitle') }} · {{ userTurnCount() }}
                   {{ t('speaking.statTurns').toLowerCase() }}
                 </p>
@@ -271,7 +282,7 @@
             <span
               class="rounded-full border border-[var(--color-brand-200)] bg-[var(--color-brand-50)] px-3 py-1 text-xs font-semibold text-[var(--color-brand-700)]"
             >
-              {{ session.voiceName || 'Aoede' }}
+              {{ t('speaking.aiLabel') }}
             </span>
           </div>
 
@@ -312,7 +323,7 @@
                     </span>
                   }
                 </div>
-                <p class="mt-1 text-sm font-medium text-[var(--color-on-surface)]">
+                <p class="mt-1 text-base font-medium leading-7 text-[var(--color-on-surface)]">
                   {{ session.currentQuestion?.prompt }}
                 </p>
               </div>
@@ -333,7 +344,7 @@
           <!-- Chat Bubble Stream -->
           <div
             id="speaking-chat-messages"
-            class="flex-1 space-y-4 overflow-y-auto px-4 py-4 sm:px-5"
+            class="min-h-36 flex-1 space-y-4 overflow-y-auto px-4 py-4 sm:px-5"
             aria-live="polite"
           >
             @if (!displayTurns().length && session.status === 'READY') {
@@ -371,6 +382,25 @@
                   }}
                 </p>
               </div>
+            } @else if (!displayTurns().length) {
+              <div
+                class="flex h-full min-h-36 flex-col items-center justify-center py-6 text-center"
+              >
+                <span
+                  class="grid h-12 w-12 place-items-center rounded-2xl bg-[var(--color-brand-50)] text-[var(--color-brand-600)]"
+                >
+                  <app-stroke-icon name="speech" iconClass="h-6 w-6" />
+                </span>
+                <p class="mt-3 max-w-sm text-sm leading-6 text-[var(--color-on-surface-muted)]">
+                  {{
+                    t(
+                      session.status === 'CANCELLED'
+                        ? 'speaking.cancelledConversationEmpty'
+                        : 'speaking.endedConversationEmpty'
+                    )
+                  }}
+                </p>
+              </div>
             }
 
             @for (turn of displayTurns(); track turn.renderKey) {
@@ -391,7 +421,7 @@
                     }
                   </span>
                   <div
-                    class="rounded-2xl rounded-tr-sm border border-[var(--color-brand-200)] bg-[var(--color-brand-50)] px-4 py-3 text-left text-sm leading-6 text-[var(--color-on-surface)] sm:text-base"
+                    class="rounded-2xl rounded-tr-sm border border-[var(--color-brand-200)] bg-[var(--color-brand-50)] px-4 py-3 text-left text-base leading-7 text-[var(--color-on-surface)]"
                     appWordCapture
                     captureSource="SPEAKING"
                     [captureRef]="session.id"
@@ -473,7 +503,7 @@
                     }
                   </span>
                   <div
-                    class="rounded-2xl rounded-tl-sm border border-[var(--hairline)] bg-[var(--color-surface)] px-4 py-3 text-sm leading-6 text-[var(--color-on-surface)] sm:text-base"
+                    class="rounded-2xl rounded-tl-sm border border-[var(--hairline)] bg-[var(--color-surface)] px-4 py-3 text-base leading-7 text-[var(--color-on-surface)]"
                     appWordCapture
                     captureSource="SPEAKING"
                     [captureRef]="session.id"
@@ -509,7 +539,7 @@
                 <div>
                   <p class="font-semibold">{{ value.objective }}</p>
                   @if (value.phrase) {
-                    <p class="mt-0.5">{{ value.phrase }}</p>
+                    <p class="mt-1 text-base leading-7">{{ value.phrase }}</p>
                   }
                   <p class="mt-1 text-xs tabular-nums">
                     {{ t('speaking.hintLimit', { remaining: value.remaining }) }}
@@ -729,7 +759,7 @@
                     id="stt-preview"
                     [placeholder]="t('inputHints.transcriptPreview')"
                     rows="2"
-                    class="field-control mt-1.5 w-full text-sm"
+                    class="field-control mt-2 w-full text-base"
                     [ngModel]="preview()"
                     (ngModelChange)="preview.set($event)"
                     [disabled]="busy() || hasPendingAnswer()"
@@ -808,7 +838,7 @@
                   <textarea
                     id="typed-turn"
                     rows="2"
-                    class="field-control mt-1.5 w-full text-sm"
+                    class="field-control mt-2 w-full text-base"
                     [placeholder]="t('speaking.typedPlaceholder')"
                     [ngModel]="text()"
                     (ngModelChange)="text.set($event)"
@@ -857,252 +887,351 @@
                     t('speaking.pollingEnded')
                   }}</span>
                 }
-                <button
-                  type="button"
-                  (click)="refresh()"
-                  class="inline-flex min-h-9 items-center gap-1.5 rounded-xl border border-[var(--color-outline)] bg-[var(--color-surface)] px-3.5 py-1.5 text-xs font-semibold"
-                >
-                  <app-stroke-icon name="refresh" iconClass="h-3.5 w-3.5" />
-                  <span>{{ t('speaking.refreshStatus') }}</span>
-                </button>
-                <a
-                  [routerLink]="['report']"
-                  class="btn-primary min-h-9 gap-1.5 px-4 py-1.5 text-xs"
-                >
-                  <span>{{ t('speaking.openReport') }}</span>
-                  <app-stroke-icon name="arrow-right" iconClass="h-3.5 w-3.5" />
-                </a>
+                @if (
+                  session.status === 'FINISHING' || session.status === 'SCORING' || pollingEnded()
+                ) {
+                  <button
+                    type="button"
+                    (click)="refresh()"
+                    class="inline-flex min-h-9 items-center gap-1.5 rounded-xl border border-[var(--color-outline)] bg-[var(--color-surface)] px-3.5 py-1.5 text-xs font-semibold"
+                  >
+                    <app-stroke-icon name="refresh" iconClass="h-3.5 w-3.5" />
+                    <span>{{ t('speaking.refreshStatus') }}</span>
+                  </button>
+                }
+                @if (session.status !== 'CANCELLED') {
+                  <a
+                    [routerLink]="['report']"
+                    class="btn-primary min-h-9 gap-1.5 px-4 py-1.5 text-xs"
+                  >
+                    <span>{{ t('speaking.openReport') }}</span>
+                    <app-stroke-icon name="arrow-right" iconClass="h-3.5 w-3.5" />
+                  </a>
+                } @else {
+                  <a routerLink="/home/speaking" class="btn-secondary">{{
+                    t('speaking.libraryLink')
+                  }}</a>
+                }
               </div>
             }
           </div>
         </section>
 
-        <!-- RIGHT COLUMN: Objectives & Feedback Sidebar (preview.html <aside class="stack">) -->
         <aside
-          class="space-y-4 lg:block lg:min-h-0 lg:overflow-y-auto"
-          [class.hidden]="!mobilePanelOpen()"
+          class="hidden min-h-0 space-y-4 overflow-y-auto lg:block"
+          [attr.aria-label]="t('speaking.toggleObjectivesMobile')"
         >
-          <!-- Card 1: Communication Objectives -->
-          <section
-            class="rounded-2xl border border-[var(--hairline-strong)] bg-[var(--color-surface-bright)] p-5 shadow-[var(--shadow-admin-surface)]"
-          >
-            <div class="flex items-center justify-between gap-2">
-              <h2 class="font-display text-base font-semibold text-[var(--color-on-surface)]">
-                {{ t('speaking.objectiveTitle') }}
-              </h2>
-              @if (objectiveProgress()?.applicable) {
-                <span
-                  class="rounded-full bg-[var(--color-brand-50)] px-2.5 py-0.5 text-xs font-bold text-[var(--color-brand-700)] tabular-nums"
-                >
-                  {{ achievedGoalsCount() }}/{{ totalGoalsCount() }}
-                </span>
-              }
-            </div>
-
-            @if (objectiveProgress(); as progress) {
-              @if (progress.applicable) {
-                <div
-                  class="mt-3 h-2 w-full overflow-hidden rounded-full bg-[var(--color-surface-muted)]"
-                  role="progressbar"
-                  [attr.aria-valuenow]="progressPercent()"
-                  aria-valuemin="0"
-                  aria-valuemax="100"
-                >
-                  <div
-                    class="h-full rounded-full bg-[var(--color-brand-500)] transition-all duration-200"
-                    [style.width.%]="progressPercent()"
-                  ></div>
-                </div>
-
-                @if (progress.evaluationPending) {
-                  <p class="mt-2.5 text-xs text-[var(--color-on-surface-muted)]" role="status">
-                    {{ t('speaking.objectivesPending') }}
-                  </p>
-                }
-
-                <ul class="mt-4 space-y-3">
-                  @for (objective of progress.items; track objective.id) {
-                    <li class="flex items-start gap-2.5 text-sm">
-                      @if (objective.status === 'ACHIEVED') {
-                        <span
-                          class="mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full border border-[var(--color-success-200)] bg-[var(--color-success-50)] text-[var(--color-success-700)]"
-                        >
-                          <app-stroke-icon name="check" iconClass="h-3.5 w-3.5" />
-                        </span>
-                      } @else {
-                        <span
-                          class="mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full border border-[var(--hairline-strong)] bg-[var(--color-surface-muted)] text-[var(--color-on-surface-muted)]"
-                        >
-                          <app-stroke-icon name="target" iconClass="h-3 w-3" />
-                        </span>
-                      }
-                      <div class="min-w-0 flex-1">
-                        <p class="font-medium leading-snug text-[var(--color-on-surface)]">
-                          {{ objective.title }}
-                        </p>
-                        @if (objective.reason) {
-                          <p class="mt-0.5 text-xs leading-5 text-[var(--color-on-surface-muted)]">
-                            {{ objective.reason }}
-                          </p>
-                        }
-                      </div>
-                    </li>
-                  }
-                </ul>
-              } @else {
-                <p class="mt-2 text-xs leading-5 text-[var(--color-on-surface-muted)]">
-                  {{
-                    t(
-                      session.lessonMode === 'FREE_TALK'
-                        ? 'speaking.objectivesNotApplicable'
-                        : 'speaking.objectivesEmptyList'
-                    )
-                  }}
-                </p>
-              }
-            }
-          </section>
-
-          <!-- Card 2: Response Feedback & Corrections -->
-          <section
-            class="rounded-2xl border border-[var(--hairline-strong)] bg-[var(--color-surface-bright)] p-5 shadow-[var(--shadow-admin-surface)]"
-          >
-            <div class="flex items-center justify-between gap-2">
-              <h2 class="font-display text-base font-semibold text-[var(--color-on-surface)]">
-                {{ t('speaking.feedbackCardTitle') }}
-              </h2>
-              <button
-                type="button"
-                (click)="toggleFeedbackTiming()"
-                class="rounded-full border border-[var(--hairline-strong)] bg-[var(--color-surface)] px-2.5 py-1 text-2xs font-semibold text-[var(--color-brand-600)] hover:bg-[var(--color-brand-50)]"
-              >
-                {{
-                  t(
-                    feedbackTiming() === 'turn'
-                      ? 'speaking.feedbackPerTurn'
-                      : 'speaking.feedbackEndOnly'
-                  )
-                }}
-              </button>
-            </div>
-
-            <p class="mt-2 text-xs leading-5 text-[var(--color-on-surface-muted)]">
-              {{ t('speaking.feedbackScopeNote') }}
-            </p>
-            @if (feedbackTiming() === 'end' && session.status === 'IN_PROGRESS') {
-              <p class="mt-3 text-xs leading-5 text-[var(--color-on-surface-muted)]">
-                {{ t('speaking.feedbackDeferredNote') }}
-              </p>
-            } @else if (allCorrections().length || turnFeedbackNotes().length) {
-              <div class="mt-3 space-y-3 divide-y divide-[var(--hairline)]">
-                @for (fix of allCorrections(); track $index) {
-                  <div class="pt-3 first:pt-0 text-sm">
-                    <span
-                      class="inline-block rounded-md bg-[var(--color-brand-50)] px-2 py-0.5 text-2xs font-semibold text-[var(--color-brand-700)]"
-                    >
-                      {{ t('speaking.correctionType.' + fix.type) }}
-                    </span>
-                    <p class="mt-1.5 leading-snug">
-                      <del class="text-[var(--color-danger-600)]">{{ fix.original }}</del>
-                      <span class="mx-1.5 text-[var(--color-on-surface-muted)]">→</span>
-                      <strong class="font-semibold text-[var(--color-success-700)]">{{
-                        fix.correction
-                      }}</strong>
-                    </p>
-                    <p class="mt-1 text-xs leading-5 text-[var(--color-on-surface-muted)]">
-                      {{ fix.explanation }}
-                    </p>
-                  </div>
-                }
-                @for (note of turnFeedbackNotes(); track note.id) {
-                  <p class="pt-3 first:pt-0 text-xs leading-5 text-[var(--color-on-surface)]">
-                    {{ note.feedback }}
-                  </p>
-                }
-              </div>
-            } @else {
-              <p class="mt-3 text-xs leading-5 text-[var(--color-on-surface-muted)]">
-                {{ t('speaking.feedbackEmptyNote') }}
-              </p>
-            }
-          </section>
-
-          <!-- Card 2.5: In-Room Vocabulary & Sample Phrases Reference -->
-          @if (session.vocabulary?.length || session.samplePhrases?.length) {
-            <section
-              class="rounded-2xl border border-[var(--hairline-strong)] bg-[var(--color-surface-bright)] p-5 shadow-[var(--shadow-admin-surface)]"
-            >
-              <button
-                type="button"
-                (click)="vocabSupportOpen.set(!vocabSupportOpen())"
-                [attr.aria-expanded]="vocabSupportOpen()"
-                class="flex w-full items-center justify-between gap-2 text-left"
-              >
-                <span
-                  class="inline-flex items-center gap-2 font-display text-base font-semibold text-[var(--color-on-surface)]"
-                >
-                  <app-stroke-icon name="book" iconClass="h-4 w-4 text-[var(--color-brand-600)]" />
-                  <span>{{ t('speaking.vocabularySupport') }}</span>
-                </span>
-                <app-stroke-icon
-                  name="chevron-down"
-                  [iconClass]="
-                    vocabSupportOpen()
-                      ? 'h-4 w-4 rotate-180 transition-transform'
-                      : 'h-4 w-4 transition-transform'
-                  "
-                />
-              </button>
-
-              @if (vocabSupportOpen()) {
-                <div class="mt-3.5 space-y-3">
-                  @if (session.vocabulary?.length) {
-                    <div class="flex flex-wrap gap-1.5">
-                      @for (word of session.vocabulary; track $index) {
-                        <span
-                          class="rounded-lg border border-[var(--hairline-strong)] bg-[var(--color-surface)] px-2.5 py-1 text-xs font-medium text-[var(--color-on-surface)]"
-                          appWordCapture
-                          captureSource="SPEAKING"
-                          [captureRef]="session.id"
-                        >
-                          {{ word }}
-                        </span>
-                      }
-                    </div>
-                  }
-                  @if (session.samplePhrases?.length) {
-                    <div class="space-y-1.5 border-t border-[var(--hairline)] pt-3">
-                      <p
-                        class="text-2xs font-bold uppercase tracking-wider text-[var(--color-on-surface-muted)]"
-                      >
-                        {{ t('speaking.phraseSupport') }}
-                      </p>
-                      <ul class="space-y-1.5 text-xs leading-5 text-[var(--color-on-surface)]">
-                        @for (phrase of session.samplePhrases; track $index) {
-                          <li class="border-l-2 border-[var(--color-brand-300)] pl-2.5">
-                            {{ phrase }}
-                          </li>
-                        }
-                      </ul>
-                    </div>
-                  }
-                </div>
-              }
-            </section>
-          }
-
-          <!-- Card 3: Honest Assessment Scope Notice -->
-          <div
-            class="rounded-2xl border border-[var(--color-brand-200)] bg-[var(--color-brand-50)] p-4 text-xs leading-5 text-[var(--color-brand-700)]"
-          >
-            {{ t('speaking.noPronunciation') }}
-          </div>
+          <ng-container *ngTemplateOutlet="speakingPanel" />
         </aside>
       </div>
     } @else if (error()) {
-      <div class="learner-page">
+      <div class="learner-page space-y-4">
         <div class="banner-error max-w-xl" role="alert">{{ t('speaking.' + error()) }}</div>
+        <a routerLink="/home/speaking" class="btn-secondary">{{ t('speaking.backToLibrary') }}</a>
       </div>
+    } @else {
+      <div class="learner-page" aria-busy="true" role="status">{{ t('speaking.loading') }}</div>
     }
   </main>
+  <ng-template #speakingPanel>
+    @if (session(); as session) {
+      <!-- Card 1: Communication Objectives -->
+      <section
+        class="rounded-2xl border border-[var(--hairline-strong)] bg-[var(--color-surface-bright)] p-5 shadow-[var(--shadow-admin-surface)]"
+      >
+        <div class="flex items-center justify-between gap-2">
+          <h2 class="font-display text-base font-semibold text-[var(--color-on-surface)]">
+            {{ t('speaking.objectiveTitle') }}
+          </h2>
+          @if (objectiveProgress()?.applicable) {
+            <span
+              class="rounded-full bg-[var(--color-brand-50)] px-2.5 py-0.5 text-xs font-bold text-[var(--color-brand-700)] tabular-nums"
+            >
+              {{ achievedGoalsCount() }}/{{ totalGoalsCount() }}
+            </span>
+          }
+        </div>
+
+        @if (objectiveProgress(); as progress) {
+          @if (progress.applicable) {
+            <div
+              class="mt-3 h-2 w-full overflow-hidden rounded-full bg-[var(--color-surface-muted)]"
+              role="progressbar"
+              [attr.aria-label]="t('speaking.objectiveTitle')"
+              [attr.aria-valuenow]="progressPercent()"
+              aria-valuemin="0"
+              aria-valuemax="100"
+            >
+              <div
+                class="h-full rounded-full bg-[var(--color-brand-500)] transition-all duration-200"
+                [style.width.%]="progressPercent()"
+              ></div>
+            </div>
+
+            @if (evaluationPending()) {
+              <p class="mt-2.5 text-xs text-[var(--color-on-surface-muted)]" role="status">
+                {{ t('speaking.objectivesPending') }}
+              </p>
+            }
+
+            <ul class="mt-4 space-y-3">
+              @for (objective of progress.items; track objective.id) {
+                <li class="flex items-start gap-2.5 text-sm">
+                  @if (objective.status === 'ACHIEVED') {
+                    <span
+                      class="mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full border border-[var(--color-success-200)] bg-[var(--color-success-50)] text-[var(--color-success-700)]"
+                    >
+                      <app-stroke-icon name="check" iconClass="h-3.5 w-3.5" />
+                    </span>
+                  } @else {
+                    <span
+                      class="mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full border border-[var(--hairline-strong)] bg-[var(--color-surface-muted)] text-[var(--color-on-surface-muted)]"
+                    >
+                      <app-stroke-icon name="target" iconClass="h-3 w-3" />
+                    </span>
+                  }
+                  <div class="min-w-0 flex-1">
+                    <p class="text-base font-medium leading-7 text-[var(--color-on-surface)]">
+                      {{ objective.title }}
+                    </p>
+                    <span class="mt-1 block text-xs text-[var(--color-on-surface-muted)]">{{
+                      t('speaking.objectiveStatus.' + objective.status)
+                    }}</span>
+                    @if (objective.reason) {
+                      <p class="mt-0.5 text-xs leading-5 text-[var(--color-on-surface-muted)]">
+                        {{ objective.reason }}
+                      </p>
+                    }
+                  </div>
+                </li>
+              }
+            </ul>
+          } @else {
+            <p class="mt-2 text-xs leading-5 text-[var(--color-on-surface-muted)]">
+              {{
+                t(
+                  session.lessonMode === 'FREE_TALK'
+                    ? 'speaking.objectivesNotApplicable'
+                    : 'speaking.objectivesEmptyList'
+                )
+              }}
+            </p>
+          }
+        }
+      </section>
+
+      <!-- Card 2: Response Feedback & Corrections -->
+      <section
+        class="rounded-2xl border border-[var(--hairline-strong)] bg-[var(--color-surface-bright)] p-5 shadow-[var(--shadow-admin-surface)]"
+      >
+        <div class="flex items-center justify-between gap-2">
+          <h2 class="font-display text-base font-semibold text-[var(--color-on-surface)]">
+            {{ t('speaking.feedbackCardTitle') }}
+          </h2>
+          @if (sessionActive()) {
+            <button
+              type="button"
+              (click)="toggleFeedbackTiming()"
+              class="relative min-h-7 shrink-0 rounded-full border border-[var(--color-outline)] bg-[var(--color-surface)] px-2.5 py-1 text-xs font-semibold text-[var(--color-brand-600)] before:absolute before:-inset-1 before:content-[''] hover:bg-[var(--color-brand-50)]"
+            >
+              {{
+                t(
+                  feedbackTiming() === 'turn'
+                    ? 'speaking.feedbackPerTurn'
+                    : 'speaking.feedbackEndOnly'
+                )
+              }}
+            </button>
+          }
+        </div>
+
+        <p class="mt-2 text-xs leading-5 text-[var(--color-on-surface-muted)]">
+          {{ t('speaking.assessmentScope') }}
+        </p>
+        @if (feedbackTiming() === 'end' && session.status === 'IN_PROGRESS') {
+          <p class="mt-3 text-xs leading-5 text-[var(--color-on-surface-muted)]">
+            {{ t('speaking.feedbackDeferredNote') }}
+          </p>
+        } @else if (allCorrections().length || turnFeedbackNotes().length) {
+          <div class="mt-3 space-y-3 divide-y divide-[var(--hairline)]">
+            @for (fix of allCorrections(); track $index) {
+              <div class="pt-3 first:pt-0 text-sm">
+                <span
+                  class="inline-block rounded-md bg-[var(--color-brand-50)] px-2 py-0.5 text-2xs font-semibold text-[var(--color-brand-700)]"
+                >
+                  {{ t('speaking.correctionType.' + fix.type) }}
+                </span>
+                <p class="mt-2 break-words text-base leading-7">
+                  <del class="text-[var(--color-danger-600)]">{{ fix.original }}</del>
+                  <span class="mx-1.5 text-[var(--color-on-surface-muted)]">→</span>
+                  <strong class="font-semibold text-[var(--color-success-700)]">{{
+                    fix.correction
+                  }}</strong>
+                </p>
+                <p class="mt-1 text-xs leading-5 text-[var(--color-on-surface-muted)]">
+                  {{ fix.explanation }}
+                </p>
+              </div>
+            }
+            @for (note of turnFeedbackNotes(); track note.id) {
+              <p class="pt-3 text-sm leading-6 text-[var(--color-on-surface)] first:pt-0">
+                {{ note.feedback }}
+              </p>
+            }
+          </div>
+        } @else {
+          <p class="mt-3 text-xs leading-5 text-[var(--color-on-surface-muted)]">
+            {{ t(sessionActive() ? 'speaking.feedbackEmptyNote' : 'speaking.feedbackEmptyEnded') }}
+          </p>
+        }
+      </section>
+
+      <!-- Card 2.5: In-Room Vocabulary & Sample Phrases Reference -->
+      @if (session.vocabulary?.length || session.samplePhrases?.length) {
+        <section
+          class="rounded-2xl border border-[var(--hairline-strong)] bg-[var(--color-surface-bright)] p-5 shadow-[var(--shadow-admin-surface)]"
+        >
+          <button
+            type="button"
+            (click)="vocabSupportOpen.set(!vocabSupportOpen())"
+            [attr.aria-expanded]="vocabSupportOpen()"
+            class="flex w-full items-center justify-between gap-2 text-left"
+          >
+            <span
+              class="inline-flex items-center gap-2 font-display text-base font-semibold text-[var(--color-on-surface)]"
+            >
+              <app-stroke-icon name="book" iconClass="h-4 w-4 text-[var(--color-brand-600)]" />
+              <span>{{ t('speaking.vocabularySupport') }}</span>
+            </span>
+            <app-stroke-icon
+              name="chevron-down"
+              [iconClass]="
+                vocabSupportOpen()
+                  ? 'h-4 w-4 rotate-180 transition-transform'
+                  : 'h-4 w-4 transition-transform'
+              "
+            />
+          </button>
+
+          @if (vocabSupportOpen()) {
+            <div class="mt-3.5 space-y-3">
+              @if (session.vocabulary?.length) {
+                <div class="flex flex-wrap gap-1.5">
+                  @for (word of session.vocabulary; track $index) {
+                    <span
+                      class="rounded-lg border border-[var(--hairline-strong)] bg-[var(--color-surface)] px-3 py-1 text-base font-medium text-[var(--color-on-surface)]"
+                      appWordCapture
+                      captureSource="SPEAKING"
+                      [captureRef]="session.id"
+                    >
+                      {{ word }}
+                    </span>
+                  }
+                </div>
+              }
+              @if (session.samplePhrases?.length) {
+                <div class="space-y-1.5 border-t border-[var(--hairline)] pt-3">
+                  <p
+                    class="text-2xs font-bold uppercase tracking-wider text-[var(--color-on-surface-muted)]"
+                  >
+                    {{ t('speaking.phraseSupport') }}
+                  </p>
+                  <ul class="space-y-2 text-base leading-7 text-[var(--color-on-surface)]">
+                    @for (phrase of session.samplePhrases; track $index) {
+                      <li class="border-l-2 border-[var(--color-brand-300)] pl-2.5">
+                        {{ phrase }}
+                      </li>
+                    }
+                  </ul>
+                </div>
+              }
+            </div>
+          }
+        </section>
+      }
+    }
+  </ng-template>
+
+  @if (modalOpen()) {
+    <div
+      class="fixed inset-0 z-50 flex items-end justify-center bg-[var(--color-scrim)] p-0 sm:items-center sm:p-6"
+      (click)="closePanels()"
+    >
+      <section
+        class="flex max-h-[90dvh] w-full max-w-lg flex-col overflow-hidden rounded-t-2xl border border-[var(--hairline-strong)] bg-[var(--color-surface)] shadow-[var(--shadow-card)] sm:rounded-2xl"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="speaking-dialog-title"
+        cdkTrapFocus
+        [cdkTrapFocusAutoCapture]="true"
+        (click)="$event.stopPropagation()"
+        (keydown.escape)="$event.stopPropagation(); closePanels()"
+      >
+        <div
+          class="flex shrink-0 items-center justify-between gap-3 border-b border-[var(--hairline)] bg-[var(--color-surface-bright)] p-4"
+        >
+          <h2 id="speaking-dialog-title" class="font-display text-base font-semibold">
+            {{
+              t(
+                mobilePanelOpen()
+                  ? 'speaking.toggleObjectivesMobile'
+                  : endAction() === 'finish'
+                    ? 'speaking.finishConfirmTitle'
+                    : 'speaking.cancelConfirmTitle'
+              )
+            }}
+          </h2>
+          <app-language-switcher class="ml-auto" />
+          <button
+            type="button"
+            cdkFocusInitial
+            class="grid h-8 w-8 shrink-0 place-items-center rounded-lg border border-[var(--color-outline)]"
+            (click)="closePanels()"
+            [attr.aria-label]="t('speaking.closePanel')"
+          >
+            <app-stroke-icon name="x" iconClass="h-4 w-4" />
+          </button>
+        </div>
+        @if (mobilePanelOpen()) {
+          <div class="min-h-0 space-y-4 overflow-y-auto overscroll-contain p-4">
+            <ng-container *ngTemplateOutlet="speakingPanel" />
+          </div>
+        } @else {
+          <div class="space-y-4 p-4 sm:p-6">
+            <p class="text-sm leading-6 text-[var(--color-on-surface-muted)]">
+              {{
+                t(
+                  endAction() === 'finish'
+                    ? 'speaking.finishConfirmBody'
+                    : 'speaking.cancelConfirmBody'
+                )
+              }}
+            </p>
+            @if (
+              endAction() === 'finish' &&
+              objectiveProgress()?.applicable &&
+              !objectiveProgress()?.allRequiredAchieved
+            ) {
+              <p class="text-sm text-[var(--color-on-surface-muted)]">
+                {{
+                  t('speaking.finishUnmetGoals', {
+                    achieved: achievedGoalsCount(),
+                    total: totalGoalsCount(),
+                  })
+                }}
+              </p>
+            }
+            <div class="flex flex-wrap justify-end gap-3">
+              <button type="button" class="btn-secondary" (click)="closePanels()">
+                {{ t('speaking.keepPractising') }}
+              </button>
+              <button type="button" class="btn-primary" (click)="confirmEnd()">
+                {{ t(endAction() === 'finish' ? 'speaking.finish' : 'speaking.cancelSession') }}
+              </button>
+            </div>
+          </div>
+        }
+      </section>
+    </div>
+  }
 </div>

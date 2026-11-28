@@ -21,6 +21,7 @@ import { VocabularyRowActions } from '../admin-vocabulary-page/vocabulary-row-ac
 import { StrokeIcon } from '../../../../shared/components/stroke-icon/stroke-icon';
 import { API_CONFIG } from '../../../../core/config/api.config';
 import { AdminTopic, AdminTopicsApi } from '../../services/admin-topics.api';
+import { AdminClassification } from '../../components/admin-classification/admin-classification';
 
 interface Objective {
   id: string;
@@ -79,6 +80,7 @@ type EditorTab = 'general' | 'content' | 'goals' | 'assessment' | 'publish';
     NgOptionComponent,
     DropdownDefaultsDirective,
     AdminPaginationComponent,
+    AdminClassification,
     VocabularyRowActions,
     StrokeIcon,
   ],

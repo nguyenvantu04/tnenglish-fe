@@ -19,7 +19,7 @@ import { Title } from '@angular/platform-browser';
 import { ActivatedRoute } from '@angular/router';
 import { API_CONFIG } from '../../../../core/config/api.config';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
+import { TranslocoDirective, TranslocoService, provideTranslocoScope } from '@jsverse/transloco';
 import {
   Subscription,
   catchError,
@@ -61,12 +61,24 @@ import { ShadowingScorePanelComponent } from '../../components/shadowing-score-p
 import { ShadowingSamplePlayerComponent } from '../../components/shadowing-sample-player/shadowing-sample-player';
 import { ShadowingRecordingPlayerComponent } from '../../components/shadowing-recording-player/shadowing-recording-player';
 
+import { SHADOWING_PRACTICE_EN, SHADOWING_PRACTICE_VI } from './shadowing-practice.i18n';
+
 type PlaybackMode = 'video' | 'audio';
 const PLAYBACK_MODE_KEY = 'tnenglish.shadowing.playbackMode';
 
 @Component({
   selector: 'app-shadowing-practice-page',
-  providers: [ActiveStudyTracker],
+  providers: [
+    ActiveStudyTracker,
+    provideTranslocoScope({
+      scope: 'shadowing-practice',
+      alias: 'shadowingPractice',
+      loader: {
+        vi: () => Promise.resolve(SHADOWING_PRACTICE_VI),
+        en: () => Promise.resolve(SHADOWING_PRACTICE_EN),
+      },
+    }),
+  ],
   imports: [
     CommonModule,
     CdkTrapFocus,
@@ -93,6 +105,7 @@ export class ShadowingPracticePageComponent implements OnInit {
   private readonly shadowingService = inject(ShadowingService);
   private readonly notificationService = inject(ShadowingNotificationService);
   private readonly studyTracker = inject(ActiveStudyTracker);
+  readonly sidebar = viewChild(HomeSidebarComponent);
   readonly recorder = viewChild(ShadowingRecorderComponent);
   readonly samplePlayer = viewChild(ShadowingSamplePlayerComponent);
   readonly recordingPlayer = viewChild(ShadowingRecordingPlayerComponent);
@@ -100,9 +113,12 @@ export class ShadowingPracticePageComponent implements OnInit {
   readonly stageControl = viewChild<ElementRef<HTMLElement>>('stageControl');
   readonly stageRegion = viewChild<ElementRef<HTMLElement>>('stageRegion');
   readonly sentenceHeading = viewChild<ElementRef<HTMLElement>>('sentenceHeading');
+  readonly resultHeading = viewChild<ElementRef<HTMLElement>>('resultHeading');
+  readonly optionsMenu = viewChild<ElementRef<HTMLDetailsElement>>('optionsMenu');
   readonly railEl = viewChild<ElementRef<HTMLOListElement>>('sentenceRail');
   readonly drawerOpen = signal(false);
   readonly listOpen = signal(false);
+  readonly focusMode = signal(false);
   readonly showTranscript = signal(true);
   readonly playbackMode = signal<PlaybackMode>(this.readStoredPlaybackMode());
   readonly lesson = signal<ShadowingLessonContent | null>(null);
@@ -136,6 +152,9 @@ export class ShadowingPracticePageComponent implements OnInit {
       0,
   );
   readonly history = computed(() => this.histories().get(this.currentSentence()?.id ?? 0) ?? []);
+  readonly latestCompleted = computed(
+    () => this.history().find((attempt) => attempt.status === 'COMPLETED') ?? null,
+  );
   readonly microphoneBusy = computed(() =>
     ['requesting', 'recording', 'stopping'].includes(this.recorderState()),
   );
@@ -156,6 +175,7 @@ export class ShadowingPracticePageComponent implements OnInit {
       !this.submissionUncertain() &&
       !this.historyLoading() &&
       !this.historyError() &&
+      this.deletingId() == null &&
       this.selectedScorerAvailable() &&
       !this.microphoneBusy(),
   );
@@ -241,6 +261,13 @@ export class ShadowingPracticePageComponent implements OnInit {
   private readonly deletedAttempts = new Set<number>();
 
   constructor() {
+    effect(() => this.sidebar()?.active.set('/home/shadowing'));
+    effect((onCleanup) => {
+      if (!this.listOpen()) return;
+      const previous = document.body.style.overflow;
+      document.body.style.overflow = 'hidden';
+      onCleanup(() => (document.body.style.overflow = previous));
+    });
     this.transloco
       .selectTranslate('shadowing.practiceTitle')
       .pipe(takeUntilDestroyed(this.destroyRef))
@@ -357,7 +384,7 @@ export class ShadowingPracticePageComponent implements OnInit {
     this.currentIndex.set(index);
     this.submitError.set(null);
     this.historyError.set(false);
-    this.currentAttempt.set(this.history()[0] ?? null);
+    this.currentAttempt.set(this.history().find((attempt) => attempt.status === 'PENDING') ?? null);
     this.closeList(false);
     this.loadHistory(this.currentSentence()!.id);
     this.focusSentence();
@@ -420,7 +447,7 @@ export class ShadowingPracticePageComponent implements OnInit {
     this.clearDraft();
     this.currentAttempt.set(null);
     this.submitError.set(null);
-    afterNextRender(() => this.recorder()?.focus(), { injector: this.injector });
+    this.focusRecordingControl();
   }
   submitAttempt(): void {
     const sentence = this.currentSentence();
@@ -545,7 +572,7 @@ export class ShadowingPracticePageComponent implements OnInit {
         ? (this.history().find((row) => row.id === selected.id) ?? null)
         : this.suppressAutoRestore
           ? null
-          : (this.history()[0] ?? null),
+          : (this.history().find((attempt) => attempt.status === 'PENDING') ?? null),
     );
   }
 
@@ -624,7 +651,12 @@ export class ShadowingPracticePageComponent implements OnInit {
       const finished = this.currentAttempt()?.status === 'PENDING' && attempt.status !== 'PENDING';
       this.currentAttempt.set(attempt);
       // Do not steal focus from another control when a background result arrives.
-      if (finished && document.activeElement?.closest('.pending-state')) this.focusStage();
+      if (
+        finished &&
+        (document.activeElement?.closest('.pending-state') ||
+          document.activeElement === this.stageControl()?.nativeElement)
+      )
+        this.focusStage();
     }
     if (attempt.status !== 'PENDING') {
       this.polls.get(attempt.id)?.unsubscribe();
@@ -777,7 +809,13 @@ export class ShadowingPracticePageComponent implements OnInit {
     // Native transcript dialog owns Escape and keyboard scrolling while modal.
     if (this.transcriptReader()?.dialog()?.nativeElement.open) return;
     if (event.key === 'Escape') {
-      this.closeList();
+      if (this.listOpen()) {
+        event.preventDefault();
+        this.closeList();
+      } else if (this.optionsMenu()?.nativeElement.open) {
+        event.preventDefault();
+        this.closeOptions(true);
+      }
       return;
     }
     if (
@@ -785,8 +823,10 @@ export class ShadowingPracticePageComponent implements OnInit {
       event.ctrlKey ||
       event.metaKey ||
       event.altKey ||
+      event.shiftKey ||
       this.drawerOpen() ||
-      this.listOpen()
+      this.listOpen() ||
+      this.optionsMenu()?.nativeElement.open
     )
       return;
     const target = event.target as HTMLElement | null;
@@ -823,6 +863,7 @@ export class ShadowingPracticePageComponent implements OnInit {
     }
   }
   openList(): void {
+    this.closeOptions();
     this.listOpener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     this.listOpen.set(true);
   }
@@ -844,13 +885,44 @@ export class ShadowingPracticePageComponent implements OnInit {
       { injector: this.injector },
     );
   }
+  focusRecordingControl(): void {
+    afterNextRender(() => this.stageControl()?.nativeElement.focus(), { injector: this.injector });
+  }
+  toggleRecording(): void {
+    if (this.recorder()?.isRecording()) this.recorder()?.stop();
+    else if (!this.navigationLocked() && !this.recording() && !this.currentAttempt())
+      void this.recorder()?.start();
+  }
+  toggleFocus(): void {
+    this.focusMode.update((value) => !value);
+    this.drawerOpen.set(false);
+    this.closeOptions(true);
+  }
+  toggleLanguage(): void {
+    this.transloco.setActiveLang(this.transloco.getActiveLang() === 'vi' ? 'en' : 'vi');
+    this.closeOptions(true);
+  }
+  @HostListener('document:click', ['$event'])
+  dismissOptions(event: MouseEvent): void {
+    const menu = this.optionsMenu()?.nativeElement;
+    if (menu?.open && event.target instanceof Node && !menu.contains(event.target))
+      this.closeOptions();
+  }
+  private closeOptions(restore = false): void {
+    const menu = this.optionsMenu()?.nativeElement;
+    if (!menu?.open) return;
+    menu.open = false;
+    if (restore)
+      afterNextRender(() => menu.querySelector('summary')?.focus(), { injector: this.injector });
+  }
   private focusStage(): void {
     afterNextRender(
       () => {
         const control = this.stageControl()?.nativeElement;
         const target =
-          control && !control.matches(':disabled') ? control : this.stageRegion()?.nativeElement;
-        target?.focus({ preventScroll: true });
+          this.resultHeading()?.nativeElement ??
+          (control && !control.matches(':disabled') ? control : this.stageRegion()?.nativeElement);
+        target?.focus();
       },
       { injector: this.injector },
     );

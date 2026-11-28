@@ -11,8 +11,12 @@
     <button class="error-retry-btn" (click)="retryLoad()">{{ t('dictation.retry') }}</button>
   </div>
 
-  <!-- Player container: pointer-events-none để người dùng không bấm pause/seek/mở youtube trực tiếp trên màn hình video, mọi điều khiển thông qua thanh công cụ của app -->
-  <div #playerContainer class="player-container pointer-events-none select-none"></div>
+  <div
+    #playerContainer
+    class="player-container"
+    [class.pointer-events-none]="!nativeControls()"
+    [class.select-none]="!nativeControls()"
+  ></div>
 
   <!-- Segment Timeline (top indicator) -->
   <div *ngIf="isSegmentActive()" class="segment-timeline">

@@ -11,6 +11,7 @@ import {
   untracked,
 } from '@angular/core';
 import { DOCUMENT } from '@angular/common';
+import { COLLECTION_LEVEL_OPTIONS, contentLevelLabelKey, isCefrLevel } from '../../../../core/models/content-level.model';
 import { FormsModule } from '@angular/forms';
 import { TranslocoDirective } from '@jsverse/transloco';
 import {
@@ -167,10 +168,10 @@ export interface CollectionCreationRequest extends AdminCollectionCreateDraft {
                   [placeholder]="t('levelPolicy.multi')"
                 >
                   <ng-template ng-label-tmp let-item="item">{{
-                    item === 'MULTI' ? t('levelPolicy.multi') : item
+                    isCefrLevel(item) ? item : t(contentLevelLabelKey(item))
                   }}</ng-template>
                   <ng-template ng-option-tmp let-item="item">{{
-                    item === 'MULTI' ? t('levelPolicy.multi') : item
+                    isCefrLevel(item) ? item : t(contentLevelLabelKey(item))
                   }}</ng-template>
                 </ng-select>
                 <p class="mt-2 text-xs leading-5 text-[var(--color-on-surface-muted)]">
@@ -457,7 +458,9 @@ export class CollectionCreateDialog {
   readonly coverFile = signal<File | null>(null);
   readonly preview = signal<string | null>(null);
   readonly checkingCover = signal(false);
-  readonly levelOptions = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2', 'MULTI'];
+  readonly levelOptions = COLLECTION_LEVEL_OPTIONS;
+  readonly contentLevelLabelKey = contentLevelLabelKey;
+  readonly isCefrLevel = isCefrLevel;
   readonly plans = [
     { value: 'FREE', label: 'adminVocab.accessFree', hint: 'adminVocab.collections.freeHint' },
     {
@@ -469,7 +472,7 @@ export class CollectionCreateDialog {
   name = '';
   description = '';
   access: 'FREE' | 'PREMIUM' = 'FREE';
-  level: string | null = 'MULTI';
+  level: string | null = 'UNKNOWN';
   published = false;
   coverUrl = '';
   private readonly document = inject(DOCUMENT);
@@ -493,7 +496,7 @@ export class CollectionCreateDialog {
     this.name = '';
     this.description = '';
     this.access = 'FREE';
-    this.level = 'MULTI';
+    this.level = 'UNKNOWN';
     this.published = false;
     this.coverUrl = '';
     this.nameError.set(false);

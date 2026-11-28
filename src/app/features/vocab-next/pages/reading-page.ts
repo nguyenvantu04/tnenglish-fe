@@ -147,9 +147,11 @@ interface PassageSegment {
               >
                 {{ answeredCount() }} / {{ ex.blanks.length }} {{ t('vocabNext.reading.answered') }}
               </span>
-              <span class="rounded-full border px-3 py-1 text-xs font-bold uppercase">
-                {{ t('vocabNext.reading.cefr') }} {{ ex.cefrLevel }}
-              </span>
+              @if (ex.cefrLevel) {
+                <span class="rounded-full border px-3 py-1 text-xs font-bold uppercase">
+                  {{ t('vocabNext.reading.cefr') }} {{ ex.cefrLevel }}
+                </span>
+              }
             </div>
 
             <div class="flex flex-wrap gap-2">

@@ -2,7 +2,9 @@ import {
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
+  ElementRef,
   HostListener,
+  ViewChild,
   computed,
   effect,
   inject,
@@ -23,15 +25,32 @@ import { PageResponse } from '../../../../core/dto/page-response.dto';
 import { PageNavigation, pageIndex } from '../../../../shared/navigation/page-navigation';
 import { DropdownDefaultsDirective } from '../../../../shared/directives/dropdown-defaults';
 import { StrokeIcon } from '../../../../shared/components/stroke-icon/stroke-icon';
+import { ToastService } from '../../../../shared/services/toast.service';
 import { AdminPaginationComponent } from '../../components/admin-pagination/admin-pagination';
 import {
   AdminShadowingApi,
   AdminShadowingLesson,
   ShadowingLessonDraft,
+  ShadowingLessonStatus,
   ShadowingSentenceDraft,
 } from '../../services/admin-shadowing.api';
 import { AdminTopic, AdminTopicsApi } from '../../services/admin-topics.api';
+import { AdminClassification } from '../../components/admin-classification/admin-classification';
 import { API_CONFIG } from '../../../../core/config/api.config';
+
+const ALLOWED_AUDIO_MIMES = new Set([
+  'audio/mpeg',
+  'audio/mp3',
+  'audio/wav',
+  'audio/x-wav',
+  'audio/wave',
+  'audio/mp4',
+  'audio/x-m4a',
+  'audio/m4a',
+  'audio/ogg',
+  'audio/webm',
+]);
+const ALLOWED_AUDIO_EXT = /\.(mp3|wav|ogg|m4a|mp4|webm)$/i;
 
 const emptyDraft = (): ShadowingLessonDraft => ({
   title: '',
@@ -60,6 +79,7 @@ const emptyDraft = (): ShadowingLessonDraft => ({
     MessageModule,
     StrokeIcon,
     AdminPaginationComponent,
+    AdminClassification,
   ],
   templateUrl: './admin-shadowing-page.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -72,6 +92,7 @@ export class AdminShadowingPage {
   private readonly auth = inject(AuthService);
   private readonly document = inject(DOCUMENT);
   private readonly i18n = inject(TranslocoService);
+  private readonly toast = inject(ToastService);
   private read?: Subscription;
   private detail?: Subscription;
   private topicRead?: Subscription;
@@ -82,19 +103,25 @@ export class AdminShadowingPage {
   private destroyed = false;
   private request = 0;
   private baseline = '';
+  private previewStopTimer: ReturnType<typeof setInterval> | null = null;
+
+  @ViewChild('editorAudioEl') editorAudioEl?: ElementRef<HTMLAudioElement>;
+
   readonly page = signal<PageResponse<AdminShadowingLesson> | null>(null);
   readonly loading = signal(false);
   readonly listFailed = signal(false);
   readonly error = signal<string | null>(null);
+  readonly errorDetail = signal<string | null>(null);
   readonly topics = signal<AdminTopic[]>([]);
   readonly topicsError = signal(false);
   readonly busy = signal(false);
   readonly showEditor = signal(false);
   readonly editingId = signal<number | null>(null);
-  readonly currentStatus = signal<AdminShadowingLesson['status']>('DRAFT');
+  readonly currentStatus = signal<ShadowingLessonStatus>('DRAFT');
+  readonly currentErrorMessage = signal<string | null>(null);
   readonly statusTarget = signal<{
     lesson: AdminShadowingLesson;
-    next: AdminShadowingLesson['status'];
+    next: 'DRAFT' | 'PUBLISHED' | 'ARCHIVED';
   } | null>(null);
   readonly reloadRequired = signal(false);
   readonly statusReloadRequired = signal(false);
@@ -102,10 +129,19 @@ export class AdminShadowingPage {
   keyword = '';
   draft: ShadowingLessonDraft = emptyDraft();
   readonly editorLoading = signal(false);
-  readonly readOnly = computed(() => this.currentStatus() !== 'DRAFT');
+  readonly readOnly = computed(() => !['DRAFT', 'FAILED'].includes(this.currentStatus()));
   readonly topicOptions = computed(() =>
     this.topics().map((topic) => ({ ...topic, disabled: !topic.active })),
   );
+
+  // Auto-import dialog state (YouTube URL or Uploaded Audio via media-core)
+  readonly showImportDialog = signal(false);
+  readonly importMode = signal<'youtube' | 'audio'>('youtube');
+  importYoutubeUrl = '';
+  importTitle = '';
+  importLevel: string | null = null;
+  importTopicId: number | null = null;
+  readonly importAudioFile = signal<File | null>(null);
 
   constructor() {
     this.navigation.watch((params) => {
@@ -124,8 +160,10 @@ export class AdminShadowingPage {
         this.detail?.unsubscribe();
         this.write?.unsubscribe();
         this.topicRead?.unsubscribe();
+        this.stopPreview();
         this.busy.set(false);
         this.showEditor.set(false);
+        this.showImportDialog.set(false);
         this.statusTarget.set(null);
         this.page.set(null);
         this.loading.set(false);
@@ -135,6 +173,7 @@ export class AdminShadowingPage {
         this.draft = emptyDraft();
         this.topics.set([]);
         this.error.set(null);
+        this.errorDetail.set(null);
         this.editorLoading.set(false);
         if (this.auth.isAuthenticated()) {
           this.load();
@@ -144,18 +183,21 @@ export class AdminShadowingPage {
     });
     this.destroy.onDestroy(() => {
       this.destroyed = true;
+      this.stopPreview();
       this.read?.unsubscribe();
       this.detail?.unsubscribe();
       this.write?.unsubscribe();
       this.topicRead?.unsubscribe();
     });
   }
+
   private active(revision: number) {
     return !this.destroyed && this.auth.authRevision() === revision;
   }
+
   load(index = pageIndex(this.navigation.params['page'])) {
-    const revision = this.auth.authRevision(),
-      request = ++this.request;
+    const revision = this.auth.authRevision();
+    const request = ++this.request;
     this.read?.unsubscribe();
     this.loading.set(true);
     this.listFailed.set(false);
@@ -183,6 +225,7 @@ export class AdminShadowingPage {
         },
       });
   }
+
   search() {
     if (
       !this.busy() &&
@@ -190,12 +233,14 @@ export class AdminShadowingPage {
     )
       this.load(0);
   }
+
   changePage(page: number) {
     if (!this.busy() && !this.navigation.update({ page: page || null })) this.load(page);
   }
+
   loadTopics() {
-    const revision = this.auth.authRevision(),
-      request = ++this.topicRequest;
+    const revision = this.auth.authRevision();
+    const request = ++this.topicRequest;
     this.topicsError.set(false);
     this.topicRead?.unsubscribe();
     this.topicRead = this.topicsApi
@@ -210,24 +255,105 @@ export class AdminShadowingPage {
         },
       });
   }
-  open(lesson?: AdminShadowingLesson) {
+
+  // ===== Auto Import (YouTube / Audio via media-core) =====
+
+  openImportDialog() {
     if (this.busy()) return;
     this.opener = this.document.activeElement as HTMLElement | null;
     this.error.set(null);
+    this.errorDetail.set(null);
+    this.importMode.set('youtube');
+    this.importYoutubeUrl = '';
+    this.importTitle = '';
+    this.importLevel = null;
+    this.importTopicId = null;
+    this.importAudioFile.set(null);
+    this.showImportDialog.set(true);
+  }
+
+  closeImportDialog() {
+    if (this.busy()) return;
+    this.showImportDialog.set(false);
+  }
+
+  selectImportAudio(event: Event) {
+    const file = this.extractValidAudio(event);
+    if (!file) {
+      this.error.set('adminShadowing.audioHint');
+      return;
+    }
+    this.error.set(null);
+    this.errorDetail.set(null);
+    this.importAudioFile.set(file);
+  }
+
+  canSubmitImport(): boolean {
+    if (this.busy()) return false;
+    if (this.importMode() === 'youtube') {
+      return this.importYoutubeUrl.trim().length > 0;
+    }
+    return this.importAudioFile() !== null && this.importTitle.trim().length > 0;
+  }
+
+  submitImport() {
+    if (!this.canSubmitImport()) return;
+    const revision = this.auth.authRevision();
+    this.busy.set(true);
+    this.error.set(null);
+    this.errorDetail.set(null);
+
+    const audioFile = this.importAudioFile();
+    const op =
+      this.importMode() === 'audio' && audioFile
+        ? this.api.createAudio(audioFile, this.importTitle.trim(), this.importLevel, this.importTopicId)
+        : this.api.createAuto({
+            youtubeUrl: this.importYoutubeUrl.trim(),
+            title: this.importTitle.trim() || null,
+            level: this.importLevel,
+            topicId: this.importTopicId,
+          });
+
+    this.write = op.pipe(timeout(45000), takeUntilDestroyed(this.destroy)).subscribe({
+      next: () => {
+        if (!this.active(revision)) return;
+        this.busy.set(false);
+        this.showImportDialog.set(false);
+        this.toast.success(this.i18n.translate('adminShadowing.importSubmitted'));
+        this.load(0);
+      },
+      error: (e) => {
+        if (!this.active(revision)) return;
+        this.busy.set(false);
+        this.errorDetail.set(e?.error?.message || null);
+        this.error.set('adminShadowing.importError');
+      },
+    });
+  }
+
+  // ===== Manual Editor =====
+
+  open(lesson?: AdminShadowingLesson) {
+    if (this.busy()) return;
+    this.stopPreview();
+    this.opener = this.document.activeElement as HTMLElement | null;
+    this.error.set(null);
+    this.errorDetail.set(null);
     this.reloadRequired.set(false);
     this.draft = emptyDraft();
     this.editorLoading.set(false);
     this.detail?.unsubscribe();
     this.editingId.set(lesson?.id ?? null);
     this.currentStatus.set(lesson?.status ?? 'DRAFT');
+    this.currentErrorMessage.set(lesson?.errorMessage ?? null);
     this.showEditor.set(true);
     if (!lesson) {
       this.draft.sentences.push({ id: null, startTime: 0, endTime: 5, transcript: '' });
       this.baseline = JSON.stringify(this.draft);
       return;
     }
-    const revision = this.auth.authRevision(),
-      id = lesson.id;
+    const revision = this.auth.authRevision();
+    const id = lesson.id;
     this.editorLoading.set(true);
     this.detail?.unsubscribe();
     this.detail = this.api
@@ -237,6 +363,7 @@ export class AdminShadowingPage {
         next: (value) => {
           if (!this.active(revision) || !this.showEditor() || this.editingId() !== id) return;
           this.currentStatus.set(value.status);
+          this.currentErrorMessage.set(value.errorMessage ?? null);
           this.draft = {
             title: value.title,
             description: value.description,
@@ -265,6 +392,7 @@ export class AdminShadowingPage {
         },
       });
   }
+
   dirty() {
     return (
       this.showEditor() &&
@@ -273,6 +401,7 @@ export class AdminShadowingPage {
       JSON.stringify(this.draft) !== this.baseline
     );
   }
+
   canLeave() {
     return (
       !this.busy() &&
@@ -280,41 +409,98 @@ export class AdminShadowingPage {
         this.document.defaultView?.confirm(this.i18n.translate('adminShadowing.discard')) === true)
     );
   }
+
   close() {
     if (!this.canLeave()) return;
+    this.stopPreview();
     this.detail?.unsubscribe();
     this.showEditor.set(false);
     this.editorLoading.set(false);
   }
+
   restoreFocus() {
     if (this.opener?.isConnected) this.opener.focus();
     else this.document.getElementById('shadowing-create')?.focus();
   }
+
   @HostListener('window:beforeunload', ['$event']) beforeUnload(event: BeforeUnloadEvent) {
     if (this.busy() || this.dirty()) {
       event.preventDefault();
       event.returnValue = '';
     }
   }
+
   @HostListener('document:keydown.escape', ['$event']) escape(event: Event) {
     if (event.defaultPrevented || this.busy()) return;
     if (this.statusTarget()) {
       this.statusTarget.set(null);
+      event.preventDefault();
+    } else if (this.showImportDialog()) {
+      this.closeImportDialog();
       event.preventDefault();
     } else if (this.showEditor()) {
       this.close();
       event.preventDefault();
     }
   }
+
   addSentence() {
     if (!this.busy() && !this.readOnly() && this.draft.sentences.length < 500) {
       const start = this.draft.sentences.at(-1)?.endTime ?? 0;
       this.draft.sentences.push({ id: null, startTime: start, endTime: start + 5, transcript: '' });
     }
   }
+
   removeSentence(index: number) {
     if (!this.busy() && !this.readOnly()) this.draft.sentences.splice(index, 1);
   }
+
+  previewSentence(sentence: ShadowingSentenceDraft) {
+    this.stopPreview();
+    const audio = this.editorAudioEl?.nativeElement;
+    if (!audio || !Number.isFinite(sentence.startTime) || !Number.isFinite(sentence.endTime)) return;
+    try {
+      audio.currentTime = Math.max(0, sentence.startTime);
+    } catch {
+      return;
+    }
+    void audio.play().catch(() => {});
+    this.previewStopTimer = setInterval(() => {
+      if (audio.paused || audio.currentTime >= sentence.endTime) {
+        audio.pause();
+        this.stopPreview();
+      }
+    }, 40);
+  }
+
+  markStart(index: number) {
+    const audio = this.editorAudioEl?.nativeElement;
+    const target = this.draft.sentences[index];
+    if (!audio || !target || !Number.isFinite(audio.currentTime)) return;
+    const t = Math.round(audio.currentTime * 100) / 100;
+    target.startTime = t;
+    if (target.endTime <= t) {
+      target.endTime = Math.round((t + 3) * 100) / 100;
+    }
+  }
+
+  markEnd(index: number) {
+    const audio = this.editorAudioEl?.nativeElement;
+    const target = this.draft.sentences[index];
+    if (!audio || !target || !Number.isFinite(audio.currentTime)) return;
+    const t = Math.round(audio.currentTime * 100) / 100;
+    if (t > target.startTime) {
+      target.endTime = t;
+    }
+  }
+
+  private stopPreview() {
+    if (this.previewStopTimer) {
+      clearInterval(this.previewStopTimer);
+      this.previewStopTimer = null;
+    }
+  }
+
   validSentence(s: ShadowingSentenceDraft) {
     return (
       Number.isFinite(s.startTime) &&
@@ -325,14 +511,17 @@ export class AdminShadowingPage {
       !!s.transcript.trim()
     );
   }
+
   validDraft() {
     return !!this.draft.title.trim() && this.draft.sentences.every((s) => this.validSentence(s));
   }
+
   save() {
     if (this.busy() || this.readOnly() || this.reloadRequired() || !this.validDraft()) return;
     const revision = this.auth.authRevision();
     this.busy.set(true);
     this.error.set(null);
+    this.errorDetail.set(null);
     this.write = this.api
       .save(this.editingId(), this.draft)
       .pipe(timeout(20000), takeUntilDestroyed(this.destroy))
@@ -340,6 +529,7 @@ export class AdminShadowingPage {
         next: () => {
           if (!this.active(revision)) return;
           this.busy.set(false);
+          this.stopPreview();
           this.showEditor.set(false);
           this.load();
         },
@@ -349,65 +539,70 @@ export class AdminShadowingPage {
           this.reloadRequired.set(
             e.status === 409 || e.name === 'TimeoutError' || !e.status || e.status >= 500,
           );
+          this.errorDetail.set(e?.error?.message || null);
           this.error.set(e.status === 409 ? 'adminShadowing.conflict' : 'adminShadowing.saveError');
         },
       });
   }
+
   upload(event: Event) {
-    const input = event.target as HTMLInputElement,
-      file = input.files?.[0];
-    input.value = '';
-    if (!file || this.busy() || this.readOnly()) return;
-    if (
-      file.size > 10 * 1024 * 1024 ||
-      !file.size ||
-      ![
-        'audio/mpeg',
-        'audio/wav',
-        'audio/x-wav',
-        'audio/mp4',
-        'audio/x-m4a',
-        'audio/ogg',
-        'audio/webm',
-      ].includes(file.type)
-    ) {
+    if (this.busy() || this.readOnly()) return;
+    const file = this.extractValidAudio(event);
+    if (!file) {
       this.error.set('adminShadowing.audioHint');
       return;
     }
     const revision = this.auth.authRevision();
     this.busy.set(true);
     this.error.set(null);
+    this.errorDetail.set(null);
     this.write = this.api
       .upload(file)
-      .pipe(timeout(30000), takeUntilDestroyed(this.destroy))
+      .pipe(timeout(45000), takeUntilDestroyed(this.destroy))
       .subscribe({
         next: (value) => {
           if (!this.active(revision)) return;
           this.draft.audioUrl = value.url;
           this.busy.set(false);
         },
-        error: () => {
+        error: (e) => {
           if (this.active(revision)) {
             this.busy.set(false);
+            this.errorDetail.set(e?.error?.message || null);
             this.error.set('adminShadowing.uploadError');
           }
         },
       });
   }
-  askStatus(lesson: AdminShadowingLesson, next: AdminShadowingLesson['status']) {
+
+  private extractValidAudio(event: Event): File | null {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    input.value = '';
+    if (!file || !file.size || file.size > 20 * 1024 * 1024) return null;
+    const type = (file.type || '').split(';')[0].trim().toLowerCase();
+    const mimeOk = type !== '' && ALLOWED_AUDIO_MIMES.has(type);
+    const extOk = (type === '' || type === 'application/octet-stream') && ALLOWED_AUDIO_EXT.test(file.name);
+    return mimeOk || extOk ? file : null;
+  }
+
+  askStatus(lesson: AdminShadowingLesson, next: 'DRAFT' | 'PUBLISHED' | 'ARCHIVED') {
     if (!this.busy()) {
       this.opener = this.document.activeElement as HTMLElement | null;
       this.error.set(null);
+      this.errorDetail.set(null);
       this.statusReloadRequired.set(false);
       this.statusTarget.set({ lesson, next });
     }
   }
+
   confirmStatus() {
     const target = this.statusTarget();
     if (!target || this.busy() || this.statusReloadRequired()) return;
     const revision = this.auth.authRevision();
     this.busy.set(true);
     this.error.set(null);
+    this.errorDetail.set(null);
     this.write = this.api
       .status(target.lesson, target.next)
       .pipe(timeout(15000), takeUntilDestroyed(this.destroy))
@@ -424,6 +619,7 @@ export class AdminShadowingPage {
             const uncertain =
               e.status === 409 || e.name === 'TimeoutError' || !e.status || e.status >= 500;
             this.statusReloadRequired.set(uncertain);
+            this.errorDetail.set(e?.error?.message || null);
             this.error.set(
               e.status === 409
                 ? 'adminShadowing.conflict'
@@ -436,14 +632,30 @@ export class AdminShadowingPage {
         },
       });
   }
+
   statusKey(status: string) {
     return `adminShadowing.status.${status}`;
   }
+
+  statusBadgeClass(status: string) {
+    switch (status) {
+      case 'PUBLISHED':
+        return 'bg-[var(--color-success-50)] text-[var(--color-success-700)]';
+      case 'PROCESSING':
+        return 'bg-[var(--color-info-50)] text-[var(--color-info-700)]';
+      case 'FAILED':
+        return 'bg-[var(--color-danger-50)] text-[var(--color-danger-600)]';
+      default:
+        return 'bg-[var(--color-surface-muted)] text-[var(--color-on-surface-muted)]';
+    }
+  }
+
   topicName(id: number | null) {
     return (
       this.topics().find((t) => t.id === id)?.name ?? this.i18n.translate('adminTopics.unassigned')
     );
   }
+
   asset(value: string | null) {
     if (!value) return '';
     return value.startsWith('/shadowing/catalog-media/') ? `${API_CONFIG.baseUrl}${value}` : value;

@@ -95,9 +95,9 @@ export class AdminDashboardPageComponent {
       icon: 'users',
     },
     {
-      labelKey: 'adminTopics.title',
-      descKey: 'adminTopics.description',
-      route: '/admin/topics',
+      labelKey: 'adminModules.vocabulary.categories',
+      descKey: 'adminModules.vocabulary.categoryHint',
+      route: '/admin/vocabulary/categories',
       icon: 'categories',
     },
     {

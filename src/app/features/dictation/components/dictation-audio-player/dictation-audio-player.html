@@ -1,116 +1,118 @@
-<div class="audio-player" [class.audio-player--embedded]="!showControls()" *transloco="let t">
-  <audio #audioEl [src]="src() || undefined" preload="metadata"></audio>
+<audio #audioEl [src]="src() || undefined" preload="metadata" class="hidden"></audio>
 
-  <div class="audio-player__main">
-    <!-- Play / Pause (only in standalone mode) -->
-    <button
-      *ngIf="showControls()"
-      type="button"
-      (click)="toggle()"
-      class="ap-btn ap-btn--play"
-      [disabled]="!src()"
-      [attr.aria-label]="isPlaying() ? t('dictation.pause') : t('dictation.play')"
-    >
-      <svg *ngIf="!isPlaying()" class="h-6 w-6" viewBox="0 0 24 24" fill="currentColor">
-        <path d="M8 5v14l11-7z" />
-      </svg>
-      <svg *ngIf="isPlaying()" class="h-6 w-6" viewBox="0 0 24 24" fill="currentColor">
+@if (!headless()) {
+  <div class="audio-player" [class.audio-player--embedded]="!showControls()" *transloco="let t">
+    <div class="audio-player__main">
+      <!-- Play / Pause (only in standalone mode) -->
+      <button
+        *ngIf="showControls()"
+        type="button"
+        (click)="toggle()"
+        class="ap-btn ap-btn--play"
+        [disabled]="!src()"
+        [attr.aria-label]="isPlaying() ? t('dictation.pause') : t('dictation.play')"
+      >
+        <svg *ngIf="!isPlaying()" class="h-6 w-6" viewBox="0 0 24 24" fill="currentColor">
+          <path d="M8 5v14l11-7z" />
+        </svg>
+        <svg *ngIf="isPlaying()" class="h-6 w-6" viewBox="0 0 24 24" fill="currentColor">
+          <path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z" />
+        </svg>
+      </button>
+
+      <div class="audio-player__body">
+        <div
+          class="waveform"
+          role="slider"
+          [attr.tabindex]="src() && isReady() ? 0 : -1"
+          [class.waveform--live]="isPlaying()"
+          [class.waveform--disabled]="!src() || !isReady()"
+          [attr.aria-label]="t('dictation.waveformLabel')"
+          aria-orientation="horizontal"
+          aria-valuemin="0"
+          aria-valuemax="100"
+          [attr.aria-valuenow]="sliderValue()"
+          [attr.aria-valuetext]="waveformValueText()"
+          [attr.aria-disabled]="!src() || !isReady()"
+          (pointerdown)="onWavePointerDown($event)"
+          (pointermove)="onWavePointerMove($event)"
+          (pointerup)="onWavePointerUp()"
+          (pointercancel)="onWavePointerUp()"
+          (keydown)="onWaveKeydown($event)"
+        >
+          <div class="waveform__bars" aria-hidden="true">
+            <span
+              *ngFor="let bar of waveformBars(); let i = index; trackBy: trackBar"
+              class="waveform__bar"
+              [class.waveform__bar--played]="i < activeBarCount()"
+              [class.waveform__bar--current]="i === activeBarCount() && displayProgress() > 0"
+              [style.height.%]="bar"
+            ></span>
+            <span class="waveform__playhead" [style.left.%]="displayProgress()"></span>
+          </div>
+        </div>
+
+        <div class="waveform-meta" *ngIf="!showControls()">
+          <span class="tabular-nums">{{ formatTime(segmentElapsed()) }}</span>
+          <span class="waveform-meta__state" [class.waveform-meta__state--live]="isPlaying()">
+            <span class="waveform-meta__dot" aria-hidden="true"></span>
+            {{ t(waveformStatusKey()) }}
+          </span>
+          <span class="tabular-nums">{{ formatTime(segmentSpan()) }}</span>
+        </div>
+
+        <!-- Segment timeline (only in standalone mode) -->
+        <div class="segment-timeline" *ngIf="showControls()">
+          <span class="segment-time tabular-nums">{{ formatTime(currentTime()) }}</span>
+          <div class="segment-track">
+            <div class="segment-track__fill" [style.width.%]="segmentProgress()"></div>
+          </div>
+          <span class="segment-time tabular-nums">{{ formatTime(duration()) }}</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="audio-player__controls" *ngIf="showControls()">
+      <button
+        type="button"
+        (click)="replayCurrentSegment()"
+        class="ap-icon-btn"
+        [disabled]="!src()"
+        [title]="t('dictation.replay')"
+        [attr.aria-label]="t('dictation.replay')"
+      >
+        <svg
+          class="h-4 w-4"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        >
+          <polyline points="23 4 23 10 17 10" />
+          <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10" />
+        </svg>
+      </button>
+
+      <div class="ap-speed" role="group" [attr.aria-label]="t('dictation.speedLabel')">
+        <button
+          *ngFor="let r of speedOptions"
+          type="button"
+          (click)="setPlaybackRate(r)"
+          class="ap-speed__btn"
+          [class.ap-speed__btn--active]="playbackRate() === r"
+        >
+          {{ r }}×
+        </button>
+      </div>
+    </div>
+
+    <div *ngIf="isWaitingForLoop()" class="audio-player__countdown">
+      <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="currentColor">
         <path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z" />
       </svg>
-    </button>
-
-    <div class="audio-player__body">
-      <div
-        class="waveform"
-        role="slider"
-        [attr.tabindex]="src() && isReady() ? 0 : -1"
-        [class.waveform--live]="isPlaying()"
-        [class.waveform--disabled]="!src() || !isReady()"
-        [attr.aria-label]="t('dictation.waveformLabel')"
-        aria-orientation="horizontal"
-        aria-valuemin="0"
-        aria-valuemax="100"
-        [attr.aria-valuenow]="sliderValue()"
-        [attr.aria-valuetext]="waveformValueText()"
-        [attr.aria-disabled]="!src() || !isReady()"
-        (pointerdown)="onWavePointerDown($event)"
-        (pointermove)="onWavePointerMove($event)"
-        (pointerup)="onWavePointerUp()"
-        (pointercancel)="onWavePointerUp()"
-        (keydown)="onWaveKeydown($event)"
-      >
-        <div class="waveform__bars" aria-hidden="true">
-          <span
-            *ngFor="let bar of waveformBars(); let i = index; trackBy: trackBar"
-            class="waveform__bar"
-            [class.waveform__bar--played]="i < activeBarCount()"
-            [class.waveform__bar--current]="i === activeBarCount() && displayProgress() > 0"
-            [style.height.%]="bar"
-          ></span>
-          <span class="waveform__playhead" [style.left.%]="displayProgress()"></span>
-        </div>
-      </div>
-
-      <div class="waveform-meta" *ngIf="!showControls()">
-        <span class="tabular-nums">{{ formatTime(segmentElapsed()) }}</span>
-        <span class="waveform-meta__state" [class.waveform-meta__state--live]="isPlaying()">
-          <span class="waveform-meta__dot" aria-hidden="true"></span>
-          {{ t(waveformStatusKey()) }}
-        </span>
-        <span class="tabular-nums">{{ formatTime(segmentSpan()) }}</span>
-      </div>
-
-      <!-- Segment timeline (only in standalone mode) -->
-      <div class="segment-timeline" *ngIf="showControls()">
-        <span class="segment-time tabular-nums">{{ formatTime(currentTime()) }}</span>
-        <div class="segment-track">
-          <div class="segment-track__fill" [style.width.%]="segmentProgress()"></div>
-        </div>
-        <span class="segment-time tabular-nums">{{ formatTime(duration()) }}</span>
-      </div>
+      <span class="tabular-nums">{{ countdownRemaining() }}s</span>
     </div>
   </div>
-
-  <div class="audio-player__controls" *ngIf="showControls()">
-    <button
-      type="button"
-      (click)="replayCurrentSegment()"
-      class="ap-icon-btn"
-      [disabled]="!src()"
-      [title]="t('dictation.replay')"
-      [attr.aria-label]="t('dictation.replay')"
-    >
-      <svg
-        class="h-4 w-4"
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        stroke-width="2"
-        stroke-linecap="round"
-        stroke-linejoin="round"
-      >
-        <polyline points="23 4 23 10 17 10" />
-        <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10" />
-      </svg>
-    </button>
-
-    <div class="ap-speed" role="group" [attr.aria-label]="t('dictation.speedLabel')">
-      <button
-        *ngFor="let r of speedOptions"
-        type="button"
-        (click)="setPlaybackRate(r)"
-        class="ap-speed__btn"
-        [class.ap-speed__btn--active]="playbackRate() === r"
-      >
-        {{ r }}×
-      </button>
-    </div>
-  </div>
-
-  <div *ngIf="isWaitingForLoop()" class="audio-player__countdown">
-    <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="currentColor">
-      <path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z" />
-    </svg>
-    <span class="tabular-nums">{{ countdownRemaining() }}s</span>
-  </div>
-</div>
+}

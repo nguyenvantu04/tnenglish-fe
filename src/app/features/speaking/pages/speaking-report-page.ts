@@ -57,6 +57,13 @@ export class SpeakingReportPage {
   ];
   readonly error = signal('');
   readonly busy = signal(false);
+  readonly refreshing = signal(false);
+  readonly contextReady = signal(false);
+  private readonly sessionContextError = signal(false);
+  private readonly conversationContextError = signal(false);
+  readonly contextError = computed(
+    () => this.sessionContextError() || this.conversationContextError(),
+  );
   readonly pollingEnded = signal(false);
   readonly practiceTarget = signal('');
   readonly practiceState = signal<'idle' | 'pending' | 'recording' | 'ready'>('idle');
@@ -67,7 +74,7 @@ export class SpeakingReportPage {
     const repItems = this.report()?.detail?.objectives;
     const progItems = (this.sessionProgress() ?? this.session()?.objectiveProgress)?.items ?? [];
     const titleById = new Map(progItems.map((item) => [item.id, item.title]));
-    if (repItems?.length) {
+    if (repItems) {
       return repItems.map((item) => ({ ...item, label: titleById.get(item.id) || item.id }));
     }
     return progItems.map((item) => ({ ...item, label: item.title || item.id }));
@@ -77,9 +84,35 @@ export class SpeakingReportPage {
     () => this.resolvedObjectives().filter((item) => item.status === 'ACHIEVED').length,
   );
 
+  readonly activeSession = computed(() =>
+    ['READY', 'IN_PROGRESS'].includes(this.report()?.sessionStatus ?? this.session()?.status ?? ''),
+  );
+  readonly cancelledSession = computed(
+    () => (this.report()?.sessionStatus ?? this.session()?.status) === 'CANCELLED',
+  );
+  readonly emptyEndedSession = computed(
+    () =>
+      this.contextReady() &&
+      !this.userTurnCount() &&
+      ['COMPLETED', 'SCORING_FAILED', 'CANCELLED'].includes(
+        this.report()?.sessionStatus ?? this.session()?.status ?? '',
+      ),
+  );
   readonly isGenerating = computed(() => {
     const st = this.report()?.status;
-    return st === 'PENDING' || st === 'WAITING';
+    return (
+      !this.activeSession() && !this.cancelledSession() && (st === 'PENDING' || st === 'WAITING')
+    );
+  });
+  readonly resultHeading = computed(() => {
+    if (this.activeSession()) return 'speaking.resultActiveHeading';
+    if (!this.report())
+      return this.error() ? 'speaking.resultUnavailableHeading' : 'speaking.resultLoadingHeading';
+    if (this.isGenerating()) return 'speaking.resultProcessingHeading';
+    if (this.cancelledSession()) return 'speaking.resultCancelledHeading';
+    if (this.emptyEndedSession()) return 'speaking.resultEmptyHeading';
+    if (this.session()?.endReason === 'USER') return 'speaking.resultEndedHeading';
+    return 'speaking.teacherHeading';
   });
 
   readonly teacherCommentary = computed(
@@ -103,7 +136,7 @@ export class SpeakingReportPage {
 
   readonly resolvedCorrections = computed<SpeakingCorrection[]>(() => {
     const repFixes = this.report()?.detail?.corrections;
-    if (repFixes?.length) return repFixes;
+    if (repFixes) return repFixes;
     return this.turns().flatMap((turn) => turn.evaluation?.corrections ?? []);
   });
 
@@ -143,9 +176,10 @@ export class SpeakingReportPage {
       .subscribe({
         next: (value) => {
           this.session.set(value);
+          this.sessionContextError.set(false);
           if (value.objectiveProgress) this.sessionProgress.set(value.objectiveProgress);
         },
-        error: () => {},
+        error: () => this.sessionContextError.set(true),
       });
     this.api
       .conversation(this.id)
@@ -153,9 +187,11 @@ export class SpeakingReportPage {
       .subscribe({
         next: (value) => {
           this.turns.set(value.turns);
+          this.contextReady.set(true);
+          this.conversationContextError.set(false);
           if (value.objectiveProgress) this.sessionProgress.set(value.objectiveProgress);
         },
-        error: () => {},
+        error: () => this.conversationContextError.set(true),
       });
   }
 
@@ -171,17 +207,21 @@ export class SpeakingReportPage {
     if (!this.alive || this.loading || this.busy()) return;
     window.clearTimeout(this.timer);
     this.loading = true;
+    this.refreshing.set(true);
     this.api
       .report(this.id)
       .pipe(
         takeUntilDestroyed(this.destroy),
-        finalize(() => (this.loading = false)),
+        finalize(() => {
+          this.loading = false;
+          this.refreshing.set(false);
+        }),
       )
       .subscribe({
         next: (value) => {
           this.report.set(value);
           this.error.set('');
-          if (value.status === 'PENDING' || value.status === 'WAITING') {
+          if (this.isGenerating()) {
             if (++this.attempts < 20) {
               const delayMs =
                 this.attempts <= 4 ? 700 : Math.min(2500, 700 + (this.attempts - 4) * 350);

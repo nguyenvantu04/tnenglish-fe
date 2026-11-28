@@ -1,0 +1,352 @@
+@layer components {
+  :host {
+    display: block;
+  }
+
+  .preview-main {
+    overflow-y: auto;
+    scrollbar-gutter: stable;
+    scroll-padding-block: 24px;
+  }
+
+  .preview-notice {
+    flex-shrink: 0;
+    background: var(--color-surface);
+  }
+
+  .preview-header {
+    flex-shrink: 0;
+  }
+
+  .preview-header > :first-child {
+    flex: 1 1 0;
+  }
+
+  .icon-control {
+    position: relative;
+    display: inline-flex;
+    width: 36px;
+    height: 36px;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid var(--color-outline);
+    border-radius: var(--radius-token);
+    background: var(--color-surface-bright);
+    cursor: pointer;
+  }
+
+  .icon-control::before {
+    position: absolute;
+    inset: -4px;
+    content: '';
+  }
+
+  .icon-control:hover:not(:disabled),
+  .section-link:hover {
+    background: var(--color-surface-muted);
+  }
+
+  .icon-control:disabled,
+  .mic-control:disabled {
+    cursor: not-allowed;
+    opacity: 0.55;
+  }
+
+  .section-link {
+    display: inline-flex;
+    min-height: 36px;
+    align-items: center;
+    border-radius: 8px;
+    padding: 4px 12px;
+    font-size: 14px;
+    font-weight: 600;
+  }
+
+  .section-link[aria-current='page'] {
+    background: var(--color-brand-50);
+    color: var(--color-brand-700);
+  }
+
+  .filter-pill {
+    position: relative;
+    min-height: 32px;
+    border: 1px solid var(--color-outline);
+    border-radius: 9999px;
+    background: var(--color-surface-bright);
+    padding: 4px 12px;
+    font-size: 14px;
+    line-height: 24px;
+  }
+
+  .filter-pill[aria-pressed='true'] {
+    border-color: var(--color-brand-600);
+    background: var(--color-brand-50);
+    color: var(--color-brand-700);
+    font-weight: 600;
+  }
+
+  .lesson-card:hover {
+    border-color: var(--color-brand-600);
+    box-shadow: var(--shadow-admin-surface);
+  }
+
+  /* The wrapper is the only owner of focus; inputs and textarea remain headless. */
+  .field input,
+  .field textarea,
+  .field input:focus,
+  .field input:focus-visible,
+  .field textarea:focus,
+  .field textarea:focus-visible {
+    border: 0;
+    outline: none;
+    box-shadow: none;
+  }
+
+  [tabindex='-1']:focus {
+    outline: none;
+    box-shadow: none;
+  }
+
+  .room-main {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .room-screen {
+    display: flex;
+    min-height: 448px;
+    flex: 1 1 0;
+    flex-direction: column;
+  }
+
+  .room-workspace {
+    display: grid;
+    min-height: 0;
+    flex: 1 1 0;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 24px;
+    padding: 16px;
+  }
+
+  .conversation-card {
+    display: flex;
+    min-width: 0;
+    min-height: 0;
+    flex-direction: column;
+    overflow: hidden;
+    border: 1px solid var(--hairline-strong);
+    border-radius: 16px;
+    background: var(--color-surface-bright);
+  }
+
+  .chat-messages {
+    min-height: 96px;
+    flex: 1 1 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 20px 16px;
+    scrollbar-gutter: stable;
+  }
+
+  .message + .message {
+    margin-top: 24px;
+  }
+
+  .message {
+    width: fit-content;
+    max-width: min(100%, 58ch);
+  }
+
+  .message-bubble {
+    overflow-wrap: anywhere;
+    border: 1px solid var(--hairline);
+    border-radius: 0 16px 16px 16px;
+    background: var(--color-surface);
+    padding: 12px 16px;
+  }
+
+  .learner-message {
+    margin-left: auto;
+  }
+
+  .learner-message > :first-child {
+    text-align: right;
+  }
+
+  .learner-message .message-bubble {
+    border-color: var(--color-brand-200);
+    border-radius: 16px 0 16px 16px;
+    background: var(--color-brand-50);
+  }
+
+  .composer {
+    flex-shrink: 0;
+    border-top: 1px solid var(--hairline);
+    background: var(--color-surface-bright);
+    padding: 16px;
+  }
+
+  .mic-control {
+    display: grid;
+    width: 64px;
+    height: 64px;
+    flex-shrink: 0;
+    place-items: center;
+    border-radius: 9999px;
+    background: var(--color-brand-600);
+    color: var(--color-surface-bright);
+    cursor: pointer;
+  }
+
+  .mic-control.is-recording {
+    background: var(--color-danger-600);
+    box-shadow: 0 0 0 6px var(--color-danger-100);
+  }
+
+  .room-aside {
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 4px;
+  }
+
+  .stat-card {
+    min-width: 0;
+    border: 1px solid var(--hairline-strong);
+    border-radius: 16px;
+    background: var(--color-surface-bright);
+    padding: 20px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .stat-card p {
+    font-size: 12px;
+    color: var(--color-on-surface-muted);
+  }
+
+  .stat-card strong {
+    display: block;
+    margin-top: 12px;
+    font-family: var(--font-display);
+    font-size: 24px;
+    font-weight: 600;
+  }
+
+  .history-row {
+    display: grid;
+    min-width: 0;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 20px;
+    padding: 20px 16px;
+  }
+
+  .history-actions {
+    display: flex;
+    min-width: 0;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    border-top: 1px solid var(--hairline);
+    padding-top: 16px;
+  }
+
+  .history-status {
+    width: fit-content;
+  }
+
+  .modal-backdrop {
+    position: fixed;
+    z-index: 50;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--color-scrim);
+    padding: 16px;
+  }
+
+  .preview-dialog {
+    display: flex;
+    width: 100%;
+    max-width: 640px;
+    max-height: calc(100dvh - 32px);
+    flex-direction: column;
+    overflow: hidden;
+    border: 1px solid var(--hairline-strong);
+    border-radius: 16px;
+    background: var(--color-surface-bright);
+    box-shadow: var(--shadow-card);
+  }
+
+  .dialog-content {
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  .goals-dialog {
+    align-self: flex-end;
+  }
+
+  @media (min-width: 640px) {
+    .room-workspace {
+      padding: 24px;
+    }
+
+    .chat-messages {
+      padding: 24px;
+    }
+
+    .composer {
+      padding: 16px 24px;
+    }
+
+    .history-row {
+      padding: 24px;
+    }
+
+    .goals-dialog {
+      align-self: center;
+    }
+  }
+
+  @media (min-width: 1024px) {
+    .room-main {
+      overflow: hidden;
+    }
+
+    .room-screen {
+      min-height: 0;
+    }
+
+    .room-workspace {
+      grid-template-columns: minmax(0, 1fr) 304px;
+    }
+
+    .setup-action {
+      grid-column: 2;
+      grid-row: 1 / span 2;
+    }
+  }
+
+  @media (min-width: 1280px) {
+    .room-workspace {
+      grid-template-columns: minmax(0, 1fr) 320px;
+    }
+
+    .history-row {
+      grid-template-columns: minmax(0, 1fr) auto;
+      align-items: center;
+      gap: 24px;
+    }
+
+    .history-actions {
+      flex-direction: column;
+      align-items: flex-end;
+      border: 0;
+      padding: 0;
+    }
+  }
+}

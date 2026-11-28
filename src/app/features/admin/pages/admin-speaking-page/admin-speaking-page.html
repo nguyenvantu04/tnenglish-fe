@@ -877,6 +877,9 @@
                     {{ t('adminSpeaking.sharedTopics') }}
                   </p>
                 </div>
+                @if (editing; as id) {
+                  <app-admin-classification class="sm:col-span-2" module="speaking" [id]="id" [blocked]="saving()" />
+                }
               </fieldset>
             }
 

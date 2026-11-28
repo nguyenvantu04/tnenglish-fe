@@ -1,0 +1,242 @@
+<div *transloco="let t; read: 'speakingStatisticsPreview'" class="statistics-preview min-w-0 space-y-6 text-[var(--color-on-surface)]">
+  <header class="space-y-4">
+    <div class="flex flex-wrap items-center justify-between gap-3">
+      <p class="flex items-center gap-2 text-sm text-[var(--color-on-surface-muted)]">
+        <app-stroke-icon name="mic" iconClass="h-4 w-4" />
+        {{ t('breadcrumb') }}
+        <app-stroke-icon name="chevron-right" iconClass="h-4 w-4" />
+        <span>{{ t('title') }}</span>
+      </p>
+      <a routerLink="/admin/speaking/statistics" class="inline-flex items-center gap-2 rounded-lg text-xs font-medium text-[var(--color-on-surface-muted)] hover:text-[var(--color-brand-600)]">
+        {{ t('back') }} <app-stroke-icon name="arrow-right" iconClass="h-4 w-4" />
+      </a>
+    </div>
+    <div class="flex flex-wrap items-start justify-between gap-3">
+      <div>
+        <h1 class="font-display text-2xl font-semibold tracking-tight sm:text-3xl">{{ t('title') }}</h1>
+        <p class="mt-2 text-sm text-[var(--color-on-surface-muted)]">{{ t('subtitle') }}</p>
+      </div>
+      <span class="rounded-full border border-[var(--hairline-strong)] bg-[var(--color-surface-muted)] px-3 py-1 text-xs text-[var(--color-on-surface-muted)]">{{ t('preview') }}</span>
+    </div>
+  </header>
+
+  <div role="tablist" [attr.aria-label]="t('tabsLabel')" (keydown)="onTabKey($event)" class="flex gap-4 border-b border-[var(--hairline-strong)] sm:gap-8">
+    @for (tab of ['learning', 'operations']; track tab) {
+      <button type="button" role="tab" [id]="'statistics-tab-' + tab" [attr.aria-selected]="panel() === tab" [attr.aria-controls]="'statistics-panel-' + tab" [tabIndex]="panel() === tab ? 0 : -1" (click)="selectPanel($any(tab))" class="preview-tab inline-flex min-h-12 items-center gap-2 border-b-2 px-1 py-3 text-sm font-semibold" [class]="panel() === tab ? 'border-[var(--color-brand-600)] text-[var(--color-brand-600)]' : 'border-transparent text-[var(--color-on-surface-muted)] hover:text-[var(--color-on-surface)]'">
+        <app-stroke-icon [name]="tab === 'learning' ? 'target' : 'audio-lines'" iconClass="h-4 w-4" />
+        {{ t(tab) }}
+      </button>
+    }
+  </div>
+
+  <form (ngSubmit)="apply()" class="rounded-2xl border border-[var(--hairline-strong)] bg-[var(--color-surface-bright)] p-4 sm:p-6">
+    <div class="grid items-end gap-4 sm:grid-cols-2 xl:grid-cols-[minmax(168px,0.8fr)_minmax(200px,1.2fr)_auto_auto_auto]">
+      <div class="min-w-0">
+        <label for="preview-date-range" class="mb-2 block text-xs font-semibold">{{ t('range') }}</label>
+        <ng-select appDropdownDefaults labelForId="preview-date-range" name="range" [ngModel]="draft().range" (ngModelChange)="changeRange($event)" [clearable]="false" [searchable]="false">
+          <ng-option value="week">{{ t('ranges.week') }}</ng-option>
+          <ng-option value="month">{{ t('ranges.month') }}</ng-option>
+          <ng-option value="custom">{{ t('ranges.custom') }}</ng-option>
+        </ng-select>
+      </div>
+      <div class="min-w-0">
+        <label for="preview-lesson" class="mb-2 block text-xs font-semibold">{{ t('lesson') }}</label>
+        <ng-select appDropdownDefaults labelForId="preview-lesson" name="lesson" [ngModel]="draft().lesson" (ngModelChange)="update('lesson', $event)" [placeholder]="t('allLessons')">
+          @for (lesson of lessons; track lesson.id) {
+            <ng-option [value]="lesson.id">{{ lesson.title }}</ng-option>
+          }
+        </ng-select>
+      </div>
+      <div class="flex flex-col gap-3 sm:col-span-2 sm:flex-row xl:col-span-3 xl:justify-end">
+        <button type="button" class="btn-secondary preview-control justify-center gap-2 text-sm" (click)="advanced.set(!advanced())" [attr.aria-expanded]="advanced()" aria-controls="preview-advanced-filters">
+          {{ t('advanced') }}
+          @if (advancedCount()) { <span class="text-xs tabular-nums">({{ advancedCount() }})</span> }
+          <app-stroke-icon name="chevron-down" [iconClass]="advanced() ? 'h-4 w-4 rotate-180' : 'h-4 w-4'" />
+        </button>
+        <div class="grid grid-cols-2 gap-3 sm:flex">
+          <button type="submit" class="btn-primary preview-control justify-center px-4 text-sm">{{ t('apply') }}</button>
+          <button type="button" (click)="reset()" class="btn-secondary preview-control justify-center px-4 text-sm">{{ t('reset') }}</button>
+        </div>
+      </div>
+    </div>
+
+    @if (draft().range === 'custom') {
+      <div class="mt-4 grid max-w-xl grid-cols-1 gap-4 sm:grid-cols-2">
+        <div class="min-w-0">
+          <label for="preview-from" class="mb-2 block text-xs font-semibold">{{ t('from') }}</label>
+          <input id="preview-from" type="date" name="from" class="field-control w-full min-w-0 text-sm tabular-nums" [ngModel]="draft().from" (ngModelChange)="update('from', $event)" [attr.aria-invalid]="dateError()" [attr.aria-describedby]="dateError() ? 'preview-date-error' : null" />
+        </div>
+        <div class="min-w-0">
+          <label for="preview-to" class="mb-2 block text-xs font-semibold">{{ t('to') }}</label>
+          <input id="preview-to" type="date" name="to" class="field-control w-full min-w-0 text-sm tabular-nums" [ngModel]="draft().to" (ngModelChange)="update('to', $event)" [attr.aria-invalid]="dateError()" [attr.aria-describedby]="dateError() ? 'preview-date-error' : null" />
+        </div>
+      </div>
+    }
+
+    <div id="preview-advanced-filters" [hidden]="!advanced()" class="mt-4 grid gap-4 border-t border-[var(--hairline)] pt-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div class="min-w-0">
+        <label for="preview-mode" class="mb-2 block text-xs font-semibold">{{ t('mode') }}</label>
+        <ng-select appDropdownDefaults labelForId="preview-mode" name="mode" [ngModel]="draft().mode" (ngModelChange)="update('mode', $event)" [searchable]="false" [placeholder]="t('allModes')">
+          <ng-option value="REALTIME">{{ t('modes.REALTIME') }}</ng-option>
+          <ng-option value="TURN_BASED">{{ t('modes.TURN_BASED') }}</ng-option>
+        </ng-select>
+      </div>
+      <div class="min-w-0">
+        <label for="preview-kind" class="mb-2 block text-xs font-semibold">{{ t('kind') }}</label>
+        <ng-select appDropdownDefaults labelForId="preview-kind" name="kind" [ngModel]="draft().kind" (ngModelChange)="update('kind', $event)" [searchable]="false" [placeholder]="t('allKinds')">
+          <ng-option value="ROLEPLAY">{{ t('kinds.ROLEPLAY') }}</ng-option>
+          <ng-option value="TOPIC">{{ t('kinds.TOPIC') }}</ng-option>
+        </ng-select>
+      </div>
+      <div class="min-w-0">
+        <label for="preview-version" class="mb-2 block text-xs font-semibold">{{ t('version') }}</label>
+        <ng-select appDropdownDefaults labelForId="preview-version" name="version" [ngModel]="draft().version" (ngModelChange)="update('version', $event)" [disabled]="!draft().lesson" [searchable]="false" [placeholder]="t('allVersions')" aria-describedby="preview-version-help">
+          @for (version of versions(); track version) {
+            <ng-option [value]="version">{{ t('versionNumber', { version }) }}</ng-option>
+          }
+        </ng-select>
+        @if (!draft().lesson) { <p id="preview-version-help" class="mt-2 text-xs text-[var(--color-on-surface-muted)]">{{ t('versionHint') }}</p> }
+      </div>
+      @if (panel() === 'operations') {
+        <div class="min-w-0">
+          <label for="preview-purpose" class="mb-2 block text-xs font-semibold">{{ t('purpose') }}</label>
+          <ng-select appDropdownDefaults labelForId="preview-purpose" name="purpose" [ngModel]="draft().purpose" (ngModelChange)="update('purpose', $event)" [searchable]="false" [placeholder]="t('allPurposes')">
+            <ng-option value="LEARNER">{{ t('purposes.LEARNER') }}</ng-option>
+            <ng-option value="ADMIN_TEST">{{ t('purposes.ADMIN_TEST') }}</ng-option>
+          </ng-select>
+        </div>
+      }
+    </div>
+    @if (dateError()) { <p id="preview-date-error" role="alert" class="mt-4 text-sm text-[var(--color-danger-600)]">{{ t('invalidDates') }}</p> }
+    <div class="mt-4 flex flex-wrap items-center justify-between gap-3 text-xs text-[var(--color-on-surface-muted)]">
+      <p class="flex flex-wrap items-center gap-x-3 gap-y-1 tabular-nums">
+        <span class="inline-flex items-center gap-2"><app-stroke-icon name="clock" iconClass="h-4 w-4" />{{ t('period', { from: dateLabel(applied().from), to: dateLabel(applied().to) }) }}</span>
+        <span>{{ t('timezone') }}</span>
+      </p>
+      @if (dirty()) { <span role="status" class="font-medium text-[var(--color-brand-600)]">{{ t('pending') }}</span> }
+    </div>
+    @if (filterChips().length) {
+      <div class="mt-3 flex flex-wrap gap-2">
+        @for (chip of filterChips(); track chip.key) {
+          <button type="button" (click)="removeFilter(chip.key)" class="inline-flex min-h-8 max-w-full items-center gap-2 rounded-lg border border-[var(--color-brand-200)] bg-[var(--color-brand-50)] px-3 py-1 text-left text-xs text-[var(--color-brand-700)]" [attr.aria-label]="t('removeFilter', { label: chip.raw ? chip.label : t(chip.label, chip.params) })">
+            <span class="truncate">{{ chip.raw ? chip.label : t(chip.label, chip.params) }}</span>
+            <app-stroke-icon name="x" iconClass="h-3 w-3 shrink-0" />
+          </button>
+        }
+      </div>
+    }
+  </form>
+
+  <div role="tabpanel" [id]="'statistics-panel-' + panel()" [attr.aria-labelledby]="'statistics-tab-' + panel()" [attr.aria-busy]="state() === 'loading'" class="min-w-0 space-y-6">
+    @if (state() === 'error') {
+      <section role="alert" class="flex flex-col items-start gap-4 rounded-2xl border border-[var(--color-danger-200)] bg-[var(--color-danger-50)] p-6 sm:flex-row sm:items-center">
+        <app-stroke-icon name="alert-circle" iconClass="h-6 w-6 shrink-0 text-[var(--color-danger-600)]" />
+        <div class="flex-1"><h2 class="text-base font-semibold">{{ t('errorTitle') }}</h2><p class="mt-1 text-sm text-[var(--color-on-surface-muted)]">{{ t('errorHelp') }}</p></div>
+        <button type="button" (click)="showState('data')" class="btn-secondary gap-2"><app-stroke-icon name="refresh" iconClass="h-4 w-4" />{{ t('retry') }}</button>
+      </section>
+    } @else if (state() === 'loading') {
+      <div class="sr-only" role="status">{{ t('loading') }}</div>
+      <div class="grid grid-cols-1 gap-4 sm:grid-cols-3" aria-hidden="true">
+        @for (item of [1, 2, 3]; track item) {
+          <div class="rounded-2xl border border-[var(--hairline-strong)] p-6"><div class="skeleton h-4 w-24"></div><div class="skeleton mt-4 h-8 w-16"></div><div class="skeleton mt-4 h-3 w-36"></div></div>
+        }
+      </div>
+      <div aria-hidden="true" class="rounded-2xl border border-[var(--hairline-strong)] p-6">
+        <div class="skeleton mb-6 h-6 w-60 max-w-full"></div>
+        @for (item of [1, 2, 3, 4, 5, 6]; track item) { <div class="skeleton mb-4 h-12 w-full"></div> }
+      </div>
+    } @else if (panel() === 'learning') {
+      <div class="space-y-3">
+        <p class="flex items-center gap-2 text-xs text-[var(--color-on-surface-muted)]"><app-stroke-icon name="users" iconClass="h-4 w-4" />{{ t('learnerScope') }}</p>
+        <div class="grid grid-cols-1 gap-4 sm:grid-cols-3" aria-describedby="preview-overview-help">
+          <section class="preview-kpi"><h2>{{ t('sessions') }}</h2><p class="preview-kpi-value">{{ overview().total | number }}</p><p class="preview-kpi-help">{{ t('sessionsHint') }}</p></section>
+          <section class="preview-kpi"><h2>{{ t('completed') }}</h2><p class="preview-kpi-value">{{ overview().completed | number }}</p><p class="preview-kpi-help">{{ overview().total ? t('completedHint', { rate: overview().completionRate }) : '—' }}</p></section>
+          <section class="preview-kpi"><h2>{{ t('evaluated') }}</h2><p class="preview-kpi-value">{{ overview().evaluated | number }}</p><p class="preview-kpi-help">{{ t('evaluatedHint') }}</p></section>
+        </div>
+        <p id="preview-overview-help" class="sr-only">{{ t('overviewHelp') }}</p>
+      </div>
+
+      <section aria-labelledby="preview-objectives-heading" class="min-w-0 overflow-hidden rounded-2xl border border-[var(--hairline-strong)] bg-[var(--color-surface-bright)]">
+        <header class="space-y-4 p-4 sm:p-6">
+          <div><h2 id="preview-objectives-heading" class="font-display text-lg font-semibold">{{ t('objectivesTitle') }}</h2><p class="mt-1 text-xs leading-5 text-[var(--color-on-surface-muted)]">{{ t('objectivesSubtitle') }}</p></div>
+          <div class="grid gap-4 sm:grid-cols-[1fr_220px]">
+            <div class="min-w-0">
+              <label for="preview-objective-search" class="mb-2 block text-xs font-semibold">{{ t('search') }}</label>
+              <div class="field flex items-center gap-2 px-3">
+                <app-stroke-icon name="search" iconClass="h-4 w-4 shrink-0 text-[var(--color-on-surface-muted)]" />
+                <input id="preview-objective-search" type="search" autocomplete="off" class="min-w-0 flex-1 border-none bg-transparent text-sm shadow-none outline-none" [value]="query()" (input)="search($any($event.target).value)" [placeholder]="t('searchPlaceholder')" />
+              </div>
+            </div>
+            <div class="min-w-0">
+              <label for="preview-sort" class="mb-2 block text-xs font-semibold">{{ t('sort') }}</label>
+              <ng-select appDropdownDefaults labelForId="preview-sort" [ngModel]="sort()" (ngModelChange)="changeSort($event)" [clearable]="false" [searchable]="false">
+                @for (sort of ['lesson', 'rateAsc', 'rateDesc', 'evaluated']; track sort) { <ng-option [value]="sort">{{ t('sorts.' + sort) }}</ng-option> }
+              </ng-select>
+            </div>
+          </div>
+        </header>
+
+        @if (objectiveRows().length) {
+          <table class="hidden w-full table-fixed text-left text-sm md:table">
+            <caption class="sr-only">{{ t('objectivesTitle') }}. {{ t('objectivesSubtitle') }}</caption>
+            <colgroup><col class="w-[27%]" /><col class="w-[33%]" /><col class="w-[20%]" /><col class="w-[20%]" /></colgroup>
+            <thead class="border-y border-[var(--hairline-strong)] bg-[var(--color-surface)] text-xs text-[var(--color-on-surface-muted)]">
+              <tr><th scope="col" class="px-6 py-3 font-medium">{{ t('lesson') }}</th><th scope="col" class="px-4 py-3 font-medium">{{ t('objective') }}</th><th scope="col" class="px-4 py-3 text-right font-medium">{{ t('achievedEvaluated') }}</th><th scope="col" class="px-6 py-3 text-right font-medium">{{ t('rate') }}</th></tr>
+            </thead>
+            <tbody>
+              @for (row of pageRows(); track row.key) {
+                <tr class="preview-objective-row border-b border-[var(--hairline)] align-top hover:bg-[var(--color-surface)]">
+                  <td class="break-words px-6 py-4"><p class="font-medium leading-5">{{ row.title }}</p><p class="mt-1 text-xs text-[var(--color-on-surface-muted)]">{{ row.level }} <span aria-hidden="true">·</span> {{ t('versionNumber', { version: row.version }) }}</p></td>
+                  <th scope="row" class="break-words px-4 py-4 font-normal leading-6">{{ row.objective }}</th>
+                  <td class="px-4 py-4 text-right font-medium leading-6 tabular-nums" [attr.aria-label]="t('fractionLabel', { achieved: row.achieved, evaluated: row.evaluated })">{{ row.achieved }}/{{ row.evaluated }}</td>
+                  <td class="px-6 py-4"><p class="text-right font-semibold leading-6 tabular-nums">{{ row.rate | number:'1.0-0' }}%</p><div class="mt-2 h-1 w-full overflow-hidden rounded-full bg-[var(--color-surface-muted)]" aria-hidden="true"><div class="h-full rounded-full bg-[var(--color-brand-500)]" [style.width.%]="row.rate"></div></div></td>
+                </tr>
+              }
+            </tbody>
+          </table>
+          <div class="md:hidden">
+            @for (row of pageRows(); track row.key) {
+              <article class="preview-objective-card space-y-3 border-t border-[var(--hairline)] p-4">
+                <div><h3 class="text-sm font-semibold">{{ row.title }}</h3><p class="mt-1 text-xs text-[var(--color-on-surface-muted)]">{{ row.level }} <span aria-hidden="true">·</span> {{ t('versionNumber', { version: row.version }) }}</p></div>
+                <p class="text-sm leading-6">{{ row.objective }}</p>
+                <div class="flex items-center justify-between gap-3 text-sm tabular-nums"><span class="font-semibold">{{ row.rate | number:'1.0-0' }}%</span><span class="text-xs text-[var(--color-on-surface-muted)]">{{ t('fraction', { achieved: row.achieved, evaluated: row.evaluated }) }}</span></div>
+                <div class="h-1 overflow-hidden rounded-full bg-[var(--color-surface-muted)]" aria-hidden="true"><div class="h-full rounded-full bg-[var(--color-brand-500)]" [style.width.%]="row.rate"></div></div>
+              </article>
+            }
+          </div>
+          <div class="px-4 sm:px-6"><app-admin-pagination [currentPage]="page()" [totalPages]="totalPages()" [totalElements]="objectiveRows().length" [pageSize]="pageSize()" [showPageSize]="true" (pageChange)="page.set($event)" (pageSizeChange)="changeSize($event)" /></div>
+        } @else {
+          <div class="flex flex-col items-center border-t border-[var(--hairline)] px-4 py-12 text-center">
+            <span class="mb-4 flex size-14 items-center justify-center rounded-2xl bg-[var(--color-brand-50)] text-[var(--color-brand-600)]"><app-stroke-icon [name]="query() ? 'search' : 'target'" iconClass="h-7 w-7" /></span>
+            <h3 class="text-lg font-semibold">{{ t(query() ? 'noMatches' : 'noObjectives') }}</h3><p class="mt-2 max-w-md text-sm text-[var(--color-on-surface-muted)]">{{ t(query() ? 'noMatchesHelp' : 'noObjectivesHelp') }}</p>
+            <button type="button" class="btn-secondary mt-6" (click)="query() ? search('') : reset()">{{ t(query() ? 'clearSearch' : 'reset') }}</button>
+          </div>
+        }
+      </section>
+      <details class="rounded-xl border border-[var(--hairline-strong)] bg-[var(--color-surface)] px-4 py-3 text-xs text-[var(--color-on-surface-muted)]"><summary class="cursor-pointer font-medium">{{ t('calculation') }}</summary><div class="max-w-prose space-y-3 pt-3 leading-6"><p>{{ t('calculationHelp') }}</p><p>{{ t('smallSampleHelp') }}</p><p>{{ t('overviewHelp') }}</p></div></details>
+    } @else {
+      <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
+        <section class="preview-kpi"><h2>{{ t('calls') }}</h2><p class="preview-kpi-value">{{ operations().total | number }}</p><p class="preview-kpi-help">{{ t('callsHint') }}</p></section>
+        <section class="preview-kpi"><h2>{{ t('errorRate') }}</h2><p class="preview-kpi-value">{{ operations().total ? (operations().errorRate | number:'1.0-1') + '%' : '—' }}</p><p class="preview-kpi-help">{{ t('errorHint', { count: operations().errors }) }}</p></section>
+        <section class="preview-kpi"><h2>{{ t('p95') }}</h2><p class="preview-kpi-value">{{ operations().p95 === null ? '—' : t('seconds', { value: operations().p95 | number:'1.0-2' }) }}</p><p class="preview-kpi-help">{{ t('p95Hint') }}</p></section>
+      </div>
+      <section class="overflow-hidden rounded-2xl border border-[var(--hairline-strong)]">
+        <header class="p-4 sm:p-6"><h2 class="font-display text-lg font-semibold">{{ t('operationsTitle') }}</h2><p class="mt-2 max-w-prose text-sm text-[var(--color-on-surface-muted)]">{{ t('operationsSubtitle') }}</p></header>
+        @if (calls().length) {
+          <table class="hidden w-full table-fixed text-left text-sm md:table">
+            <thead class="border-y border-[var(--hairline-strong)] bg-[var(--color-surface)] text-xs text-[var(--color-on-surface-muted)]"><tr><th scope="col" class="w-[30%] px-6 py-3 font-medium">{{ t('task') }}</th><th scope="col" class="px-4 py-3 text-right font-medium">{{ t('requests') }}</th><th scope="col" class="px-4 py-3 text-right font-medium">{{ t('average') }}</th><th scope="col" class="px-4 py-3 text-right font-medium">{{ t('p95') }}</th><th scope="col" class="px-6 py-3 text-right font-medium">{{ t('errors') }}</th></tr></thead>
+            <tbody>@for (row of operationRows(); track row.operation) { <tr class="border-b border-[var(--hairline)]"><th scope="row" class="px-6 py-6 font-medium">{{ t('operationNames.' + row.operation) }}</th><td class="px-4 py-6 text-right tabular-nums">{{ row.count | number }}</td><td class="px-4 py-6 text-right tabular-nums">{{ row.average === null ? '—' : t('seconds', { value: row.average | number:'1.0-2' }) }}</td><td class="px-4 py-6 text-right tabular-nums">{{ row.p95 === null ? '—' : t('seconds', { value: row.p95 | number:'1.0-2' }) }}</td><td class="px-6 py-6 text-right tabular-nums">{{ row.errors }}</td></tr> }</tbody>
+          </table>
+          <div class="md:hidden">@for (row of operationRows(); track row.operation) { <article class="border-t border-[var(--hairline)] p-4"><h3 class="text-sm font-semibold">{{ t('operationNames.' + row.operation) }}</h3><dl class="mt-4 grid grid-cols-2 gap-4 text-xs"><div><dt class="text-[var(--color-on-surface-muted)]">{{ t('requests') }}</dt><dd class="mt-1 text-sm font-medium tabular-nums">{{ row.count | number }}</dd></div><div><dt class="text-[var(--color-on-surface-muted)]">{{ t('errors') }}</dt><dd class="mt-1 text-sm font-medium tabular-nums">{{ row.errors }}</dd></div><div><dt class="text-[var(--color-on-surface-muted)]">{{ t('average') }}</dt><dd class="mt-1 text-sm font-medium tabular-nums">{{ row.average === null ? '—' : t('seconds', { value: row.average | number:'1.0-2' }) }}</dd></div><div><dt class="text-[var(--color-on-surface-muted)]">{{ t('p95') }}</dt><dd class="mt-1 text-sm font-medium tabular-nums">{{ row.p95 === null ? '—' : t('seconds', { value: row.p95 | number:'1.0-2' }) }}</dd></div></dl></article> }</div>
+        } @else {
+          <div class="border-t border-[var(--hairline)] px-4 py-12 text-center"><h3 class="text-lg font-semibold">{{ t('emptyOperations') }}</h3><p class="mt-2 text-sm text-[var(--color-on-surface-muted)]">{{ t('emptyOperationsHelp') }}</p></div>
+        }
+      </section>
+      <details class="rounded-xl border border-[var(--hairline-strong)] px-4 py-3 text-sm"><summary class="cursor-pointer font-medium">{{ t('technicalDetails') }}</summary><div class="max-w-prose space-y-3 pt-4 text-sm leading-6 text-[var(--color-on-surface-muted)]"><p>{{ t('technicalHelp') }}</p><p><span class="font-semibold text-[var(--color-on-surface)]">{{ t('tokens') }}: <span class="tabular-nums">{{ operations().units | number }}</span></span><br />{{ t('tokenHint') }}</p></div></details>
+    }
+  </div>
+
+  <footer class="border-t border-[var(--hairline)] pt-4">
+    <details class="text-xs text-[var(--color-on-surface-muted)]"><summary class="w-fit cursor-pointer rounded-lg py-2">{{ t('previewTools') }}</summary><p class="mt-2 leading-5">{{ t('previewToolsHelp') }}</p><div class="mt-3 flex flex-wrap gap-3">@for (state of ['data', 'empty', 'loading', 'error']; track state) { <button type="button" class="btn-secondary-compact" [attr.aria-pressed]="this.state() === state" (click)="showState($any(state))">{{ t(state === 'data' ? 'stateData' : state === 'empty' ? 'stateEmpty' : state === 'loading' ? 'stateLoading' : 'stateError') }}</button> }</div></details>
+  </footer>
+</div>

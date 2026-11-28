@@ -10,6 +10,22 @@ export const routes: Routes = [
     data: { titleKey: 'wordlist.shared.title' },
   },
   {
+    path: 'preview/dictation',
+    loadComponent: () =>
+      import('./features/dictation/preview/dictation-preview').then(
+        (m) => m.DictationPreviewComponent,
+      ),
+    title: 'Dictation Preview — TN English',
+  },
+  {
+    path: 'preview/speaking',
+    loadComponent: () =>
+      import('./features/speaking/preview/speaking-preview').then(
+        (m) => m.SpeakingPreviewComponent,
+      ),
+    title: 'Speaking Preview — TN English',
+  },
+  {
     path: 'preview/shadowing',
     loadComponent: () =>
       import('./features/shadowing/preview/shadowing-preview').then(

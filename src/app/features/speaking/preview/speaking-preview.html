@@ -1,0 +1,1220 @@
+<div
+  class="flex h-dvh overflow-hidden bg-[var(--color-surface)] text-[var(--color-on-surface)]"
+  *transloco="let t; prefix: 'speakingPreview'"
+>
+  <app-home-sidebar
+    id="speaking-preview-sidebar"
+    [mobileOpen]="drawer()"
+    (closeMobile)="drawer.set(false)"
+    [attr.inert]="modal() ? '' : null"
+  />
+  <main
+    class="preview-main min-w-0 flex-1"
+    [class.room-main]="screen() === 'room'"
+    [attr.inert]="modal() || drawer() ? '' : null"
+  >
+    <div
+      class="preview-notice flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-b border-[var(--hairline)] px-4 py-2 text-xs text-[var(--color-on-surface-muted)] sm:px-6 lg:px-8"
+    >
+      <p>{{ t('preview') }}</p>
+      <a
+        routerLink="/home/speaking"
+        class="shrink-0 rounded text-[var(--color-brand-600)] underline underline-offset-4"
+        >{{ t('currentScreen') }}</a
+      >
+    </div>
+
+    <header
+      class="preview-header flex flex-wrap items-center justify-between gap-3 border-b border-[var(--hairline)] bg-[var(--color-surface-bright)] px-4 py-3 sm:px-6 lg:px-8"
+    >
+      <div class="flex min-w-0 items-center gap-3">
+        <button
+          type="button"
+          class="icon-control lg:hidden"
+          (click)="drawer.set(true)"
+          [attr.aria-label]="t('menu')"
+          [attr.aria-expanded]="drawer()"
+          aria-controls="speaking-preview-sidebar"
+        >
+          <app-stroke-icon name="menu" iconClass="h-5 w-5" />
+        </button>
+        @if (screen() === 'room') {
+          <div class="min-w-0">
+            <p class="text-xs text-[var(--color-on-surface-muted)]">
+              {{ t('session') }} · <span class="tabular-nums">{{ lesson().level }}</span>
+            </p>
+            <h1
+              #screenHeading
+              tabindex="-1"
+              class="truncate font-display text-base font-semibold sm:text-lg"
+            >
+              {{ t(key(lesson(), 'title')) }}
+            </h1>
+          </div>
+        } @else {
+          <span
+            class="hidden h-10 w-10 shrink-0 place-items-center rounded-xl bg-[var(--color-brand-50)] text-[var(--color-brand-600)] sm:grid"
+            ><app-stroke-icon name="speech" iconClass="h-5 w-5"
+          /></span>
+          <span class="whitespace-nowrap font-display text-base font-semibold sm:text-lg">{{
+            t('title')
+          }}</span>
+        }
+      </div>
+      <div class="flex shrink-0 items-center gap-2">
+        @if (screen() === 'room') {
+          <span
+            class="rounded-lg bg-[var(--color-surface-muted)] px-2 py-1 text-xs tabular-nums"
+            role="timer"
+            [attr.aria-label]="t('remaining', { time: clock() })"
+            >{{ clock() }}</span
+          >
+          <button
+            type="button"
+            class="btn-secondary btn-secondary-compact"
+            (click)="openModal('finish')"
+          >
+            {{ t('finish') }}
+          </button>
+        } @else {
+          <nav class="flex items-center gap-1" [attr.aria-label]="t('nav')">
+            <button
+              type="button"
+              class="section-link"
+              [attr.aria-current]="screen() === 'library' ? 'page' : null"
+              (click)="navigate('library')"
+            >
+              {{ t('library') }}
+            </button>
+            <button
+              type="button"
+              class="section-link"
+              [attr.aria-current]="screen() === 'history' ? 'page' : null"
+              (click)="navigate('history')"
+            >
+              {{ t('history') }}
+            </button>
+          </nav>
+          <button
+            type="button"
+            class="icon-control text-xs font-semibold"
+            (click)="toggleLanguage()"
+            [attr.aria-label]="t('language')"
+          >
+            {{ activeLang() === 'vi' ? 'VI' : 'EN' }}
+          </button>
+        }
+      </div>
+    </header>
+
+    @switch (screen()) {
+      @case ('library') {
+        <div class="learner-page space-y-6">
+          <div>
+            <h1
+              #screenHeading
+              tabindex="-1"
+              class="font-display text-2xl font-semibold tracking-tight sm:text-3xl"
+            >
+              {{ t('title') }}
+            </h1>
+            <p class="mt-2 text-base text-[var(--color-on-surface-muted)]">{{ t('subtitle') }}</p>
+          </div>
+          <div
+            class="flex flex-col gap-4 border-b border-[var(--hairline)] pb-4 sm:flex-row sm:items-end sm:justify-between"
+          >
+            <div class="flex flex-wrap gap-2" role="group" [attr.aria-label]="t('types')">
+              @for (value of kinds; track value) {
+                <button
+                  type="button"
+                  class="filter-pill"
+                  [attr.aria-pressed]="kind() === value"
+                  (click)="kind.set(value)"
+                >
+                  {{ t(value) }}
+                </button>
+              }
+            </div>
+            @if (kind() !== 'free') {
+              <p
+                class="shrink-0 text-xs text-[var(--color-on-surface-muted)] tabular-nums"
+                role="status"
+              >
+                {{ t('lessonCount', { count: filtered().length }) }}
+              </p>
+            }
+          </div>
+          @if (kind() !== 'free') {
+            <div class="grid gap-4 sm:grid-cols-[minmax(0,1fr)_180px]">
+              <div>
+                <label for="preview-search" class="mb-2 block text-xs font-semibold">{{
+                  t('search')
+                }}</label>
+                <div class="field flex h-10 items-center gap-2 px-3">
+                  <app-stroke-icon
+                    name="search"
+                    iconClass="h-4 w-4 text-[var(--color-on-surface-muted)]"
+                  />
+                  <input
+                    id="preview-search"
+                    type="search"
+                    class="min-w-0 flex-1 border-none bg-transparent text-sm shadow-none outline-none"
+                    [placeholder]="t('searchPlaceholder')"
+                    [ngModel]="query()"
+                    (ngModelChange)="query.set($event)"
+                  />
+                </div>
+              </div>
+              <div>
+                <label for="preview-level" class="mb-2 block text-xs font-semibold">{{
+                  t('level')
+                }}</label>
+                <ng-select
+                  labelForId="preview-level"
+                  appDropdownDefaults
+                  [clearable]="false"
+                  [searchable]="false"
+                  [ngModel]="level()"
+                  (ngModelChange)="level.set($event)"
+                >
+                  <ng-option value="">{{ t('allLevels') }}</ng-option>
+                  @for (value of levels; track value) {
+                    <ng-option [value]="value">{{ value }}</ng-option>
+                  }
+                </ng-select>
+              </div>
+            </div>
+            @if (filtered().length) {
+              <div class="learner-grid">
+                @for (item of filtered(); track item.id) {
+                  <button
+                    type="button"
+                    class="lesson-card flex h-full min-w-0 flex-col rounded-2xl border border-[var(--hairline-strong)] bg-[var(--color-surface-bright)] p-6 text-left"
+                    (click)="selectLesson(item)"
+                  >
+                    <div class="flex w-full items-start justify-between gap-3">
+                      <span
+                        class="grid h-12 w-12 place-items-center rounded-xl bg-[var(--color-brand-50)] text-[var(--color-brand-600)]"
+                        ><app-stroke-icon [name]="item.icon" iconClass="h-6 w-6"
+                      /></span>
+                      <span
+                        class="rounded-lg bg-[var(--color-surface-muted)] px-2 py-1 text-xs font-semibold tabular-nums"
+                        >{{ item.level }}</span
+                      >
+                    </div>
+                    <p class="mt-4 text-xs font-medium text-[var(--color-on-surface-muted)]">
+                      {{ t(item.category) }} · {{ t(item.kind) }}
+                    </p>
+                    <h2 class="mt-2 font-display text-xl font-semibold">
+                      {{ t(key(item, 'title')) }}
+                    </h2>
+                    <p class="mt-3 flex-1 text-sm leading-6 text-[var(--color-on-surface-muted)]">
+                      {{ t(key(item, 'description')) }}
+                    </p>
+                    <div
+                      class="mt-6 flex w-full items-center justify-between gap-3 border-t border-[var(--hairline)] pt-4"
+                    >
+                      <span
+                        class="flex items-center gap-2 text-xs text-[var(--color-on-surface-muted)] tabular-nums"
+                        ><app-stroke-icon name="clock" iconClass="h-4 w-4" />{{
+                          t('minutes', { count: item.minutes })
+                        }}
+                        · {{ t('goalsCount', { count: 3 }) }}</span
+                      >
+                      <app-stroke-icon
+                        name="arrow-right"
+                        iconClass="h-5 w-5 text-[var(--color-brand-600)]"
+                      />
+                    </div>
+                  </button>
+                }
+              </div>
+            } @else {
+              <section
+                class="rounded-2xl border border-[var(--hairline)] bg-[var(--color-surface-bright)] px-6 py-12 text-center"
+                role="status"
+              >
+                <app-stroke-icon
+                  name="search"
+                  iconClass="mx-auto h-7 w-7 text-[var(--color-brand-600)]"
+                />
+                <h2 class="mt-4 font-display text-lg font-semibold">{{ t('emptyTitle') }}</h2>
+                <p class="mt-2 text-sm text-[var(--color-on-surface-muted)]">
+                  {{ t('emptyBody') }}
+                </p>
+                <button type="button" class="btn-secondary mt-6" (click)="clearFilters()">
+                  {{ t('resetFilters') }}
+                </button>
+              </section>
+            }
+          } @else {
+            <section
+              class="max-w-3xl rounded-2xl border border-[var(--hairline-strong)] bg-[var(--color-surface-bright)] p-6 sm:p-8"
+            >
+              <span
+                class="grid h-12 w-12 place-items-center rounded-xl bg-[var(--color-brand-50)] text-[var(--color-brand-600)]"
+                ><app-stroke-icon name="speech" iconClass="h-6 w-6"
+              /></span>
+              <h2 class="mt-6 font-display text-2xl font-semibold">{{ t('freeTitle') }}</h2>
+              <p class="mt-3 max-w-prose text-base leading-7 text-[var(--color-on-surface-muted)]">
+                {{ t('freeBody') }}
+              </p>
+              <button
+                type="button"
+                class="btn-primary mt-6 gap-2 text-sm"
+                (click)="selectLesson(lookup('free'))"
+              >
+                {{ t('freeAction') }}<app-stroke-icon name="arrow-right" iconClass="h-4 w-4" />
+              </button>
+            </section>
+          }
+        </div>
+      }
+
+      @case ('setup') {
+        <div class="learner-page space-y-6">
+          <button
+            type="button"
+            class="inline-flex items-center gap-2 rounded-lg py-2 text-sm font-semibold text-[var(--color-brand-600)]"
+            (click)="navigate('library')"
+          >
+            <app-stroke-icon name="arrow-left" iconClass="h-4 w-4" />{{ t('back') }}
+          </button>
+          <div class="setup-grid grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
+            <article
+              class="min-w-0 rounded-2xl border border-[var(--hairline-strong)] bg-[var(--color-surface-bright)] p-6 sm:p-8"
+            >
+              <div class="flex flex-wrap items-center gap-2 text-xs font-semibold">
+                <span
+                  class="rounded-lg bg-[var(--color-brand-50)] px-2 py-1 text-[var(--color-brand-700)] tabular-nums"
+                  >{{ lesson().level }}</span
+                >
+                <span class="rounded-lg bg-[var(--color-surface-muted)] px-2 py-1">{{
+                  t(lesson().kind)
+                }}</span>
+                <span
+                  class="ml-auto flex items-center gap-1 font-normal text-[var(--color-on-surface-muted)] tabular-nums"
+                  ><app-stroke-icon name="clock" iconClass="h-4 w-4" />{{
+                    t('minutes', { count: duration() })
+                  }}</span
+                >
+              </div>
+              <h1
+                #screenHeading
+                tabindex="-1"
+                class="mt-6 font-display text-2xl font-semibold leading-snug tracking-tight sm:text-3xl"
+              >
+                {{ t(key(lesson(), 'title')) }}
+              </h1>
+              <p class="mt-4 max-w-prose text-base leading-7 text-[var(--color-on-surface-muted)]">
+                {{ t(key(lesson(), 'brief')) }}
+              </p>
+              @if (!isFree()) {
+                <button
+                  type="button"
+                  class="btn-primary mt-6 w-full gap-2 text-sm lg:hidden"
+                  (click)="start()"
+                >
+                  <app-stroke-icon name="mic" iconClass="h-5 w-5" />{{ t('start') }}
+                </button>
+                <div class="mt-6 border-t border-[var(--hairline)] pt-6">
+                  <h2 class="font-display text-base font-semibold">{{ t('goals') }}</h2>
+                  <ol class="mt-4 space-y-3">
+                    @for (index of goalIndices; track index) {
+                      <li class="flex items-start gap-3 text-base leading-6">
+                        <span
+                          class="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-[var(--color-brand-50)] text-xs font-semibold text-[var(--color-brand-700)] tabular-nums"
+                          >{{ index + 1 }}</span
+                        ><span>{{ t(key(lesson(), 'goal' + index)) }}</span>
+                      </li>
+                    }
+                  </ol>
+                </div>
+              }
+              <div class="mt-6 grid gap-4 border-t border-[var(--hairline)] pt-6 sm:grid-cols-2">
+                <div>
+                  <p class="text-xs text-[var(--color-on-surface-muted)]">{{ t('yourRole') }}</p>
+                  <p class="mt-1 text-sm font-semibold">{{ t(key(lesson(), 'role')) }}</p>
+                </div>
+                <div>
+                  <p class="text-xs text-[var(--color-on-surface-muted)]">{{ t('partner') }}</p>
+                  <p class="mt-1 text-sm font-semibold">{{ t(key(lesson(), 'partner')) }}</p>
+                </div>
+              </div>
+            </article>
+            <section
+              class="setup-action rounded-2xl border border-[var(--hairline-strong)] bg-[var(--color-surface-bright)] p-6"
+            >
+              <h2 class="font-display text-lg font-semibold">{{ t('preparation') }}</h2>
+              <p class="mt-3 text-sm leading-6 text-[var(--color-on-surface-muted)]">
+                {{ t('readyHint') }}
+              </p>
+              @if (isFree()) {
+                <label for="free-preview-topic" class="mt-4 mb-2 block text-sm font-medium">{{
+                  t('freeTopic')
+                }}</label>
+                <input
+                  id="free-preview-topic"
+                  class="field-control text-sm"
+                  maxlength="120"
+                  [placeholder]="t('freePlaceholder')"
+                  [ngModel]="freeTopic()"
+                  (ngModelChange)="freeTopic.set($event)"
+                />
+              }
+              <button
+                type="button"
+                class="btn-primary mt-6 w-full gap-2 text-sm"
+                [class.hidden]="!isFree()"
+                [class.lg:flex]="!isFree()"
+                (click)="start()"
+              >
+                <app-stroke-icon name="mic" iconClass="h-5 w-5" />{{ t('start') }}
+              </button>
+              <button
+                type="button"
+                class="mt-4 flex w-full items-center justify-between gap-2 rounded-lg py-2 text-left text-sm font-medium"
+                [attr.aria-expanded]="settingsOpen()"
+                aria-controls="preview-settings"
+                (click)="settingsOpen.set(!settingsOpen())"
+              >
+                {{ t('settings')
+                }}<app-stroke-icon
+                  name="chevron-down"
+                  [iconClass]="settingsOpen() ? 'h-4 w-4 rotate-180' : 'h-4 w-4'"
+                />
+              </button>
+              @if (settingsOpen()) {
+                <div
+                  id="preview-settings"
+                  class="mt-4 space-y-4 border-t border-[var(--hairline)] pt-4"
+                >
+                  <div>
+                    <label for="preview-duration" class="mb-2 block text-xs font-semibold">{{
+                      t('duration')
+                    }}</label
+                    ><ng-select
+                      labelForId="preview-duration"
+                      appDropdownDefaults
+                      [clearable]="false"
+                      [searchable]="false"
+                      [ngModel]="duration()"
+                      (ngModelChange)="duration.set($event)"
+                    >
+                      @for (value of [5, 10, 15]; track value) {
+                        <ng-option [value]="value">{{ t('minutes', { count: value }) }}</ng-option>
+                      }
+                    </ng-select>
+                  </div>
+                  <div>
+                    <label for="preview-voice" class="mb-2 block text-xs font-semibold">{{
+                      t('voice')
+                    }}</label
+                    ><ng-select
+                      labelForId="preview-voice"
+                      appDropdownDefaults
+                      [clearable]="false"
+                      [searchable]="false"
+                      [ngModel]="voice()"
+                      (ngModelChange)="voice.set($event)"
+                      ><ng-option value="warm">{{ t('voiceWarm') }}</ng-option
+                      ><ng-option value="clear">{{ t('voiceClear') }}</ng-option></ng-select
+                    >
+                  </div>
+                  <div>
+                    <label for="preview-feedback" class="mb-2 block text-xs font-semibold">{{
+                      t('feedbackTiming')
+                    }}</label
+                    ><ng-select
+                      labelForId="preview-feedback"
+                      appDropdownDefaults
+                      [clearable]="false"
+                      [searchable]="false"
+                      [ngModel]="feedbackTiming()"
+                      (ngModelChange)="feedbackTiming.set($event)"
+                      ><ng-option value="turn">{{ t('feedbackTurn') }}</ng-option
+                      ><ng-option value="end">{{ t('feedbackEnd') }}</ng-option></ng-select
+                    >
+                  </div>
+                </div>
+              }
+            </section>
+            <section
+              class="min-w-0 rounded-2xl border border-[var(--hairline-strong)] bg-[var(--color-surface-bright)] p-6 sm:p-8"
+            >
+              <button
+                type="button"
+                class="flex w-full items-center justify-between gap-3 rounded-lg text-left font-display text-base font-semibold"
+                [attr.aria-expanded]="supportOpen()"
+                aria-controls="preview-support"
+                (click)="supportOpen.set(!supportOpen())"
+              >
+                <span class="flex items-center gap-2"
+                  ><app-stroke-icon
+                    name="book"
+                    iconClass="h-5 w-5 text-[var(--color-brand-600)]"
+                  />{{ t('support') }}</span
+                ><app-stroke-icon
+                  name="chevron-down"
+                  [iconClass]="supportOpen() ? 'h-4 w-4 rotate-180' : 'h-4 w-4'"
+                />
+              </button>
+              @if (supportOpen()) {
+                <div id="preview-support" class="mt-6 space-y-6">
+                  @if (lesson().questions.length) {
+                    <div>
+                      <h3 class="text-sm font-semibold">{{ t('questions') }}</h3>
+                      <ol class="mt-3 space-y-3">
+                        @for (question of lesson().questions; track question) {
+                          <li lang="en" class="text-base leading-7">{{ question }}</li>
+                        }
+                      </ol>
+                    </div>
+                  }
+                  <div>
+                    <h3 class="text-sm font-semibold">{{ t('vocabulary') }}</h3>
+                    <div class="mt-3 flex flex-wrap gap-2">
+                      @for (word of lesson().vocabulary; track word) {
+                        <span
+                          lang="en"
+                          class="rounded-lg bg-[var(--color-surface-muted)] px-3 py-2 text-base"
+                          >{{ word }}</span
+                        >
+                      }
+                    </div>
+                  </div>
+                  <div>
+                    <h3 class="text-sm font-semibold">{{ t('phrases') }}</h3>
+                    <ul class="mt-3 space-y-3">
+                      @for (index of goalIndices; track index) {
+                        <li
+                          lang="en"
+                          class="border-l-2 border-[var(--color-brand-200)] pl-3 text-base leading-7"
+                        >
+                          {{ t(key(lesson(), 'phrase' + index)) }}
+                        </li>
+                      }
+                    </ul>
+                  </div>
+                </div>
+              }
+            </section>
+          </div>
+        </div>
+      }
+
+      @case ('room') {
+        <div class="room-screen">
+          <button
+            type="button"
+            class="mobile-goals btn-secondary mx-4 mt-3 justify-between lg:hidden"
+            (click)="openModal('goals')"
+            aria-haspopup="dialog"
+            [attr.aria-expanded]="modal() === 'goals'"
+          >
+            <span class="flex items-center gap-2"
+              ><app-stroke-icon name="target" iconClass="h-4 w-4 text-[var(--color-brand-600)]" />{{
+                t('goalsAndFeedback')
+              }}</span
+            ><span class="text-xs text-[var(--color-brand-700)] tabular-nums">{{
+              isFree() ? t('free') : done() + '/3'
+            }}</span
+            ><app-stroke-icon name="chevron-right" iconClass="h-4 w-4" />
+          </button>
+          <div class="room-workspace">
+            <section class="conversation-card">
+              <div
+                class="flex shrink-0 items-center gap-3 border-b border-[var(--hairline)] px-4 py-3 sm:px-6 sm:py-4"
+              >
+                <span
+                  class="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[var(--color-brand-50)] text-[var(--color-brand-600)]"
+                  ><app-stroke-icon name="speech" iconClass="h-5 w-5"
+                /></span>
+                <div class="min-w-0">
+                  <h2 class="text-sm font-semibold">{{ t(key(lesson(), 'partner')) }}</h2>
+                  <p class="mt-1 text-xs text-[var(--color-on-surface-muted)]">
+                    {{ t('conversationCount', { count: answers().length }) }}
+                  </p>
+                </div>
+                @if (lesson().kind === 'topic') {
+                  <span
+                    class="ml-auto shrink-0 rounded-lg bg-[var(--color-surface-muted)] px-2 py-1 text-xs tabular-nums"
+                    >{{ t('questionStep', { current: questionIndex(), total: 3 }) }}</span
+                  >
+                }
+              </div>
+              <div
+                #chatBox
+                class="chat-messages"
+                role="log"
+                [attr.aria-label]="t('conversation')"
+                aria-live="polite"
+                aria-relevant="additions"
+              >
+                @for (message of messages(); track message.id) {
+                  <div class="message" [class.learner-message]="message.role === 'learner'">
+                    <p class="mb-2 text-xs text-[var(--color-on-surface-muted)]">
+                      {{ t(message.role === 'learner' ? 'you' : 'ai') }}
+                      @if (message.input) {
+                        <span>
+                          · {{ t(message.input === 'voice' ? 'voiceAnswer' : 'textAnswer') }}</span
+                        >
+                      }
+                    </p>
+                    <p lang="en" class="message-bubble text-base leading-7 sm:text-lg">
+                      {{ message.text }}
+                    </p>
+                  </div>
+                }
+              </div>
+              <div class="composer">
+                @if (complete()) {
+                  <div class="flex flex-wrap items-center justify-center gap-3">
+                    <span
+                      class="flex items-center gap-2 text-sm font-medium text-[var(--color-success-700)]"
+                      ><app-stroke-icon name="check" iconClass="h-4 w-4" />{{
+                        t('completed')
+                      }}</span
+                    ><button type="button" class="btn-primary gap-2 text-sm" (click)="finish()">
+                      {{ t('viewResult')
+                      }}<app-stroke-icon name="arrow-right" iconClass="h-4 w-4" />
+                    </button>
+                  </div>
+                } @else {
+                  @if (customAnswer()) {
+                    <p
+                      class="mb-4 text-sm leading-6 text-[var(--color-on-surface-muted)]"
+                      role="status"
+                    >
+                      {{ t('customAnswerNote') }}
+                    </p>
+                  }
+                  @if (hintOpen()) {
+                    <div class="mb-4 rounded-xl bg-[var(--color-brand-50)] p-4">
+                      <p class="text-xs font-semibold text-[var(--color-brand-700)]">
+                        {{ t('hintTitle') }}
+                      </p>
+                      <p lang="en" class="mt-2 text-base leading-7">{{ currentHint() }}</p>
+                    </div>
+                  }
+                  @if (showTyped()) {
+                    <form (ngSubmit)="submitTyped()" class="mb-4">
+                      <label for="preview-answer" class="mb-2 block text-xs font-semibold">{{
+                        t('typedLabel')
+                      }}</label>
+                      <div class="field flex items-end gap-2 p-3">
+                        <textarea
+                          #answerInput
+                          id="preview-answer"
+                          name="answer"
+                          rows="2"
+                          maxlength="500"
+                          class="w-full resize-none border-none bg-transparent text-base leading-6 shadow-none outline-none"
+                          [placeholder]="t('typedPlaceholder')"
+                          [ngModel]="typed()"
+                          (ngModelChange)="typed.set($event)"
+                          (keydown)="typedKeydown($event)"
+                        ></textarea>
+                        <button
+                          type="submit"
+                          class="icon-control shrink-0 text-[var(--color-brand-600)]"
+                          [disabled]="!typed().trim()"
+                          [attr.aria-label]="t('send')"
+                        >
+                          <app-stroke-icon name="arrow-right" iconClass="h-5 w-5" />
+                        </button>
+                      </div>
+                      <p class="mt-2 hidden text-xs text-[var(--color-on-surface-muted)] sm:block">
+                        {{ t('typedHint') }}
+                      </p>
+                    </form>
+                  }
+                  <div class="flex items-center justify-center gap-6">
+                    <button
+                      type="button"
+                      class="icon-control"
+                      (click)="hintOpen.set(!hintOpen())"
+                      [attr.aria-label]="t('hint')"
+                      [attr.aria-pressed]="hintOpen()"
+                    >
+                      <app-stroke-icon name="lightbulb" iconClass="h-5 w-5" />
+                    </button>
+                    <button
+                      #micControl
+                      type="button"
+                      class="mic-control"
+                      [class.is-recording]="recording()"
+                      [disabled]="muted()"
+                      (click)="toggleRecording()"
+                      [attr.aria-label]="t(recording() ? 'sendRecording' : 'record')"
+                      [attr.aria-pressed]="recording()"
+                    >
+                      <app-stroke-icon [name]="recording() ? 'pause' : 'mic'" iconClass="h-7 w-7" />
+                    </button>
+                    <button
+                      type="button"
+                      class="icon-control"
+                      (click)="toggleTyped()"
+                      [attr.aria-label]="t(showTyped() ? 'hideKeyboard' : 'keyboard')"
+                      [attr.aria-pressed]="showTyped()"
+                    >
+                      <app-stroke-icon name="keyboard" iconClass="h-5 w-5" />
+                    </button>
+                  </div>
+                  <p class="mt-3 text-center text-sm font-medium" role="status">
+                    {{ t(recording() ? 'listening' : muted() ? 'mutedPrompt' : 'readyPrompt') }}
+                  </p>
+                  <div class="mt-3 flex items-center justify-center gap-3">
+                    @if (recording()) {
+                      <p class="text-xs text-[var(--color-on-surface-muted)]">
+                        {{ t('listenHint') }}
+                      </p>
+                    }
+                    @if (!recording()) {
+                      <button
+                        type="button"
+                        class="relative inline-flex h-8 items-center gap-2 rounded-lg px-3 text-xs text-[var(--color-on-surface-muted)] before:absolute before:-inset-1 before:content-['']"
+                        (click)="toggleMute()"
+                        [attr.aria-pressed]="muted()"
+                      >
+                        <app-stroke-icon
+                          [name]="muted() ? 'mic' : 'mic-off'"
+                          iconClass="h-4 w-4"
+                        />{{ t(muted() ? 'micOn' : 'micOff') }}
+                      </button>
+                    }
+                  </div>
+                }
+              </div>
+            </section>
+            <aside class="room-aside hidden space-y-4 lg:block">
+              <ng-container *ngTemplateOutlet="goalsPanel" />
+            </aside>
+          </div>
+        </div>
+      }
+
+      @case ('result') {
+        <div class="learner-page space-y-6">
+          <div class="flex flex-wrap items-center gap-2 text-xs">
+            <span
+              class="inline-flex items-center gap-1 rounded-full bg-[var(--color-success-50)] px-3 py-1 font-semibold text-[var(--color-success-700)]"
+              ><app-stroke-icon name="check" iconClass="h-3 w-3" />{{
+                t(resultStopped() ? 'stopped' : 'completed')
+              }}</span
+            ><span class="text-[var(--color-on-surface-muted)]"
+              >{{ t(key(lesson(), 'title')) }} · {{ lesson().level }}</span
+            >
+          </div>
+          <div>
+            <h1
+              #screenHeading
+              tabindex="-1"
+              class="max-w-3xl font-display text-2xl font-semibold leading-snug tracking-tight sm:text-3xl"
+            >
+              {{
+                t(
+                  !answers().length
+                    ? 'noAnswerTitle'
+                    : resultStopped()
+                      ? 'partialTitle'
+                      : 'resultTitle'
+                )
+              }}
+            </h1>
+            <p class="mt-3 max-w-prose text-base leading-7 text-[var(--color-on-surface-muted)]">
+              {{ t(answers().length ? 'resultSubtitle' : 'noAnswerBody') }}
+            </p>
+          </div>
+          @if (answers().length) {
+            <div class="grid grid-cols-2 gap-3 lg:grid-cols-4">
+              <div class="stat-card">
+                <p>{{ t('turns') }}</p>
+                <strong>{{ answers().length }}</strong>
+              </div>
+              <div class="stat-card">
+                <p>{{ t('practiceTime') }}</p>
+                <strong>{{ formatTime(voiceSeconds()) }}</strong>
+              </div>
+              <div class="stat-card">
+                <p>{{ t('targetResult') }}</p>
+                <strong>{{ isFree() ? '—' : done() + '/3' }}</strong>
+              </div>
+              <div class="stat-card">
+                <p>{{ t('correctionCount') }}</p>
+                <strong>{{ correctionPresent() ? 1 : 0 }}</strong>
+              </div>
+            </div>
+            <div class="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+              <section
+                class="rounded-2xl border border-[var(--hairline-strong)] bg-[var(--color-surface-bright)] p-6 sm:p-8"
+              >
+                <h2 class="flex items-center gap-3 font-display text-lg font-semibold">
+                  <span
+                    class="grid h-8 w-8 place-items-center rounded-lg bg-[var(--color-success-50)] text-[var(--color-success-700)]"
+                    ><app-stroke-icon name="check" iconClass="h-5 w-5" /></span
+                  >{{ t('strengths') }}
+                </h2>
+                <ul class="mt-5 space-y-4 text-base leading-7">
+                  @if (done() !== 0) {
+                    <li>{{ t(lesson().id === 'cafe' ? 'strengthPolite' : 'strengthGeneral') }}</li>
+                    @if (complete()) {
+                      <li>
+                        {{ t(lesson().id === 'cafe' ? 'strengthClosing' : 'strengthStarted') }}
+                      </li>
+                    }
+                  } @else {
+                    <li>{{ t('strengthStarted') }}</li>
+                  }
+                </ul>
+              </section>
+              <section
+                class="rounded-2xl border border-[var(--color-brand-200)] bg-[var(--color-brand-50)] p-6 sm:p-8"
+              >
+                <h2 class="flex items-center gap-3 font-display text-lg font-semibold">
+                  <app-stroke-icon
+                    name="lightbulb"
+                    iconClass="h-5 w-5 text-[var(--color-brand-600)]"
+                  />{{ t('nextStep') }}
+                </h2>
+                <p class="mt-5 text-base leading-7">
+                  {{
+                    t(
+                      resultStopped()
+                        ? 'nextStepPartial'
+                        : correctionPresent()
+                          ? 'nextStepCafe'
+                          : 'nextStepGeneral'
+                    )
+                  }}
+                </p>
+              </section>
+            </div>
+            @if (correctionPresent()) {
+              <section
+                class="rounded-2xl border border-[var(--hairline-strong)] bg-[var(--color-surface-bright)] p-6 sm:p-8"
+              >
+                <h2 class="font-display text-lg font-semibold">{{ t('correctionLabel') }}</h2>
+                <div class="mt-5 flex flex-wrap items-center gap-3 text-base leading-7" lang="en">
+                  <del class="text-[var(--color-danger-600)]">How much it is?</del
+                  ><app-stroke-icon
+                    name="arrow-right"
+                    iconClass="h-4 w-4 text-[var(--color-on-surface-muted)]"
+                  /><strong class="font-semibold text-[var(--color-success-700)]"
+                    >How much is it?</strong
+                  >
+                </div>
+                <p class="mt-3 text-sm leading-6 text-[var(--color-on-surface-muted)]">
+                  {{ t('correctionDetail') }}
+                </p>
+              </section>
+            }
+            @if (!isFree()) {
+              <section
+                class="rounded-2xl border border-[var(--hairline-strong)] bg-[var(--color-surface-bright)] p-6 sm:p-8"
+              >
+                <h2 class="font-display text-lg font-semibold">{{ t('outcome') }}</h2>
+                <ul class="mt-5 divide-y divide-[var(--hairline)]">
+                  @for (index of goalIndices; track index) {
+                    <li
+                      class="flex flex-wrap items-center justify-between gap-3 py-4 first:pt-0 last:pb-0"
+                    >
+                      <span class="flex min-w-0 flex-1 items-center gap-3 text-base"
+                        ><app-stroke-icon
+                          [name]="assessedSteps().includes(index) ? 'check' : 'target'"
+                          [iconClass]="
+                            assessedSteps().includes(index)
+                              ? 'h-5 w-5 shrink-0 text-[var(--color-success-700)]'
+                              : 'h-5 w-5 shrink-0 text-[var(--color-on-surface-muted)]'
+                          "
+                        />{{ t(key(lesson(), 'goal' + index)) }}</span
+                      ><span
+                        class="text-xs font-medium"
+                        [class.text-[var(--color-success-700)]]="assessedSteps().includes(index)"
+                        [class.text-[var(--color-on-surface-muted)]]="
+                          !assessedSteps().includes(index)
+                        "
+                        >{{ t(assessedSteps().includes(index) ? 'achieved' : 'upcoming') }}</span
+                      >
+                    </li>
+                  }
+                </ul>
+              </section>
+            }
+            <p class="max-w-prose text-xs leading-5 text-[var(--color-on-surface-muted)]">
+              {{ t('assessmentNote') }}
+            </p>
+          }
+          <div class="flex flex-wrap items-center gap-3 pb-4">
+            <button type="button" class="btn-primary gap-2 text-sm" (click)="start()">
+              <app-stroke-icon name="refresh" iconClass="h-4 w-4" />{{ t('practiceAgain') }}
+            </button>
+            @if (answers().length) {
+              <button
+                type="button"
+                class="btn-secondary"
+                (click)="openModal('conversation')"
+                aria-haspopup="dialog"
+              >
+                {{ t('viewConversation') }}
+              </button>
+            }
+            <button type="button" class="btn-secondary" (click)="navigate('library')">
+              {{ t('anotherLesson') }}
+            </button>
+          </div>
+        </div>
+      }
+
+      @case ('history') {
+        <div class="learner-page space-y-6">
+          <div>
+            <h1
+              #screenHeading
+              tabindex="-1"
+              class="font-display text-2xl font-semibold tracking-tight sm:text-3xl"
+            >
+              {{ t('history') }}
+            </h1>
+            <p class="mt-2 text-base leading-7 text-[var(--color-on-surface-muted)]">
+              {{ t('historySubtitle') }}
+            </p>
+          </div>
+          <div
+            class="flex flex-wrap items-center gap-x-6 gap-y-2 text-sm text-[var(--color-on-surface-muted)] tabular-nums"
+          >
+            <span>{{ t('historyTotal', { count: history().length }) }}</span
+            ><span class="flex items-center gap-2"
+              ><app-stroke-icon name="clock" iconClass="h-4 w-4" />{{
+                t('historyMinutes', { count: totalMinutes() })
+              }}</span
+            >
+          </div>
+          <div class="max-w-xs">
+            <label for="history-preview-filter" class="mb-2 block text-xs font-semibold">{{
+              t('historyFilter')
+            }}</label
+            ><ng-select
+              labelForId="history-preview-filter"
+              appDropdownDefaults
+              [clearable]="false"
+              [searchable]="false"
+              [ngModel]="historyFilter()"
+              (ngModelChange)="changeHistoryFilter($event)"
+              ><ng-option value="all">{{ t('allSessions') }}</ng-option
+              ><ng-option value="completed">{{ t('completedSessions') }}</ng-option
+              ><ng-option value="stopped">{{ t('stoppedSessions') }}</ng-option></ng-select
+            >
+          </div>
+          @if (historyRows().length) {
+            <ul
+              class="overflow-hidden rounded-2xl border border-[var(--hairline-strong)] bg-[var(--color-surface-bright)] divide-y divide-[var(--hairline)]"
+            >
+              @for (item of historyRows(); track item.id) {
+                <li class="history-row">
+                  <div class="flex min-w-0 items-start gap-4">
+                    <span
+                      class="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-[var(--color-brand-50)] text-[var(--color-brand-600)]"
+                      ><app-stroke-icon [name]="lookup(item.lessonId).icon" iconClass="h-5 w-5"
+                    /></span>
+                    <div class="min-w-0 flex-1">
+                      <button
+                        type="button"
+                        class="rounded text-left font-display text-base font-semibold leading-6 hover:text-[var(--color-brand-600)]"
+                        (click)="openHistory(item)"
+                      >
+                        {{ t(key(lookup(item.lessonId), 'title')) }}
+                      </button>
+                      <p class="mt-1 text-xs text-[var(--color-on-surface-muted)] tabular-nums">
+                        {{ dateLabel(item) }} · {{ item.time }}
+                      </p>
+                      <div
+                        class="mt-3 flex flex-wrap gap-x-3 gap-y-2 text-xs text-[var(--color-on-surface-muted)]"
+                      >
+                        <span class="font-semibold tabular-nums">{{
+                          lookup(item.lessonId).level
+                        }}</span
+                        ><span>{{ t(lookup(item.lessonId).kind) }}</span
+                        ><span class="tabular-nums">{{
+                          t('actualDuration', { time: formatTime(item.seconds) })
+                        }}</span
+                        ><span class="tabular-nums">{{
+                          lookup(item.lessonId).kind === 'free'
+                            ? t('free')
+                            : t('historyGoals', { done: item.steps, total: 3 })
+                        }}</span>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="history-actions">
+                    <span
+                      class="history-status rounded-full px-3 py-1 text-xs font-medium"
+                      [class.bg-[var(--color-success-50)]]="!item.stopped"
+                      [class.text-[var(--color-success-700)]]="!item.stopped"
+                      [class.bg-[var(--color-surface-muted)]]="item.stopped"
+                      [class.text-[var(--color-on-surface-muted)]]="item.stopped"
+                      >{{ t(item.stopped ? 'stopped' : 'completed') }}</span
+                    >
+                    <div class="flex flex-wrap items-center gap-3">
+                      <button
+                        type="button"
+                        class="btn-secondary btn-secondary-compact"
+                        (click)="openHistory(item)"
+                      >
+                        {{ t('viewResult') }}
+                      </button>
+                      <button
+                        type="button"
+                        class="btn-secondary btn-secondary-compact"
+                        (click)="openHistory(item, true)"
+                      >
+                        {{ t('viewConversation') }}
+                      </button>
+                      <button
+                        type="button"
+                        class="icon-control h-8 w-8 text-[var(--color-on-surface-muted)]"
+                        (click)="requestDelete(item)"
+                        [attr.aria-label]="
+                          t('delete') + ': ' + t(key(lookup(item.lessonId), 'title'))
+                        "
+                      >
+                        <app-stroke-icon name="delete" iconClass="h-4 w-4" />
+                      </button>
+                    </div>
+                  </div>
+                </li>
+              }
+            </ul>
+            @if (historyPages() !== 1) {
+              <nav
+                class="flex items-center justify-between gap-3"
+                [attr.aria-label]="t('pagination')"
+              >
+                <button
+                  type="button"
+                  class="btn-secondary btn-secondary-compact"
+                  [disabled]="historyPage() === 0"
+                  (click)="historyPage.set(historyPage() - 1)"
+                >
+                  {{ t('previousPage') }}</button
+                ><span class="text-xs tabular-nums">{{
+                  t('page', { current: historyPage() + 1, total: historyPages() })
+                }}</span
+                ><button
+                  type="button"
+                  class="btn-secondary btn-secondary-compact"
+                  [disabled]="historyPage() + 1 >= historyPages()"
+                  (click)="historyPage.set(historyPage() + 1)"
+                >
+                  {{ t('nextPage') }}
+                </button>
+              </nav>
+            }
+          } @else {
+            <section
+              class="rounded-2xl border border-[var(--hairline)] bg-[var(--color-surface-bright)] px-6 py-12 text-center"
+            >
+              <app-stroke-icon
+                name="speech"
+                iconClass="mx-auto h-7 w-7 text-[var(--color-brand-600)]"
+              />
+              <h2 class="mt-4 font-display text-lg font-semibold">{{ t('noHistory') }}</h2>
+              <p class="mt-3 text-sm text-[var(--color-on-surface-muted)]">
+                {{ t('noHistoryBody') }}
+              </p>
+              <button type="button" class="btn-primary mt-6 text-sm" (click)="navigate('library')">
+                {{ t('anotherLesson') }}
+              </button>
+            </section>
+          }
+        </div>
+      }
+    }
+  </main>
+
+  <ng-template #goalsPanel>
+    <section
+      class="rounded-2xl border border-[var(--hairline-strong)] bg-[var(--color-surface-bright)] p-5 sm:p-6"
+    >
+      <h2 class="font-display text-base font-semibold">{{ t('goals') }}</h2>
+      @if (!isFree()) {
+        <p class="mt-2 text-xs text-[var(--color-on-surface-muted)] tabular-nums">
+          {{ t('progress', { done: done(), total: 3 }) }}
+        </p>
+        <div
+          class="mt-3 h-2 overflow-hidden rounded-full bg-[var(--color-surface-muted)]"
+          role="progressbar"
+          [attr.aria-valuenow]="done()"
+          aria-valuemin="0"
+          aria-valuemax="3"
+          [attr.aria-label]="t('goals')"
+        >
+          <div
+            class="h-full rounded-full bg-[var(--color-brand-500)]"
+            [style.width.%]="(done() / 3) * 100"
+          ></div>
+        </div>
+        <ol class="mt-5 space-y-4">
+          @for (index of goalIndices; track index) {
+            <li class="flex items-start gap-3">
+              <span
+                class="grid h-6 w-6 shrink-0 place-items-center rounded-full"
+                [class.bg-[var(--color-success-50)]]="assessedSteps().includes(index)"
+                [class.text-[var(--color-success-700)]]="assessedSteps().includes(index)"
+                [class.bg-[var(--color-surface-muted)]]="!assessedSteps().includes(index)"
+              >
+                @if (assessedSteps().includes(index)) {
+                  <app-stroke-icon name="check" iconClass="h-4 w-4" />
+                } @else {
+                  <span class="text-xs tabular-nums">{{ index + 1 }}</span>
+                }
+              </span>
+              <div>
+                <p class="text-sm leading-6" [class.font-semibold]="index === step()">
+                  {{ t(key(lesson(), 'goal' + index)) }}
+                </p>
+                @if (assessedSteps().includes(index)) {
+                  <p class="mt-1 text-xs text-[var(--color-success-700)]">{{ t('achieved') }}</p>
+                }
+              </div>
+            </li>
+          }
+        </ol>
+      } @else {
+        <p class="mt-3 text-sm leading-6 text-[var(--color-on-surface-muted)]">
+          {{ t('freeGoalNote') }}
+        </p>
+      }
+    </section>
+    <section
+      class="rounded-2xl border border-[var(--hairline-strong)] bg-[var(--color-surface-bright)] p-5 sm:p-6"
+    >
+      <h2 class="font-display text-base font-semibold">{{ t('feedback') }}</h2>
+      @if (feedbackTiming() === 'end' && !complete()) {
+        <p class="mt-3 text-sm leading-6 text-[var(--color-on-surface-muted)]">
+          {{ t('feedbackDeferred') }}
+        </p>
+      } @else if (customAnswer()) {
+        <p class="mt-3 text-sm leading-6 text-[var(--color-on-surface-muted)]">
+          {{ t('customAnswerNote') }}
+        </p>
+      } @else if (!step() || !lastAssessed()) {
+        <p class="mt-3 text-sm leading-6 text-[var(--color-on-surface-muted)]">
+          {{ t('feedbackWaiting') }}
+        </p>
+      } @else if (correctionPresent()) {
+        <p class="mt-3 text-sm leading-6">{{ t('feedbackCorrection') }}</p>
+        <p lang="en" class="mt-3 text-base leading-7">
+          <del class="text-[var(--color-danger-600)]">How much it is?</del><br /><strong
+            class="font-semibold text-[var(--color-success-700)]"
+            >How much is it?</strong
+          >
+        </p>
+      } @else {
+        <p class="mt-3 text-sm leading-6">
+          {{ t(lesson().id === 'cafe' ? 'feedbackGoal' : 'feedbackGood') }}
+        </p>
+      }
+    </section>
+    <section
+      class="rounded-2xl border border-[var(--hairline-strong)] bg-[var(--color-surface-bright)] p-5 sm:p-6"
+    >
+      <h2 class="flex items-center gap-2 font-display text-base font-semibold">
+        <app-stroke-icon name="book" iconClass="h-4 w-4 text-[var(--color-brand-600)]" />{{
+          t('vocabulary')
+        }}
+      </h2>
+      <div class="mt-4 flex flex-wrap gap-2">
+        @for (word of lesson().vocabulary; track word) {
+          <span lang="en" class="rounded-lg bg-[var(--color-surface-muted)] px-2 py-1 text-base">{{
+            word
+          }}</span>
+        }
+      </div>
+    </section>
+  </ng-template>
+
+  @if (modal(); as activeModal) {
+    <div class="modal-backdrop" (click)="backdrop($event)">
+      <section
+        class="preview-dialog"
+        [class.goals-dialog]="activeModal === 'goals'"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="speaking-dialog-title"
+        cdkTrapFocus
+        [cdkTrapFocusAutoCapture]="true"
+      >
+        <header
+          class="flex shrink-0 items-center justify-between gap-4 border-b border-[var(--hairline)] p-4 sm:px-6"
+        >
+          <h2 id="speaking-dialog-title" class="font-display text-lg font-semibold">
+            {{
+              t(
+                activeModal === 'goals'
+                  ? 'goalsAndFeedback'
+                  : activeModal === 'finish'
+                    ? 'finishTitle'
+                    : activeModal === 'delete'
+                      ? 'deleteTitle'
+                      : 'conversation'
+              )
+            }}
+          </h2>
+          <button
+            type="button"
+            class="icon-control shrink-0"
+            cdkFocusInitial
+            (click)="closeModal()"
+            [attr.aria-label]="t('close')"
+          >
+            <app-stroke-icon name="x" iconClass="h-5 w-5" />
+          </button>
+        </header>
+        <div class="dialog-content space-y-4 p-4 sm:p-6">
+          @if (activeModal === 'goals') {
+            <ng-container *ngTemplateOutlet="goalsPanel" />
+          } @else if (activeModal === 'finish') {
+            <p
+              id="finish-description"
+              class="text-base leading-7 text-[var(--color-on-surface-muted)]"
+            >
+              {{ t('finishBody', { count: answers().length }) }}
+            </p>
+            <div class="flex flex-wrap justify-end gap-3 pt-4">
+              <button type="button" class="btn-secondary" (click)="closeModal()">
+                {{ t('keepPracticing') }}</button
+              ><button type="button" class="btn-primary text-sm" (click)="finish()">
+                {{ t('viewResult') }}
+              </button>
+            </div>
+          } @else if (activeModal === 'delete') {
+            <p class="text-base leading-7 text-[var(--color-on-surface-muted)]">
+              {{ t('deleteBody') }}
+            </p>
+            <div class="flex flex-wrap justify-end gap-3 pt-4">
+              <button type="button" class="btn-secondary" (click)="closeModal()">
+                {{ t('cancel') }}</button
+              ><button
+                type="button"
+                class="btn-secondary btn-secondary-danger"
+                (click)="removeHistory()"
+              >
+                {{ t('confirmDelete') }}
+              </button>
+            </div>
+          } @else {
+            @for (message of messages(); track message.id) {
+              <div class="message" [class.learner-message]="message.role === 'learner'">
+                <p class="mb-2 text-xs text-[var(--color-on-surface-muted)]">
+                  {{ t(message.role === 'learner' ? 'you' : 'ai') }}
+                </p>
+                <p lang="en" class="message-bubble text-base leading-7">{{ message.text }}</p>
+              </div>
+            }
+          }
+        </div>
+      </section>
+    </div>
+  }
+</div>

@@ -47,6 +47,12 @@ const NAV_ITEMS: readonly NavItem[] = [
       links: [
         { route: `/admin/${module}/lessons`, key: `adminModules.${module}.lessons` },
         { route: `/admin/${module}/categories`, key: `adminModules.${module}.categories` },
+        ...(module === 'dictation'
+          ? [{ route: '/admin/dictation/settings', key: 'adminModules.dictation.settings' }]
+          : []),
+        ...(module === 'shadowing'
+          ? [{ route: '/admin/shadowing/settings', key: 'adminModules.shadowing.settings' }]
+          : []),
         ...(module === 'speaking'
           ? [
               { route: '/admin/speaking/statistics', key: 'adminSpeaking.statistics' },
@@ -56,7 +62,6 @@ const NAV_ITEMS: readonly NavItem[] = [
       ],
     }),
   ),
-  { icon: 'layers', labelKey: 'adminModules.legacySeries', route: '/admin/categories' },
 ];
 
 @Component({

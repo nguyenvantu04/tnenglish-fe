@@ -8,6 +8,8 @@ import {
   signal,
 } from '@angular/core';
 import { Title } from '@angular/platform-browser';
+import { ClassificationApi, ClassificationMetadata } from '../../../../core/services/classification.api';
+import { ContentGoalBadges } from '../../../../shared/components/content-goal-badges/content-goal-badges';
 import {
   ContentTopicFilter,
   parseTopicId,
@@ -34,6 +36,7 @@ import { PaginationComponent } from '../../../../shared/components/pagination/pa
   standalone: true,
   imports: [
     StrokeIcon,
+    ContentGoalBadges,
     CommonModule,
     HomeSidebarComponent,
     TranslocoDirective,
@@ -48,6 +51,11 @@ import { PaginationComponent } from '../../../../shared/components/pagination/pa
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ShadowingListPageComponent {
+  private readonly classificationApi = inject(ClassificationApi);
+  readonly classification = signal<ClassificationMetadata | null>(null);
+  goalCodes(id: number): string[] {
+    return this.classification()?.assignments.find(item => item.contentId === String(id))?.goalCodes ?? [];
+  }
   private readonly dictationService = inject(ShadowingService);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
@@ -80,6 +88,10 @@ export class ShadowingListPageComponent {
   }
 
   constructor() {
+    this.classificationApi.metadata('shadowing').pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: metadata => this.classification.set(metadata),
+      error: () => this.classification.set(null),
+    });
     this.transloco.langChanges$
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe((lang) => this.currentLang.set(lang));

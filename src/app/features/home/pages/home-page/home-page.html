@@ -297,7 +297,7 @@
                       }
                       <div class="p-4">
                         <p class="text-xs text-[var(--color-on-surface-muted)]">
-                          {{ collection.level ?? t('learningHome.allLevels') }}
+                          {{ isCefrLevel(collection.level) ? 'CEFR ' + collection.level : t(contentLevelLabelKey(collection.level)) }}
                         </p>
                         <h3 class="mt-2 line-clamp-2 font-semibold leading-6">
                           {{ collection.name }}

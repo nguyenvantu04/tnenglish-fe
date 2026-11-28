@@ -6,8 +6,13 @@
     </div>
   }
   @if (attempt()?.status === 'COMPLETED') {
-    <h2>{{ t('shadowing.practice.sectionResult') }}</h2>
     <div class="result-header">
+      <div>
+        <h2>{{ t('shadowing.flow.scoreTone.' + scoreTone()) }}</h2>
+        <p class="score-caption">
+          {{ t(isAzure() ? 'shadowing.score.accuracy' : 'shadowing.flow.wordMatch') }}
+        </p>
+      </div>
       <div
         class="result-score"
         [class.score-good]="scoreTone() === 'good'"
@@ -16,16 +21,7 @@
       >
         {{ displayScore() }}<span>/100</span>
       </div>
-      <div>
-        <p class="score-caption">
-          {{ t(isAzure() ? 'shadowing.score.accuracy' : 'shadowing.flow.wordMatch') }}
-        </p>
-        <span class="score-assessment">{{ t('shadowing.flow.scoreTone.' + scoreTone()) }}</span>
-      </div>
     </div>
-    <p class="score-limit">
-      {{ t(isAzure() ? 'shadowing.engine.azureHelp' : 'shadowing.flow.wordMatchLimit') }}
-    </p>
     @if (isAzure() && metrics().length) {
       <dl class="metrics">
         @for (metric of metrics(); track metric.key) {
@@ -50,83 +46,96 @@
         }}
       </p>
     }
-    @if (hasWordFeedback()) {
-      <div class="word-legend">
-        <span
-          ><app-stroke-icon name="check" iconClass="h-4 w-4" />{{
-            t('shadowing.flow.wordsMatched', { count: correctCount() })
-          }}</span
-        >
-        <span
-          ><app-stroke-icon name="headphones" iconClass="h-4 w-4" />{{
-            t('shadowing.flow.wordsToReview', { count: weakReferenceWords().length })
-          }}</span
-        >
-      </div>
-    }
     <div class="word-feedback" lang="en">
       @for (word of gradedWords(); track $index) {
         <span
           [class.word-correct]="word.status === 'correct'"
-          [class.word-missed]="word.status !== 'correct' && word.status !== 'unknown'"
+          [class.word-missing]="word.status === 'missing'"
+          [class.word-partial]="word.status === 'partial'"
+          [class.word-substituted]="word.status === 'substituted'"
           [attr.aria-label]="
             t(
               word.status === 'correct'
                 ? 'shadowing.flow.wordCorrect'
-                : word.status === 'unknown'
-                  ? 'shadowing.flow.wordUnknown'
-                  : 'shadowing.flow.wordReview',
+                : word.status === 'missing'
+                  ? 'shadowingPractice.wordMissing'
+                  : word.status === 'partial'
+                    ? 'shadowingPractice.wordPartial'
+                    : word.status === 'substituted'
+                      ? 'shadowingPractice.wordSubstituted'
+                      : 'shadowing.flow.wordUnknown',
               { word: word.word }
             )
           "
-          >{{ word.word }}</span
         >
+          {{ word.word }}
+          @if (word.status !== 'correct' && word.status !== 'unknown') {
+            <app-stroke-icon name="headphones" iconClass="h-3 w-3" />
+          }
+        </span>
       }
     </div>
+    @if (hasWordFeedback()) {
+      <p class="match-summary">
+        <app-stroke-icon name="check" iconClass="h-4 w-4" />{{
+          t('shadowingPractice.matchCount', {
+            matched: correctCount(),
+            total: gradedWords().length,
+          })
+        }}
+      </p>
+    } @else {
+      <p class="score-limit mt-3">{{ t('shadowingPractice.noWordFeedback') }}</p>
+    }
     @if (weakReferenceWords().length || extraWords().length) {
       <div class="feedback-note">
-        <div>
-          <h3>{{ t('shadowing.flow.nextPracticeStep') }}</h3>
-          @if (weakReferenceWords().length) {
-            <p>
-              {{
-                t('shadowing.flow.focusWords', {
-                  words: weakReferenceWords().slice(0, 5).join(', '),
-                })
-              }}
-            </p>
-          }
-          <p>{{ t(isAzure() ? 'shadowing.flow.azureAdvice' : 'shadowing.flow.matchAdvice') }}</p>
-        </div>
+        @if (weakReferenceWords().length) {
+          <h3>
+            {{
+              t('shadowing.flow.focusWords', { words: weakReferenceWords().slice(0, 5).join(', ') })
+            }}
+          </h3>
+          <p>{{ t(isAzure() ? 'shadowingPractice.azureTip' : 'shadowingPractice.matchTip') }}</p>
+        } @else {
+          <p>{{ t('shadowingPractice.extraTip') }}</p>
+        }
+        @if (extraWords().length) {
+          <p>{{ t('shadowing.flow.extraWords') }}</p>
+          <div class="extra-words" lang="en">
+            @for (word of extraWords(); track $index) {
+              <span [attr.aria-label]="t('shadowingPractice.wordExtra', { word: word.word })">{{
+                word.word
+              }}</span>
+            }
+          </div>
+        }
         <button
           type="button"
-          class="replay-sample"
+          class="btn-secondary btn-secondary-compact mt-3"
           [disabled]="replayDisabled()"
           (click)="replayRequested.emit()"
         >
-          <app-stroke-icon name="headphones" iconClass="h-4 w-4" />{{
-            t('shadowing.flow.replaySample')
-          }}
+          <app-stroke-icon name="headphones" iconClass="h-4 w-4" />{{ t('shadowing.flow.replay') }}
         </button>
       </div>
     }
-    @if (extraWords().length) {
-      <p class="extra-words">
-        {{ t('shadowing.flow.extraWords') }} <span lang="en">{{ extraText() }}</span>
-      </p>
-    }
-    @if (spokenText()) {
-      <div class="spoken">
-        <h3>{{ t('shadowing.flow.recognizedTranscript') }}</h3>
-        <p lang="en">{{ spokenText() }}</p>
-        @if (!isAzure()) {
-          <p class="recognition-caveat">{{ t('shadowing.flow.recognitionCaveat') }}</p>
-        }
-      </div>
-    }
-    @if (weakWords().length) {
-      <details class="phonemes">
-        <summary>{{ t('shadowing.score.phoneme') }}</summary>
+    <details class="result-details">
+      <summary>
+        {{
+          t(isAzure() ? 'shadowingPractice.assessmentDetails' : 'shadowingPractice.resultDetails')
+        }}
+      </summary>
+      @if (spokenText()) {
+        <div class="spoken">
+          <h3>{{ t('shadowing.flow.recognizedTranscript') }}</h3>
+          <p lang="en">{{ spokenText() }}</p>
+        </div>
+      }
+      @if (!isAzure()) {
+        <p class="recognition-caveat">{{ t('shadowing.flow.recognitionCaveat') }}</p>
+      }
+      @if (weakWords().length) {
+        <h3 class="phoneme-title">{{ t('shadowing.score.phoneme') }}</h3>
         <div class="phonemes-body">
           @for (word of weakWords(); track $index) {
             <div class="phoneme-row">
@@ -135,8 +144,8 @@
                 <span
                   class="phoneme-chip"
                   [class.phoneme-weak]="phoneme.accuracyScore != null && phoneme.accuracyScore < 60"
-                  >{{ phoneme.phoneme }}
-                  <span>{{
+                  ><span class="font-ipa">{{ phoneme.phoneme }}</span
+                  ><span>{{
                     phoneme.accuracyScore == null ? '—' : phoneme.accuracyScore.toFixed(0)
                   }}</span></span
                 >
@@ -144,11 +153,14 @@
             </div>
           }
         </div>
-      </details>
-    }
-    <p class="engine-used">
-      {{ t('shadowing.engine.used') }}
-      {{ t(isAzure() ? 'shadowing.engine.azure' : 'shadowing.engine.whisper') }}
+      }
+      <p class="engine-used">
+        {{ t('shadowing.engine.used') }}
+        {{ t(isAzure() ? 'shadowing.engine.azure' : 'shadowing.engine.whisper') }}
+      </p>
+    </details>
+    <p class="score-limit">
+      {{ t(isAzure() ? 'shadowing.engine.azureHelp' : 'shadowing.flow.wordMatchLimit') }}
     </p>
   }
 </div>

@@ -1,403 +1,100 @@
-<div class="shadowing-prototype" *transloco="let t; prefix: 'shadowingPreview'">
-  <app-home-sidebar
-    [mobileOpen]="drawerOpen()"
-    (closeMobile)="drawerOpen.set(false)"
-    [attr.inert]="listOpen() ? '' : null"
-  />
+<div class="shadowing-preview" *transloco="let t; prefix: 'shadowingPreview'">
+  @if (!focusMode()) {
+    <app-home-sidebar
+      [mobileOpen]="drawerOpen()"
+      (closeMobile)="drawerOpen.set(false)"
+      [attr.inert]="listOpen() ? '' : null"
+    />
+  }
 
-  <main class="preview-main">
-    <div class="preview-notice" [attr.inert]="listOpen() ? '' : null">
-      <div class="preview-notice-copy">
-        <span class="preview-label">{{ t('preview') }}</span>
-        <span class="preview-disclaimer">{{ t('disclaimer') }}</span>
-      </div>
-      <div class="state-picker" role="group" [attr.aria-label]="t('stateLabel')">
-        <button
-          type="button"
-          [attr.aria-pressed]="demoMode() === 'practice'"
-          (click)="showStage('ready')"
-        >
-          {{ t('practice') }}
-        </button>
-        <button
-          type="button"
-          [attr.aria-pressed]="demoMode() === 'recorded'"
-          (click)="showStage('recorded')"
-        >
-          {{ t('recorded') }}
-        </button>
-        <button
-          type="button"
-          [attr.aria-pressed]="demoMode() === 'result'"
-          (click)="showStage('result')"
-        >
-          {{ t('result') }}
-        </button>
-      </div>
-    </div>
-
-    <header class="lesson-header" [attr.inert]="listOpen() ? '' : null">
-      <div class="lesson-heading">
-        <button
-          type="button"
-          class="compact-button mobile-nav"
-          (click)="drawerOpen.set(true)"
-          [attr.aria-label]="t('sidebarOpen')"
-          [attr.aria-expanded]="drawerOpen()"
-        >
-          <app-stroke-icon name="menu" iconClass="h-5 w-5" />
-        </button>
-        <a
-          class="compact-button back-link"
-          routerLink="/home/shadowing"
-          [attr.aria-label]="t('back')"
-        >
-          <app-stroke-icon name="arrow-left" iconClass="h-5 w-5" />
-        </a>
-        <div>
-          <div class="lesson-breadcrumb">{{ t('back') }}</div>
-          <h1>{{ t('lesson') }}</h1>
-          <p class="lesson-meta">{{ t('lessonMeta') }}</p>
-        </div>
-      </div>
-      <button
-        type="button"
-        class="video-toggle"
-        [attr.aria-label]="t(videoOpen() ? 'hideVideo' : 'showVideo')"
-        [attr.aria-expanded]="videoOpen()"
-        aria-controls="source-video"
-        (click)="videoOpen.set(!videoOpen())"
-      >
-        <app-stroke-icon name="play" iconClass="h-4 w-4" />
-        <span>{{ t(videoOpen() ? 'hideVideo' : 'showVideo') }}</span>
-      </button>
-    </header>
-
-    <div class="practice-layout">
-      <div class="practice-column" [attr.inert]="listOpen() ? '' : null">
-        @if (videoOpen()) {
-          <figure class="source-video" id="source-video">
-            <img
-              src="http://localhost:8080/uploads/dictation/44/thumbnail.jpg"
-              [alt]="t('videoAlt')"
-            />
-            <figcaption>{{ t('videoPlaceholder') }} · {{ t('source') }}</figcaption>
-          </figure>
-        }
-
-        <section
-          class="practice-sheet"
-          [attr.aria-label]="t('sentence', { current: index() + 1, total: sentences.length })"
-        >
-          <div class="sheet-topline">
-            <div class="sentence-position">
-              <span>{{ t('sentence', { current: index() + 1, total: sentences.length }) }}</span>
-              <span class="word-count">{{ t('words', { count: words().length }) }}</span>
-            </div>
+  <main class="min-w-0 flex-1" [attr.inert]="listOpen() || drawerOpen() ? '' : null">
+    <div class="learner-page preview-page">
+      <header class="lesson-header">
+        <div class="flex min-w-0 flex-1 items-center gap-3">
+          @if (!focusMode()) {
             <button
               type="button"
-              class="transcript-toggle"
-              [attr.aria-pressed]="transcript()"
-              (click)="transcript.set(!transcript())"
-              [attr.aria-label]="t(transcript() ? 'hideText' : 'showText')"
+              class="icon-button mobile-nav"
+              (click)="drawerOpen.set(true)"
+              [attr.aria-label]="t('sidebarOpen')"
+              [attr.aria-expanded]="drawerOpen()"
             >
-              <app-stroke-icon [name]="transcript() ? 'eye' : 'eye-off'" iconClass="h-4 w-4" />
-              <span>{{ t(transcript() ? 'hideText' : 'showText') }}</span>
+              <app-stroke-icon name="menu" iconClass="h-5 w-5" />
             </button>
-          </div>
-
-          <ol class="learning-steps" [attr.aria-label]="t('practice')">
-            <li
-              [class.step-active]="stage() === 'ready'"
-              [attr.aria-current]="stage() === 'ready' ? 'step' : null"
-            >
-              <span>1</span>{{ t('listen') }}
-            </li>
-            <li
-              [class.step-active]="stage() === 'recording' || stage() === 'recorded'"
-              [attr.aria-current]="
-                stage() === 'recording' || stage() === 'recorded' ? 'step' : null
-              "
-            >
-              <span>2</span>{{ t('speak') }}
-            </li>
-            <li
-              [class.step-active]="stage() === 'result' || stage() === 'processing'"
-              [attr.aria-current]="stage() === 'result' ? 'step' : null"
-            >
-              <span>3</span>{{ t('compare') }}
-            </li>
-          </ol>
-
-          <div class="sentence-content">
-            @if (transcript()) {
-              <p class="sentence-text" lang="en">{{ sentence().text }}</p>
-              @if (meaning()) {
-                <p class="sentence-meaning" lang="vi">{{ sentence().meaning }}</p>
-              }
-              <button
-                type="button"
-                class="meaning-toggle"
-                [attr.aria-expanded]="meaning()"
-                (click)="meaning.set(!meaning())"
-              >
-                {{ t(meaning() ? 'hideMeaning' : 'showMeaning') }}
-                <app-stroke-icon
-                  [name]="meaning() ? 'chevron-left' : 'chevron-down'"
-                  iconClass="h-3 w-3"
-                />
-              </button>
-            } @else {
-              <p class="hidden-transcript">
-                <app-stroke-icon name="headphones" iconClass="h-6 w-6" />{{ t('hidden') }}
-              </p>
-            }
-          </div>
-
-          <!-- Deliberately no fabricated waveform. Time and position carry real meaning. -->
-          <div class="sample-player">
-            <div class="player-label-row">
-              <span>{{ t('sampleVoice') }}</span
-              ><span class="player-time"
-                >{{ formatTime(elapsed()) }}
-                <span>/ {{ formatTime(sentence().seconds) }}</span></span
-              >
-            </div>
-            <div class="sample-player-row">
-              <button
-                type="button"
-                class="sample-play"
-                (click)="togglePlayback()"
-                [disabled]="stage() === 'recording' || stage() === 'processing'"
-                [attr.aria-label]="t(playing() ? 'pause' : 'play')"
-              >
-                <app-stroke-icon [name]="playing() ? 'pause' : 'play'" iconClass="h-5 w-5" />
-              </button>
-              <input
-                class="audio-seek"
-                type="range"
-                min="0"
-                [max]="sentence().seconds"
-                step="0.1"
-                [value]="elapsed()"
-                [style.--played]="progress() + '%'"
-                (input)="seek($event)"
-                [disabled]="stage() === 'recording' || stage() === 'processing'"
-                [attr.aria-label]="t('seek')"
-              />
-              <button
-                type="button"
-                class="speed-button"
-                (click)="cycleRate()"
-                [attr.aria-label]="t('speed', { rate: rate() })"
-              >
-                {{ rate() }}×
-              </button>
-            </div>
-            <div class="sample-tools">
-              <button
-                type="button"
-                (click)="replay()"
-                [disabled]="stage() === 'recording' || stage() === 'processing'"
-              >
-                <app-stroke-icon name="refresh" iconClass="h-3 w-3" />{{ t('replay') }}
-              </button>
-              <button type="button" (click)="loop.set(!loop())" [attr.aria-pressed]="loop()">
-                <app-stroke-icon name="refresh" iconClass="h-3 w-3" />{{ t('loop')
-                }}<span class="loop-indicator" [class.loop-on]="loop()" aria-hidden="true"></span>
-              </button>
-            </div>
-          </div>
-
-          <div
-            class="recording-workspace"
-            aria-live="polite"
-            [attr.aria-busy]="stage() === 'processing'"
+          }
+          <a
+            routerLink="/home/shadowing"
+            class="icon-button back-link"
+            [attr.aria-label]="t('back')"
           >
-            @if (stage() === 'ready' || stage() === 'recording') {
-              <div class="recording-prompt">
-                <h2>{{ t(stage() === 'recording' ? 'recording' : 'turn') }}</h2>
-                <p>{{ t('recordHint') }}</p>
-              </div>
-              <div class="recording-actions">
-                <button
-                  #stageControl
-                  type="button"
-                  class="primary-action record-action"
-                  [class.recording-active]="stage() === 'recording'"
-                  (click)="toggleRecording()"
-                >
-                  @if (stage() === 'recording') {
-                    <span class="stop-mark" aria-hidden="true"></span>
-                  } @else {
-                    <app-stroke-icon name="mic" iconClass="h-5 w-5" />
-                  }
-                  {{ t(stage() === 'recording' ? 'stop' : 'start') }}
-                  @if (stage() === 'recording') {
-                    <span class="recording-time">{{ formatTime(elapsed()) }}</span>
-                  }
-                </button>
-                <span class="record-limit">{{ t('recordLimit') }}</span>
-              </div>
-            }
-
-            @if (stage() === 'recorded' || stage() === 'processing') {
-              <div class="recorded-heading">
-                <h2>{{ t('yourVoice') }}</h2>
-                <span class="duration-label">{{ formatTime(recordedSeconds()) }}</span>
-              </div>
-              <p class="recorded-hint">{{ t('voiceReady') }}</p>
-              <div class="recorded-player-row">
-                <button
-                  type="button"
-                  class="secondary-action"
-                  (click)="togglePlayback(true)"
-                  [disabled]="stage() === 'processing'"
-                >
-                  <app-stroke-icon
-                    [name]="recordingPlaying() ? 'pause' : 'play'"
-                    iconClass="h-4 w-4"
-                  />{{ t(recordingPlaying() ? 'pause' : 'previewPlay') }}
-                </button>
-                <button
-                  type="button"
-                  class="text-button"
-                  (click)="resetRecording()"
-                  [disabled]="stage() === 'processing'"
-                >
-                  {{ t('rerecord') }}
-                </button>
-              </div>
-              <button
-                #stageControl
-                type="button"
-                class="primary-action submit-action"
-                (click)="submit()"
-                [disabled]="stage() === 'processing'"
-              >
-                {{ t(stage() === 'processing' ? 'processing' : 'send')
-                }}<app-stroke-icon name="arrow-right" iconClass="h-4 w-4" />
-              </button>
-              <p class="cost-hint">{{ t('cost') }}</p>
-            }
-
-            @if (stage() === 'result') {
-              <div class="result-header">
-                <h2>{{ t('resultTitle') }}</h2>
-                <span class="result-score">{{ resultScore() }}<span>%</span></span>
-              </div>
-              <p class="score-caption">{{ t('match') }}</p>
-              <p class="score-limit">{{ t('resultLimit') }}</p>
-              <div class="word-feedback" lang="en">
-                @for (word of words(); track $index) {
-                  <span
-                    [class.word-missed]="word === feedbackWord()"
-                    [attr.aria-label]="
-                      t(word === feedbackWord() ? 'missingWord' : 'matchedWord', { word: word })
-                    "
-                    >{{ word }}</span
-                  >
-                }
-              </div>
-              <div class="feedback-note">
-                <app-stroke-icon name="headphones" iconClass="h-5 w-5" />
-                <div>
-                  <h3>{{ t('focusWord', { word: feedbackWord() }) }}</h3>
-                  <p>{{ t('feedback', { word: feedbackWord() }) }}</p>
-                </div>
-              </div>
-              <button
-                #stageControl
-                type="button"
-                class="secondary-action"
-                (click)="resetRecording()"
-              >
-                <app-stroke-icon name="refresh" iconClass="h-4 w-4" />{{ t('repeat') }}
-              </button>
-            }
+            <app-stroke-icon name="arrow-left" iconClass="h-5 w-5" />
+          </a>
+          <div class="min-w-0">
+            <p class="mb-1 text-xs text-[var(--color-on-surface-muted)]">{{ t('module') }}</p>
+            <h1 class="truncate font-display text-xl font-semibold sm:text-2xl">
+              {{ t('lesson') }}
+            </h1>
           </div>
-        </section>
-
-        <nav class="sentence-navigation" [attr.aria-label]="t('list')">
+          <span class="level-badge hidden sm:inline-flex">{{ t('level') }}</span>
+        </div>
+        <div class="flex shrink-0 items-center gap-3">
           <button
             type="button"
-            class="text-button"
-            [disabled]="index() === 0 || stage() === 'recording' || stage() === 'processing'"
-            (click)="selectSentence(index() - 1)"
-          >
-            <app-stroke-icon name="arrow-left" iconClass="h-4 w-4" /><span>{{
-              t('previous')
-            }}</span>
-          </button>
-          <button
-            #listTrigger
-            type="button"
-            class="mobile-list-trigger"
+            class="btn-secondary hidden gap-2 sm:inline-flex"
             (click)="openList()"
             aria-haspopup="dialog"
             [attr.aria-expanded]="listOpen()"
-            [attr.aria-label]="t('openList')"
           >
-            <app-stroke-icon name="list" iconClass="h-4 w-4" /><span
-              >{{ index() + 1 }} / {{ sentences.length }}</span
-            >
+            <app-stroke-icon name="list" iconClass="h-4 w-4" />{{ t('list') }}
           </button>
-          <span class="desktop-source">{{ t('source') }}</span>
-          <button
-            type="button"
-            class="next-action"
-            [class.next-action-primary]="stage() === 'result'"
-            [disabled]="
-              index() === sentences.length - 1 ||
-              stage() === 'recording' ||
-              stage() === 'processing'
-            "
-            (click)="selectSentence(index() + 1)"
-          >
-            {{ t('next') }}<app-stroke-icon name="arrow-right" iconClass="h-4 w-4" />
-          </button>
-        </nav>
-        <div class="practice-bottomline">
-          <div class="keyboard-hints">
-            <span
-              ><kbd>{{ t('space') }}</kbd
-              >{{ t('shortcuts') }}</span
-            ><span><kbd>R</kbd>{{ t('shortcutRecord') }}</span>
-          </div>
-          <details class="scoring-settings">
-            <summary>{{ t('settings') }}</summary>
-            <p>{{ t('settingsCopy') }}</p>
+          <details #optionsMenu class="options-menu">
+            <summary class="icon-button" [attr.aria-label]="t('options')">
+              <app-stroke-icon name="more-horizontal" iconClass="h-5 w-5" />
+            </summary>
+            <div class="options-popup">
+              <button
+                type="button"
+                class="option-row"
+                role="switch"
+                [attr.aria-checked]="focusMode()"
+                (click)="toggleFocus()"
+              >
+                <span>{{ t('focusMode') }}</span>
+                <app-stroke-icon [name]="focusMode() ? 'check' : 'columns'" iconClass="h-4 w-4" />
+              </button>
+              <button type="button" class="option-row" (click)="toggleLanguage()">
+                {{ t('language') }}
+              </button>
+              <div
+                class="mt-3 hidden border-t border-[var(--hairline)] pt-3 text-xs text-[var(--color-on-surface-muted)] sm:block"
+              >
+                <p class="flex items-center justify-between gap-3">
+                  <span>{{ t('shortcuts') }}</span
+                  ><kbd>{{ t('space') }}</kbd>
+                </p>
+                <p class="mt-3 flex items-center justify-between gap-3">
+                  <span>{{ t('shortcutRecord') }}</span
+                  ><kbd>R</kbd>
+                </p>
+              </div>
+            </div>
           </details>
         </div>
-      </div>
+      </header>
 
-      <aside
-        class="sentence-sidebar"
-        [class.sheet-open]="listOpen()"
-        [attr.role]="listOpen() ? 'dialog' : null"
-        [attr.aria-modal]="listOpen() ? 'true' : null"
-        [attr.aria-label]="t('list')"
-        [cdkTrapFocus]="listOpen()"
-        [cdkTrapFocusAutoCapture]="listOpen()"
-      >
-        <div class="sentence-sidebar-header">
-          <h2>{{ t('list') }}</h2>
-          <span class="list-count">{{ sentences.length }}</span
-          ><button
-            type="button"
-            class="compact-button close-list"
-            (click)="closeList()"
-            [attr.aria-label]="t('closeList')"
-          >
-            <app-stroke-icon name="x" iconClass="h-5 w-5" />
-          </button>
-        </div>
-        <div class="completion-meta">
-          <span>{{ t('completed') }}</span
-          ><strong>{{ t('completion', { done: completed(), total: sentences.length }) }}</strong>
+      <div class="lesson-subline">
+        <div
+          class="flex min-w-0 flex-wrap items-center gap-2 text-xs text-[var(--color-on-surface-muted)]"
+        >
+          <span class="level-badge sm:hidden">{{ t('level') }}</span>
+          <span>{{ t('lessonMeta') }}</span
+          ><span aria-hidden="true">·</span
+          ><span class="tabular-nums">{{
+            t('completion', { done: completed(), total: sentences.length })
+          }}</span>
         </div>
         <div
-          class="completion-track"
+          class="header-progress"
           role="progressbar"
           [attr.aria-label]="t('completed')"
           aria-valuemin="0"
@@ -406,15 +103,544 @@
         >
           <span [style.width.%]="completion()"></span>
         </div>
-        <ol class="sentence-list">
+      </div>
+
+      <div class="practice-grid">
+        <section class="source-column" [attr.aria-label]="t('sampleVoice')">
+          <div class="source-topline">
+            <h2 class="flex items-center gap-2 text-sm font-semibold">
+              <app-stroke-icon name="headphones" iconClass="h-4 w-4" />{{ t('sampleVoice') }}
+            </h2>
+            <div class="mode-picker" role="group" [attr.aria-label]="t('sourceMode')">
+              <button
+                type="button"
+                [attr.aria-pressed]="videoMode()"
+                [disabled]="locked()"
+                (click)="setVideoMode(true)"
+              >
+                {{ t('video') }}
+              </button>
+              <button
+                type="button"
+                [attr.aria-pressed]="!videoMode()"
+                [disabled]="locked()"
+                (click)="setVideoMode(false)"
+              >
+                {{ t('audio') }}
+              </button>
+            </div>
+          </div>
+          @if (videoMode()) {
+            <div class="source-video">
+              <img
+                src="/previews/shadowing/lesson-cover.jpg"
+                width="1280"
+                height="720"
+                [alt]="t('videoAlt')"
+              />
+              <button
+                type="button"
+                class="video-play"
+                [disabled]="locked()"
+                (click)="togglePlayback()"
+                [attr.aria-label]="t(playing() ? 'pause' : 'play')"
+              >
+                <app-stroke-icon [name]="playing() ? 'pause' : 'play'" iconClass="h-6 w-6" />
+              </button>
+            </div>
+          } @else {
+            <div class="audio-cover" aria-hidden="true">
+              <app-stroke-icon name="audio-lines" iconClass="h-12 w-12" />
+            </div>
+          }
+          <p class="source-caption">{{ t('source') }}</p>
+          <div class="source-player">
+            <div class="flex items-center gap-3">
+              <button
+                type="button"
+                class="sample-play"
+                [disabled]="locked()"
+                (click)="togglePlayback()"
+                [attr.aria-label]="t(playing() ? 'pause' : 'play')"
+              >
+                <app-stroke-icon [name]="playing() ? 'pause' : 'play'" iconClass="h-5 w-5" />
+              </button>
+              <button
+                type="button"
+                class="media-tool"
+                [disabled]="locked()"
+                (click)="replay()"
+                [attr.aria-label]="t('replay')"
+                [title]="t('replay')"
+              >
+                <app-stroke-icon name="refresh" iconClass="h-4 w-4" />
+              </button>
+              <span class="ml-auto text-xs tabular-nums text-[var(--color-on-surface-muted)]"
+                >{{ formatTime(sampleElapsed()) }} / {{ formatTime(sentence().seconds) }}</span
+              >
+              <button
+                type="button"
+                class="speed-button"
+                [disabled]="locked()"
+                (click)="cycleRate()"
+                [attr.aria-label]="t('speed', { rate: rate() })"
+              >
+                {{ rate() }}×
+              </button>
+              <button
+                type="button"
+                class="media-tool loop-button"
+                [disabled]="locked()"
+                [attr.aria-pressed]="loop()"
+                (click)="loop.set(!loop())"
+                [attr.aria-label]="t('loop')"
+                [title]="t('loop')"
+              >
+                <app-stroke-icon name="refresh" iconClass="h-4 w-4" /><span
+                  class="loop-dot"
+                  aria-hidden="true"
+                ></span>
+              </button>
+            </div>
+            <input
+              class="audio-seek"
+              type="range"
+              min="0"
+              [max]="sentence().seconds"
+              step="0.1"
+              [value]="sampleElapsed()"
+              [style.--played]="sampleProgress() + '%'"
+              [disabled]="locked()"
+              (input)="seek($event)"
+              [attr.aria-label]="t('seek')"
+              [attr.aria-valuetext]="
+                formatTime(sampleElapsed()) + ' / ' + formatTime(sentence().seconds)
+              "
+            />
+          </div>
+          <div class="source-footer">
+            <p class="text-xs text-[var(--color-on-surface-muted)]">
+              {{ t('sentence', { current: index() + 1, total: sentences.length }) }}
+            </p>
+            <button
+              type="button"
+              class="list-link"
+              (click)="openList()"
+              aria-haspopup="dialog"
+              [attr.aria-expanded]="listOpen()"
+            >
+              <app-stroke-icon name="list" iconClass="h-4 w-4" />{{ t('list') }}
+            </button>
+          </div>
+          <div class="sentence-map" [attr.aria-label]="t('list')">
+            @for (item of sentences; track $index; let i = $index) {
+              <button
+                type="button"
+                [class.is-current]="index() === i"
+                [class.is-complete]="scores().has(i)"
+                [attr.aria-current]="index() === i ? 'true' : null"
+                [attr.aria-label]="
+                  t('sentenceLabel', {
+                    index: i + 1,
+                    text: t(
+                      index() === i ? 'current' : scores().has(i) ? 'completed' : 'notPracticed'
+                    ),
+                  })
+                "
+                [disabled]="locked()"
+                (click)="selectSentence(i)"
+              >
+                <span>{{ i + 1 }}</span>
+                @if (scores().has(i)) {
+                  <app-stroke-icon name="check" iconClass="h-3 w-3" />
+                }
+              </button>
+            }
+          </div>
+        </section>
+
+        <section
+          class="practice-sheet"
+          [attr.aria-label]="t('sentence', { current: index() + 1, total: sentences.length })"
+        >
+          <div class="sheet-topline">
+            <span class="text-xs font-semibold tabular-nums">{{
+              t('sentence', { current: index() + 1, total: sentences.length })
+            }}</span>
+            <button
+              type="button"
+              class="transcript-toggle"
+              [attr.aria-expanded]="transcript()"
+              aria-controls="preview-transcript"
+              (click)="transcript.set(!transcript())"
+            >
+              <app-stroke-icon
+                [name]="transcript() ? 'eye' : 'eye-off'"
+                iconClass="h-4 w-4"
+              /><span>{{ t(transcript() ? 'hideText' : 'showText') }}</span>
+            </button>
+          </div>
+          <div class="sheet-body">
+            <ol class="learning-steps" [attr.aria-label]="t('module')">
+              <li
+                [class.step-active]="stage() === 'ready'"
+                [attr.aria-current]="stage() === 'ready' ? 'step' : null"
+              >
+                <span>1</span>{{ t('listen') }}
+              </li>
+              <li
+                [class.step-active]="stage() === 'recording' || stage() === 'recorded'"
+                [attr.aria-current]="
+                  stage() === 'recording' || stage() === 'recorded' ? 'step' : null
+                "
+              >
+                <span>2</span>{{ t('speak') }}
+              </li>
+              <li
+                [class.step-active]="stage() === 'processing' || stage() === 'result'"
+                [attr.aria-current]="
+                  stage() === 'processing' || stage() === 'result' ? 'step' : null
+                "
+              >
+                <span>3</span>{{ t('compare') }}
+              </li>
+            </ol>
+            <div id="preview-transcript" class="sentence-content">
+              <h2
+                #sentenceHeading
+                tabindex="-1"
+                class="sentence-text"
+                [attr.lang]="transcript() ? 'en' : null"
+              >
+                {{ transcript() ? sentence().text : t('hidden') }}
+              </h2>
+              @if (transcript()) {
+                <button
+                  type="button"
+                  class="meaning-toggle"
+                  [attr.aria-expanded]="meaning()"
+                  aria-controls="preview-meaning"
+                  (click)="meaning.set(!meaning())"
+                >
+                  {{ t(meaning() ? 'hideMeaning' : 'showMeaning')
+                  }}<app-stroke-icon name="chevron-down" iconClass="h-3 w-3" />
+                </button>
+                @if (meaning()) {
+                  <p
+                    id="preview-meaning"
+                    lang="vi"
+                    class="mt-2 text-base leading-relaxed text-[var(--color-on-surface-muted)]"
+                  >
+                    {{ sentence().meaning }}
+                  </p>
+                }
+              }
+            </div>
+            <div class="recording-workspace" [attr.aria-busy]="stage() === 'processing'">
+              <p class="sr-only" aria-live="polite" aria-atomic="true">
+                {{
+                  t(
+                    stage() === 'recording'
+                      ? 'recordStatus'
+                      : stage() === 'recorded'
+                        ? 'recordedStatus'
+                        : stage() === 'processing'
+                          ? 'processingHint'
+                          : stage() === 'result'
+                            ? 'resultStatus'
+                            : 'turn'
+                  )
+                }}
+              </p>
+              @if (stage() === 'ready') {
+                @if (scores().has(index())) {
+                  <div class="last-result">
+                    <span>{{ t('lastResult', { score: scores().get(index()) }) }}</span
+                    ><button type="button" (click)="showPreviousResult()">
+                      {{ t('viewResult')
+                      }}<app-stroke-icon name="chevron-right" iconClass="h-3 w-3" />
+                    </button>
+                  </div>
+                }
+                <h3 class="font-display text-base font-medium">{{ t('turn') }}</h3>
+                <p class="mt-2 text-sm leading-relaxed text-[var(--color-on-surface-muted)]">
+                  {{ t('recordHint') }}
+                </p>
+                <button
+                  #stageControl
+                  type="button"
+                  class="primary-action record-action mt-4"
+                  (click)="toggleRecording()"
+                >
+                  <app-stroke-icon name="mic" iconClass="h-5 w-5" />{{ t('start') }}
+                </button>
+              }
+              @if (stage() === 'recording') {
+                <div class="flex items-center justify-between gap-3">
+                  <h3 class="flex items-center gap-2 font-display text-base font-medium">
+                    <span class="record-dot" aria-hidden="true"></span>{{ t('recordStatus') }}
+                  </h3>
+                  <span class="text-sm tabular-nums">{{ formatTime(recordingElapsed()) }}</span>
+                </div>
+                <p class="mt-2 text-sm text-[var(--color-on-surface-muted)]">
+                  {{ t('recordLimit') }}
+                </p>
+                <button
+                  #stageControl
+                  type="button"
+                  class="primary-action record-action recording-action mt-4"
+                  (click)="toggleRecording()"
+                >
+                  <span class="stop-mark" aria-hidden="true"></span>{{ t('stop') }}
+                </button>
+              }
+              @if (stage() === 'recorded' || stage() === 'processing') {
+                <div class="flex items-center justify-between gap-3">
+                  <h3 class="font-display text-base font-medium">{{ t('yourVoice') }}</h3>
+                  <span class="text-xs tabular-nums text-[var(--color-on-surface-muted)]">{{
+                    formatTime(recordedSeconds())
+                  }}</span>
+                </div>
+                <p class="mt-2 text-sm text-[var(--color-on-surface-muted)]">
+                  {{ t(stage() === 'processing' ? 'processingHint' : 'voiceReady') }}
+                </p>
+                <div class="voice-player mt-4">
+                  <button
+                    type="button"
+                    class="voice-play"
+                    [disabled]="locked()"
+                    (click)="togglePlayback(true)"
+                    [attr.aria-label]="t(recordingPlaying() ? 'pause' : 'previewPlay')"
+                  >
+                    <app-stroke-icon
+                      [name]="recordingPlaying() ? 'pause' : 'play'"
+                      iconClass="h-4 w-4"
+                    /></button
+                  ><input
+                    class="audio-seek"
+                    type="range"
+                    min="0"
+                    [max]="recordedSeconds()"
+                    step="0.1"
+                    [value]="voiceElapsed()"
+                    [style.--played]="voiceProgress() + '%'"
+                    [disabled]="locked()"
+                    (input)="seek($event, true)"
+                    [attr.aria-label]="t('seekVoice')"
+                  /><span class="text-xs tabular-nums">{{ formatTime(voiceElapsed()) }}</span>
+                </div>
+                <div class="mt-4 flex gap-3">
+                  <button
+                    type="button"
+                    class="btn-secondary"
+                    [disabled]="locked()"
+                    (click)="resetRecording()"
+                  >
+                    <app-stroke-icon name="refresh" iconClass="h-4 w-4" />{{
+                      t('rerecord')
+                    }}</button
+                  ><button
+                    #stageControl
+                    type="button"
+                    class="primary-action flex-1"
+                    [disabled]="locked()"
+                    (click)="submit()"
+                  >
+                    {{ t(stage() === 'processing' ? 'processing' : 'send')
+                    }}<app-stroke-icon name="arrow-right" iconClass="h-4 w-4" />
+                  </button>
+                </div>
+              }
+              @if (stage() === 'result') {
+                <div class="result-header">
+                  <div>
+                    <h3
+                      #resultHeading
+                      tabindex="-1"
+                      class="result-heading font-display text-base font-medium"
+                    >
+                      {{ t(scoreTone() === 'good' ? 'resultTitle' : 'resultReview') }}
+                    </h3>
+                    <p class="mt-1 text-xs text-[var(--color-on-surface-muted)]">
+                      {{ t('match') }}
+                    </p>
+                  </div>
+                  <p
+                    class="result-score"
+                    [class.score-good]="scoreTone() === 'good'"
+                    [class.score-mid]="scoreTone() === 'mid'"
+                    [class.score-low]="scoreTone() === 'low'"
+                  >
+                    {{ resultScore() }}<span>/100</span>
+                  </p>
+                </div>
+                <div class="word-feedback" lang="en">
+                  @for (word of words(); track $index; let i = $index) {
+                    <span
+                      [class.word-review]="i === feedbackIndex()"
+                      [attr.aria-label]="
+                        t(i === feedbackIndex() ? 'missingWord' : 'matchedWord', { word })
+                      "
+                      >{{ word }}
+                      @if (i === feedbackIndex()) {
+                        <app-stroke-icon name="headphones" iconClass="h-3 w-3" />
+                      }
+                    </span>
+                  }
+                </div>
+                <p class="mt-2 flex items-center gap-2 text-xs text-[var(--color-success-700)]">
+                  <app-stroke-icon name="check" iconClass="h-4 w-4" />{{
+                    t('matchedCount', { matched: words().length - 1, total: words().length })
+                  }}
+                </p>
+                <div class="feedback-note">
+                  <p class="text-sm font-medium">{{ t('focusWord', { word: feedbackWord() }) }}</p>
+                  <p class="mt-1 text-xs leading-relaxed text-[var(--color-on-surface-muted)]">
+                    {{ t('feedback') }}
+                  </p>
+                  <div class="mt-3 flex flex-wrap gap-3">
+                    <button
+                      type="button"
+                      class="btn-secondary btn-secondary-compact"
+                      (click)="replay()"
+                    >
+                      <app-stroke-icon name="headphones" iconClass="h-4 w-4" />{{ t('replay') }}
+                    </button>
+                    @if (hasRecording()) {
+                      <button
+                        type="button"
+                        class="btn-secondary btn-secondary-compact"
+                        (click)="togglePlayback(true)"
+                      >
+                        <app-stroke-icon
+                          [name]="recordingPlaying() ? 'pause' : 'play'"
+                          iconClass="h-4 w-4"
+                        />{{ t(recordingPlaying() ? 'pause' : 'previewPlay') }}
+                      </button>
+                    }
+                  </div>
+                </div>
+                <details class="result-details">
+                  <summary>{{ t('details') }}</summary>
+                  <div class="pt-3">
+                    <h4 class="text-xs font-semibold">{{ t('youSaid') }}</h4>
+                    <p lang="en" class="mt-2 text-base leading-relaxed">{{ recognizedText() }}</p>
+                    <p class="mt-3 text-xs leading-relaxed text-[var(--color-on-surface-muted)]">
+                      {{ t('detailsHint') }}
+                    </p>
+                  </div>
+                </details>
+                <p class="mt-3 text-xs leading-relaxed text-[var(--color-on-surface-muted)]">
+                  {{ t('resultLimit') }}
+                </p>
+              }
+            </div>
+          </div>
+          <footer class="action-footer">
+            @if (stage() === 'result') {
+              <button #stageControl type="button" class="btn-secondary" (click)="resetRecording()">
+                <app-stroke-icon name="refresh" iconClass="h-4 w-4" />{{ t('repeat') }}
+              </button>
+            } @else {
+              <button
+                type="button"
+                class="icon-button"
+                [disabled]="index() === 0 || locked()"
+                (click)="selectSentence(index() - 1)"
+                [attr.aria-label]="t('previous')"
+              >
+                <app-stroke-icon name="arrow-left" iconClass="h-4 w-4" />
+              </button>
+            }
+            <button
+              type="button"
+              class="mobile-list"
+              (click)="openList()"
+              [attr.aria-label]="t('openList')"
+              aria-haspopup="dialog"
+              [attr.aria-expanded]="listOpen()"
+            >
+              <app-stroke-icon name="list" iconClass="h-4 w-4" /><span
+                >{{ index() + 1 }} / {{ sentences.length }}</span
+              >
+            </button>
+            <button
+              type="button"
+              class="next-action"
+              [class.next-primary]="stage() === 'result'"
+              [disabled]="index() === sentences.length - 1 || locked()"
+              (click)="selectSentence(index() + 1)"
+            >
+              {{ t('next') }}<app-stroke-icon name="arrow-right" iconClass="h-4 w-4" />
+            </button>
+          </footer>
+        </section>
+      </div>
+
+      <p class="preview-disclosure">
+        <span>{{ t('preview') }}</span
+        >{{ t('disclaimer') }}
+      </p>
+      @if (reviewMode) {
+        <details class="review-panel">
+          <summary>{{ t('review') }}</summary>
+          <div role="group" [attr.aria-label]="t('stateLabel')" class="review-actions">
+            @for (item of ['ready', 'recording', 'recorded', 'processing', 'result']; track item) {
+              <button
+                type="button"
+                class="btn-secondary btn-secondary-compact"
+                [attr.aria-pressed]="stage() === item"
+                (click)="showStage($any(item))"
+              >
+                {{ t(item === 'ready' ? 'practice' : item) }}
+              </button>
+            }
+          </div>
+        </details>
+      }
+    </div>
+  </main>
+
+  @if (listOpen()) {
+    <div class="list-overlay" (click)="closeList()">
+      <section
+        class="list-dialog"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="preview-list-title"
+        cdkTrapFocus
+        [cdkTrapFocusAutoCapture]="true"
+        (click)="$event.stopPropagation()"
+      >
+        <header
+          class="flex items-center justify-between gap-4 border-b border-[var(--hairline)] p-4 sm:p-6"
+        >
+          <div>
+            <h2 id="preview-list-title" class="font-display text-lg font-medium">
+              {{ t('list') }}
+            </h2>
+            <p class="mt-1 text-xs text-[var(--color-on-surface-muted)]">
+              {{ t('completion', { done: completed(), total: sentences.length }) }}
+            </p>
+          </div>
+          <button
+            type="button"
+            class="icon-button"
+            (click)="closeList()"
+            [attr.aria-label]="t('closeList')"
+          >
+            <app-stroke-icon name="x" iconClass="h-5 w-5" />
+          </button>
+        </header>
+        <ol class="dialog-list">
           @for (item of sentences; track $index; let i = $index) {
             <li>
               <button
                 type="button"
                 class="sentence-row"
-                [class.sentence-selected]="index() === i"
+                [class.row-current]="index() === i"
                 [attr.aria-current]="index() === i ? 'true' : null"
-                [disabled]="stage() === 'recording' || stage() === 'processing'"
+                [disabled]="locked()"
                 [attr.aria-label]="
                   t('sentenceLabel', {
                     index: i + 1,
@@ -423,45 +649,39 @@
                 "
                 (click)="selectSentence(i)"
               >
-                <span class="row-number">{{ i + 1 }}</span>
-                <span class="row-content"
-                  ><span class="row-transcript" [attr.lang]="transcript() ? 'en' : null">{{
-                    transcript()
-                      ? item.text
-                      : t(
-                          index() === i ? 'current' : scores().has(i) ? 'completed' : 'notPracticed'
-                        )
-                  }}</span>
+                <span class="row-number">{{ i + 1 }}</span
+                ><span class="min-w-0 flex-1"
+                  ><span
+                    [attr.lang]="transcript() ? 'en' : null"
+                    class="block text-base leading-relaxed"
+                    >{{
+                      transcript()
+                        ? item.text
+                        : t(
+                            index() === i
+                              ? 'current'
+                              : scores().has(i)
+                                ? 'completed'
+                                : 'notPracticed'
+                          )
+                    }}</span
+                  >
                   @if (index() === i) {
-                    <span class="current-caption">{{ t('selected') }}</span>
+                    <span class="mt-1 block text-xs text-[var(--color-brand-600)]">{{
+                      t('selected')
+                    }}</span>
                   }
                 </span>
                 @if (scores().has(i)) {
                   <span class="row-score"
-                    ><app-stroke-icon name="check" iconClass="h-3 w-3" />{{ scores().get(i)
-                    }}<span class="sr-only">%</span></span
+                    ><app-stroke-icon name="check" iconClass="h-3 w-3" />{{ scores().get(i) }}</span
                   >
                 }
               </button>
             </li>
           }
         </ol>
-        <div class="sidebar-summary">
-          <div>
-            <span>{{ t('average') }}</span
-            ><strong>{{ average() }}<span>%</span></strong>
-          </div>
-          <p>{{ t('averageNote') }}</p>
-        </div>
-      </aside>
+      </section>
     </div>
-  </main>
-  @if (listOpen()) {
-    <button
-      type="button"
-      class="list-backdrop"
-      (click)="closeList()"
-      [attr.aria-label]="t('closeList')"
-    ></button>
   }
 </div>

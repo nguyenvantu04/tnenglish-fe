@@ -109,7 +109,7 @@ interface Statistics {
           class="inline-flex min-h-10 items-center gap-2 rounded-xl border border-[var(--color-outline)] bg-[var(--color-surface-bright)] px-4 py-2 text-sm font-semibold text-[var(--color-on-surface)] hover:bg-[var(--color-surface-muted)] disabled:opacity-50"
         >
           <app-stroke-icon name="refresh" iconClass="h-4 w-4 text-[var(--color-brand-600)]" />
-          <span>{{ t('speaking.refreshStatus') }}</span>
+          <span>{{ t('admin.dictation.refresh') }}</span>
         </button>
       </header>
 
@@ -421,9 +421,10 @@ interface Statistics {
                       appDropdownDefaults
                       [items]="fetchedRealtimeModels()"
                       [searchable]="true"
-                      [addTag]="true"
+                      [addTag]="false"
                       [clearable]="false"
                       [disabled]="loading()"
+                      [notFoundText]="t('adminDictationSettings.notFound')"
                       [placeholder]="t('adminSpeaking.llmProvider.selectModelPlaceholder')"
                       name="realtimeModel"
                       [(ngModel)]="realtimeModel"
@@ -658,9 +659,10 @@ interface Statistics {
                       appDropdownDefaults
                       [items]="fetchedModels()"
                       [searchable]="true"
-                      [addTag]="true"
+                      [addTag]="false"
                       [clearable]="false"
                       [disabled]="loading()"
+                      [notFoundText]="t('adminDictationSettings.notFound')"
                       [placeholder]="t('adminSpeaking.llmProvider.selectModelPlaceholder')"
                       name="textModel"
                       [(ngModel)]="textModel"

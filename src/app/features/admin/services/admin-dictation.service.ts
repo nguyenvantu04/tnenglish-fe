@@ -6,8 +6,10 @@ import { PageResponse } from '../../../core/dto/page-response.dto';
 import { API_CONFIG } from '../../../core/config/api.config';
 import {
   AdminDictationLessonAutoCreateRequest,
+  AdminDictationLessonManualCreateRequest,
   AdminDictationLessonUpdateRequest,
   AdminDictationLessonResponse,
+  SentenceAudioUploadResponse,
 } from '../dto/admin-dictation.dto';
 
 @Injectable({ providedIn: 'root' })
@@ -86,5 +88,44 @@ export class AdminDictationService {
       params: topicId === null ? {} : { topicId },
       withCredentials: API_CONFIG.withCredentials,
     });
+  }
+
+  /** Tạo bài nghe thủ công (nhập tay từng câu, không chạy AI tự động) */
+  createManual(
+    payload: AdminDictationLessonManualCreateRequest,
+    topicId: number | null = null,
+  ): Observable<ApiResponse<AdminDictationLessonResponse>> {
+    return this.http.post<ApiResponse<AdminDictationLessonResponse>>(`${this.base}/manual`, payload, {
+      params: topicId === null ? {} : { topicId },
+      withCredentials: API_CONFIG.withCredentials,
+    });
+  }
+
+  /** Tải hoặc thay audio chung cho bài nghe thủ công/nháp (không gọi AI) */
+  uploadLessonAudio(
+    lessonId: number,
+    file: File,
+  ): Observable<ApiResponse<AdminDictationLessonResponse>> {
+    const body = new FormData();
+    body.append('file', file);
+    return this.http.post<ApiResponse<AdminDictationLessonResponse>>(
+      `${this.base}/${lessonId}/audio`,
+      body,
+      { withCredentials: API_CONFIG.withCredentials },
+    );
+  }
+
+  /** Tải audio riêng cho một câu cụ thể trong bài nháp */
+  uploadSentenceAudio(
+    lessonId: number,
+    file: File,
+  ): Observable<ApiResponse<SentenceAudioUploadResponse>> {
+    const body = new FormData();
+    body.append('file', file);
+    return this.http.post<ApiResponse<SentenceAudioUploadResponse>>(
+      `${this.base}/${lessonId}/sentence-audio`,
+      body,
+      { withCredentials: API_CONFIG.withCredentials },
+    );
   }
 }

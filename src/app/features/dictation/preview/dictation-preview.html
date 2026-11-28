@@ -1,0 +1,1049 @@
+<div
+  class="flex min-h-dvh bg-[var(--color-surface)] text-[var(--color-on-surface)]"
+  *transloco="let t; prefix: 'dictationPreview'"
+>
+  @if (!focusMode()) {
+    <app-home-sidebar
+      id="dictation-preview-navigation"
+      [mobileOpen]="drawerOpen()"
+      (closeMobile)="drawerOpen.set(false)"
+      [attr.inert]="listOpen() ? '' : null"
+    />
+  }
+  <main class="min-w-0 flex-1" [attr.inert]="listOpen() || drawerOpen() ? '' : null">
+    <div class="learner-page pt-3 pb-6 sm:pt-4 lg:py-4">
+      <header class="flex min-w-0 items-center justify-between gap-3">
+        <div class="flex min-w-0 items-center gap-3">
+          @if (!focusMode()) {
+            <button
+              type="button"
+              class="icon-control lg:hidden"
+              (click)="drawerOpen.set(true)"
+              [attr.aria-label]="t('menu')"
+              aria-controls="dictation-preview-navigation"
+              [attr.aria-expanded]="drawerOpen()"
+            >
+              <app-stroke-icon name="menu" iconClass="h-5 w-5" />
+            </button>
+          }
+          <a
+            routerLink="/home/dictation"
+            class="icon-control hidden sm:inline-flex"
+            [attr.aria-label]="t('back')"
+            ><app-stroke-icon name="arrow-left" iconClass="h-5 w-5"
+          /></a>
+          <div class="flex min-w-0 flex-col gap-1 sm:flex-row sm:items-center sm:gap-3">
+            <h1 class="truncate font-display text-lg font-semibold tracking-tight sm:text-xl">
+              {{ t('title') }}
+            </h1>
+            <p
+              class="flex flex-wrap items-center gap-2 text-xs text-[var(--color-on-surface-muted)]"
+            >
+              <span
+                class="rounded-lg bg-[var(--color-brand-50)] px-2 py-0.5 font-semibold text-[var(--color-brand-700)]"
+                >{{ t('level') }}</span
+              >
+              <span>{{ t('topic') }}</span>
+            </p>
+          </div>
+        </div>
+
+        <div class="flex shrink-0 items-center gap-2 sm:gap-3">
+          <div class="mode-picker hidden sm:flex" role="group" [attr.aria-label]="t('mediaMode')">
+            <button
+              type="button"
+              [attr.aria-pressed]="mode() === 'video'"
+              (click)="setMode('video')"
+            >
+              <app-stroke-icon name="play" iconClass="h-4 w-4" />{{ t('video') }}
+            </button>
+            <button
+              type="button"
+              [attr.aria-pressed]="mode() === 'audio'"
+              (click)="setMode('audio')"
+            >
+              <app-stroke-icon name="headphones" iconClass="h-4 w-4" />{{ t('audio') }}
+            </button>
+          </div>
+          <button
+            type="button"
+            class="btn-secondary hidden gap-2 sm:inline-flex"
+            (click)="openList('sentences')"
+            aria-haspopup="dialog"
+            [attr.aria-expanded]="listOpen()"
+          >
+            <app-stroke-icon name="list" iconClass="h-4 w-4" />{{ t('list') }}
+          </button>
+
+          <details #optionsMenu class="options-menu">
+            <summary class="icon-control" [attr.aria-label]="t('options')">
+              <app-stroke-icon name="more-horizontal" iconClass="h-5 w-5" />
+            </summary>
+            <div class="options-popup">
+              <div class="space-y-1">
+                <button
+                  type="button"
+                  role="switch"
+                  class="switch-row"
+                  [attr.aria-checked]="autoCheck()"
+                  (click)="toggleAutoCheck()"
+                >
+                  <span class="text-sm font-medium">{{ t('autoCheck') }}</span>
+                  <span class="switch-track" aria-hidden="true">
+                    <span class="switch-thumb"></span>
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  role="switch"
+                  class="switch-row"
+                  [attr.aria-checked]="autoNext()"
+                  (click)="toggleAutoNext()"
+                >
+                  <span class="text-sm font-medium">{{ t('autoNext') }}</span>
+                  <span class="switch-track" aria-hidden="true">
+                    <span class="switch-thumb"></span>
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  role="switch"
+                  class="switch-row"
+                  [attr.aria-checked]="focusMode()"
+                  (click)="focusMode.set(!focusMode())"
+                >
+                  <span class="text-sm font-medium">{{ t('focus') }}</span>
+                  <span class="switch-track" aria-hidden="true">
+                    <span class="switch-thumb"></span>
+                  </span>
+                </button>
+              </div>
+
+              <div class="mt-3 border-t border-[var(--hairline)] pt-3">
+                <h2 class="text-xs font-semibold">{{ t('keyboard') }}</h2>
+                <dl class="mt-2 space-y-2 text-xs text-[var(--color-on-surface-muted)]">
+                  <div class="flex items-center justify-between gap-3">
+                    <dt>
+                      <kbd
+                        class="rounded border border-[var(--hairline-strong)] px-1 font-mono text-2xs"
+                        >Enter</kbd
+                      >
+                    </dt>
+                    <dd>{{ t('enterHelp') }}</dd>
+                  </div>
+                  <div class="flex items-center justify-between gap-3">
+                    <dt>
+                      <kbd
+                        class="rounded border border-[var(--hairline-strong)] px-1 font-mono text-2xs"
+                        >Ctrl + Space</kbd
+                      >
+                    </dt>
+                    <dd>{{ t('replayHelp') }}</dd>
+                  </div>
+                </dl>
+              </div>
+
+              <div class="mt-3 border-t border-[var(--hairline)] pt-3">
+                @if (!confirmingReset()) {
+                  <button
+                    type="button"
+                    class="btn-secondary btn-secondary-compact btn-secondary-danger w-full"
+                    (click)="confirmingReset.set(true)"
+                  >
+                    {{ t('resetProgress') }}
+                  </button>
+                } @else {
+                  <p class="text-xs leading-5 text-[var(--color-on-surface)]">
+                    {{ t('resetPrompt') }}
+                  </p>
+                  <div class="mt-2 flex items-center justify-end gap-2">
+                    <button
+                      type="button"
+                      class="btn-secondary btn-secondary-compact"
+                      (click)="confirmingReset.set(false)"
+                    >
+                      {{ t('cancel') }}
+                    </button>
+                    <button
+                      type="button"
+                      class="inline-flex min-h-8 cursor-pointer items-center justify-center rounded-xl bg-[var(--color-danger-600)] px-3 text-xs font-semibold text-[var(--color-surface-bright)] hover:bg-[var(--color-danger-700)]"
+                      (click)="confirmResetProgress()"
+                    >
+                      {{ t('confirmReset') }}
+                    </button>
+                  </div>
+                }
+              </div>
+            </div>
+          </details>
+        </div>
+      </header>
+
+      <div
+        class="mt-3 grid min-w-0 items-start gap-3 sm:mt-4 sm:gap-6 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)]"
+      >
+        <section class="media-column min-w-0" [attr.aria-label]="t('listen')">
+          <div class="mb-3 flex min-w-0 items-center justify-between gap-3 sm:hidden">
+            <div class="mode-picker" role="group" [attr.aria-label]="t('mediaMode')">
+              <button
+                type="button"
+                [attr.aria-pressed]="mode() === 'video'"
+                (click)="setMode('video')"
+              >
+                <app-stroke-icon name="play" iconClass="h-4 w-4" />{{ t('video') }}
+              </button>
+              <button
+                type="button"
+                [attr.aria-pressed]="mode() === 'audio'"
+                (click)="setMode('audio')"
+              >
+                <app-stroke-icon name="headphones" iconClass="h-4 w-4" />{{ t('audio') }}
+              </button>
+            </div>
+          </div>
+
+          <div class="relative" [class.audio-only]="mode() === 'audio'">
+            <div
+              class="video-stage"
+              [attr.aria-hidden]="mode() === 'audio' ? 'true' : null"
+              [attr.inert]="mode() === 'audio' ? '' : null"
+            >
+              <app-youtube-player
+                [videoId]="videoId"
+                [showOverlayControls]="false"
+                [playbackRate]="rate()"
+                [autoLoop]="loop()"
+                [pauseDelay]="0.7"
+                (ready)="onMediaReady()"
+                (isPlayingChange)="playing.set($event)"
+                (currentTimeChange)="onMediaTime($event)"
+              />
+            </div>
+            @if (mode() === 'audio') {
+              <div class="audio-console">
+                <h2 class="text-sm font-semibold">{{ t('listen') }}</h2>
+                <div class="mt-4 flex min-w-0 items-center gap-4">
+                  <app-stroke-icon
+                    name="headphones"
+                    iconClass="h-8 w-8 shrink-0 text-[var(--color-brand-600)]"
+                  />
+                  <div class="waveform-bars flex-1" aria-hidden="true">
+                    @for (height of bars; track $index) {
+                      <span
+                        [style.height.px]="height"
+                        [class.wave-played]="$index < (progress() * bars.length) / 100"
+                      ></span>
+                    }
+                  </div>
+                </div>
+              </div>
+            }
+          </div>
+
+          @if (videoPlayer()?.error()) {
+            <div
+              class="mt-3 rounded-xl border border-[var(--color-warning-200)] bg-[var(--color-warning-50)] p-3 text-sm text-[var(--color-warning-700)]"
+              role="status"
+            >
+              <p>{{ t('mediaError') }}</p>
+              <button
+                type="button"
+                class="btn-secondary btn-secondary-compact mt-3"
+                (click)="videoPlayer()?.retryLoad()"
+              >
+                {{ t('retryMedia') }}
+              </button>
+            </div>
+          }
+
+          <div class="media-toolbar">
+            <button
+              type="button"
+              class="play-control"
+              [disabled]="!playerReady()"
+              (click)="togglePlayback()"
+              [attr.aria-label]="t(playing() ? 'pause' : 'play')"
+              [attr.aria-pressed]="playing()"
+            >
+              <app-stroke-icon [name]="playing() ? 'pause' : 'play'" iconClass="h-5 w-5" />
+            </button>
+            <button
+              type="button"
+              class="media-control"
+              [disabled]="!playerReady()"
+              (click)="replay()"
+            >
+              <app-stroke-icon name="refresh" iconClass="h-4 w-4" /><span>{{ t('replay') }}</span>
+            </button>
+            <button
+              type="button"
+              class="media-control font-semibold tabular-nums"
+              [disabled]="!playerReady()"
+              [attr.aria-label]="t('back3s')"
+              (click)="rewind3s()"
+            >
+              {{ t('back3sShort') }}
+            </button>
+            <div class="ml-auto flex items-center gap-2">
+              <button
+                type="button"
+                class="media-control font-semibold tabular-nums"
+                (click)="cycleRate()"
+                [attr.aria-label]="t('speed', { rate: rate() })"
+              >
+                {{ rate() }}×
+              </button>
+              <button
+                type="button"
+                class="media-control"
+                [class.media-active]="loop()"
+                [attr.aria-pressed]="loop()"
+                [attr.aria-label]="t('loop')"
+                (click)="loop.set(!loop())"
+              >
+                <app-stroke-icon name="refresh" iconClass="h-4 w-4" /><span
+                  class="hidden sm:inline"
+                  >{{ t('loopShort') }}</span
+                >
+              </button>
+            </div>
+          </div>
+
+          <div class="mt-1 flex min-w-0 items-center gap-3">
+            <input
+              class="media-seek min-w-0 flex-1"
+              type="range"
+              min="0"
+              [max]="sentence().seconds"
+              step="0.05"
+              [value]="elapsed()"
+              [disabled]="!playerReady()"
+              (input)="seek($event)"
+              [attr.aria-label]="t('seek')"
+              [attr.aria-valuetext]="formatTime(elapsed()) + ' / ' + formatTime(sentence().seconds)"
+            />
+            <span class="shrink-0 text-xs tabular-nums text-[var(--color-on-surface-muted)]">
+              {{ formatTime(elapsed()) }} / {{ formatTime(sentence().seconds) }}
+            </span>
+          </div>
+
+          <nav
+            class="mt-4 hidden border-t border-[var(--hairline)] pt-3 lg:block"
+            [attr.aria-label]="t('list')"
+          >
+            <div class="flex items-center justify-between gap-3 text-xs tabular-nums">
+              <div class="flex items-center gap-3">
+                <h2 class="font-semibold">{{ t('progress') }}</h2>
+                <span class="text-[var(--color-on-surface-muted)]">{{
+                  t('lessonProgress', { done: done(), total: sentences.length })
+                }}</span>
+              </div>
+              <button
+                type="button"
+                class="inline-flex cursor-pointer items-center gap-1 rounded-lg px-2 py-0.5 font-semibold text-[var(--color-brand-600)] hover:bg-[var(--color-brand-50)]"
+                (click)="openList('tips')"
+              >
+                <app-stroke-icon name="book" iconClass="h-3.5 w-3.5" />{{ t('tipsTab') }}
+              </button>
+            </div>
+            <div
+              class="mt-2 h-2 overflow-hidden rounded-full bg-[var(--color-surface-muted)]"
+              role="progressbar"
+              [attr.aria-label]="t('progress')"
+              aria-valuemin="0"
+              aria-valuemax="100"
+              [attr.aria-valuenow]="percentage()"
+            >
+              <div
+                class="h-full rounded-full bg-[var(--color-brand-500)]"
+                [style.width.%]="percentage()"
+              ></div>
+            </div>
+            <ol class="mt-3 grid grid-cols-8 gap-2">
+              @for (item of sentences; track $index; let i = $index) {
+                <li>
+                  <button
+                    type="button"
+                    class="sentence-chip"
+                    [class.chip-current]="i === index()"
+                    [class.chip-done]="completed().has(i) && i !== index()"
+                    [attr.aria-current]="i === index() ? 'step' : null"
+                    [attr.aria-label]="t('choose', { index: i + 1, status: t(sentenceStatus(i)) })"
+                    (click)="selectSentence(i)"
+                  >
+                    {{ i + 1 }}
+                    @if (completed().has(i)) {
+                      <app-stroke-icon name="check" iconClass="h-3 w-3" />
+                    }
+                  </button>
+                </li>
+              }
+            </ol>
+          </nav>
+        </section>
+
+        <div class="min-w-0">
+          @if (summary()) {
+            <section
+              class="rounded-2xl border border-[var(--hairline)] bg-[var(--color-surface-bright)] p-6"
+            >
+              <app-stroke-icon name="trophy" iconClass="h-8 w-8 text-[var(--color-brand-600)]" />
+              <h2 class="mt-4 font-display text-2xl font-semibold">{{ t('finished') }}</h2>
+              <p class="mt-4 text-lg tabular-nums">
+                {{ t('progressCount', { done: done(), total: sentences.length }) }}
+              </p>
+              <button type="button" class="btn-primary mt-6 px-5" (click)="selectSentence(0)">
+                {{ t('restart') }}
+              </button>
+            </section>
+          } @else {
+            <section
+              class="practice-sheet"
+              [attr.aria-label]="t('sentence', { current: index() + 1, total: sentences.length })"
+            >
+              <div
+                class="flex items-center justify-between gap-3 border-b border-[var(--hairline)] px-4 py-2.5 sm:px-5"
+              >
+                <div class="flex flex-wrap items-center gap-2 text-xs tabular-nums">
+                  <span class="font-semibold text-[var(--color-brand-700)]">{{
+                    t('sentence', { current: index() + 1, total: sentences.length })
+                  }}</span>
+                  <span class="text-[var(--color-on-surface-muted)]">{{
+                    t('wordCount', { count: words().length })
+                  }}</span>
+                  @if (assisted().has(index())) {
+                    <span class="text-[var(--color-warning-700)]">{{ t('assisted') }}</span>
+                  }
+                </div>
+                <button
+                  type="button"
+                  class="icon-control h-8 w-8 sm:hidden"
+                  (click)="openList('sentences')"
+                  [attr.aria-label]="t('openList')"
+                  aria-haspopup="dialog"
+                  [attr.aria-expanded]="listOpen()"
+                >
+                  <app-stroke-icon name="list" iconClass="h-4 w-4" />
+                </button>
+              </div>
+
+              <div class="p-3 pb-0 sm:p-5 sm:pb-0">
+                <label
+                  for="dictation-preview-answer"
+                  class="font-display text-base font-semibold"
+                  >{{ t('write') }}</label
+                >
+                <div
+                  class="field mt-2 p-3"
+                  [class.field-state-review]="result() && !result()!.perfect"
+                  [class.field-state-success]="result()?.perfect"
+                  [class.field-shake]="feedbackPulse() === 'review'"
+                >
+                  <textarea
+                    #answerInput
+                    id="dictation-preview-answer"
+                    rows="2"
+                    class="block min-h-16 w-full resize-y border-none bg-transparent text-base leading-6 shadow-none outline-none lg:min-h-20"
+                    [value]="draft()"
+                    (input)="updateDraft($any($event.target).value)"
+                    (keydown)="onAnswerKeydown($event)"
+                    [placeholder]="t('placeholder')"
+                    [attr.aria-describedby]="
+                      !result()?.perfect ? 'dictation-preview-input-help' : null
+                    "
+                    autocomplete="off"
+                    autocapitalize="off"
+                    spellcheck="false"
+                  ></textarea>
+                </div>
+
+                @if (!result()?.perfect) {
+                  <div class="mt-2 flex flex-wrap items-center justify-between gap-2">
+                    <button
+                      type="button"
+                      class="btn-secondary btn-secondary-compact gap-2"
+                      [attr.aria-expanded]="hintsOpen()"
+                      aria-controls="dictation-preview-hints"
+                      (click)="hintsOpen.set(!hintsOpen())"
+                    >
+                      <app-stroke-icon name="lightbulb" iconClass="h-4 w-4" />{{ t('hints')
+                      }}<app-stroke-icon name="chevron-down" iconClass="h-3 w-3" />
+                    </button>
+                    <p
+                      id="dictation-preview-input-help"
+                      class="text-xs leading-5 text-[var(--color-on-surface-muted)]"
+                    >
+                      {{ t('inputHelp') }}
+                    </p>
+                  </div>
+
+                  @if (hintsOpen()) {
+                    <div
+                      id="dictation-preview-hints"
+                      class="mt-3 rounded-xl border border-[var(--hairline)] bg-[var(--color-surface)] p-3"
+                    >
+                      <div class="flex flex-wrap items-center justify-between gap-2">
+                        <span class="text-xs text-[var(--color-on-surface-muted)]">{{
+                          t('tapWordToReveal')
+                        }}</span>
+                        <div class="flex flex-wrap items-center gap-2">
+                          <button
+                            type="button"
+                            class="btn-secondary btn-secondary-compact"
+                            [attr.aria-pressed]="lettersActive()"
+                            (click)="toggleFirstLetters()"
+                          >
+                            {{ t('firstLetter') }}
+                          </button>
+                          <button
+                            type="button"
+                            class="btn-secondary btn-secondary-compact"
+                            [disabled]="allWordsRevealed()"
+                            (click)="revealAllWords()"
+                          >
+                            {{ t('reveal') }}
+                          </button>
+                        </div>
+                      </div>
+
+                      <div
+                        class="mt-3 flex flex-wrap gap-2"
+                        role="group"
+                        [attr.aria-label]="t('tapWordToReveal')"
+                      >
+                        @for (slot of wordSlots(); track slot.index) {
+                          <button
+                            type="button"
+                            class="word-hint-chip font-mono"
+                            [class.word-hint-matched]="slot.matched && !slot.unlocked"
+                            [class.word-hint-unlocked]="slot.unlocked"
+                            [attr.aria-pressed]="slot.unlocked"
+                            [attr.aria-label]="
+                              slot.unlocked || slot.matched
+                                ? t('wordUnlockedAria', {
+                                    index: slot.index + 1,
+                                    word: slot.word,
+                                  })
+                                : t('revealWordAria', { index: slot.index + 1 })
+                            "
+                            (click)="toggleWordHint(slot.index)"
+                          >
+                            @if (slot.matched && !slot.unlocked) {
+                              <app-stroke-icon name="check" iconClass="h-3.5 w-3.5" />
+                            }
+                            <span lang="en">{{ slot.display }}</span>
+                          </button>
+                        }
+                      </div>
+                    </div>
+                  }
+                }
+              </div>
+
+              <div aria-live="polite" aria-atomic="true">
+                @if (result(); as feedback) {
+                  <section
+                    class="feedback-panel mx-3 mt-3 sm:mx-5"
+                    [class.feedback-success]="feedback.perfect"
+                    [class.feedback-enter]="feedbackPulse() === 'review'"
+                    [class.feedback-pop]="feedbackPulse() === 'success'"
+                    [attr.aria-label]="t('feedback')"
+                  >
+                    <div class="flex items-start gap-3">
+                      <span
+                        class="grid h-6 w-6 shrink-0 place-items-center rounded-full"
+                        [class]="
+                          feedback.perfect
+                            ? 'bg-[var(--color-success-500)] text-[var(--color-surface-bright)]'
+                            : 'bg-[var(--color-warning-100)] text-[var(--color-warning-700)]'
+                        "
+                      >
+                        <app-stroke-icon
+                          [name]="feedback.perfect ? 'check' : 'alert-circle'"
+                          iconClass="h-4 w-4"
+                        />
+                      </span>
+                      <div class="min-w-0 flex-1">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                          <div class="flex flex-wrap items-center gap-2">
+                            <h3 class="text-sm font-semibold tabular-nums">
+                              {{
+                                feedback.perfect
+                                  ? t('successTitle')
+                                  : feedback.close
+                                    ? t('feedbackWithClose', {
+                                        correct: feedback.correct,
+                                        total: feedback.total,
+                                        close: feedback.close,
+                                      })
+                                    : t('feedbackTitle', {
+                                        correct: feedback.correct,
+                                        total: feedback.total,
+                                      })
+                              }}
+                            </h3>
+                            @if (feedback.perfect) {
+                              <span
+                                class="rounded-full bg-[var(--color-surface-bright)] px-2 py-0.5 text-2xs font-semibold tabular-nums text-[var(--color-success-700)]"
+                                >{{ t('perfectBadge') }}</span
+                              >
+                            }
+                          </div>
+                          @if (feedback.perfect) {
+                            <span class="text-xs text-[var(--color-success-700)]">{{
+                              t('tapWordToSave')
+                            }}</span>
+                          } @else {
+                            <button
+                              type="button"
+                              class="btn-secondary btn-secondary-compact gap-1.5"
+                              [disabled]="!playerReady()"
+                              (click)="replay()"
+                            >
+                              <app-stroke-icon name="volume" iconClass="h-3.5 w-3.5" />{{
+                                t('replay')
+                              }}
+                            </button>
+                          }
+                        </div>
+                        @if (!feedback.perfect) {
+                          <p class="mt-1 text-xs leading-5 text-[var(--color-on-surface-muted)]">
+                            {{ t('feedbackHelp') }}
+                          </p>
+                        }
+                      </div>
+                    </div>
+
+                    @if (!feedback.perfect) {
+                      <div
+                        class="mt-3 flex flex-wrap gap-2"
+                        lang="en"
+                        [attr.aria-label]="t('comparison')"
+                      >
+                        @for (token of feedback.tokens; track $index) {
+                          @switch (token.kind) {
+                            @case ('matched') {
+                              <span
+                                class="diff-chip diff-matched"
+                                [attr.aria-label]="token.typed + ': ' + t('matched')"
+                              >
+                                <app-stroke-icon name="check" iconClass="h-3.5 w-3.5" />
+                                <span>{{ token.typed }}</span>
+                              </span>
+                            }
+                            @case ('close') {
+                              <button
+                                type="button"
+                                class="diff-chip diff-close"
+                                [attr.aria-pressed]="isWordRevealed(token.targetIndex)"
+                                [attr.aria-label]="token.typed + ': ' + t('close')"
+                                (click)="revealDiffToken(token.targetIndex)"
+                              >
+                                <span aria-hidden="true">≈</span>
+                                <span>{{ token.typed }}</span>
+                                @if (isWordRevealed(token.targetIndex)) {
+                                  <app-stroke-icon name="arrow-right" iconClass="h-3.5 w-3.5" />
+                                  <span>{{ token.target }}</span>
+                                }
+                              </button>
+                            }
+                            @case ('wrong') {
+                              <button
+                                type="button"
+                                class="diff-chip diff-wrong"
+                                [attr.aria-pressed]="isWordRevealed(token.targetIndex)"
+                                [attr.aria-label]="token.typed + ': ' + t('wrong')"
+                                (click)="revealDiffToken(token.targetIndex)"
+                              >
+                                <app-stroke-icon name="x" iconClass="h-3.5 w-3.5" />
+                                <span class="line-through">{{ token.typed }}</span>
+                                @if (isWordRevealed(token.targetIndex)) {
+                                  <app-stroke-icon name="arrow-right" iconClass="h-3.5 w-3.5" />
+                                  <span>{{ token.target }}</span>
+                                }
+                              </button>
+                            }
+                            @case ('missing') {
+                              <button
+                                type="button"
+                                class="diff-chip diff-missing font-mono"
+                                [attr.aria-pressed]="isWordRevealed(token.targetIndex)"
+                                [attr.aria-label]="t('missing')"
+                                (click)="revealDiffToken(token.targetIndex)"
+                              >
+                                <app-stroke-icon name="plus" iconClass="h-3.5 w-3.5" />
+                                <span>{{
+                                  isWordRevealed(token.targetIndex) ? token.target : token.masked
+                                }}</span>
+                              </button>
+                            }
+                            @case ('extra') {
+                              <span
+                                class="diff-chip diff-extra"
+                                [attr.aria-label]="token.typed + ': ' + t('extra')"
+                              >
+                                {{ token.typed }}
+                              </span>
+                            }
+                          }
+                        }
+                      </div>
+                    } @else {
+                      <div
+                        class="mt-2 flex flex-wrap gap-x-0.5 gap-y-1 text-sm leading-6"
+                        lang="en"
+                        [attr.aria-label]="t('tapWordToSave')"
+                      >
+                        @for (word of words(); track $index) {
+                          <button
+                            type="button"
+                            class="lookup-word"
+                            [attr.aria-expanded]="isActiveLookupWord(word)"
+                            [attr.aria-label]="t('lookupWordAria', { word: word })"
+                            (click)="lookupWord(word)"
+                          >
+                            <span>{{ word }}</span>
+                            @if (isSavedWord(word)) {
+                              <app-stroke-icon
+                                name="bookmark-check"
+                                iconClass="h-3.5 w-3.5 text-[var(--color-brand-600)]"
+                              />
+                            }
+                          </button>
+                        }
+                      </div>
+
+                      @if (activeVocab(); as vocab) {
+                        <div
+                          class="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--color-success-200)] bg-[var(--color-surface-bright)] p-3 text-[var(--color-on-surface)]"
+                        >
+                          <div class="min-w-0 flex-1">
+                            <div class="flex flex-wrap items-baseline gap-2">
+                              <span class="font-display text-sm font-semibold" lang="en">{{
+                                vocab.word
+                              }}</span>
+                              <span class="font-ipa text-xs text-[var(--color-on-surface-muted)]">{{
+                                vocab.ipa
+                              }}</span>
+                              <span
+                                class="rounded-full bg-[var(--color-brand-50)] px-2 py-0.5 text-2xs font-semibold text-[var(--color-brand-700)]"
+                                >{{ vocab.pos }}</span
+                              >
+                            </div>
+                            <p class="mt-1 text-xs leading-5 text-[var(--color-on-surface-muted)]">
+                              {{ vocab.meaning }}
+                            </p>
+                          </div>
+                          <button
+                            type="button"
+                            class="btn-secondary btn-secondary-compact shrink-0"
+                            [attr.aria-pressed]="vocab.saved"
+                            (click)="toggleSaveWord(vocab.key)"
+                          >
+                            <app-stroke-icon
+                              [name]="vocab.saved ? 'bookmark-check' : 'bookmark'"
+                              iconClass="h-4 w-4 text-[var(--color-brand-600)]"
+                            />
+                            {{ t(vocab.saved ? 'savedWord' : 'saveWord') }}
+                          </button>
+                        </div>
+                      }
+
+                      <p
+                        class="mt-2 border-t border-[var(--color-success-200)] pt-2 text-sm leading-5"
+                        [attr.aria-label]="t('meaning')"
+                      >
+                        {{ sentence().meaning }}
+                      </p>
+                    }
+                  </section>
+                }
+              </div>
+
+              <div class="action-row">
+                <button
+                  type="button"
+                  class="btn-secondary px-3"
+                  [disabled]="index() === 0"
+                  (click)="selectSentence(index() - 1)"
+                  [attr.aria-label]="t('previous')"
+                >
+                  <app-stroke-icon name="arrow-left" iconClass="h-4 w-4" />
+                </button>
+                <div class="flex min-w-0 items-center gap-3">
+                  @if (autoNextSeconds(); as remaining) {
+                    <div class="flex items-center gap-2 text-xs tabular-nums">
+                      <span class="font-semibold text-[var(--color-brand-600)]">{{
+                        t('autoNextIn', { seconds: remaining })
+                      }}</span>
+                      <button
+                        type="button"
+                        class="btn-secondary btn-secondary-compact"
+                        (click)="cancelAutoNext()"
+                      >
+                        {{ t('cancel') }}
+                      </button>
+                    </div>
+                  } @else if (!result()?.perfect && index() !== sentences.length - 1) {
+                    <button
+                      type="button"
+                      class="btn-secondary btn-secondary-compact hidden xl:inline-flex"
+                      (click)="selectSentence(index() + 1)"
+                    >
+                      {{ t('skip') }}
+                    </button>
+                  }
+                  <button
+                    type="button"
+                    class="btn-primary gap-2 px-5"
+                    [disabled]="!draft().trim()"
+                    (click)="primaryAction()"
+                  >
+                    {{
+                      result()?.perfect
+                        ? t(index() === sentences.length - 1 ? 'finish' : 'next')
+                        : t(tried().has(index()) ? 'checkAgain' : 'check')
+                    }}<app-stroke-icon
+                      [name]="result()?.perfect ? 'arrow-right' : 'check'"
+                      iconClass="h-4 w-4"
+                    />
+                  </button>
+                </div>
+              </div>
+            </section>
+          }
+        </div>
+      </div>
+
+      <details class="mt-4 border-t border-[var(--hairline)] pt-3">
+        <summary
+          class="inline-flex cursor-pointer items-center gap-2 rounded-lg text-xs text-[var(--color-on-surface-muted)]"
+        >
+          {{ t('notice') }}
+          <app-stroke-icon name="chevron-down" iconClass="h-3 w-3" />
+        </summary>
+        <div class="mt-3 flex">
+          <div class="state-picker" role="group" [attr.aria-label]="t('states')">
+            @for (state of ['writing', 'needsWork', 'correct']; track state) {
+              <button
+                type="button"
+                [attr.aria-pressed]="viewState() === state"
+                (click)="showState($any(state))"
+              >
+                {{ t(state) }}
+              </button>
+            }
+          </div>
+        </div>
+      </details>
+    </div>
+  </main>
+
+  <ng-template #dialogContent>
+    <div class="sentence-list">
+      <div
+        class="flex items-center justify-between gap-3 border-b border-[var(--hairline)] px-4 sm:px-5"
+      >
+        <div class="flex items-center gap-6" role="tablist">
+          <button
+            type="button"
+            role="tab"
+            id="preview-tab-sentences"
+            aria-controls="preview-panel-sentences"
+            class="dialog-tab"
+            [attr.aria-selected]="dialogTab() === 'sentences'"
+            (click)="dialogTab.set('sentences')"
+          >
+            <app-stroke-icon name="list" iconClass="h-4 w-4" />
+            <span>{{ t('list') }}</span>
+          </button>
+          <button
+            type="button"
+            role="tab"
+            id="preview-tab-tips"
+            aria-controls="preview-panel-tips"
+            class="dialog-tab"
+            [attr.aria-selected]="dialogTab() === 'tips'"
+            (click)="dialogTab.set('tips')"
+          >
+            <app-stroke-icon name="book" iconClass="h-4 w-4" />
+            <span>{{ t('tipsTab') }}</span>
+          </button>
+        </div>
+        <button
+          type="button"
+          cdkFocusInitial
+          class="icon-control my-2"
+          [attr.aria-label]="t('closeList')"
+          (click)="closeList()"
+        >
+          <app-stroke-icon name="x" iconClass="h-5 w-5" />
+        </button>
+      </div>
+
+      <div
+        id="preview-panel-sentences"
+        role="tabpanel"
+        aria-labelledby="preview-tab-sentences"
+        [hidden]="dialogTab() !== 'sentences'"
+      >
+        <div class="border-b border-[var(--hairline)] px-4 py-3 sm:px-5">
+          <div
+            class="flex items-center justify-between gap-3 text-xs tabular-nums text-[var(--color-on-surface-muted)]"
+          >
+            <span>{{ t('progressCount', { done: done(), total: sentences.length }) }}</span>
+            <span>{{ percentage() }}%</span>
+          </div>
+          <div
+            class="mt-2 h-2 overflow-hidden rounded-full bg-[var(--color-surface-muted)]"
+            role="progressbar"
+            [attr.aria-label]="t('progress')"
+            aria-valuemin="0"
+            aria-valuemax="100"
+            [attr.aria-valuenow]="percentage()"
+          >
+            <div
+              class="h-full rounded-full bg-[var(--color-brand-500)]"
+              [style.width.%]="percentage()"
+            ></div>
+          </div>
+        </div>
+        <ol class="p-2">
+          @for (item of sentences; track $index; let i = $index) {
+            <li>
+              <button
+                type="button"
+                class="sentence-item"
+                [class.sentence-selected]="i === index()"
+                [attr.aria-current]="i === index() ? 'step' : null"
+                [attr.aria-label]="t('choose', { index: i + 1, status: t(sentenceStatus(i)) })"
+                (click)="selectSentence(i)"
+              >
+                <span class="sentence-number" [class.number-done]="completed().has(i)">
+                  @if (completed().has(i)) {
+                    <app-stroke-icon name="check" iconClass="h-4 w-4" />
+                  } @else {
+                    {{ i + 1 }}
+                  }
+                </span>
+                <span class="min-w-0 flex-1">
+                  <span class="flex items-center justify-between gap-2">
+                    <span class="text-sm font-medium">{{
+                      t('sentence', { current: i + 1, total: sentences.length })
+                    }}</span>
+                    <span class="text-xs tabular-nums text-[var(--color-on-surface-muted)]">{{
+                      formatTime(item.seconds)
+                    }}</span>
+                  </span>
+                  @if (completed().has(i)) {
+                    <span
+                      class="mt-1 block truncate text-xs text-[var(--color-on-surface-muted)]"
+                      lang="en"
+                      >{{ item.text }}</span
+                    >
+                  } @else {
+                    <span class="mt-1 block text-xs text-[var(--color-on-surface-muted)]">{{
+                      t(sentenceStatus(i))
+                    }}</span>
+                  }
+                </span>
+              </button>
+            </li>
+          }
+        </ol>
+      </div>
+
+      <div
+        id="preview-panel-tips"
+        role="tabpanel"
+        aria-labelledby="preview-tab-tips"
+        class="space-y-5 p-4 sm:p-5"
+        [hidden]="dialogTab() !== 'tips'"
+      >
+        <div>
+          <h3 class="text-xs font-semibold text-[var(--color-on-surface-muted)]">
+            {{ t('keyVocab') }}
+          </h3>
+          <ul class="mt-3 space-y-2">
+            @for (item of keyVocabList(); track item.key) {
+              <li
+                class="flex items-center justify-between gap-3 rounded-xl border border-[var(--hairline)] bg-[var(--color-surface)] p-3"
+              >
+                <div class="min-w-0 flex-1">
+                  <div class="flex flex-wrap items-baseline gap-2">
+                    <span class="font-display text-sm font-semibold" lang="en">{{
+                      item.word
+                    }}</span>
+                    <span class="font-ipa text-xs text-[var(--color-on-surface-muted)]">{{
+                      item.ipa
+                    }}</span>
+                  </div>
+                  <p class="mt-0.5 text-xs leading-5 text-[var(--color-on-surface-muted)]">
+                    {{ item.meaning }}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  class="btn-secondary btn-secondary-compact shrink-0"
+                  [attr.aria-pressed]="item.saved"
+                  (click)="toggleSaveWord(item.key)"
+                >
+                  <app-stroke-icon
+                    [name]="item.saved ? 'bookmark-check' : 'bookmark'"
+                    iconClass="h-4 w-4 text-[var(--color-brand-600)]"
+                  />
+                  {{ t(item.saved ? 'savedWord' : 'saveWord') }}
+                </button>
+              </li>
+            }
+          </ul>
+        </div>
+
+        <div>
+          <h3 class="text-xs font-semibold text-[var(--color-on-surface-muted)]">
+            {{ t('relatedLessons') }}
+          </h3>
+          <div class="mt-3 space-y-2">
+            @for (lesson of relatedLessons; track lesson.title) {
+              <a
+                routerLink="/home/dictation"
+                (click)="closeList()"
+                class="flex items-center justify-between gap-3 rounded-xl border border-[var(--hairline)] bg-[var(--color-surface-bright)] p-3 transition-colors hover:border-[var(--color-brand-300)] hover:bg-[var(--color-brand-50)]"
+              >
+                <div class="min-w-0 flex-1">
+                  <span
+                    class="inline-block rounded-lg bg-[var(--color-brand-50)] px-2 py-0.5 text-2xs font-semibold text-[var(--color-brand-700)]"
+                    >{{ lesson.level }}</span
+                  >
+                  <p class="mt-1 truncate text-sm font-semibold" lang="en">{{ lesson.title }}</p>
+                </div>
+                <span class="shrink-0 text-xs tabular-nums text-[var(--color-on-surface-muted)]">
+                  {{ t('relatedMeta', { count: lesson.count, duration: lesson.duration }) }}
+                </span>
+              </a>
+            }
+          </div>
+        </div>
+      </div>
+    </div>
+  </ng-template>
+
+  @if (listOpen()) {
+    <div
+      class="fixed inset-0 z-50 flex items-end justify-center bg-[var(--color-scrim)] sm:items-center sm:p-6"
+      (click)="closeList()"
+    >
+      <section
+        class="mobile-list-dialog"
+        role="dialog"
+        aria-modal="true"
+        [attr.aria-label]="t(dialogTab() === 'tips' ? 'tipsTab' : 'list')"
+        cdkTrapFocus
+        [cdkTrapFocusAutoCapture]="true"
+        (click)="$event.stopPropagation()"
+      >
+        <ng-container *ngTemplateOutlet="dialogContent" />
+      </section>
+    </div>
+  }
+</div>

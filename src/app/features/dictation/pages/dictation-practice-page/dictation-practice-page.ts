@@ -1,4 +1,5 @@
 import {
+  afterNextRender,
   ChangeDetectionStrategy,
   Component,
   computed,
@@ -7,9 +8,11 @@ import {
   ElementRef,
   HostListener,
   inject,
+  Injector,
   signal,
   ViewChild,
 } from '@angular/core';
+import { CdkTrapFocus } from '@angular/cdk/a11y';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { NavigationHistory } from '../../../../shared/navigation/navigation-history';
 import { PageNavigation } from '../../../../shared/navigation/page-navigation';
@@ -29,6 +32,8 @@ import { paddedSegmentBounds } from '../../utils/segment-padding';
 import { ToastService } from '../../../../shared/services/toast.service';
 import { StrokeIcon } from '../../../../shared/components/stroke-icon/stroke-icon';
 import { WordCaptureDirective } from '../../../wordlist/capture/word-capture.directive';
+import { WordCaptureService } from '../../../wordlist/capture/word-capture.service';
+import { WordlistStore } from '../../../wordlist/services/wordlist-store';
 import { ActiveStudyTracker } from '../../../home/services/active-study-tracker';
 
 export type WordSlotState = 'correct' | 'partial' | 'wrong' | 'pending';
@@ -65,6 +70,14 @@ export interface TypingSlot {
   isRevealed: boolean;
 }
 
+export interface FeedbackDiffToken {
+  kind: 'matched' | 'close' | 'wrong' | 'missing' | 'extra';
+  typed: string;
+  target?: string;
+  masked?: string;
+  targetIndex?: number;
+}
+
 @Component({
   selector: 'app-dictation-practice-page',
   providers: [ActiveStudyTracker, PageNavigation],
@@ -75,6 +88,7 @@ export interface TypingSlot {
     CommonModule,
     RouterLink,
     TranslocoDirective,
+    CdkTrapFocus,
     YoutubePlayerComponent,
     DictationAudioPlayerComponent,
     WordCaptureDirective,
@@ -93,6 +107,9 @@ export class DictationPracticePageComponent {
   private readonly destroyRef = inject(DestroyRef);
   private readonly toast = inject(ToastService);
   private readonly studyTracker = inject(ActiveStudyTracker);
+  private readonly injector = inject(Injector);
+  private readonly wordCapture = inject(WordCaptureService);
+  private readonly wordlistStore = inject(WordlistStore);
 
   @ViewChild(YoutubePlayerComponent) youtubePlayer?: YoutubePlayerComponent;
   @ViewChild(DictationAudioPlayerComponent) audioPlayer?: DictationAudioPlayerComponent;
@@ -101,12 +118,17 @@ export class DictationPracticePageComponent {
   @ViewChild('shortcutsModal') shortcutsModal?: ElementRef<HTMLElement>;
   @ViewChild('resetModal') resetModal?: ElementRef<HTMLElement>;
   @ViewChild('revealConfirmButton') revealConfirmButton?: ElementRef<HTMLButtonElement>;
+  @ViewChild('optionsMenu') optionsMenu?: ElementRef<HTMLDetailsElement>;
 
   /** Timer đếm ngược tự nộp / tự chuyển câu. */
   private countdownTimer: ReturnType<typeof setInterval> | null = null;
+  private pulseTimer: ReturnType<typeof setTimeout> | null = null;
+  private listOpener: HTMLElement | null = null;
+  private audioWaveScrubbing = false;
 
   /** Trạng thái phát của player đang hoạt động (đồng bộ từ output isPlayingChange). */
   readonly isPlaying = signal(false);
+  readonly playerReadyTick = signal(0);
 
   /** Vị trí phát hiện tại & tổng thời lượng media (giây). */
   readonly currentTime = signal(0);
@@ -145,11 +167,19 @@ export class DictationPracticePageComponent {
   readonly submitResult = signal<DictationSubmitResponse | null>(null);
   readonly isSubmitting = signal(false);
   readonly submitError = signal<string | null>(null);
+  readonly draftsBySentenceId = signal<ReadonlyMap<number, string>>(new Map());
+  readonly resultsBySentenceId = signal<ReadonlyMap<number, DictationSubmitResponse>>(new Map());
+  readonly triedSentenceIds = signal<ReadonlySet<number>>(new Set());
 
-  // Dialogs & Modals
+  // Dialogs, hints & workspace chrome
   readonly isShortcutsModalOpen = signal(false);
   readonly isResetConfirmOpen = signal(false);
   readonly isResettingProgress = signal(false);
+  readonly listOpen = signal(false);
+  readonly hintsOpen = signal(false);
+  readonly focusMode = signal(false);
+  readonly inlineResetConfirm = signal(false);
+  readonly feedbackPulse = signal<'none' | 'review' | 'success'>('none');
 
   // Player options & Loop controls (persisted in localStorage)
   /**
@@ -233,19 +263,34 @@ export class DictationPracticePageComponent {
     if (!url) return '';
     if (/^[a-zA-Z0-9_-]{11}$/.test(url)) return url;
     const regExp =
-      /(?:youtube\.com\/(?:[^\/]+\/.+\/|(?:v|e(?:mbed)?)\/|.*[?&]v=)|youtu\.be\/)([^"&?\/\s]{11})/i;
+      /(?:youtube\.com\/(?:shorts\/|live\/|[^\/]+\/.+\/|(?:v|e(?:mbed)?)\/|.*[?&]v=)|youtu\.be\/)([^"&?\/\s]{11})/i;
     const match = url.match(regExp);
     return match ? match[1] : '';
   });
 
-  /** URL đầy đủ của file audio (mp3) đã tải sẵn, dùng cho chế độ Audio. */
-  readonly audioSrc = computed(() => this.fullUrl(this.lesson()?.audioUrl ?? null));
-  readonly hasAudio = computed(() => Boolean(this.lesson()?.audioUrl));
+  /** URL đầy đủ của file audio (mp3) — ưu tiên audio riêng của câu nếu bài nhập tay từng file. */
+  readonly audioSrc = computed(() =>
+    this.fullUrl(this.currentSentence()?.audioUrl ?? this.lesson()?.audioUrl ?? null),
+  );
+  readonly hasAudio = computed(() =>
+    Boolean(this.lesson()?.audioUrl || this.sentences().some((s) => Boolean(s.audioUrl))),
+  );
 
-  /** Player đang hoạt động theo chế độ phát hiện tại. */
+  /** Player đang hoạt động theo chế độ phát hiện tại (nếu chưa có mp3 riêng thì ẩn hình YouTube và giữ âm thanh). */
   private get activePlayer(): YoutubePlayerComponent | DictationAudioPlayerComponent | undefined {
-    return this.playbackMode() === 'audio' ? this.audioPlayer : this.youtubePlayer;
+    return this.playbackMode() === 'audio' && this.hasAudio()
+      ? this.audioPlayer
+      : this.youtubePlayer;
   }
+
+  readonly isAudioVisualOnly = computed(
+    () => this.playbackMode() === 'audio' && !this.hasAudio() && Boolean(this.videoId()),
+  );
+
+  readonly waveformFallbackBars: readonly number[] = Array.from(
+    { length: 56 },
+    (_, i) => 16 + ((i * 19 + Math.floor(i / 4) * 13) % 39),
+  );
 
   readonly currentSentence = computed(() => {
     const list = this.sentences();
@@ -295,11 +340,191 @@ export class DictationPracticePageComponent {
   });
 
   readonly isFinished = computed(() => {
+    const res = this.submitResult();
     return (
       this.sentences().length > 0 &&
       this.currentIndex() === this.sentences().length - 1 &&
-      this.submitResult() !== null
+      res !== null &&
+      res.accuracy >= 100
     );
+  });
+
+  readonly isCurrentSubmissionPerfect = computed(() => {
+    const res = this.submitResult();
+    return res !== null && res.accuracy >= 100;
+  });
+
+  readonly isCurrentTried = computed(() => {
+    const s = this.currentSentence();
+    return Boolean(s && this.triedSentenceIds().has(s.id));
+  });
+
+  readonly allWordsRevealed = computed(() => {
+    const slots = this.typingSlots();
+    return slots.length > 0 && slots.every((s) => s.isRevealed || s.visual === 'correct');
+  });
+
+  readonly allFirstLettersActive = computed(() => {
+    const slots = this.typingSlots().filter((s) => !s.isRevealed && s.visual !== 'correct');
+    const firsts = this.firstLetterWordIndexes();
+    return slots.length > 0 && slots.every((s) => firsts.has(s.index));
+  });
+
+  readonly segmentBounds = computed(() => {
+    const s = this.currentSentence();
+    if (!s) return { start: 0, end: 0.1 };
+    const idx = this.currentIndex();
+    const start = this.computeSegmentStart(idx);
+    const end = Math.max(this.computeSegmentEnd(idx), start + 0.1);
+    return { start, end };
+  });
+
+  readonly segmentDuration = computed(() =>
+    Math.max(0.1, this.segmentBounds().end - this.segmentBounds().start),
+  );
+
+  readonly segmentElapsed = computed(() => {
+    const { start, end } = this.segmentBounds();
+    const span = Math.max(0.1, end - start);
+    const time = this.currentTime();
+    if (time < start - 0.05 || time > end + 0.5) return 0;
+    return Math.max(0, Math.min(span, time - start));
+  });
+
+  readonly segmentProgressPercent = computed(() => {
+    const duration = this.segmentDuration();
+    if (duration <= 0) return 0;
+    return Math.max(0, Math.min(100, (this.segmentElapsed() / duration) * 100));
+  });
+
+  readonly sentenceWaveformBars = computed<readonly number[]>(() => {
+    const s = this.currentSentence();
+    const count = 48;
+    const seedBase = (s?.id ?? 1) * 31 + this.currentIndex() * 17 + (s?.wordCount ?? 6) * 7;
+    const syllables = Math.max(3, Math.min(8, s?.wordCount ?? 5));
+    return Array.from({ length: count }, (_, i) => {
+      const phase = ((i + 0.5) / count) * Math.PI * syllables;
+      const envelope = Math.sin(phase) ** 2;
+      const pseudo = (((seedBase + i * 37) * 2654435761) >>> 0) / 4294967296;
+      const edgeFade = Math.min(1, Math.min(i + 1, count - i) / 4);
+      const raw = 18 + (0.2 + envelope * 0.52 + pseudo * 0.28) * 68 * edgeFade;
+      return Math.round(Math.max(16, Math.min(88, raw)));
+    });
+  });
+
+  readonly activeWaveBarCount = computed(() =>
+    Math.round((this.segmentProgressPercent() / 100) * this.sentenceWaveformBars().length),
+  );
+
+  readonly roundedSegmentProgress = computed(() => Math.round(this.segmentProgressPercent()));
+
+  readonly audioStatusKey = computed(() => {
+    if (this.isPlaying()) return 'dictation.listening';
+    if (this.segmentElapsed() > 0.05) return 'dictation.pausedClip';
+    return 'dictation.waveformReady';
+  });
+
+  isWaveBarPlayed(index: number): boolean {
+    return index < this.activeWaveBarCount();
+  }
+
+  isWaveBarCurrent(index: number): boolean {
+    return index === this.activeWaveBarCount() && this.segmentProgressPercent() > 0;
+  }
+
+  readonly unlockedDisplayWords = computed<string[]>(() => {
+    const text = this.effectiveTranscript();
+    return text ? text.split(/\s+/).filter(Boolean) : [];
+  });
+
+  readonly feedbackEvaluation = computed(() => {
+    const res = this.submitResult();
+    if (!res) return null;
+    const transcript = this.stripSpeakerMarkers(res.correctTranscript || '');
+    const displayWords = transcript ? transcript.split(/\s+/).filter(Boolean) : [];
+    const expectedTokens = tokenizeForDisplay(transcript);
+    if (res.accuracy >= 100) {
+      return {
+        perfect: true,
+        correct: expectedTokens.length,
+        close: 0,
+        total: expectedTokens.length,
+        tokens: [] as FeedbackDiffToken[],
+        displayWords,
+      };
+    }
+    const actualTokens = tokenizeForDisplay(this.userTyped());
+    const expected = expectedTokens.map((t) => t.normalized);
+    const actual = actualTokens.map((t) => t.normalized);
+    const table = this.buildFeedbackAlignmentTable(expected, actual);
+    let i = 0;
+    let j = 0;
+    let correct = 0;
+    let close = 0;
+    const tokens: FeedbackDiffToken[] = [];
+    while (i < expected.length || j < actual.length) {
+      if (i < expected.length && j < actual.length && expected[i] === actual[j]) {
+        tokens.push({
+          kind: 'matched',
+          typed: expectedTokens[i].raw,
+          target: expectedTokens[i].raw,
+          targetIndex: i,
+        });
+        correct++;
+        i++;
+        j++;
+      } else if (
+        i < expected.length &&
+        j < actual.length &&
+        this.isNearWordMatch(expected[i], actual[j]) &&
+        table[i][j] === 2 + table[i + 1][j + 1]
+      ) {
+        tokens.push({
+          kind: 'close',
+          typed: actualTokens[j].raw,
+          target: expectedTokens[i].raw,
+          targetIndex: i,
+        });
+        close++;
+        i++;
+        j++;
+      } else if (i < expected.length && j < actual.length && table[i + 1][j] === table[i][j + 1]) {
+        tokens.push({
+          kind: 'wrong',
+          typed: actualTokens[j].raw,
+          target: expectedTokens[i].raw,
+          targetIndex: i,
+        });
+        i++;
+        j++;
+      } else if (
+        i < expected.length &&
+        (j === actual.length || table[i + 1][j] >= table[i][j + 1])
+      ) {
+        tokens.push({
+          kind: 'missing',
+          typed: '',
+          target: expectedTokens[i].raw,
+          masked: '•'.repeat(Math.max(2, expected[i].length)),
+          targetIndex: i,
+        });
+        i++;
+      } else {
+        tokens.push({
+          kind: 'extra',
+          typed: actualTokens[j].raw,
+        });
+        j++;
+      }
+    }
+    return {
+      perfect: false,
+      correct,
+      close,
+      total: expected.length,
+      tokens,
+      displayWords,
+    };
   });
 
   readonly isSentenceComplete = computed(() => {
@@ -372,8 +597,10 @@ export class DictationPracticePageComponent {
     const raw = this.userTyped();
     const revealed = this.revealedWordIndexes();
     const firstLetters = this.firstLetterWordIndexes();
-    // Khi vừa gõ dấu cách, con trỏ đã sang từ kế tiếp; ngược lại vẫn đang ở từ cuối.
-    const activeIndex = typed.length === 0 ? 0 : /\s$/.test(raw) ? typed.length : typed.length - 1;
+    let activeIndex = 0;
+    if (typed.length > 0) {
+      activeIndex = /\s$/.test(raw) ? typed.length : typed.length - 1;
+    }
 
     return lengths.map((length, index) => {
       const typedWord = typed[index] ?? '';
@@ -383,10 +610,13 @@ export class DictationPracticePageComponent {
       const isRevealed = revealed.has(index);
 
       let state: WordSlotState = 'pending';
-      if (typedWord) {
-        if (target) {
-          state =
-            typedWord === target ? 'correct' : target.startsWith(typedWord) ? 'partial' : 'wrong';
+      if (typedWord && target) {
+        if (typedWord === target) {
+          state = 'correct';
+        } else if (target.startsWith(typedWord)) {
+          state = 'partial';
+        } else {
+          state = 'wrong';
         }
       }
 
@@ -456,9 +686,11 @@ export class DictationPracticePageComponent {
 
   constructor() {
     const navigation = inject(PageNavigation);
+    navigation.panel('list', this.listOpen, false);
     navigation.panel('shortcuts', this.isShortcutsModalOpen, false);
     navigation.panel('reset', this.isResetConfirmOpen, false);
     navigation.panel('reveal', this.isRevealConfirmOpen, false);
+    this.destroyRef.onDestroy(() => this.clearPulse());
     effect(() => {
       const lesson = this.lesson();
       if (lesson)
@@ -725,6 +957,9 @@ export class DictationPracticePageComponent {
   private computeSegmentStart(index: number): number {
     const sentence = this.sentences()[index];
     if (!sentence) return 0;
+    if (sentence.audioUrl && this.playbackMode() === 'audio') {
+      return Math.max(0, sentence.startTime);
+    }
     // NGUỒN SỰ THẬT DUY NHẤT: page tự nới (0.10s) và tự chặn; hai player KHÔNG nới thêm.
     // Biên dùng Number.NaN để util dùng khoảng nới ĐẦY ĐỦ (câu đầu không có câu trước).
     const prev = index > 0 ? this.sentences()[index - 1] : undefined;
@@ -759,6 +994,9 @@ export class DictationPracticePageComponent {
   private computeSegmentEnd(index: number): number {
     const sentence = this.sentences()[index];
     if (!sentence) return 0;
+    if (sentence.audioUrl && this.playbackMode() === 'audio') {
+      return Math.max(sentence.endTime, sentence.startTime + 0.1);
+    }
     // NGUỒN SỰ THẬT DUY NHẤT: page tự nới tail (0.40s, bị co xuống gap/2) và tự chặn;
     // hai player KHÔNG nới thêm. Dùng Number.NaN ở câu CUỐI để nới ĐẦY ĐỦ 0.40s
     // (trước đây truyền 0 nên câu cuối bị cụt từ tới ~0.30s).
@@ -803,6 +1041,14 @@ export class DictationPracticePageComponent {
         const data = res.data!;
         this.lesson.set(data);
         this.sentences.set(this.sanitizeSentenceTimestamps(data.sentences ?? []));
+        const hasAudioSource = Boolean(
+          data.audioUrl || (data.sentences ?? []).some((s) => Boolean(s.audioUrl)),
+        );
+        if (!data.youtubeUrl && hasAudioSource) {
+          this.playbackMode.set('audio');
+        } else if (data.youtubeUrl && !hasAudioSource) {
+          this.playbackMode.set('video');
+        }
         this.loadRelatedLessons(data.id);
         const resumeSentence = Number(this.route.snapshot.queryParamMap.get('sentence'));
         const resumeIndex = this.sentences().findIndex(
@@ -811,6 +1057,12 @@ export class DictationPracticePageComponent {
         this.currentIndex.set(resumeIndex >= 0 ? resumeIndex : 0);
         this.userTyped.set('');
         this.submitResult.set(null);
+        this.draftsBySentenceId.set(new Map());
+        this.resultsBySentenceId.set(new Map());
+        this.triedSentenceIds.set(new Set());
+        this.hintsOpen.set(false);
+        this.listOpen.set(false);
+        this.inlineResetConfirm.set(false);
         this.initialPlaybackStarted = false;
 
         // Nạp mốc thời gian theo từ của các câu đã mở khoá (backend chỉ trả cho câu đã học).
@@ -862,17 +1114,31 @@ export class DictationPracticePageComponent {
   goToSentence(index: number): void {
     if (index < 0 || index >= this.sentences().length) return;
 
+    const prevAudio = this.audioSrc();
+    const targetSentence = this.sentences()[index];
+    this.wordCapture.close();
     this.cancelCountdown();
+    this.clearPulse();
     this.currentIndex.set(index);
-    this.userTyped.set('');
-    this.submitResult.set(null);
+    this.userTyped.set(
+      targetSentence ? (this.draftsBySentenceId().get(targetSentence.id) ?? '') : '',
+    );
+    this.submitResult.set(
+      targetSentence ? (this.resultsBySentenceId().get(targetSentence.id) ?? null) : null,
+    );
     this.submitError.set(null);
+    this.hintsOpen.set(false);
+    this.closeList(false);
     // Gợi ý đã mở là theo TỪNG CÂU: chuyển câu (kể cả quay lại câu cũ) thì các chip che lại
     // như ban đầu, bấm mới hiện. Nếu không xoá, chỉ số từ trùng nhau sẽ làm lộ từ ở câu khác.
     this.revealedWordIndexes.set(new Set());
     this.firstLetterWordIndexes.set(new Set());
 
-    this.playSentenceAt(index);
+    if (this.playbackMode() === 'audio' && this.audioSrc() !== prevAudio) {
+      setTimeout(() => this.replayActiveWhenReady(), 60);
+    } else {
+      this.playSentenceAt(index);
+    }
     this.focusAnswerInput();
     this.announce(
       this.transloco.translate('dictation.sentenceAnnounce', {
@@ -1008,6 +1274,12 @@ export class DictationPracticePageComponent {
         this.revealedWordIndexes.set(new Set());
         this.firstLetterWordIndexes.set(new Set());
         this.assistedSentenceIds.set(new Set());
+        this.draftsBySentenceId.set(new Map());
+        this.resultsBySentenceId.set(new Map());
+        this.triedSentenceIds.set(new Set());
+        this.inlineResetConfirm.set(false);
+        this.hintsOpen.set(false);
+        this.clearPulse();
         this.cancelCountdown();
         this.currentIndex.set(0);
         this.userTyped.set('');
@@ -1055,17 +1327,29 @@ export class DictationPracticePageComponent {
   // Global keyboard shortcuts
   // ==========================================================================
 
+  @HostListener('document:click', ['$event'])
+  handleDocumentClick(event: MouseEvent): void {
+    const menu = this.optionsMenu?.nativeElement;
+    if (menu?.open && event.target instanceof Node && !menu.contains(event.target)) {
+      menu.open = false;
+      this.inlineResetConfirm.set(false);
+    }
+  }
+
   @HostListener('window:keydown', ['$event'])
   handleGlobalKeydown(event: KeyboardEvent): void {
     // Khi modal đang mở, chỉ nhận Escape để đóng modal, không kích hoạt shortcut học bài
-    if (this.isShortcutsModalOpen() || this.isResetConfirmOpen()) {
+    if (this.listOpen() || this.isShortcutsModalOpen() || this.isResetConfirmOpen()) {
       if (event.key === 'Escape') {
         event.preventDefault();
+        this.closeList();
         this.closeShortcutsModal();
         this.closeResetConfirm();
       }
       return;
     }
+
+    const inEditable = this.isEditableTarget(event.target);
 
     // Đánh dấu đã dùng Control theo tổ hợp (Ctrl+phím khác) để không replay nhầm
     // khi người dùng nhả phím Control.
@@ -1077,11 +1361,13 @@ export class DictationPracticePageComponent {
     // Alt+R: điền từ đúng cho chỗ sai đầu tiên (không còn kẹt ở tiền tố).
     if (event.altKey && event.code === 'KeyH') {
       event.preventDefault();
+      this.hintsOpen.set(true);
       this.hintFirstLetter();
       return;
     }
     if (event.altKey && event.code === 'KeyR') {
       event.preventDefault();
+      this.hintsOpen.set(true);
       this.hintFixFirstWrong();
       return;
     }
@@ -1091,22 +1377,18 @@ export class DictationPracticePageComponent {
       const target = event.target as HTMLElement | null;
       if (!target || target === document.body) {
         event.preventDefault();
-        this.activePlayer?.toggle();
+        this.onPlayPauseClick();
         return;
       }
     }
 
-    // Escape: chỉ đóng modal. Trước đây Escape vừa đóng modal vừa replay câu,
+    // Escape: chỉ đóng modal/menu. Trước đây Escape vừa đóng modal vừa replay câu,
     // khiến người dùng quen "Escape = thoát/hủy" bị phát lại audio bất ngờ.
     if (event.key === 'Escape') {
-      if (this.isShortcutsModalOpen()) {
+      if (this.optionsMenu?.nativeElement?.open) {
         event.preventDefault();
-        this.closeShortcutsModal();
-        return;
-      }
-      if (this.isResetConfirmOpen()) {
-        event.preventDefault();
-        this.closeResetConfirm();
+        this.optionsMenu.nativeElement.open = false;
+        this.inlineResetConfirm.set(false);
         return;
       }
       if (this.isRevealConfirmOpen()) {
@@ -1114,19 +1396,21 @@ export class DictationPracticePageComponent {
         this.cancelReveal();
         return;
       }
+      if (this.drawerOpen()) {
+        event.preventDefault();
+        this.closeDrawer();
+      }
       return;
     }
 
-    // Phím ?: mở modal phím tắt (chỉ khi không gõ trong input)
-    if (event.key === '?' && (event.target as HTMLElement)?.tagName !== 'INPUT') {
+    // Phím ?: mở modal phím tắt (chỉ khi không gõ trong input/textarea)
+    if (event.key === '?' && !inEditable) {
       event.preventDefault();
       this.openShortcutsModal();
       return;
     }
 
     // Alt+L: bật/tắt loop khi không gõ trong input.
-    // (Trước đây dùng phím "L" đơn — vi phạm WCAG 2.1.4 Character Key Shortcuts
-    // vì bắt người dùng nhấn 1 phím chữ để kích hoạt chức năng.)
     if (event.altKey && (event.key === 'l' || event.key === 'L')) {
       event.preventDefault();
       this.toggleAutoLoop();
@@ -1141,13 +1425,13 @@ export class DictationPracticePageComponent {
       return;
     }
 
-    if (event.ctrlKey && event.key === 'ArrowLeft') {
+    if (!inEditable && event.ctrlKey && event.key === 'ArrowLeft') {
       event.preventDefault();
       this.previousSentence();
       return;
     }
 
-    if (event.ctrlKey && event.key === 'ArrowRight') {
+    if (!inEditable && event.ctrlKey && event.key === 'ArrowRight') {
       event.preventDefault();
       this.nextSentence();
       return;
@@ -1184,12 +1468,29 @@ export class DictationPracticePageComponent {
   }
 
   onTypingInput(value: string): void {
+    this.clearPulse();
     // Sửa lại ⇒ xoá trạng thái ĐÃ CHẤM để Enter tiếp theo nộp lại
+    const curSentence = this.currentSentence();
     if (this.submitResult()) {
       this.submitResult.set(null);
       this.submitError.set(null);
+      if (curSentence) {
+        this.resultsBySentenceId.update((map) => {
+          const next = new Map(map);
+          next.delete(curSentence.id);
+          return next;
+        });
+      }
     }
     this.userTyped.set(value);
+    if (curSentence) {
+      this.draftsBySentenceId.update((map) => {
+        const next = new Map(map);
+        if (value) next.set(curSentence.id, value);
+        else next.delete(curSentence.id);
+        return next;
+      });
+    }
     this.submitError.set(null);
     // Gõ thêm là hành động chủ động → huỷ đếm ngược tự động.
     this.cancelCountdown();
@@ -1234,7 +1535,8 @@ export class DictationPracticePageComponent {
   }
 
   onPrimaryAction(): void {
-    if (this.submitResult()) {
+    this.cancelCountdown();
+    if (this.isCurrentSubmissionPerfect()) {
       if (this.currentIndex() < this.sentences().length - 1) {
         this.nextSentence();
       } else {
@@ -1250,8 +1552,15 @@ export class DictationPracticePageComponent {
 
   onAnswerEnter(event: Event): void {
     const keyboardEvent = event as KeyboardEvent;
-    // IME (Unikey/EVKey tiếng Việt): Enter đang compose chưa phải Enter thật.
     if (keyboardEvent.isComposing) return;
+    if (
+      keyboardEvent.shiftKey ||
+      keyboardEvent.altKey ||
+      keyboardEvent.ctrlKey ||
+      keyboardEvent.metaKey
+    ) {
+      return;
+    }
     event.preventDefault();
     if (this.isSubmitting()) return;
     this.onEnterAction();
@@ -1259,10 +1568,10 @@ export class DictationPracticePageComponent {
 
   /**
    * ENTER: chưa nộp ⇒ nộp. Đã nộp + đúng 100% ⇒ sang câu.
-   * Còn lại (chưa đúng 100%) ⇒ NỘP LẠI (dù không sửa gì) — không tự sang câu.
+   * Còn lại (chưa đúng 100%) ⇒ NỘP LẠI — không tự sang câu.
    */
   onEnterAction(): void {
-    if (this.submitResult() && this.isSentenceComplete()) {
+    if (this.isCurrentSubmissionPerfect()) {
       this.onPrimaryAction();
       return;
     }
@@ -1417,12 +1726,17 @@ export class DictationPracticePageComponent {
         next: (res) => {
           const result = res.data!;
           this.submitResult.set(result);
+          this.resultsBySentenceId.update((map) => new Map(map).set(sentence.id, result));
+          this.triedSentenceIds.update((set) => new Set(set).add(sentence.id));
+          this.triggerPulse(result.accuracy >= 100 ? 'success' : 'review');
 
-          // Chưa đúng 100% ⇒ nháy ĐỎ toàn bộ chip rồi tự khôi phục
+          // Chưa đúng 100% ⇒ nháy cảnh báo
           if (result.accuracy < 100) {
             this.wrongFlash.set(false);
             setTimeout(() => this.wrongFlash.set(true));
             setTimeout(() => this.wrongFlash.set(false), 700);
+          } else {
+            this.hintsOpen.set(false);
           }
 
           // Lưu mốc thời gian theo từ của câu vừa nộp để bấm từ sai nghe đúng từ đó.
@@ -1433,8 +1747,7 @@ export class DictationPracticePageComponent {
               return next;
             });
           }
-          // Rail danh sách câu bên trái mở transcript khi câu chấm ĐÚNG 100% — kể cả khi có
-          // dùng gợi ý (đã qua câu thì cần đối chiếu đáp án đầy đủ; backend cũng mở khoá như vậy).
+          // Mở transcript khi câu chấm ĐÚNG 100%.
           if (result.accuracy >= 100) {
             this.patchCurrentSentenceTranscript(sentence.id, result.correctTranscript);
           }
@@ -1450,7 +1763,7 @@ export class DictationPracticePageComponent {
 
           if (
             this.autoNext() &&
-            result.accuracy >= 80 &&
+            result.accuracy >= 100 &&
             this.currentIndex() < this.sentences().length - 1
           ) {
             this.startCountdown(() => {
@@ -1492,8 +1805,284 @@ export class DictationPracticePageComponent {
   // ==========================================================================
 
   onPlayerReady(): void {
+    this.playerReadyTick.update((n) => n + 1);
+    this.youtubePlayer?.setPlaybackRate(this.playbackRate());
+    this.audioPlayer?.setPlaybackRate(this.playbackRate());
     this.startInitialPlayback();
     this.syncDuration();
+  }
+
+  isPlayerReady(): boolean {
+    this.playerReadyTick();
+    return Boolean(this.activePlayer?.isReady());
+  }
+
+  cyclePlaybackRate(): void {
+    const speeds = this.speedOptions;
+    const cur = this.playbackRate();
+    const idx = speeds.findIndex((s) => Math.abs(s - cur) < 0.01);
+    const nextIdx = ((idx >= 0 ? idx : 2) + 1) % speeds.length;
+    this.setPlaybackRate(speeds[nextIdx]);
+  }
+
+  onYoutubeRateChange(rate: number): void {
+    if (!Number.isFinite(rate) || rate <= 0 || Math.abs(this.playbackRate() - rate) < 0.01) return;
+    this.playbackRate.set(rate);
+    this.audioPlayer?.setPlaybackRate(rate);
+    try {
+      localStorage.setItem('dictation_playback_rate', String(rate));
+    } catch {
+      // Bỏ qua khi trình duyệt chặn lưu trữ.
+    }
+  }
+
+  onRangeSeek(event: Event): void {
+    const value = Number((event.target as HTMLInputElement).value);
+    const { start, end } = this.segmentBounds();
+    const player = this.activePlayer;
+    if (!player?.isReady()) return;
+    const clamped = Math.max(0, Math.min(Math.max(0, end - start - 0.05), value));
+    const targetTime = start + clamped;
+    this.currentTime.set(targetTime);
+    const curSeg = player.activeSegment();
+    if (!curSeg || Math.abs(curSeg.start - start) > 0.01) {
+      player.activeSegment.set({ start, end });
+    }
+    player.seekTo(targetTime);
+  }
+
+  onAudioWavePointerDown(event: PointerEvent): void {
+    if (!this.isPlayerReady()) return;
+    const el = event.currentTarget as HTMLElement;
+    el.focus({ preventScroll: true });
+    el.setPointerCapture?.(event.pointerId);
+    event.preventDefault();
+    this.audioWaveScrubbing = true;
+    this.seekWaveAtClientX(event.clientX, el);
+  }
+
+  onAudioWavePointerMove(event: PointerEvent): void {
+    if (!this.audioWaveScrubbing) return;
+    this.seekWaveAtClientX(event.clientX, event.currentTarget as HTMLElement);
+  }
+
+  onAudioWavePointerUp(): void {
+    this.audioWaveScrubbing = false;
+  }
+
+  onAudioWaveKeydown(event: KeyboardEvent): void {
+    const player = this.activePlayer;
+    if (!player?.isReady()) return;
+    const { start, end } = this.segmentBounds();
+    const span = Math.max(0.2, end - start);
+    const step = Math.max(0.4, span * 0.05);
+    let nextTime: number | null = null;
+    if (event.key === 'ArrowLeft' || event.key === 'ArrowDown') {
+      nextTime = Math.max(start, this.currentTime() - step);
+    } else if (event.key === 'ArrowRight' || event.key === 'ArrowUp') {
+      nextTime = Math.min(end - 0.06, this.currentTime() + step);
+    } else if (event.key === 'Home') {
+      nextTime = start;
+    } else if (event.key === 'End') {
+      nextTime = Math.max(start, end - 0.06);
+    }
+    if (nextTime === null) return;
+    event.preventDefault();
+    this.currentTime.set(nextTime);
+    const curSeg = player.activeSegment();
+    if (!curSeg || Math.abs(curSeg.start - start) > 0.01) {
+      player.activeSegment.set({ start, end });
+    }
+    player.seekTo(nextTime);
+  }
+
+  private seekWaveAtClientX(clientX: number, host: HTMLElement): void {
+    const player = this.activePlayer;
+    if (!player?.isReady()) return;
+    const track = host.querySelector<HTMLElement>('.waveform-bars') ?? host;
+    const rect = track.getBoundingClientRect();
+    if (rect.width <= 0) return;
+    const ratio = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
+    const { start, end } = this.segmentBounds();
+    const target = Math.max(start, Math.min(end - 0.06, start + ratio * Math.max(0, end - start)));
+    this.currentTime.set(target);
+    const curSeg = player.activeSegment();
+    if (!curSeg || Math.abs(curSeg.start - start) > 0.01) {
+      player.activeSegment.set({ start, end });
+    }
+    player.seekTo(target);
+  }
+
+  toggleAllFirstLetters(): void {
+    const remaining = this.typingSlots().filter((s) => !s.isRevealed && s.visual !== 'correct');
+    if (!remaining.length) return;
+    if (this.allFirstLettersActive()) {
+      this.firstLetterWordIndexes.set(new Set());
+      return;
+    }
+    this.firstLetterWordIndexes.set(new Set(remaining.map((s) => s.index)));
+    this.markAssisted();
+  }
+
+  isDiffWordRevealed(targetIndex?: number): boolean {
+    if (targetIndex === undefined) return false;
+    return this.revealedWordIndexes().has(targetIndex);
+  }
+
+  revealDiffWord(targetIndex?: number): void {
+    if (targetIndex === undefined) return;
+    if (!this.revealedWordIndexes().has(targetIndex)) {
+      const next = new Set(this.revealedWordIndexes());
+      next.add(targetIndex);
+      this.revealedWordIndexes.set(next);
+      this.markAssisted();
+    }
+  }
+
+  openList(tab: SidebarTab = 'transcript'): void {
+    this.wordCapture.close();
+    this.activeTab.set(tab);
+    this.listOpener =
+      typeof document !== 'undefined' && document.activeElement instanceof HTMLElement
+        ? document.activeElement
+        : null;
+    this.listOpen.set(true);
+  }
+
+  closeList(restoreFocus = true): void {
+    if (!this.listOpen()) return;
+    this.listOpen.set(false);
+    const opener = this.listOpener;
+    this.listOpener = null;
+    if (restoreFocus && opener) {
+      afterNextRender(() => opener.focus({ preventScroll: true }), { injector: this.injector });
+    }
+  }
+
+  confirmInlineReset(): void {
+    if (this.isResettingProgress()) return;
+    this.inlineResetConfirm.set(false);
+    if (this.optionsMenu?.nativeElement) {
+      this.optionsMenu.nativeElement.open = false;
+    }
+    this.resetProgress();
+  }
+
+  sentenceStatusKey(index: number): string {
+    if (index === this.currentIndex()) return 'dictation.statusCurrent';
+    const sentence = this.sentences()[index];
+    if (!sentence) return 'dictation.statusUnstarted';
+    if (this.isSentenceUnlocked(sentence)) return 'dictation.statusCompleted';
+    return this.draftsBySentenceId().get(sentence.id)?.trim()
+      ? 'dictation.statusDraft'
+      : 'dictation.statusUnstarted';
+  }
+
+  sentenceDurationSeconds(sentence: DictationSentenceResponse): number {
+    return Math.max(0, sentence.endTime - sentence.startTime);
+  }
+
+  formatShortTime(seconds: number): string {
+    if (!Number.isFinite(seconds) || seconds < 0) return '0:00';
+    const m = Math.floor(seconds / 60);
+    const s = Math.floor(seconds % 60);
+    return `${m}:${s.toString().padStart(2, '0')}`;
+  }
+
+  openWordCaptureForToken(word: string, event: Event): void {
+    const target = event.currentTarget instanceof HTMLElement ? event.currentTarget : null;
+    const rect = target?.getBoundingClientRect();
+    const anchor =
+      rect && (rect.width || rect.height)
+        ? { x: rect.left + rect.width / 2, y: rect.top, bottom: rect.bottom }
+        : null;
+    const lessonId = this.lesson()?.id;
+    this.wordCapture.open({
+      word,
+      context: this.effectiveTranscript() || null,
+      source: 'DICTATION',
+      sourceRef: lessonId ? String(lessonId) : null,
+      anchor,
+      mode: 'card',
+      returnFocus: target,
+    });
+  }
+
+  isWordSavedLocally(word: string): boolean {
+    return this.wordlistStore.isSavedLocally(word);
+  }
+
+  private isEditableTarget(target: EventTarget | null): boolean {
+    if (!(target instanceof HTMLElement)) return false;
+    const tag = target.tagName;
+    return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || target.isContentEditable;
+  }
+
+  private buildFeedbackAlignmentTable(expected: string[], actual: string[]): number[][] {
+    const table = Array.from({ length: expected.length + 1 }, () =>
+      Array<number>(actual.length + 1).fill(0),
+    );
+    for (let i = expected.length - 1; i >= 0; i--) {
+      for (let j = actual.length - 1; j >= 0; j--) {
+        if (expected[i] === actual[j]) {
+          table[i][j] = 3 + table[i + 1][j + 1];
+        } else if (this.isNearWordMatch(expected[i], actual[j])) {
+          table[i][j] = Math.max(2 + table[i + 1][j + 1], table[i + 1][j], table[i][j + 1]);
+        } else {
+          table[i][j] = Math.max(table[i + 1][j], table[i][j + 1]);
+        }
+      }
+    }
+    return table;
+  }
+
+  private wordEditDistance(a: string, b: string): number {
+    const dp = Array.from({ length: a.length + 1 }, (_, i) =>
+      Array.from({ length: b.length + 1 }, (__, j) => {
+        if (i === 0) return j;
+        if (j === 0) return i;
+        return 0;
+      }),
+    );
+    for (let i = 1; i <= a.length; i++) {
+      for (let j = 1; j <= b.length; j++) {
+        dp[i][j] =
+          a[i - 1] === b[j - 1]
+            ? dp[i - 1][j - 1]
+            : 1 + Math.min(dp[i - 1][j - 1], dp[i - 1][j], dp[i][j - 1]);
+      }
+    }
+    return dp[a.length][b.length];
+  }
+
+  private isNearWordMatch(expected: string, actual: string): boolean {
+    if (!expected || !actual || expected === actual) return false;
+    if (expected.length <= 2 || actual.length < 2) return false;
+    const dist = this.wordEditDistance(expected, actual);
+    if (expected.length <= 5) {
+      return dist === 1 && expected[0] === actual[0];
+    }
+    return dist <= 2 && expected[0] === actual[0];
+  }
+
+  private triggerPulse(kind: 'review' | 'success'): void {
+    this.clearPulse();
+    if (typeof requestAnimationFrame === 'function') {
+      requestAnimationFrame(() => {
+        this.feedbackPulse.set(kind);
+        this.pulseTimer = setTimeout(() => this.feedbackPulse.set('none'), 360);
+      });
+    } else {
+      this.feedbackPulse.set(kind);
+    }
+  }
+
+  private clearPulse(): void {
+    if (this.pulseTimer !== null) {
+      clearTimeout(this.pulseTimer);
+      this.pulseTimer = null;
+    }
+    this.feedbackPulse.set('none');
   }
 
   onTimeChange(time: number): void {
@@ -1614,11 +2203,11 @@ export class DictationPracticePageComponent {
 
     const timing = this.wordTimingFor(sentence.id, wordIndex);
     if (timing) {
-      // Cap CẢ HAI đầu vào cửa sổ của CÂU: mốc từ của Whisper có thể lệch vài trăm ms,
-      // nếu không cap thì có thể phát lấn sang câu trước/sau hoặc tạo cửa sổ rỗng.
-      const wordFrom = Math.max(timing.start, this.computeSegmentStart(this.currentIndex()));
-      const wordTo = Math.min(timing.end, this.computeSegmentEnd(this.currentIndex()));
-      player.playSegment(wordFrom, Math.max(wordTo, wordFrom + 0.05), this.currentIndex());
+      const segStart = this.computeSegmentStart(this.currentIndex());
+      const segEnd = this.computeSegmentEnd(this.currentIndex());
+      const wordFrom = Math.max(segStart, Math.min(timing.start - 0.1, segEnd - 0.3));
+      player.playSegment(segStart, segEnd, this.currentIndex());
+      player.seekTo(wordFrom);
     } else {
       this.replayCurrent();
     }
@@ -1774,7 +2363,7 @@ export class DictationPracticePageComponent {
 
     return targets.map((target, index) => {
       const typedIndex = alignment[index];
-      const typedWord = typedIndex !== null ? typed[typedIndex] : undefined;
+      const typedWord = typedIndex === null ? undefined : typed[typedIndex];
       const rawText = tokens[index]?.raw || target;
       let state: WordSlotState;
       let display: string;

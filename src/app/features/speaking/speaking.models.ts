@@ -49,13 +49,24 @@ export interface SpeakingSession {
   lessonMode?: 'ROLEPLAY' | 'TOPIC' | 'FREE_TALK';
   voiceName?: string;
   purgedAt?: string | null;
-  currentQuestion?: { id?: string; prompt?: string; index?: number; total?: number; hasNext?: boolean };
+  currentQuestion?: {
+    id?: string;
+    prompt?: string;
+    index?: number;
+    total?: number;
+    hasNext?: boolean;
+  };
   level: string;
   mode: 'REALTIME' | 'TURN_BASED';
   status: string;
   purpose?: 'LEARNER' | 'ADMIN_TEST';
   supportMode: string;
   plannedSeconds: number;
+  createdAt?: string | null;
+  startedAt?: string | null;
+  finishedAt?: string | null;
+  elapsedSeconds?: number | null;
+  endReason?: string | null;
   serverNow: string;
   deadlineAt: string | null;
   conversationVersion: number;

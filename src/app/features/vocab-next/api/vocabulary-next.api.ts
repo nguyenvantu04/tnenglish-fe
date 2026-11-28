@@ -33,6 +33,7 @@ export class VocabularyNextApi {
     size = 12,
     topicId: number | null = null,
     level: string | null = null,
+    goal: string | null = null,
   ): Observable<PageDto<CollectionCardDto>> {
     let params = new HttpParams().set('page', page).set('size', size);
     if (keyword.trim()) {
@@ -43,6 +44,7 @@ export class VocabularyNextApi {
     }
     if (topicId != null) params = params.set('topicId', topicId);
     if (level?.trim()) params = params.set('level', level.trim());
+    if (goal) params = params.set('goal', goal);
     return this.http
       .get<ApiEnvelope<PageDto<CollectionCardDto>>>(`${this.root}/collections`, { params })
       .pipe(

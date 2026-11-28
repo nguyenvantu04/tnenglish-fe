@@ -6,16 +6,31 @@ export interface DictationSentenceRequest {
   startTime: number;
   endTime: number;
   transcript: string;
+  audioUrl?: string | null;
 }
 
 export interface AdminDictationLessonUpdateRequest {
   title?: string;
-  description?: string;
-  youtubeUrl?: string;
+  description?: string | null;
+  youtubeUrl?: string | null;
   level?: DictationLevel;
   /** Chủ đề (bảng categories) — null/undefined = giữ nguyên chủ đề cũ. */
   categoryId?: number | null;
   sentences?: DictationSentenceRequest[];
+}
+
+export interface AdminDictationLessonManualCreateRequest {
+  title: string;
+  description?: string | null;
+  youtubeUrl?: string | null;
+  level?: DictationLevel;
+  categoryId?: number | null;
+  sentences?: DictationSentenceRequest[];
+}
+
+export interface SentenceAudioUploadResponse {
+  audioUrl: string;
+  durationSeconds: number;
 }
 
 export interface AdminDictationLessonAutoCreateRequest {

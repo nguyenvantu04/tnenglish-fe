@@ -48,6 +48,7 @@ export class SpeakingDetailPage {
     voiceName: string;
   };
   readonly drawer = signal(false);
+  readonly micCheckOpen = signal(false);
   readonly item = signal<SpeakingScenario | null>(null);
   readonly duration = signal(300);
   readonly support = signal('MINIMAL');
@@ -128,7 +129,9 @@ export class SpeakingDetailPage {
           this.busy.set(false);
           try {
             sessionStorage.setItem('tn_speaking_fb_' + session.id, this.feedbackTiming());
-          } catch {}
+          } catch {
+            // Storage is optional: the room falls back to per-turn feedback.
+          }
           void this.router.navigate(['/home/speaking/sessions', session.id]);
         },
         error: (err) => {

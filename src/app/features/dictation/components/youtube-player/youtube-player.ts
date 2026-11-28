@@ -39,12 +39,14 @@ export class YoutubePlayerComponent implements AfterViewInit, OnDestroy {
   readonly pauseDelay = input<number>(1.5);
   readonly maxLoops = input<number>(0);
   readonly showOverlayControls = input<boolean>(true);
+  readonly nativeControls = input<boolean>(false);
 
   // Outputs
   readonly ready = output<void>();
   readonly segmentEnded = output<void>();
   readonly isPlayingChange = output<boolean>();
   readonly currentTimeChange = output<number>();
+  readonly playbackRateChange = output<number>();
   readonly previousSegmentClick = output<void>();
   readonly nextSegmentClick = output<void>();
 
@@ -69,6 +71,8 @@ export class YoutubePlayerComponent implements AfterViewInit, OnDestroy {
   // Cờ "đã thực sự đi vào câu": chống race condition sau seekTo(start) khi
   // currentTime vài frame đầu vẫn là vị trí cũ (thường >= end).
   private hasEnteredSegment = false;
+  private reseekDone = false;
+  private wasMutedBySegmentEnd = false;
   // Seek Lock Guard: sau khi seekTo(start), YouTube IFrame API cập nhật currentTime
   // bất đồng bộ nên vài frame đầu vẫn trả về vị trí cũ (thường >= end). Giữ mốc seek
   // đích để tạm bỏ qua kiểm tra mốc dừng, tránh false stop làm giật/nhảy sub.
@@ -135,17 +139,18 @@ export class YoutubePlayerComponent implements AfterViewInit, OnDestroy {
       videoId: this.extractVideoId(this.videoId()),
       playerVars: {
         autoplay: 0,
-        controls: this.showOverlayControls() ? 1 : 0,
+        controls: this.nativeControls() || this.showOverlayControls() ? 1 : 0,
+        fs: this.nativeControls() ? 1 : 0,
+        playsinline: 1,
         rel: 0,
         modestbranding: 1,
-        // Tắt phụ đề CC gốc của YouTube: cc_load_policy = 0 (không tự bật caption),
-        // iv_load_policy = 3 (ẩn annotation) để phụ đề không đè lên video gây nhảy sub.
         cc_load_policy: 0,
         iv_load_policy: 3,
       },
       events: {
         onReady: (event: any) => this.onPlayerReady(event),
         onStateChange: (event: any) => this.onPlayerStateChange(event),
+        onPlaybackRateChange: (event: any) => this.onPlayerRateChange(event),
         onError: (event: any) => this.onPlayerError(event),
       },
     });
@@ -168,13 +173,13 @@ export class YoutubePlayerComponent implements AfterViewInit, OnDestroy {
     this.isReady.set(true);
     this.duration.set(event.target.getDuration() || 0);
 
-    // Tắt hẳn module caption/CC của IFrame API để YouTube không bao giờ tự hiển thị
-    // phụ đề đè lên video (gây nhảy sub khi theo dõi thời gian).
-    try {
-      this.player?.unloadModule('captions');
-      this.player?.unloadModule('cc');
-    } catch {
-      // Bỏ qua nếu trình duyệt/phiên bản API chưa hỗ trợ unloadModule.
+    if (!this.nativeControls()) {
+      try {
+        this.player?.unloadModule('captions');
+        this.player?.unloadModule('cc');
+      } catch {
+        // Bỏ qua nếu trình duyệt/phiên bản API chưa hỗ trợ unloadModule.
+      }
     }
 
     this.ready.emit();
@@ -193,9 +198,31 @@ export class YoutubePlayerComponent implements AfterViewInit, OnDestroy {
     this.isPlayingChange.emit(playing);
 
     if (playing) {
+      if (this.wasMutedBySegmentEnd) {
+        this.unmuteForPlayback();
+      }
+      const seg = this.activeSegment();
+      if (this.activeEndTime == null && seg) {
+        const now = Number(this.player?.getCurrentTime?.() ?? 0);
+        if (Math.abs(now - seg.end) <= 0.65) {
+          this.playSegment(seg.start, seg.end, this.activeSegmentIndex());
+          return;
+        }
+        if (now >= Math.max(0, seg.start - 0.5) && now < seg.end - 0.12) {
+          this.activeEndTime = seg.end;
+          this.hasEnteredSegment = true;
+        }
+      }
       this.startTimeWatcher();
     } else {
       this.stopTimeWatcher();
+    }
+  }
+
+  private onPlayerRateChange(event: any): void {
+    const nextRate = Number(event?.data);
+    if (Number.isFinite(nextRate) && nextRate > 0) {
+      this.playbackRateChange.emit(nextRate);
     }
   }
 
@@ -221,7 +248,7 @@ export class YoutubePlayerComponent implements AfterViewInit, OnDestroy {
     // Dùng requestAnimationFrame (60fps, ~16.6ms) thay vì setInterval(40ms) để theo dõi
     // thời gian theo từng khung hình, kiểm soát mốc dừng chính xác, không nuốt âm cuối câu.
     const loop = (): void => {
-      if (!this.player || this.activeEndTime == null) {
+      if (!this.player || !this.isPlaying()) {
         this.timeWatcher = null;
         return;
       }
@@ -231,9 +258,19 @@ export class YoutubePlayerComponent implements AfterViewInit, OnDestroy {
       this.currentTimeChange.emit(time);
 
       const segment = this.activeSegment();
-      if (this.activeEndTime == null || !segment) {
-        this.timeWatcher = null;
+      if (!segment) {
+        this.timeWatcher = requestAnimationFrame(loop);
         return;
+      }
+
+      if (this.activeEndTime == null) {
+        if (time >= segment.start && time < segment.end - 0.15) {
+          this.activeEndTime = segment.end;
+          this.hasEnteredSegment = true;
+        } else {
+          this.timeWatcher = requestAnimationFrame(loop);
+          return;
+        }
       }
 
       // Seek Lock Guard: sau seekTo(start), bỏ qua kiểm tra mốc dừng cho tới khi player
@@ -255,13 +292,11 @@ export class YoutubePlayerComponent implements AfterViewInit, OnDestroy {
       // bằng armMax nên khi currentTime đã vượt armMax thì cờ KHÔNG BAO GIỜ bật, watcher
       // thoát sớm mãi và video chạy tới HẾT FILE. Việc chống thời gian cũ do isSeekLocked lo.
       if (!this.hasEnteredSegment) {
-        // F3: arm CHỈ khi thời gian NẰM TRONG câu (chưa qua mốc dừng). Nếu thời gian CŨ còn sót
-        // (vượt mốc dừng — ví dụ vừa replay một từ ngắn) thì SEEK LẠI về đầu câu, thay vì arm
-        // rồi dừng ngay lập tức (mất tiếng). seekTarget ở trên tự throttlea các lần seek lại
-        // vì isSeekLocked() cho vòng lặp thoát sớm trong lúc đang khoá seek.
         if (time >= segment.start - 0.25 && time < stopAt) {
           this.hasEnteredSegment = true;
-        } else if (time > stopAt) {
+        } else if (time > stopAt && !this.reseekDone && time > stopAt + 0.8) {
+          // Thời gian cũ từ câu sau còn sót lại: chỉ seek lại TỐI ĐA 1 lần để tránh vòng lặp vô tận.
+          this.reseekDone = true;
           this.seekTarget = { target: segment.start, at: performance.now() };
           try {
             this.player.seekTo(segment.start, true);
@@ -269,6 +304,10 @@ export class YoutubePlayerComponent implements AfterViewInit, OnDestroy {
             // Bỏ qua nếu player chưa sẵn sàng.
           }
           this.timeWatcher = requestAnimationFrame(loop);
+          return;
+        } else if (time >= stopAt) {
+          // Đoạn rất ngắn đã phát vượt qua stopAt ngay sau khi seek xong ⇒ dừng chuẩn, không lặp lại.
+          this.onSegmentReachedEnd();
           return;
         } else {
           this.timeWatcher = requestAnimationFrame(loop);
@@ -298,8 +337,16 @@ export class YoutubePlayerComponent implements AfterViewInit, OnDestroy {
     if (!this.seekTarget) return false;
 
     const elapsed = performance.now() - this.seekTarget.at;
+    const segment = this.activeSegment();
+    const upperBound = segment
+      ? Math.max(
+          this.seekTarget.target + YoutubePlayerComponent.SEEK_LOCK_TOLERANCE,
+          Math.min(segment.end, this.seekTarget.target + 0.55),
+        )
+      : this.seekTarget.target + YoutubePlayerComponent.SEEK_LOCK_TOLERANCE;
     const arrived =
-      Math.abs(time - this.seekTarget.target) <= YoutubePlayerComponent.SEEK_LOCK_TOLERANCE;
+      time >= this.seekTarget.target - YoutubePlayerComponent.SEEK_LOCK_TOLERANCE &&
+      time <= upperBound;
 
     if (arrived || elapsed > YoutubePlayerComponent.SEEK_LOCK_TIMEOUT_MS) {
       this.seekTarget = null;
@@ -332,6 +379,7 @@ export class YoutubePlayerComponent implements AfterViewInit, OnDestroy {
     // API đi qua postMessage nên trễ ~100-250ms; nếu chỉ pause, âm thanh sẽ trôi sang
     // câu kế tiếp (thừa âm đầu câu sau). Mute là lệnh đồng bộ nên cắt tiếng ngay lập tức.
     try {
+      this.wasMutedBySegmentEnd = true;
       this.player?.mute();
     } catch {
       // Bỏ qua nếu player chưa sẵn sàng.
@@ -375,6 +423,7 @@ export class YoutubePlayerComponent implements AfterViewInit, OnDestroy {
         if (this.player && this.isReady() && this.activeSegment()) {
           this.activeEndTime = end;
           this.hasEnteredSegment = false;
+          this.reseekDone = false;
           this.seekTarget = { target: start, at: performance.now() };
           this.unmuteForPlayback();
           this.player.seekTo(start, true);
@@ -400,6 +449,7 @@ export class YoutubePlayerComponent implements AfterViewInit, OnDestroy {
     this.activeSegmentIndex.set(segmentIndex);
     this.currentLoopIteration.set(1);
     this.hasEnteredSegment = false;
+    this.reseekDone = false;
     this.seekTarget = { target: start, at: performance.now() };
     this.unmuteForPlayback();
     this.player.seekTo(start, true);
@@ -425,6 +475,7 @@ export class YoutubePlayerComponent implements AfterViewInit, OnDestroy {
     this.activeSegmentIndex.set(segmentIndex);
     this.currentLoopIteration.set(1);
     this.hasEnteredSegment = false;
+    this.reseekDone = false;
     this.seekTarget = { target: 0, at: performance.now() };
     this.unmuteForPlayback();
     this.player.seekTo(0, true);
@@ -464,6 +515,7 @@ export class YoutubePlayerComponent implements AfterViewInit, OnDestroy {
    * mute player để ngắt âm tức thì; nếu không unmute, câu sau sẽ phát trong im lặng.
    */
   private unmuteForPlayback(): void {
+    this.wasMutedBySegmentEnd = false;
     try {
       this.player?.unMute();
     } catch {
@@ -553,7 +605,6 @@ export class YoutubePlayerComponent implements AfterViewInit, OnDestroy {
   hasNextSegment(): boolean {
     return this.activeSegmentIndex() < this.totalSegments() - 1;
   }
-
 
   private cleanup(): void {
     this.clearLoopTimer();

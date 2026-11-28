@@ -78,7 +78,7 @@
             ><span>{{ t('vocabNext.hub.wordCount', { count: card.totalWords }) }}</span>
             @if (card.level) {
               <p-tag
-                [value]="card.level === 'MULTI' ? t('levelPolicy.multi') : card.level"
+                [value]="isCefrLevel(card.level) ? 'CEFR ' + card.level : t(contentLevelLabelKey(card.level))"
                 severity="secondary"
               />
             }

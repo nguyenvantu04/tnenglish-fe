@@ -133,6 +133,8 @@ export class ShadowingSamplePlayerComponent {
     this.generation++;
     this.videoArmed = false;
     this.audioRequested = false;
+    this.armed = false;
+    this.pendingSeek = null;
     this.clearLoop();
     this.stopWatcher();
     this.audioEl()?.nativeElement.pause();
@@ -162,6 +164,7 @@ export class ShadowingSamplePlayerComponent {
     this.error.set(false);
   }
   onVideoTime(time: number): void {
+    if (!this.videoArmed || !Number.isFinite(time)) return;
     this.elapsed.set(Math.max(0, Math.min(this.span(), time - this.start())));
   }
   onVideoPlaying(playing: boolean): void {
@@ -183,6 +186,8 @@ export class ShadowingSamplePlayerComponent {
     this.ready.set(false);
   }
   retry(): void {
+    if (this.disabled()) return;
+    this.pause();
     this.error.set(false);
     this.ready.set(false);
     if (this.mode() === 'video') this.youtube()?.retryLoad();
@@ -214,7 +219,7 @@ export class ShadowingSamplePlayerComponent {
   }
 
   ended(): void {
-    if (this.mode() === 'audio' && !this.armed) return;
+    if (this.mode() === 'audio' ? !this.armed : !this.videoArmed) return;
     this.armed = false;
     this.pause();
     this.elapsed.set(this.span());

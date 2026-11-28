@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal } from '@angular/core';
 import { DecimalPipe } from '@angular/common';
+import { contentLevelLabelKey, isCefrLevel } from '../../../../core/models/content-level.model';
 import { RouterLink } from '@angular/router';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { Observable, Subscription } from 'rxjs';
@@ -38,6 +39,8 @@ interface Block<T> {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class HomePageComponent {
+  readonly contentLevelLabelKey = contentLevelLabelKey;
+  readonly isCefrLevel = isCefrLevel;
   private readonly api = inject(LearningHomeApi);
   private readonly destroyRef = inject(DestroyRef);
   readonly drawerOpen = signal(false);

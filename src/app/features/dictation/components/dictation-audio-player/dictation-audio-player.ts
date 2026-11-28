@@ -40,6 +40,7 @@ export class DictationAudioPlayerComponent implements AfterViewInit, OnDestroy {
   readonly pauseDelay = input<number>(1.5);
   readonly maxLoops = input<number>(0);
   readonly showControls = input<boolean>(true);
+  readonly headless = input<boolean>(false);
   /**
    * Đoạn câu hiện tại (giây) do trang truyền vào.
    * Giúp player hiển thị đúng phạm vi câu và tua trong câu NGAY khi chưa bấm phát,
@@ -136,6 +137,7 @@ export class DictationAudioPlayerComponent implements AfterViewInit, OnDestroy {
   /** #1: seek đang chờ hạ cánh — chặn arm trên thời gian CŨ. */
   private pendingSeek: { target: number; at: number } | null = null;
   private hasEnteredSegment = false;
+  private reseekDone = false;
   /** Mốc bắt đầu phát thực tế sau khi nới pre-roll (dùng để "arm" cờ theo dõi). */
   private playFromTime = 0;
   private loopIteration = 1;
@@ -252,6 +254,7 @@ export class DictationAudioPlayerComponent implements AfterViewInit, OnDestroy {
     this.activeEndTime = null;
     this.activeSegment.set(null);
     this.hasEnteredSegment = false;
+    this.reseekDone = false;
     this.pendingSeek = null;
     // #2: nguồn mới chưa seek được ⇒ phải bỏ ready, nếu không player báo ready sớm.
     this.isReady.set(false);
@@ -298,12 +301,14 @@ export class DictationAudioPlayerComponent implements AfterViewInit, OnDestroy {
       }
 
       if (!this.hasEnteredSegment) {
-        // F3: arm chỉ khi thời gian NẰM TRONG câu (chưa qua mốc dừng). Nếu thời gian cũ còn
-        // sót ở cuối câu trước (lớn hơn mốc dừng) thì SEEK LẠI về đầu câu thay vì arm rồi
-        // dừng ngay lập tức.
         if (time >= this.playFromTime - 0.05 && time < this.activeEndTime) {
           this.hasEnteredSegment = true;
-        } else if (time > this.activeEndTime) {
+        } else if (
+          time > this.activeEndTime &&
+          !this.reseekDone &&
+          time > this.activeEndTime + 0.5
+        ) {
+          this.reseekDone = true;
           try {
             this.audio.currentTime = this.playFromTime;
           } catch {
@@ -311,6 +316,9 @@ export class DictationAudioPlayerComponent implements AfterViewInit, OnDestroy {
           }
           this.pendingSeek = { target: this.playFromTime, at: performance.now() };
           this.rafId = requestAnimationFrame(loop);
+          return;
+        } else if (time >= this.activeEndTime) {
+          this.onSegmentReachedEnd();
           return;
         } else {
           this.rafId = requestAnimationFrame(loop);
@@ -389,6 +397,7 @@ export class DictationAudioPlayerComponent implements AfterViewInit, OnDestroy {
         if (this.audio && this.isReady() && this.activeSegment()) {
           this.activeEndTime = end;
           this.hasEnteredSegment = false;
+          this.reseekDone = false;
           try {
             this.audio.currentTime = start;
           } catch {
@@ -442,6 +451,7 @@ export class DictationAudioPlayerComponent implements AfterViewInit, OnDestroy {
     this.activeEndTime = end;
     this.playFromTime = start;
     this.hasEnteredSegment = false;
+    this.reseekDone = false;
     this.pendingSeek = null;
 
     // Đang không phát thì neo playhead về đầu câu để UI hiển thị đúng đoạn câu.
@@ -470,6 +480,7 @@ export class DictationAudioPlayerComponent implements AfterViewInit, OnDestroy {
     this.activeSegmentIndex.set(segmentIndex);
     this.loopIteration = 1;
     this.hasEnteredSegment = false;
+    this.reseekDone = false;
     this.playFromTime = bounds.seekFrom;
 
     try {
@@ -500,6 +511,7 @@ export class DictationAudioPlayerComponent implements AfterViewInit, OnDestroy {
     this.activeSegmentIndex.set(segmentIndex);
     this.loopIteration = 1;
     this.hasEnteredSegment = false;
+    this.reseekDone = false;
     this.playFromTime = 0;
 
     try {
@@ -640,6 +652,7 @@ export class DictationAudioPlayerComponent implements AfterViewInit, OnDestroy {
     if (seg) {
       this.activeEndTime = seg.end;
       this.hasEnteredSegment = false;
+      this.reseekDone = false;
       this.pendingSeek = { target: this.audio.currentTime, at: performance.now() };
       this.startTimeWatcher();
     }

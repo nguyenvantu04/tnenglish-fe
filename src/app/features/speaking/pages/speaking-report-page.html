@@ -23,19 +23,22 @@
             class="inline-flex min-h-9 items-center gap-2 rounded-lg px-2 text-sm font-semibold text-[var(--color-brand-600)] transition-colors hover:bg-[var(--color-brand-50)] hover:text-[var(--color-brand-700)]"
           >
             <app-stroke-icon name="arrow-left" iconClass="h-4 w-4" />
-            <span>{{ t('speaking.backToHistory') }}</span>
+            <span>{{ t('speaking.history') }}</span>
           </a>
         </div>
         <div class="flex items-center gap-2.5">
-          <button
-            type="button"
-            [disabled]="busy()"
-            (click)="refresh()"
-            class="inline-flex min-h-9 items-center gap-1.5 rounded-xl border border-[var(--color-outline)] bg-[var(--color-surface-bright)] px-3.5 py-1.5 text-xs font-semibold text-[var(--color-on-surface)] hover:bg-[var(--color-surface-muted)] disabled:opacity-50"
-          >
-            <app-stroke-icon name="refresh" iconClass="h-3.5 w-3.5" />
-            <span>{{ t('speaking.refreshStatus') }}</span>
-          </button>
+          @if (isGenerating() || pollingEnded() || error() || contextError()) {
+            <button
+              type="button"
+              [disabled]="busy() || refreshing()"
+              [attr.aria-label]="t('speaking.refreshStatus')"
+              (click)="refresh()"
+              class="inline-flex min-h-9 items-center gap-1.5 rounded-xl border border-[var(--color-outline)] bg-[var(--color-surface-bright)] px-3.5 py-1.5 text-xs font-semibold text-[var(--color-on-surface)] hover:bg-[var(--color-surface-muted)] disabled:opacity-50"
+            >
+              <app-stroke-icon name="refresh" iconClass="h-3.5 w-3.5" />
+              <span class="hidden sm:inline">{{ t('speaking.refreshStatus') }}</span>
+            </button>
+          }
           <app-language-switcher />
         </div>
       </div>
@@ -46,6 +49,11 @@
         </div>
       }
 
+      @if (contextError()) {
+        <div class="banner-warning max-w-3xl" role="status">
+          {{ t('speaking.contextLoadError') }}
+        </div>
+      }
       @if (pollingEnded()) {
         <div class="banner-info mx-auto max-w-3xl" role="status">
           {{ t('speaking.pollingEnded') }}
@@ -53,10 +61,10 @@
       }
 
       <!-- Focused AI English Teacher Result Stack -->
-      <div class="mx-auto max-w-3xl space-y-6">
+      <div class="max-w-3xl space-y-6">
         <!-- Hero AI Teacher Summary Card -->
         <section
-          class="rounded-2xl border border-[var(--hairline-strong)] bg-[var(--color-surface-bright)] p-6 shadow-[var(--shadow-admin-surface)] sm:p-8"
+          class="rounded-2xl border border-[var(--hairline-strong)] bg-[var(--color-surface-bright)] p-4 shadow-[var(--shadow-admin-surface)] sm:p-6"
         >
           <div class="flex flex-wrap items-start justify-between gap-4">
             <div class="flex items-start gap-3.5">
@@ -74,9 +82,7 @@
                 <h1
                   class="mt-1 font-display text-xl font-bold text-[var(--color-on-surface)] sm:text-2xl"
                 >
-                  {{
-                    t(userTurnCount() ? 'speaking.teacherHeading' : 'speaking.resultEmptyHeading')
-                  }}
+                  {{ t(resultHeading()) }}
                 </h1>
                 @if (session(); as sess) {
                   <p class="mt-1 text-sm font-medium text-[var(--color-on-surface-muted)]">
@@ -120,13 +126,77 @@
                   "
                   role="status"
                 >
-                  {{ t('speaking.reportStatus.' + report.status) }}
+                  {{
+                    t(
+                      activeSession()
+                        ? 'speaking.resultActiveHeading'
+                        : 'speaking.reportStatus.' + report.status
+                    )
+                  }}
                 </span>
               }
             </div>
           </div>
 
-          @if (isGenerating()) {
+          <!-- 3 KPI Stat Cards -->
+          <div class="mt-6 grid grid-cols-3 gap-3">
+            <div
+              class="rounded-2xl border border-[var(--hairline-strong)] bg-[var(--color-surface-bright)] p-3 sm:p-4"
+            >
+              <p class="text-xs font-medium text-[var(--color-on-surface-muted)]">
+                {{ t('speaking.statTurns') }}
+              </p>
+              <p
+                class="mt-2 font-display text-2xl font-bold text-[var(--color-on-surface)] tabular-nums"
+              >
+                {{ contextReady() ? userTurnCount() : '—' }}
+              </p>
+            </div>
+            <div
+              class="rounded-2xl border border-[var(--hairline-strong)] bg-[var(--color-surface-bright)] p-3 sm:p-4"
+            >
+              <p class="text-xs font-medium text-[var(--color-on-surface-muted)]">
+                {{ t('speaking.statObjectives') }}
+              </p>
+              <p
+                class="mt-2 font-display text-2xl font-bold text-[var(--color-brand-600)] tabular-nums"
+              >
+                @if (resolvedObjectives().length && !emptyEndedSession()) {
+                  {{ achievedObjectivesCount() }}/{{ resolvedObjectives().length }}
+                } @else {
+                  —
+                }
+              </p>
+            </div>
+            <div
+              class="rounded-2xl border border-[var(--hairline-strong)] bg-[var(--color-surface-bright)] p-3 sm:p-4"
+            >
+              <p class="text-xs font-medium text-[var(--color-on-surface-muted)]">
+                {{ t('speaking.statCorrections') }}
+              </p>
+              <p
+                class="mt-2 font-display text-2xl font-bold text-[var(--color-on-surface)] tabular-nums"
+              >
+                {{
+                  report()?.detail?.corrections || contextReady()
+                    ? resolvedCorrections().length
+                    : '—'
+                }}
+              </p>
+            </div>
+          </div>
+
+          <p class="mt-4 text-xs leading-5 text-[var(--color-on-surface-muted)]">
+            {{ t('speaking.assessmentScope') }}
+          </p>
+          @if (activeSession()) {
+            <div class="banner-info mt-4" role="status">
+              <p>{{ t('speaking.reportActiveNotice') }}</p>
+              <a class="btn-secondary mt-3" [routerLink]="['/home/speaking/sessions', id]">{{
+                t('speaking.resume')
+              }}</a>
+            </div>
+          } @else if (isGenerating()) {
             <div
               class="mt-5 flex items-start gap-3.5 rounded-xl border border-[var(--color-brand-200)] bg-[var(--color-brand-50)] p-4"
               role="status"
@@ -145,29 +215,48 @@
                 </p>
               </div>
             </div>
-          } @else if (teacherCommentary()) {
-            <div
-              class="mt-5 rounded-xl border border-[var(--hairline)] bg-[var(--color-surface)] p-4 sm:p-5"
-              appWordCapture
-              captureSource="SPEAKING"
-              [captureRef]="id"
+          } @else if (cancelledSession() || emptyEndedSession()) {
+            <p
+              class="mt-4 rounded-xl border border-[var(--hairline)] bg-[var(--color-surface)] p-4 text-sm leading-6 text-[var(--color-on-surface-muted)]"
             >
-              <p class="text-2xs font-bold uppercase tracking-wider text-[var(--color-brand-600)]">
-                {{ t('speaking.teacherCoachLabel') }}
-              </p>
-              <p
-                class="mt-2 whitespace-pre-line text-sm leading-7 text-[var(--color-on-surface)] sm:text-base"
+              {{
+                t(
+                  cancelledSession()
+                    ? 'speaking.reportCancelledNote'
+                    : 'speaking.reportNoAnswersNote'
+                )
+              }}
+            </p>
+          } @else if (teacherCommentary()) {
+            <details
+              class="mt-4 rounded-xl border border-[var(--hairline-strong)] p-4"
+              [open]="!strengths().length && !nextStepTip()"
+            >
+              <summary
+                class="cursor-pointer rounded-lg text-sm font-semibold text-[var(--color-brand-600)]"
               >
-                {{ teacherCommentary() }}
-              </p>
-              @if (report()?.detail?.textOnlyPractice) {
+                {{ t('speaking.teacherCoachLabel') }}
+              </summary>
+              <div
+                class="mt-5 rounded-xl border border-[var(--hairline)] bg-[var(--color-surface)] p-4 sm:p-5"
+                appWordCapture
+                captureSource="SPEAKING"
+                [captureRef]="id"
+              >
                 <p
-                  class="mt-3 rounded-lg border border-[var(--color-brand-200)] bg-[var(--color-brand-50)] px-3 py-2 text-xs text-[var(--color-brand-700)]"
+                  class="mt-2 whitespace-pre-line text-base leading-7 text-[var(--color-on-surface)]"
                 >
-                  {{ t('speaking.reportTextOnlyNote') }}
+                  {{ teacherCommentary() }}
                 </p>
-              }
-            </div>
+                @if (report()?.detail?.textOnlyPractice) {
+                  <p
+                    class="mt-3 rounded-lg border border-[var(--color-brand-200)] bg-[var(--color-brand-50)] px-3 py-2 text-xs text-[var(--color-brand-700)]"
+                  >
+                    {{ t('speaking.reportTextOnlyNote') }}
+                  </p>
+                }
+              </div>
+            </details>
           } @else if (report()?.status === 'UNAVAILABLE') {
             <p
               class="mt-5 rounded-xl border border-[var(--hairline)] bg-[var(--color-surface)] p-4 text-xs leading-5 text-[var(--color-on-surface-muted)]"
@@ -177,6 +266,8 @@
           }
 
           @if (
+            !cancelledSession() &&
+            !emptyEndedSession() &&
             (report()?.status === 'FAILED' || report()?.status === 'UNAVAILABLE') &&
             report()?.retryable
           ) {
@@ -254,50 +345,6 @@
             }
           </div>
         }
-
-        <!-- 3 KPI Stat Cards -->
-        <div class="grid gap-4 sm:grid-cols-3">
-          <div
-            class="rounded-2xl border border-[var(--hairline-strong)] bg-[var(--color-surface-bright)] p-5 shadow-[var(--shadow-admin-surface)]"
-          >
-            <p class="text-xs font-medium text-[var(--color-on-surface-muted)]">
-              {{ t('speaking.statTurns') }}
-            </p>
-            <p
-              class="mt-2 font-display text-2xl font-bold text-[var(--color-on-surface)] tabular-nums"
-            >
-              {{ userTurnCount() }}
-            </p>
-          </div>
-          <div
-            class="rounded-2xl border border-[var(--hairline-strong)] bg-[var(--color-surface-bright)] p-5 shadow-[var(--shadow-admin-surface)]"
-          >
-            <p class="text-xs font-medium text-[var(--color-on-surface-muted)]">
-              {{ t('speaking.statObjectives') }}
-            </p>
-            <p
-              class="mt-2 font-display text-2xl font-bold text-[var(--color-brand-600)] tabular-nums"
-            >
-              @if (resolvedObjectives().length) {
-                {{ achievedObjectivesCount() }}/{{ resolvedObjectives().length }}
-              } @else {
-                —
-              }
-            </p>
-          </div>
-          <div
-            class="rounded-2xl border border-[var(--hairline-strong)] bg-[var(--color-surface-bright)] p-5 shadow-[var(--shadow-admin-surface)]"
-          >
-            <p class="text-xs font-medium text-[var(--color-on-surface-muted)]">
-              {{ t('speaking.statCorrections') }}
-            </p>
-            <p
-              class="mt-2 font-display text-2xl font-bold text-[var(--color-on-surface)] tabular-nums"
-            >
-              {{ resolvedCorrections().length }}
-            </p>
-          </div>
-        </div>
 
         <!-- 0–4 Speaking Rubric Card -->
         @if (report()?.detail?.rubricScores; as scores) {
@@ -378,7 +425,9 @@
                             <app-stroke-icon name="target" iconClass="h-3 w-3" />
                           </span>
                         }
-                        <h3 class="text-sm font-semibold text-[var(--color-on-surface)]">
+                        <h3
+                          class="text-base font-semibold leading-7 text-[var(--color-on-surface)]"
+                        >
                           {{ objective.label }}
                         </h3>
                       </div>
@@ -401,7 +450,7 @@
                     }
                     @for (evidence of objective.evidence; track $index) {
                       <blockquote
-                        class="mt-2 rounded-r-lg border-l-2 border-[var(--color-brand-300)] bg-[var(--color-brand-50)] px-3 py-1.5 text-xs text-[var(--color-on-surface)]"
+                        class="mt-2 rounded-r-lg border-l-2 border-[var(--color-brand-300)] bg-[var(--color-brand-50)] px-3 py-2 text-base leading-7 text-[var(--color-on-surface)]"
                       >
                         {{ evidence.quote }}
                       </blockquote>
@@ -428,7 +477,7 @@
                       {{ t('speaking.correctionType.' + fix.type) }}
                     </span>
                     <p
-                      class="mt-2 text-sm sm:text-base"
+                      class="mt-2 break-words text-base leading-7"
                       appWordCapture
                       captureSource="SPEAKING"
                       [captureRef]="id"
@@ -447,7 +496,15 @@
               </div>
             } @else {
               <p class="mt-2 text-sm text-[var(--color-on-surface-muted)]">
-                {{ t('speaking.feedbackEmptyNote') }}
+                {{
+                  t(
+                    activeSession()
+                      ? 'speaking.feedbackEmptyNote'
+                      : isGenerating()
+                        ? 'speaking.feedbackPending'
+                        : 'speaking.feedbackEmptyEnded'
+                  )
+                }}
               </p>
             }
           </div>
@@ -455,7 +512,7 @@
           <hr class="border-t border-[var(--hairline)]" />
 
           <p class="text-xs leading-5 text-[var(--color-on-surface-muted)]">
-            {{ t('speaking.reportTranscriptOnly') }} {{ t('speaking.noPronunciation') }}
+            {{ t('speaking.assessmentLimit') }}
           </p>
         </section>
 
@@ -472,7 +529,7 @@
               @for (item of practiceItems(); track item.turnId) {
                 <article class="py-4 first:pt-0 last:pb-0">
                   <p
-                    class="text-sm leading-6 text-[var(--color-on-surface)] sm:text-base"
+                    class="text-base leading-7 text-[var(--color-on-surface)]"
                     appWordCapture
                     captureSource="SPEAKING"
                     [captureRef]="id"

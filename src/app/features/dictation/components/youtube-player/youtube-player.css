@@ -22,6 +22,7 @@
 
 /* YouTube API chèn iframe động (không có attribute _ngcontent) nên phải dùng ::ng-deep
    để ép iframe luôn fill khít 100% khung 16:9, tránh viền đen thừa ở đáy. */
+:host ::ng-deep iframe.player-container,
 :host ::ng-deep .player-container iframe {
   position: absolute;
   inset: 0;

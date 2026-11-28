@@ -39,6 +39,8 @@ import {
   tap,
 } from 'rxjs';
 import { VocabularyNextApi } from '../api/vocabulary-next.api';
+import { ClassificationApi, ClassificationMetadata } from '../../../core/services/classification.api';
+import { CEFR_CODES, contentLevelLabelKey, isCefrLevel } from '../../../core/models/content-level.model';
 import { visibleCatalogDescription } from '../catalog/catalog-copy';
 import { ContentTopicFilter, parseTopicId } from '../components/content-topic-filter';
 import { StudySessionDialog } from '../components/study-session-dialog';
@@ -79,6 +81,12 @@ import {
 })
 export class HubPage {
   private readonly api = inject(VocabularyNextApi);
+  private readonly classificationApi = inject(ClassificationApi);
+  readonly classification = signal<ClassificationMetadata | null>(null);
+  readonly classificationFailed = signal(false);
+  readonly goal = signal<string | null>(null);
+  readonly contentLevelLabelKey = contentLevelLabelKey;
+  readonly isCefrLevel = isCefrLevel;
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
@@ -95,7 +103,7 @@ export class HubPage {
   readonly category = signal<string | null>(null);
   readonly level = signal<string | null>(null);
   readonly topic = signal<number | null>(null);
-  readonly levels = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'];
+  readonly levels = [...CEFR_CODES];
   readonly categoriesLoading = signal(false);
   readonly categoriesFailed = signal(false);
   readonly page = signal(0);
@@ -117,6 +125,7 @@ export class HubPage {
       this.keyword.setValue(params.get('keyword') ?? '', { emitEvent: false });
       this.category.set(params.get('category'));
       this.level.set(params.get('level'));
+      this.goal.set(params.get('goal'));
       this.topic.set(parseTopicId(params.get('topic')));
       this.page.set(Number(params.get('page') ?? 0));
       const size = Number(params.get('size') ?? 12);
@@ -145,7 +154,7 @@ export class HubPage {
       this.route.queryParamMap.pipe(
         // Opening a legacy review link must not reload the catalog or reset its scroll.
         distinctUntilChanged((previous, current) =>
-          ['keyword', 'category', 'level', 'topic', 'page', 'size'].every(
+          ['keyword', 'category', 'level', 'topic', 'goal', 'page', 'size'].every(
             (key) => previous.get(key) === current.get(key),
           ),
         ),
@@ -169,6 +178,7 @@ export class HubPage {
               size,
               parseTopicId(params.get('topic')),
               params.get('level'),
+              params.get('goal'),
             )
             .pipe(catchError((error: VocabularyApiError) => of(error)));
         }),
@@ -184,6 +194,10 @@ export class HubPage {
       });
     this.loadCategories();
     this.loadStats();
+    this.classificationApi.metadata('vocabulary').pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: metadata => this.classification.set(metadata),
+      error: () => this.classificationFailed.set(true),
+    });
   }
 
   loadCategories(): void {
@@ -210,7 +224,7 @@ export class HubPage {
   }
 
   hasFilters(): boolean {
-    return !!(this.keyword.value || this.category() || this.level() || this.topic());
+    return !!(this.keyword.value || this.category() || this.level() || this.topic() || this.goal());
   }
   browseContext() {
     return {
@@ -218,15 +232,22 @@ export class HubPage {
       category: this.category(),
       level: this.level(),
       topic: this.topic(),
+      goal: this.goal(),
       browsePage: this.page(),
     };
   }
   clearFilters(): void {
     void this.router.navigate([], {
       relativeTo: this.route,
-      queryParams: { keyword: null, category: null, level: null, topic: null, page: 0 },
+      queryParams: { keyword: null, category: null, level: null, topic: null, goal: null, page: 0 },
       queryParamsHandling: 'merge',
     });
+  }
+  goalCodes(id: number): string[] {
+    return this.classification()?.assignments.find(item => item.contentId === String(id))?.goalCodes ?? [];
+  }
+  setGoal(goal: string | null): void {
+    void this.router.navigate([], { relativeTo: this.route, queryParams: { goal, page: 0 }, queryParamsHandling: 'merge' });
   }
   setLevel(level: string | null): void {
     void this.router.navigate([], {

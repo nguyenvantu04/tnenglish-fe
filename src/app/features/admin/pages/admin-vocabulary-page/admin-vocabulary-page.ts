@@ -65,6 +65,8 @@ import { VocabularyRowActions } from './vocabulary-row-actions';
 import { CollectionCreateDialog, CollectionCreationRequest } from './collection-create-dialog';
 import { AdminConfirmDialogComponent } from '../../components/admin-confirm-dialog/admin-confirm-dialog';
 import { AdminTopicAssignment } from '../../components/admin-topic-assignment/admin-topic-assignment';
+import { AdminClassification } from '../../components/admin-classification/admin-classification';
+import { COLLECTION_LEVEL_OPTIONS, contentLevelLabelKey, isCefrLevel, unitLevelEditable } from '../../../../core/models/content-level.model';
 import {
   AdminActiveFilterChip,
   AdminSearchFiltersComponent,
@@ -96,6 +98,7 @@ import { FileUploadComponent } from '../../../../shared/components/file-upload/f
     FileUploadModule,
     AdminConfirmDialogComponent,
     AdminTopicAssignment,
+    AdminClassification,
     AdminSearchFiltersComponent,
     NgSelectComponent,
     NgLabelTemplateDirective,
@@ -264,6 +267,7 @@ import { FileUploadComponent } from '../../../../shared/components/file-upload/f
             </button>
           </div>
           <app-admin-topic-assignment [id]="target.id" module="vocabulary" />
+          <app-admin-classification class="mt-4 block" [id]="target.id" module="vocabulary" />
         </section>
       }
       @if (setCollectionId() !== null && !selectedUnit()) {
@@ -628,7 +632,7 @@ import { FileUploadComponent } from '../../../../shared/components/file-upload/f
                       [disabled]="saving() || conflict() || mediaBusy()"
                     ></textarea>
                   </label>
-                  @if (current.collectionLevel && current.collectionLevel !== 'MULTI') {
+                  @if (isCefrLevel(current.collectionLevel)) {
                     <div
                       class="flex items-center gap-2.5 rounded-xl border border-[var(--hairline)] bg-[var(--color-surface)] px-3.5 py-2.5"
                     >
@@ -1169,10 +1173,10 @@ import { FileUploadComponent } from '../../../../shared/components/file-upload/f
                       [placeholder]="t('levelPolicy.multi')"
                     >
                       <ng-template ng-label-tmp let-item="item">{{
-                        item === 'MULTI' ? t('levelPolicy.multi') : item
+                        isCefrLevel(item) ? item : t(contentLevelLabelKey(item))
                       }}</ng-template>
                       <ng-template ng-option-tmp let-item="item">{{
-                        item === 'MULTI' ? t('levelPolicy.multi') : item
+                        isCefrLevel(item) ? item : t(contentLevelLabelKey(item))
                       }}</ng-template>
                     </ng-select>
                   </label>
@@ -1292,14 +1296,14 @@ import { FileUploadComponent } from '../../../../shared/components/file-upload/f
                       [disabled]="saving() || conflict()"
                     ></textarea>
                   </label>
-                  @if (!current.draft.level || current.draft.level === 'MULTI') {
+                  @if (unitLevelEditable(current.draft.level)) {
                     <label class="grid gap-2" for="admin-create-set-level"
                       >{{ t('adminVocab.setLevel') }}
                       <ng-select
                         appDropdownDefaults
                         labelForId="admin-create-set-level"
                         name="createSetLevel"
-                        required
+                        [required]="current.draft.level === 'MULTI'"
                         [items]="cefrLevels"
                         [(ngModel)]="newSetLevel"
                         [searchable]="false"
@@ -1310,7 +1314,7 @@ import { FileUploadComponent } from '../../../../shared/components/file-upload/f
                     </label>
                   } @else {
                     <p class="text-sm">
-                      {{ current.draft.level }} · {{ t('levelPolicy.inherited') }}
+                      {{ isCefrLevel(current.draft.level) ? current.draft.level : t(contentLevelLabelKey(current.draft.level)) }}
                     </p>
                   }
                   <button
@@ -1503,7 +1507,10 @@ export class AdminVocabularyPage {
   } | null>(null);
   private readonly levelReadSource = signal<AdminWordSetContent | null>(null);
   readonly cefrLevels = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'];
-  readonly collectionLevels = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2', 'MULTI'];
+  readonly collectionLevels = COLLECTION_LEVEL_OPTIONS;
+  readonly contentLevelLabelKey = contentLevelLabelKey;
+  readonly isCefrLevel = isCefrLevel;
+  readonly unitLevelEditable = unitLevelEditable;
   readonly levelEditor = computed(() => {
     const state = this.levelState();
     return state && state.source === this.wordSet() ? state.value : null;
@@ -2136,7 +2143,7 @@ export class AdminVocabularyPage {
   }
 
   saveWordSetLevel() {
-    if (this.wordSet()?.collectionLevel && this.wordSet()?.collectionLevel !== 'MULTI') return;
+    if (!unitLevelEditable(this.wordSet()?.collectionLevel)) return;
     const source = this.wordSet();
     const level = this.levelEditor();
     if (

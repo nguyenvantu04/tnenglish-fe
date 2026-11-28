@@ -1,177 +1,160 @@
 <div class="shadowing-workspace" *transloco="let t">
-  <app-home-sidebar
-    [mobileOpen]="drawerOpen()"
-    (closeMobile)="drawerOpen.set(false)"
-    [attr.inert]="listOpen() ? '' : null"
-  />
-  <main class="practice-main">
-    <header class="lesson-header" [attr.inert]="listOpen() || drawerOpen() ? '' : null">
-      <div class="lesson-heading">
-        <button
-          type="button"
-          class="compact-button mobile-nav"
-          (click)="drawerOpen.set(true)"
-          [attr.aria-label]="t('sidebar.openMenu')"
-          [attr.aria-expanded]="drawerOpen()"
-        >
-          <app-stroke-icon name="menu" iconClass="h-5 w-5" />
-        </button>
-        <button
-          type="button"
-          class="compact-button back-link"
-          (click)="goBack()"
-          [attr.aria-label]="t('shadowing.backToList')"
-        >
-          <app-stroke-icon name="arrow-left" iconClass="h-5 w-5" />
-        </button>
-        <div class="min-w-0">
-          <p class="lesson-breadcrumb">{{ t('shadowing.practiceTitle') }}</p>
-          <h1>{{ lesson()?.title || t('shadowing.practiceTitle') }}</h1>
-          <p class="lesson-meta">
-            {{ lesson()?.level }}
-            @if (lesson()) {
-              <span aria-hidden="true">·</span>
-              {{ t('shadowing.flow.sentenceTotal', { count: sentences().length }) }}
-            }
-          </p>
-        </div>
-      </div>
-      @if (lesson()) {
-        <div
-          class="media-picker"
-          role="group"
-          [attr.aria-label]="t('shadowing.practice.mediaSourceLabel')"
-        >
+  @if (!focusMode()) {
+    <app-home-sidebar
+      [mobileOpen]="drawerOpen()"
+      (closeMobile)="drawerOpen.set(false)"
+      [attr.inert]="listOpen() ? '' : null"
+    />
+  }
+  <main class="practice-main" [attr.inert]="listOpen() || drawerOpen() ? '' : null">
+    <div class="learner-page practice-page">
+      <header class="lesson-header">
+        <div class="lesson-heading">
+          @if (!focusMode()) {
+            <button
+              type="button"
+              class="compact-button mobile-nav"
+              (click)="drawerOpen.set(true)"
+              [attr.aria-label]="t('sidebar.openMenu')"
+              [attr.aria-expanded]="drawerOpen()"
+            >
+              <app-stroke-icon name="menu" iconClass="h-5 w-5" />
+            </button>
+          }
           <button
             type="button"
-            [attr.aria-pressed]="playbackMode() === 'audio'"
-            [disabled]="!audioSrc() || navigationLocked()"
-            (click)="setPlaybackMode('audio')"
+            class="compact-button"
+            [class.back-link]="!focusMode()"
+            (click)="goBack()"
+            [attr.aria-label]="t('shadowing.backToList')"
           >
-            <app-stroke-icon name="headphones" iconClass="h-4 w-4" />{{ t('dictation.modeAudio') }}
+            <app-stroke-icon name="arrow-left" iconClass="h-5 w-5" />
           </button>
-          <button
-            type="button"
-            [attr.aria-pressed]="playbackMode() === 'video'"
-            [disabled]="!videoId() || navigationLocked()"
-            (click)="setPlaybackMode('video')"
-          >
-            <app-stroke-icon name="play" iconClass="h-4 w-4" />{{ t('dictation.modeVideo') }}
+          <div class="min-w-0">
+            <p class="lesson-breadcrumb">{{ t('shadowing.practiceTitle') }}</p>
+            <h1 [title]="lesson()?.title || t('shadowing.practiceTitle')">
+              {{ lesson()?.title || t('shadowing.practiceTitle') }}
+            </h1>
+          </div>
+          @if (lesson()?.level) {
+            <span class="level-badge hidden sm:inline-flex">{{ lesson()?.level }}</span>
+          }
+        </div>
+        <div class="header-actions">
+          @if (lesson()) {
+            <button
+              type="button"
+              class="btn-secondary hidden gap-2 sm:inline-flex"
+              (click)="openList()"
+              aria-haspopup="dialog"
+              aria-controls="shadowing-sentence-list"
+              [attr.aria-expanded]="listOpen()"
+            >
+              <app-stroke-icon name="list" iconClass="h-4 w-4" />{{ t('shadowingPractice.list') }}
+            </button>
+          }
+          <details #optionsMenu class="options-menu">
+            <summary class="compact-button" [attr.aria-label]="t('shadowingPractice.options')">
+              <app-stroke-icon name="more-horizontal" iconClass="h-5 w-5" />
+            </summary>
+            <div class="options-popup">
+              <button
+                type="button"
+                class="option-row"
+                role="switch"
+                [attr.aria-checked]="focusMode()"
+                (click)="toggleFocus()"
+              >
+                <span>{{ t('shadowingPractice.focusMode') }}</span>
+                <app-stroke-icon [name]="focusMode() ? 'check' : 'columns'" iconClass="h-4 w-4" />
+              </button>
+              <button type="button" class="option-row" (click)="toggleLanguage()">
+                {{ t('shadowingPractice.language') }}
+              </button>
+              <div class="shortcut-list">
+                <p>
+                  <span>{{ t('shadowingPractice.shortcuts') }}</span
+                  ><kbd>{{ t('shadowingPractice.space') }}</kbd>
+                </p>
+                <p>
+                  <span>{{ t('shadowingPractice.shortcutRecord') }}</span
+                  ><kbd>R</kbd>
+                </p>
+              </div>
+            </div>
+          </details>
+        </div>
+      </header>
+
+      @if (isLoading()) {
+        <div class="load-state" role="status" aria-busy="true">
+          <p>{{ t('common.loading') }}</p>
+        </div>
+      }
+      @if (loadError()) {
+        <div class="load-state" role="alert">
+          <p>{{ t(loadError()!) }}</p>
+          <button type="button" class="btn-secondary mt-4" (click)="loadLesson()">
+            {{ t('common.retry') }}
           </button>
         </div>
       }
-    </header>
-    @if (isLoading()) {
-      <p class="load-state" role="status">{{ t('common.loading') }}</p>
-    }
-    @if (loadError()) {
-      <div class="load-state" role="alert">
-        <p>{{ t(loadError()!) }}</p>
-        <button type="button" class="secondary-action" (click)="loadLesson()">
-          {{ t('common.retry') }}
-        </button>
-      </div>
-    }
-    @if (!isLoading() && !loadError()) {
-      <div class="practice-layout" [attr.inert]="drawerOpen() ? '' : null">
-        <div class="practice-column" [attr.inert]="listOpen() ? '' : null">
-          <section
-            class="practice-sheet"
-            [attr.aria-label]="
-              t('shadowing.flow.sentence', {
-                current: currentIndex() + 1,
-                total: sentences().length,
-              })
-            "
+      @if (!isLoading() && !loadError()) {
+        <div class="lesson-subline">
+          <div class="lesson-meta">
+            @if (lesson()?.level) {
+              <span class="level-badge sm:hidden">{{ lesson()?.level }}</span>
+            }
+            <span>{{ t('shadowing.flow.sentenceTotal', { count: sentences().length }) }}</span>
+            <span aria-hidden="true">·</span>
+            <span>{{
+              t('shadowingPractice.progress', { done: practicedCount(), total: sentences().length })
+            }}</span>
+          </div>
+          <div
+            class="completion-track header-progress"
+            role="progressbar"
+            [attr.aria-label]="t('shadowing.practice.lessonProgress')"
+            aria-valuemin="0"
+            [attr.aria-valuemax]="sentences().length"
+            [attr.aria-valuenow]="practicedCount()"
           >
-            <div class="sheet-topline">
-              <div class="sentence-position">
-                <span>{{
-                  t('shadowing.flow.sentence', {
-                    current: currentIndex() + 1,
-                    total: sentences().length,
-                  })
-                }}</span
-                ><span class="word-count"
-                  >{{ currentWordCount() }} {{ t('shadowing.practice.wordsUnit') }}</span
-                >
-              </div>
-              <div class="transcript-actions">
-                @if (transcriptReader()?.isOverflowing() && showTranscript()) {
-                  <button
-                    type="button"
-                    class="transcript-expand"
-                    aria-haspopup="dialog"
-                    aria-controls="shadowing-transcript-dialog"
-                    (click)="transcriptReader()?.open()"
-                    [attr.aria-label]="t('shadowing.flow.expandTranscript')"
-                    [attr.title]="t('shadowing.flow.expandTranscript')"
-                  >
-                    <app-stroke-icon name="columns" iconClass="h-4 w-4" /><span
-                      class="expand-caption"
-                      >{{ t('shadowing.flow.expandTranscript') }}</span
-                    >
-                  </button>
-                }
+            <span [style.width.%]="completion()"></span>
+          </div>
+        </div>
+
+        <div class="practice-layout">
+          <section class="source-column" [attr.aria-label]="t('shadowing.flow.sampleVoice')">
+            <div class="source-topline">
+              <h2 class="flex items-center gap-2 text-sm font-semibold">
+                <app-stroke-icon name="headphones" iconClass="h-4 w-4" />{{
+                  t('shadowing.flow.sampleVoice')
+                }}
+              </h2>
+              <div
+                class="media-picker"
+                role="group"
+                [attr.aria-label]="t('shadowing.practice.mediaSourceLabel')"
+              >
                 <button
                   type="button"
-                  class="transcript-toggle"
-                  [attr.aria-expanded]="showTranscript()"
-                  aria-controls="shadowing-transcript"
-                  (click)="showTranscript.set(!showTranscript())"
+                  [attr.aria-pressed]="playbackMode() === 'video'"
+                  [disabled]="!videoId() || navigationLocked()"
+                  (click)="setPlaybackMode('video')"
                 >
-                  <app-stroke-icon
-                    [name]="showTranscript() ? 'eye' : 'eye-off'"
-                    iconClass="h-4 w-4"
-                  />{{
-                    t(
-                      showTranscript()
-                        ? 'shadowing.flow.hideTranscript'
-                        : 'shadowing.flow.showTranscript'
-                    )
-                  }}
+                  {{ t('dictation.modeVideo') }}
+                </button>
+                <button
+                  type="button"
+                  [attr.aria-pressed]="playbackMode() === 'audio'"
+                  [disabled]="!audioSrc() || navigationLocked()"
+                  (click)="setPlaybackMode('audio')"
+                >
+                  {{ t('dictation.modeAudio') }}
                 </button>
               </div>
             </div>
-            <ol class="learning-steps" [attr.aria-label]="t('shadowing.practiceTitle')">
-              <li
-                [class.step-active]="stage() === 'ready'"
-                [attr.aria-current]="stage() === 'ready' ? 'step' : null"
-              >
-                <span>1</span>{{ t('shadowing.flow.listen') }}
-              </li>
-              <li
-                [class.step-active]="stage() === 'recording' || stage() === 'recorded'"
-                [attr.aria-current]="
-                  stage() === 'recording' || stage() === 'recorded' ? 'step' : null
-                "
-              >
-                <span>2</span>{{ t('shadowing.flow.speak') }}
-              </li>
-              <li
-                [class.step-active]="stage() === 'processing' || stage() === 'result'"
-                [attr.aria-current]="
-                  stage() === 'processing' || stage() === 'result' ? 'step' : null
-                "
-              >
-                <span>3</span>{{ t('shadowing.flow.compare') }}
-              </li>
-            </ol>
-            <div #sentenceHeading id="shadowing-transcript" class="sentence-content" tabindex="-1">
-              <app-shadowing-transcript
-                [text]="currentSentence()?.transcript ?? ''"
-                [visible]="showTranscript()"
-                [captureRef]="lesson()?.id ?? null"
-                [position]="
-                  t('shadowing.flow.sentence', {
-                    current: currentIndex() + 1,
-                    total: sentences().length,
-                  })
-                "
-              />
-            </div>
             <app-shadowing-sample-player
-              class="sample-player"
               [src]="audioSrc()"
               [videoId]="videoId()"
               [mode]="playbackMode()"
@@ -182,450 +165,703 @@
               [disabled]="microphoneBusy() || isSubmitting()"
               (playbackStarted)="recordingPlayer()?.pause()"
             />
-            <div
-              #stageRegion
-              class="recording-workspace"
-              tabindex="-1"
-              role="group"
-              [attr.aria-label]="t('shadowing.practice.sectionRecord')"
-              [attr.aria-busy]="isSubmitting()"
-            >
-              <!-- Keep recorder mounted: changing presentation must not lose the microphone lifecycle. -->
-              <app-shadowing-recorder
-                [hidden]="!!recording() || !!currentAttempt()"
-                [maxDurationSeconds]="120"
-                [disabled]="isSubmitting() || isPending() || deletingId() != null"
-                (starting)="onRecordingStarting()"
-                (stateChange)="onRecorderState($event)"
-                (recordingReady)="onRecordingReady($event)"
-                (cleared)="onRecorderCleared()"
-              />
-              @if (recording() && !currentAttempt()) {
-                <div class="recorded-heading">
-                  <h2>{{ t('shadowing.flow.yourRecording') }}</h2>
-                  <span class="duration-label">{{
-                    formatTime((recording()?.durationMs ?? 0) / 1000)
-                  }}</span>
-                </div>
-                <p class="recorded-hint">
-                  {{
-                    t(
-                      isSubmitting() || submissionUncertain()
-                        ? 'shadowing.flow.submissionInProgress'
-                        : 'shadowing.flow.recordedHint'
-                    )
-                  }}
-                </p>
-                <app-shadowing-recording-player
-                  [src]="recordingPlaybackUrl()"
-                  [durationMs]="recording()?.durationMs ?? null"
-                  [disabled]="isSubmitting()"
-                  (playbackStarted)="samplePlayer()?.pause()"
-                />
-                <div class="recorded-actions">
-                  <button
-                    type="button"
-                    class="text-button"
-                    [disabled]="isSubmitting()"
-                    (click)="resetRecording()"
-                  >
-                    {{ t('shadowing.recorder.rerecord') }}
-                  </button>
-                </div>
-                <button
-                  #stageControl
-                  type="button"
-                  class="primary-action submit-action"
-                  [disabled]="!canSubmit()"
-                  (click)="submitAttempt()"
-                >
-                  {{ t(isSubmitting() ? 'shadowing.submitting' : 'shadowing.submit')
-                  }}<app-stroke-icon name="arrow-right" iconClass="h-4 w-4" />
-                </button>
-                <p class="cost-hint">{{ t('shadowing.practice.recordingCostHint') }}</p>
-                @if (!selectedScorerAvailable() && !isSubmitting()) {
-                  <p class="engine-status" role="status">
-                    {{
-                      t(
-                        scoringOptionsError()
-                          ? 'shadowing.engine.loadError'
-                          : !scoringOptions()
-                            ? 'shadowing.engine.loading'
-                            : 'shadowing.flow.engineUnavailable'
-                      )
-                    }}<button type="button" class="text-button" (click)="loadScoringOptions()">
-                      {{ t('common.retry') }}
-                    </button>
-                  </p>
-                }
-              }
-              @if (historyLoading() && recording() && !currentAttempt()) {
-                <p class="engine-status" role="status">{{ t('common.loading') }}</p>
-              }
-              @if (historyError() && recording() && !currentAttempt()) {
-                <p class="engine-status" role="status">
-                  {{ t('shadowing.flow.checkHistoryBeforeSubmit') }}
-                  <button type="button" class="text-button" (click)="reloadHistory()">
-                    {{ t('common.retry') }}
-                  </button>
-                </p>
-              }
-              @if (currentAttempt(); as attempt) {
-                @if (attempt.status === 'PENDING') {
-                  <div #stageControl class="pending-state" tabindex="-1" role="status">
-                    <h2>{{ t('shadowing.score.pending') }}</h2>
-                    <p>
-                      {{
-                        t(
-                          pollExhausted().has(attempt.id)
-                            ? 'shadowing.flow.pendingLong'
-                            : 'shadowing.score.pendingHelp'
-                        )
-                      }}
-                    </p>
-                  </div>
-                  <button
-                    type="button"
-                    class="secondary-action"
-                    (click)="refreshAttempt(attempt.id)"
-                  >
-                    {{ t('shadowing.flow.refreshResult') }}
-                  </button>
-                } @else {
-                  <app-shadowing-score-panel
-                    [attempt]="attempt"
-                    [referenceText]="currentSentence()?.transcript ?? null"
-                    [replayDisabled]="navigationLocked() || !samplePlayer()?.ready()"
-                    (replayRequested)="replaySample()"
-                  />
-                  @if (activeRecordingUrl()) {
-                    <div class="result-recording">
-                      <p class="recorded-hint">{{ t('shadowing.practice.replayRecording') }}</p>
-                      <app-shadowing-recording-player
-                        [src]="activeRecordingUrl()"
-                        [durationMs]="activeDurationMs()"
-                        (playbackStarted)="samplePlayer()?.pause()"
-                      />
-                    </div>
-                  } @else {
-                    <p class="recorded-hint">{{ t('shadowing.history.scoresOnly') }}</p>
-                  }
-                  <button
-                    #stageControl
-                    type="button"
-                    class="secondary-action repeat-action"
-                    [disabled]="navigationLocked()"
-                    (click)="resetRecording()"
-                  >
-                    <app-stroke-icon name="refresh" iconClass="h-4 w-4" />{{
-                      t('shadowing.flow.repeatSentence')
-                    }}
-                  </button>
-                }
-              }
-              @if (submitError()) {
-                <div class="inline-error" role="alert">
-                  <p>{{ t(submitError()!) }}</p>
-                  @if (submissionUncertain()) {
-                    <button
-                      type="button"
-                      class="secondary-action"
-                      [disabled]="historyLoading()"
-                      (click)="reloadHistory()"
-                    >
-                      {{ t('shadowing.flow.checkSubmission') }}
-                    </button>
-                  }
-                </div>
-              }
-            </div>
-          </section>
-          <nav class="sentence-navigation" [attr.aria-label]="t('shadowing.practice.sentenceList')">
-            <button
-              type="button"
-              class="text-button"
-              [disabled]="currentIndex() === 0 || navigationLocked()"
-              (click)="previousSentence()"
-            >
-              <app-stroke-icon name="arrow-left" iconClass="h-4 w-4" />{{ t('shadowing.prev') }}
-            </button>
-            <button
-              type="button"
-              class="mobile-list-trigger"
-              aria-haspopup="dialog"
-              [attr.aria-expanded]="listOpen()"
-              [attr.aria-label]="t('shadowing.flow.openList')"
-              (click)="openList()"
-            >
-              <app-stroke-icon name="list" iconClass="h-4 w-4" />{{ currentIndex() + 1 }} /
-              {{ sentences().length }}
-            </button>
-            <span class="desktop-source">{{ t('shadowing.flow.practiceAtYourPace') }}</span>
-            <button
-              type="button"
-              class="next-action"
-              [class.next-action-primary]="currentAttempt()?.status === 'COMPLETED'"
-              [disabled]="currentIndex() >= sentences().length - 1 || navigationLocked()"
-              (click)="nextSentence()"
-            >
-              {{ t('shadowing.next') }}<app-stroke-icon name="arrow-right" iconClass="h-4 w-4" />
-            </button>
-          </nav>
-          <div class="practice-bottomline">
-            <p class="keyboard-hints">{{ t('shadowing.shortcutHint') }}</p>
-            <details class="scoring-settings">
-              <summary>{{ t('shadowing.flow.settings') }}</summary>
-              <fieldset [disabled]="isSubmitting() || isPending() || microphoneBusy()">
-                <legend>{{ t('shadowing.engine.label') }}</legend>
-                <div class="scorer-choices">
-                  <label
-                    ><input
-                      type="radio"
-                      name="shadowing-scorer"
-                      value="whisper"
-                      [checked]="selectedScorer() === 'whisper'"
-                      (change)="selectedScorer.set('whisper')"
-                      [disabled]="!scoringOptions()?.whisperAvailable"
-                    />{{ t('shadowing.engine.whisper') }}</label
-                  >
-                  @if (scoringOptions()?.premium) {
-                    <label
-                      ><input
-                        type="radio"
-                        name="shadowing-scorer"
-                        value="azure"
-                        [checked]="selectedScorer() === 'azure'"
-                        (change)="selectedScorer.set('azure')"
-                        [disabled]="!scoringOptions()?.azureAvailable"
-                      />{{ t('shadowing.engine.azure') }}</label
-                    >
-                  }
-                </div>
-                <p>
-                  {{
-                    t(
-                      selectedScorer() === 'azure'
-                        ? 'shadowing.engine.azureHelp'
-                        : 'shadowing.engine.whisperHelp'
-                    )
-                  }}
-                </p>
-                <p>
-                  {{
-                    t(
-                      scoringOptions()?.premium
-                        ? 'shadowing.engine.fallbackHelp'
-                        : 'shadowing.engine.freeHelp'
-                    )
-                  }}
-                </p>
-                @if (scoringOptionsError()) {
-                  <p role="alert">{{ t('shadowing.engine.loadError') }}</p>
-                  <button type="button" class="text-button" (click)="loadScoringOptions()">
-                    {{ t('common.retry') }}
-                  </button>
-                }
-              </fieldset>
-            </details>
-          </div>
-          <details
-            class="history-panel"
-            [open]="historyOpen()"
-            (toggle)="historyOpen.set($any($event.target).open)"
-          >
-            <summary>
-              {{ t('shadowing.history.title') }}
-              <span class="duration-label">{{
-                t('shadowing.history.summary', { count: history().length })
+            <div class="source-footer">
+              <span>{{
+                t('shadowing.flow.sentence', {
+                  current: currentIndex() + 1,
+                  total: sentences().length,
+                })
               }}</span>
-            </summary>
-            @if (historyLoading()) {
-              <p role="status">{{ t('common.loading') }}</p>
-            }
-            @if (historyError()) {
-              <p role="alert">{{ t('shadowing.flow.historyError') }}</p>
-              <button type="button" class="text-button" (click)="reloadHistory()">
-                {{ t('common.retry') }}
-              </button>
-            }
-            @if (!history().length && !historyLoading() && !historyError()) {
-              <p>{{ t('shadowing.flow.noHistory') }}</p>
-            }
-            <ol>
-              @for (attempt of history(); track attempt.id) {
-                <li class="history-row">
-                  <button
-                    type="button"
-                    class="history-select"
-                    [disabled]="navigationLocked()"
-                    (click)="showAttempt(attempt)"
-                    [attr.aria-current]="currentAttempt()?.id === attempt.id ? 'true' : null"
-                  >
-                    <time>{{ attempt.createdAt | date: 'dd/MM HH:mm' }}</time
-                    ><span>{{
-                      t(
-                        attempt.scorer === 'azure'
-                          ? 'shadowing.engine.azure'
-                          : 'shadowing.engine.whisper'
-                      )
-                    }}</span
-                    ><strong>{{
-                      attempt.status === 'COMPLETED'
-                        ? attempt.accuracyScore == null
-                          ? '—'
-                          : (attempt.accuracyScore | number: '1.0-0') + '%'
-                        : t(
-                            attempt.status === 'PENDING'
-                              ? 'shadowing.history.pending'
-                              : 'shadowing.history.failed'
-                          )
-                    }}</strong></button
-                  ><button
-                    type="button"
-                    class="compact-button"
-                    [disabled]="navigationLocked() || attempt.status === 'PENDING'"
-                    (click)="deleteAttempt(attempt)"
-                    [attr.aria-label]="t('shadowing.history.delete')"
-                  >
-                    <app-stroke-icon name="delete" iconClass="h-4 w-4" />
-                  </button>
-                </li>
-              }
-            </ol>
-          </details>
-        </div>
-        <aside
-          class="sentence-sidebar"
-          [class.sheet-open]="listOpen()"
-          [attr.role]="listOpen() ? 'dialog' : null"
-          [attr.aria-modal]="listOpen() ? 'true' : null"
-          [attr.aria-label]="t('shadowing.practice.sentenceList')"
-          [cdkTrapFocus]="listOpen()"
-          [cdkTrapFocusAutoCapture]="listOpen()"
-        >
-          <div class="sentence-sidebar-header">
-            <h2>{{ t('shadowing.practice.sentenceList') }}</h2>
-            <span class="duration-label">{{ sentences().length }}</span
-            ><button
-              type="button"
-              class="compact-button close-list"
-              (click)="closeList()"
-              [attr.aria-label]="t('shadowing.flow.closeList')"
-            >
-              <app-stroke-icon name="x" iconClass="h-5 w-5" />
-            </button>
-          </div>
-          <div class="completion-meta">
-            <span>{{ t('shadowing.flow.lessonCompletion') }}</span>
-            <strong>{{ completion() }}%</strong>
-          </div>
-          <div
-            class="completion-track"
-            role="progressbar"
-            [attr.aria-label]="t('shadowing.practice.lessonProgress')"
-            aria-valuemin="0"
-            [attr.aria-valuemax]="sentences().length"
-            [attr.aria-valuenow]="practicedCount()"
-          >
-            <span [style.width.%]="completion()"></span>
-          </div>
-          <p class="completion-caption">
-            {{
-              t('shadowing.flow.completedSentences', {
-                count: practicedCount(),
-                total: sentences().length,
-              })
-            }}
-          </p>
-          @if (scoresLoading()) {
-            <p class="rail-notice" role="status">{{ t('shadowing.flow.loadingProgress') }}</p>
-          }
-          @if (scoreLoadErrors().size) {
-            <p class="rail-notice" role="status">
-              {{ t('shadowing.flow.partialProgress')
-              }}<button
+              <button
                 type="button"
-                class="text-button"
-                [disabled]="scoresLoading()"
-                (click)="loadLessonScores()"
+                class="list-link"
+                (click)="openList()"
+                aria-haspopup="dialog"
+                aria-controls="shadowing-sentence-list"
+                [attr.aria-expanded]="listOpen()"
               >
-                {{ t('common.retry') }}
+                <app-stroke-icon name="list" iconClass="h-4 w-4" />{{ t('shadowingPractice.list') }}
               </button>
-            </p>
-          }
-          <ol #sentenceRail class="sentence-list">
-            @for (sentence of sentences(); track sentence.id; let i = $index) {
-              <li [attr.data-idx]="i">
+            </div>
+            <div class="sentence-map" role="group" [attr.aria-label]="t('shadowingPractice.list')">
+              @for (sentence of sentences(); track sentence.id; let i = $index) {
                 <button
                   type="button"
-                  class="sentence-row"
-                  [class.sentence-selected]="currentIndex() === i"
-                  [disabled]="navigationLocked()"
+                  [class.is-current]="currentIndex() === i"
+                  [class.is-complete]="isPracticed(sentence)"
                   [attr.aria-current]="currentIndex() === i ? 'true' : null"
-                  [attr.aria-label]="t('shadowing.flow.selectSentence', { index: i + 1 })"
+                  [disabled]="navigationLocked()"
+                  [attr.aria-label]="
+                    t('shadowingPractice.sentenceState', {
+                      index: i + 1,
+                      state: t(
+                        currentIndex() === i
+                          ? 'shadowing.flow.selected'
+                          : isPracticed(sentence)
+                            ? 'shadowing.practice.practicedBadge'
+                            : 'shadowing.flow.notPracticed'
+                      ),
+                    })
+                  "
                   (click)="selectSentence(i)"
                 >
-                  <span class="row-number">{{ i + 1 }}</span
-                  ><span class="row-content"
-                    ><span class="row-transcript" [attr.lang]="showTranscript() ? 'en' : null">{{
-                      showTranscript()
-                        ? sentence.transcript
-                        : t(
-                            isPracticed(sentence)
-                              ? 'shadowing.practice.practicedBadge'
-                              : 'shadowing.flow.notPracticed'
-                          )
-                    }}</span>
-                    @if (currentIndex() === i) {
-                      <span class="current-caption">{{ t('shadowing.flow.selected') }}</span>
-                    }
-                  </span>
-                  @if (sentenceScore(sentence.id); as score) {
-                    <span class="row-score"
-                      ><app-stroke-icon name="check" iconClass="h-3 w-3" />{{ score
-                      }}<span class="sr-only">%</span></span
-                    >
-                  } @else if (sentenceScore(sentence.id) === 0) {
-                    <span class="row-score">0%</span>
+                  <span>{{ i + 1 }}</span>
+                  @if (isPracticed(sentence)) {
+                    <app-stroke-icon name="check" iconClass="h-3 w-3" />
                   }
                 </button>
-              </li>
-            }
-          </ol>
-          <div class="sidebar-summary">
-            <div>
-              <span>{{ t('shadowing.flow.averageScore') }}</span
-              ><strong
-                >{{ averageScore() == null ? '—' : (averageScore() | number: '1.1-1')
-                }}<span class="score-scale"> /100</span></strong
-              >
+              }
             </div>
-            <p>
-              {{
-                sentenceScores().size
-                  ? t('shadowing.flow.averageBasis', { count: sentenceScores().size })
-                  : t('shadowing.flow.noScoreYet')
-              }}
-            </p>
+            @if (scoresLoading()) {
+              <p class="rail-notice" role="status">{{ t('shadowing.flow.loadingProgress') }}</p>
+            }
+            @if (scoreLoadErrors().size) {
+              <div class="rail-notice" role="status">
+                <p>{{ t('shadowing.flow.partialProgress') }}</p>
+                <button
+                  type="button"
+                  class="btn-secondary btn-secondary-compact mt-3"
+                  [disabled]="scoresLoading()"
+                  (click)="loadLessonScores()"
+                >
+                  {{ t('common.retry') }}
+                </button>
+              </div>
+            }
             @if (practicedCount() === sentences().length) {
-              <p class="completion-note">
+              <p class="completion-note" role="status">
                 <app-stroke-icon name="check" iconClass="h-4 w-4" />{{
                   t('shadowing.flow.lessonComplete')
                 }}
               </p>
             }
+          </section>
+
+          <div class="practice-column">
+            <section
+              class="practice-sheet"
+              [attr.aria-label]="
+                t('shadowing.flow.sentence', {
+                  current: currentIndex() + 1,
+                  total: sentences().length,
+                })
+              "
+            >
+              <div class="sheet-topline">
+                <div class="sentence-position">
+                  <span>{{
+                    t('shadowing.flow.sentence', {
+                      current: currentIndex() + 1,
+                      total: sentences().length,
+                    })
+                  }}</span>
+                  <span class="word-count hidden sm:inline"
+                    >{{ currentWordCount() }} {{ t('shadowing.practice.wordsUnit') }}</span
+                  >
+                </div>
+                <div class="transcript-actions">
+                  @if (transcriptReader()?.isOverflowing() && showTranscript()) {
+                    <button
+                      type="button"
+                      class="transcript-expand compact-button"
+                      aria-haspopup="dialog"
+                      aria-controls="shadowing-transcript-dialog"
+                      (click)="transcriptReader()?.open()"
+                      [attr.aria-label]="t('shadowing.flow.expandTranscript')"
+                      [title]="t('shadowing.flow.expandTranscript')"
+                    >
+                      <app-stroke-icon name="columns" iconClass="h-4 w-4" />
+                    </button>
+                  }
+                  <button
+                    type="button"
+                    class="transcript-toggle"
+                    [attr.aria-expanded]="showTranscript()"
+                    aria-controls="shadowing-transcript"
+                    (click)="showTranscript.set(!showTranscript())"
+                  >
+                    <app-stroke-icon
+                      [name]="showTranscript() ? 'eye' : 'eye-off'"
+                      iconClass="h-4 w-4"
+                    />{{
+                      t(
+                        showTranscript()
+                          ? 'shadowing.practice.hideTranscript'
+                          : 'shadowing.practice.showTranscript'
+                      )
+                    }}
+                  </button>
+                </div>
+              </div>
+              <ol class="learning-steps" [attr.aria-label]="t('shadowing.practiceTitle')">
+                <li
+                  [class.step-active]="stage() === 'ready'"
+                  [attr.aria-current]="stage() === 'ready' ? 'step' : null"
+                >
+                  <span>1</span>{{ t('shadowing.flow.listen') }}
+                </li>
+                <li
+                  [class.step-active]="stage() === 'recording' || stage() === 'recorded'"
+                  [attr.aria-current]="
+                    stage() === 'recording' || stage() === 'recorded' ? 'step' : null
+                  "
+                >
+                  <span>2</span>{{ t('shadowing.flow.speak') }}
+                </li>
+                <li
+                  [class.step-active]="stage() === 'processing' || stage() === 'result'"
+                  [attr.aria-current]="
+                    stage() === 'processing' || stage() === 'result' ? 'step' : null
+                  "
+                >
+                  <span>3</span>{{ t('shadowing.flow.compare') }}
+                </li>
+              </ol>
+              <div
+                #sentenceHeading
+                id="shadowing-transcript"
+                class="sentence-content"
+                tabindex="-1"
+                role="group"
+                [attr.aria-label]="
+                  t('shadowing.flow.sentence', {
+                    current: currentIndex() + 1,
+                    total: sentences().length,
+                  })
+                "
+              >
+                <app-shadowing-transcript
+                  [text]="currentSentence()?.transcript ?? ''"
+                  [visible]="showTranscript()"
+                  [captureRef]="lesson()?.id ?? null"
+                  [position]="
+                    t('shadowing.flow.sentence', {
+                      current: currentIndex() + 1,
+                      total: sentences().length,
+                    })
+                  "
+                />
+              </div>
+              <div
+                #stageRegion
+                class="recording-workspace"
+                tabindex="-1"
+                role="group"
+                [attr.aria-label]="t('shadowing.practice.sectionRecord')"
+                [attr.aria-busy]="stage() === 'processing'"
+              >
+                <p class="sr-only" aria-live="polite" aria-atomic="true">
+                  {{
+                    t(
+                      recorderState() === 'requesting'
+                        ? 'shadowingPractice.statusRequesting'
+                        : stage() === 'recording'
+                          ? 'shadowing.flow.recording'
+                          : stage() === 'recorded'
+                            ? 'shadowingPractice.statusRecorded'
+                            : stage() === 'processing'
+                              ? 'shadowing.score.pending'
+                              : stage() === 'result'
+                                ? 'shadowingPractice.statusResult'
+                                : 'shadowingPractice.statusReady'
+                    )
+                  }}
+                </p>
+                @if (stage() === 'ready' && latestCompleted(); as last) {
+                  <div class="last-result">
+                    <span>{{
+                      t('shadowingPractice.previousResult', {
+                        score:
+                          last.accuracyScore == null ? '—' : (last.accuracyScore | number: '1.0-0'),
+                      })
+                    }}</span>
+                    <button
+                      type="button"
+                      class="btn-secondary btn-secondary-compact"
+                      [disabled]="navigationLocked()"
+                      (click)="showAttempt(last)"
+                    >
+                      {{ t('shadowingPractice.viewResult') }}
+                    </button>
+                  </div>
+                }
+                <!-- Keep mounted: layout, language and result changes must not recreate the microphone. -->
+                <app-shadowing-recorder
+                  [hidden]="!!recording() || !!currentAttempt()"
+                  [externalControls]="true"
+                  [maxDurationSeconds]="120"
+                  [disabled]="isSubmitting() || isPending() || deletingId() != null"
+                  (starting)="onRecordingStarting()"
+                  (stateChange)="onRecorderState($event)"
+                  (recordingReady)="onRecordingReady($event)"
+                  (cleared)="onRecorderCleared()"
+                  (focusRequested)="focusRecordingControl()"
+                />
+                @if (recording() && !currentAttempt()) {
+                  <div class="recorded-heading">
+                    <h2>{{ t('shadowing.flow.yourRecording') }}</h2>
+                    <span class="duration-label">{{
+                      formatTime((recording()?.durationMs ?? 0) / 1000)
+                    }}</span>
+                  </div>
+                  <p class="recorded-hint">
+                    {{
+                      t(
+                        isSubmitting() || submissionUncertain()
+                          ? 'shadowing.flow.submissionInProgress'
+                          : 'shadowingPractice.recordingReady'
+                      )
+                    }}
+                  </p>
+                  <app-shadowing-recording-player
+                    [src]="recordingPlaybackUrl()"
+                    [durationMs]="recording()?.durationMs ?? null"
+                    [disabled]="isSubmitting()"
+                    (playbackStarted)="samplePlayer()?.pause()"
+                  />
+                  <p class="cost-hint">{{ t('shadowing.practice.recordingCostHint') }}</p>
+                  @if (!selectedScorerAvailable() && !isSubmitting()) {
+                    <div class="engine-status" role="status">
+                      <p>
+                        {{
+                          t(
+                            scoringOptionsError()
+                              ? 'shadowing.engine.loadError'
+                              : !scoringOptions()
+                                ? 'shadowing.engine.loading'
+                                : 'shadowing.flow.engineUnavailable'
+                          )
+                        }}
+                      </p>
+                      <button
+                        type="button"
+                        class="btn-secondary btn-secondary-compact mt-3"
+                        (click)="loadScoringOptions()"
+                      >
+                        {{ t('common.retry') }}
+                      </button>
+                    </div>
+                  }
+                }
+                @if (historyLoading() && recording() && !currentAttempt()) {
+                  <p class="engine-status" role="status">{{ t('common.loading') }}</p>
+                }
+                @if (historyError() && recording() && !currentAttempt()) {
+                  <div class="engine-status" role="status">
+                    <p>{{ t('shadowing.flow.checkHistoryBeforeSubmit') }}</p>
+                    <button
+                      type="button"
+                      class="btn-secondary btn-secondary-compact mt-3"
+                      (click)="reloadHistory()"
+                    >
+                      {{ t('common.retry') }}
+                    </button>
+                  </div>
+                }
+                @if (currentAttempt(); as attempt) {
+                  @if (attempt.status === 'PENDING') {
+                    <div #resultHeading class="pending-state" tabindex="-1" role="status">
+                      <h2>{{ t('shadowing.score.pending') }}</h2>
+                      <p>
+                        {{
+                          t(
+                            pollExhausted().has(attempt.id)
+                              ? 'shadowing.flow.pendingLong'
+                              : 'shadowing.score.pendingHelp'
+                          )
+                        }}
+                      </p>
+                    </div>
+                  } @else {
+                    <div
+                      #resultHeading
+                      class="result-region"
+                      tabindex="-1"
+                      role="group"
+                      [attr.aria-label]="t('shadowing.practice.sectionResult')"
+                    >
+                      <app-shadowing-score-panel
+                        [attempt]="attempt"
+                        [referenceText]="currentSentence()?.transcript ?? null"
+                        [replayDisabled]="navigationLocked() || !samplePlayer()?.ready()"
+                        (replayRequested)="replaySample()"
+                      />
+                    </div>
+                    @if (activeRecordingUrl()) {
+                      <div class="result-recording">
+                        <p class="recorded-hint">{{ t('shadowing.practice.replayRecording') }}</p>
+                        <app-shadowing-recording-player
+                          [src]="activeRecordingUrl()"
+                          [durationMs]="activeDurationMs()"
+                          [disabled]="navigationLocked()"
+                          (playbackStarted)="samplePlayer()?.pause()"
+                        />
+                      </div>
+                    } @else {
+                      <p class="cost-hint">{{ t('shadowing.history.scoresOnly') }}</p>
+                    }
+                  }
+                }
+                @if (submitError()) {
+                  <div class="inline-error" role="alert">
+                    <p>{{ t(submitError()!) }}</p>
+                    @if (submissionUncertain()) {
+                      <button
+                        type="button"
+                        class="btn-secondary mt-3"
+                        [disabled]="historyLoading()"
+                        (click)="reloadHistory()"
+                      >
+                        {{ t('shadowing.flow.checkSubmission') }}
+                      </button>
+                    }
+                  </div>
+                }
+                @if (stage() === 'ready') {
+                  <p class="cost-hint">{{ t('shadowingPractice.localAudio') }}</p>
+                }
+              </div>
+              <footer
+                class="action-footer"
+                [attr.aria-label]="t('shadowing.practice.sectionRecord')"
+              >
+                <button
+                  type="button"
+                  class="compact-button"
+                  [disabled]="currentIndex() === 0 || navigationLocked()"
+                  (click)="previousSentence()"
+                  [attr.aria-label]="t('shadowing.prev')"
+                  [title]="t('shadowing.prev')"
+                >
+                  <app-stroke-icon name="arrow-left" iconClass="h-4 w-4" />
+                </button>
+                <div class="stage-actions">
+                  @if (isPending()) {
+                    <button
+                      #stageControl
+                      type="button"
+                      class="btn-secondary stage-primary"
+                      (click)="refreshAttempt(currentAttempt()!.id)"
+                    >
+                      {{ t('shadowing.flow.refreshResult') }}
+                    </button>
+                  } @else if (currentAttempt()) {
+                    <button
+                      #stageControl
+                      type="button"
+                      class="btn-secondary stage-primary"
+                      [disabled]="navigationLocked()"
+                      (click)="resetRecording()"
+                    >
+                      <app-stroke-icon name="refresh" iconClass="h-4 w-4" />{{
+                        t('shadowingPractice.repeat')
+                      }}
+                    </button>
+                  } @else if (recording()) {
+                    <button
+                      type="button"
+                      class="compact-button"
+                      [disabled]="navigationLocked()"
+                      (click)="resetRecording()"
+                      [attr.aria-label]="t('shadowing.recorder.rerecord')"
+                      [title]="t('shadowing.recorder.rerecord')"
+                    >
+                      <app-stroke-icon name="refresh" iconClass="h-4 w-4" />
+                    </button>
+                    <button
+                      #stageControl
+                      type="button"
+                      class="primary-action stage-primary"
+                      [disabled]="!canSubmit()"
+                      (click)="submitAttempt()"
+                    >
+                      {{
+                        t(
+                          isSubmitting() ? 'shadowingPractice.sending' : 'shadowingPractice.submit'
+                        )
+                      }}<app-stroke-icon name="arrow-right" iconClass="h-4 w-4" />
+                    </button>
+                  } @else if (recorderState() === 'requesting') {
+                    <button
+                      #stageControl
+                      type="button"
+                      class="btn-secondary stage-primary"
+                      (click)="recorder()?.cancelRequest()"
+                    >
+                      {{ t('shadowingPractice.cancel') }}
+                    </button>
+                  } @else {
+                    <button
+                      #stageControl
+                      type="button"
+                      class="primary-action stage-primary record-action"
+                      [class.record-action-live]="recorderState() === 'recording'"
+                      [disabled]="
+                        recorderState() === 'stopping' || isSubmitting() || deletingId() != null
+                      "
+                      (click)="toggleRecording()"
+                    >
+                      @if (recorderState() === 'recording') {
+                        <span class="stop-mark" aria-hidden="true"></span>
+                      } @else {
+                        <app-stroke-icon name="mic" iconClass="h-5 w-5" />
+                      }
+                      {{
+                        t(
+                          recorderState() === 'stopping'
+                            ? 'shadowing.flow.stopping'
+                            : recorderState() === 'recording'
+                              ? 'shadowing.recorder.stop'
+                              : 'shadowing.recorder.start'
+                        )
+                      }}
+                    </button>
+                  }
+                </div>
+                <button
+                  type="button"
+                  class="next-action"
+                  [class.next-primary]="currentAttempt()?.status === 'COMPLETED'"
+                  [disabled]="currentIndex() >= sentences().length - 1 || navigationLocked()"
+                  (click)="nextSentence()"
+                >
+                  {{ t('shadowingPractice.next')
+                  }}<app-stroke-icon name="arrow-right" iconClass="h-4 w-4" />
+                </button>
+              </footer>
+            </section>
+            <div class="practice-bottomline">
+              <details class="scoring-settings">
+                <summary>{{ t('shadowing.flow.settings') }}</summary>
+                <fieldset [disabled]="isSubmitting() || isPending() || microphoneBusy()">
+                  <legend>{{ t('shadowing.engine.label') }}</legend>
+                  <div class="scorer-choices">
+                    <label
+                      ><input
+                        type="radio"
+                        name="shadowing-scorer"
+                        value="whisper"
+                        [checked]="selectedScorer() === 'whisper'"
+                        (change)="selectedScorer.set('whisper')"
+                        [disabled]="!scoringOptions()?.whisperAvailable"
+                      />{{ t('shadowing.engine.whisper') }}</label
+                    >
+                    @if (scoringOptions()?.premium) {
+                      <label
+                        ><input
+                          type="radio"
+                          name="shadowing-scorer"
+                          value="azure"
+                          [checked]="selectedScorer() === 'azure'"
+                          (change)="selectedScorer.set('azure')"
+                          [disabled]="!scoringOptions()?.azureAvailable"
+                        />{{ t('shadowing.engine.azure') }}</label
+                      >
+                    }
+                  </div>
+                  <p>
+                    {{
+                      t(
+                        selectedScorer() === 'azure'
+                          ? 'shadowing.engine.azureHelp'
+                          : 'shadowing.engine.whisperHelp'
+                      )
+                    }}
+                  </p>
+                  <p>
+                    {{
+                      t(
+                        scoringOptions()?.premium
+                          ? 'shadowing.engine.fallbackHelp'
+                          : 'shadowing.engine.freeHelp'
+                      )
+                    }}
+                  </p>
+                  @if (scoringOptionsError()) {
+                    <p role="alert">{{ t('shadowing.engine.loadError') }}</p>
+                    <button
+                      type="button"
+                      class="btn-secondary btn-secondary-compact mt-3"
+                      (click)="loadScoringOptions()"
+                    >
+                      {{ t('common.retry') }}
+                    </button>
+                  }
+                </fieldset>
+              </details>
+              <span class="keyboard-hints"
+                ><kbd>R</kbd> {{ t('shadowingPractice.shortcutRecord') }}</span
+              >
+            </div>
+            <details
+              class="history-panel"
+              [open]="historyOpen()"
+              (toggle)="historyOpen.set($any($event.target).open)"
+            >
+              <summary>
+                {{ t('shadowing.history.title') }}
+                <span class="duration-label">{{
+                  t('shadowing.history.summary', { count: history().length })
+                }}</span>
+              </summary>
+              @if (historyLoading()) {
+                <p role="status">{{ t('common.loading') }}</p>
+              }
+              @if (historyError()) {
+                <p role="alert">{{ t('shadowing.flow.historyError') }}</p>
+                <button
+                  type="button"
+                  class="btn-secondary btn-secondary-compact mt-3"
+                  (click)="reloadHistory()"
+                >
+                  {{ t('common.retry') }}
+                </button>
+              }
+              @if (!history().length && !historyLoading() && !historyError()) {
+                <p>{{ t('shadowing.flow.noHistory') }}</p>
+              }
+              <ol>
+                @for (attempt of history(); track attempt.id) {
+                  <li class="history-row">
+                    <button
+                      type="button"
+                      class="history-select"
+                      [disabled]="navigationLocked()"
+                      (click)="showAttempt(attempt)"
+                      [attr.aria-current]="currentAttempt()?.id === attempt.id ? 'true' : null"
+                    >
+                      <time [attr.datetime]="attempt.createdAt">{{
+                        attempt.createdAt | date: 'dd/MM HH:mm'
+                      }}</time>
+                      <span>{{
+                        t(
+                          attempt.scorer === 'azure'
+                            ? 'shadowing.engine.azure'
+                            : 'shadowing.engine.whisper'
+                        )
+                      }}</span>
+                      <strong>{{
+                        attempt.status === 'COMPLETED'
+                          ? attempt.accuracyScore == null
+                            ? '—'
+                            : (attempt.accuracyScore | number: '1.0-0') + '/100'
+                          : t(
+                              attempt.status === 'PENDING'
+                                ? 'shadowing.history.pending'
+                                : 'shadowing.history.failed'
+                            )
+                      }}</strong>
+                    </button>
+                    <button
+                      type="button"
+                      class="compact-button delete-attempt"
+                      [disabled]="navigationLocked() || attempt.status === 'PENDING'"
+                      (click)="deleteAttempt(attempt)"
+                      [attr.aria-label]="
+                        t('shadowingPractice.deleteAt', {
+                          time: (attempt.createdAt | date: 'dd/MM HH:mm'),
+                        })
+                      "
+                    >
+                      <app-stroke-icon name="delete" iconClass="h-4 w-4" />
+                    </button>
+                  </li>
+                }
+              </ol>
+            </details>
           </div>
-        </aside>
-      </div>
-    }
+        </div>
+      }
+    </div>
   </main>
   @if (listOpen()) {
-    <button
-      type="button"
-      class="list-backdrop"
-      tabindex="-1"
-      (click)="closeList()"
-      [attr.aria-label]="t('shadowing.flow.closeList')"
-    ></button>
+    <div class="list-overlay" (click)="closeList()">
+      <section
+        id="shadowing-sentence-list"
+        class="list-dialog"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="shadowing-list-title"
+        cdkTrapFocus
+        [cdkTrapFocusAutoCapture]="true"
+        (click)="$event.stopPropagation()"
+      >
+        <header class="sentence-sidebar-header">
+          <h2 id="shadowing-list-title">{{ t('shadowingPractice.list') }}</h2>
+          <button
+            type="button"
+            class="compact-button"
+            (click)="closeList()"
+            [attr.aria-label]="t('shadowing.flow.closeList')"
+          >
+            <app-stroke-icon name="x" iconClass="h-5 w-5" />
+          </button>
+        </header>
+        <div class="list-progress">
+          <span>{{
+            t('shadowing.flow.completedSentences', {
+              count: practicedCount(),
+              total: sentences().length,
+            })
+          }}</span
+          ><strong>{{ completion() }}%</strong>
+        </div>
+        <div class="completion-track"><span [style.width.%]="completion()"></span></div>
+        <ol #sentenceRail class="sentence-list">
+          @for (sentence of sentences(); track sentence.id; let i = $index) {
+            <li [attr.data-idx]="i">
+              <button
+                type="button"
+                class="sentence-row"
+                [class.sentence-selected]="currentIndex() === i"
+                [disabled]="navigationLocked()"
+                [attr.aria-current]="currentIndex() === i ? 'true' : null"
+                (click)="selectSentence(i)"
+              >
+                <span class="row-number">{{ i + 1 }}</span>
+                <span class="row-content"
+                  ><span class="row-transcript" [attr.lang]="showTranscript() ? 'en' : null">{{
+                    showTranscript()
+                      ? sentence.transcript
+                      : t(
+                          isPracticed(sentence)
+                            ? 'shadowing.practice.practicedBadge'
+                            : 'shadowing.flow.notPracticed'
+                        )
+                  }}</span>
+                  @if (currentIndex() === i) {
+                    <span class="current-caption">{{ t('shadowing.flow.selected') }}</span>
+                  }
+                </span>
+                @if (isPracticed(sentence)) {
+                  <span class="row-score"
+                    ><app-stroke-icon name="check" iconClass="h-4 w-4" />{{
+                      sentenceScore(sentence.id) ?? '—'
+                    }}<span class="sr-only">/100</span></span
+                  >
+                }
+              </button>
+            </li>
+          }
+        </ol>
+        <div class="sidebar-summary">
+          <div>
+            <span>{{ t('shadowing.flow.averageScore') }}</span
+            ><strong
+              >{{ averageScore() == null ? '—' : (averageScore() | number: '1.1-1')
+              }}<span class="score-scale"> /100</span></strong
+            >
+          </div>
+          <p>
+            {{
+              t(
+                sentenceScores().size ? 'shadowing.flow.averageBasis' : 'shadowing.flow.noScoreYet',
+                { count: sentenceScores().size }
+              )
+            }}
+          </p>
+        </div>
+      </section>
+    </div>
   }
 </div>

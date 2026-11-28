@@ -8,9 +8,31 @@
         {{ t('adminShadowing.description') }}
       </p>
     </div>
-    <button id="shadowing-create" pButton type="button" [disabled]="busy()" (click)="open()">
-      <app-stroke-icon name="plus" iconClass="h-4 w-4" />{{ t('adminShadowing.create') }}
-    </button>
+    <div class="flex flex-wrap items-center gap-2">
+      <button
+        pButton
+        type="button"
+        severity="secondary"
+        [outlined]="true"
+        [disabled]="loading() || busy()"
+        (click)="load()"
+      >
+        <app-stroke-icon name="refresh" iconClass="h-4 w-4" />{{ t('admin.dictation.refresh') }}
+      </button>
+      <button
+        id="shadowing-import"
+        pButton
+        type="button"
+        [outlined]="true"
+        [disabled]="busy()"
+        (click)="openImportDialog()"
+      >
+        <app-stroke-icon name="sparkles" iconClass="h-4 w-4" />{{ t('adminShadowing.importAuto') }}
+      </button>
+      <button id="shadowing-create" pButton type="button" [disabled]="busy()" (click)="open()">
+        <app-stroke-icon name="plus" iconClass="h-4 w-4" />{{ t('adminShadowing.create') }}
+      </button>
+    </div>
   </header>
   <form (ngSubmit)="search()" class="flex flex-wrap gap-2">
     <div class="field flex min-h-10 w-full items-center gap-2 px-3 sm:w-80">
@@ -97,24 +119,37 @@
                 </td>
                 <td class="px-4 py-4">
                   <span
-                    class="inline-block rounded-full px-2 py-1 text-xs"
-                    [class.bg-[var(--color-success-50)]]="lesson.status === 'PUBLISHED'"
-                    [class.text-[var(--color-success-700)]]="lesson.status === 'PUBLISHED'"
-                    [class.bg-[var(--color-surface-muted)]]="lesson.status !== 'PUBLISHED'"
-                    [class.text-[var(--color-on-surface-muted)]]="lesson.status !== 'PUBLISHED'"
-                    >{{ t(statusKey(lesson.status)) }}</span
+                    class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold"
+                    [class]="statusBadgeClass(lesson.status)"
                   >
+                    @if (lesson.status === 'PROCESSING') {
+                      <span
+                        class="h-3 w-3 shrink-0 animate-spin rounded-full border-2 border-current border-t-transparent"
+                        aria-hidden="true"
+                      ></span>
+                    }
+                    {{ t(statusKey(lesson.status)) }}
+                  </span>
+                  @if (lesson.status === 'FAILED' && lesson.errorMessage) {
+                    <p class="mt-1 max-w-xs text-xs text-[var(--color-danger-600)]">
+                      {{ lesson.errorMessage }}
+                    </p>
+                  }
                 </td>
                 <td class="px-4 py-4">
                   <div class="flex flex-wrap justify-end gap-2">
                     <button
                       type="button"
                       class="btn-table"
-                      [disabled]="busy()"
+                      [disabled]="busy() || lesson.status === 'PROCESSING'"
                       (click)="open(lesson)"
                     >
                       {{
-                        t(lesson.status === 'DRAFT' ? 'adminTopics.edit' : 'adminShadowing.view')
+                        t(
+                          lesson.status === 'DRAFT' || lesson.status === 'FAILED'
+                            ? 'adminTopics.edit'
+                            : 'adminShadowing.view'
+                        )
                       }}
                     </button>
                     @if (lesson.status === 'DRAFT') {
@@ -137,7 +172,7 @@
                         {{ t('adminShadowing.unpublish') }}
                       </button>
                     }
-                    @if (lesson.status !== 'ARCHIVED') {
+                    @if (lesson.status !== 'ARCHIVED' && lesson.status !== 'PROCESSING') {
                       <button
                         type="button"
                         class="btn-table"
@@ -191,9 +226,14 @@
     } @else {
       <form (ngSubmit)="save()" class="space-y-6">
         @if (error(); as message) {
-          <p-message severity="error" role="alert">{{ t(message) }}</p-message>
+          <p-message severity="error" role="alert">{{ errorDetail() || t(message) }}</p-message>
         }
-        @if (readOnly()) {
+        @if (currentStatus() === 'FAILED' && currentErrorMessage()) {
+          <p class="banner-error" role="alert">{{ currentErrorMessage() }}</p>
+        }
+        @if (currentStatus() === 'PROCESSING') {
+          <p class="banner-info">{{ t('adminShadowing.processingHint') }}</p>
+        } @else if (readOnly()) {
           <p class="banner-info">{{ t('adminShadowing.readOnlyHint') }}</p>
         }
         <p class="text-sm leading-6 text-[var(--color-on-surface-muted)]">
@@ -261,6 +301,9 @@
               />
             </div>
           </div>
+          @if (editingId(); as id) {
+            <app-admin-classification module="shadowing" [id]="id" [blocked]="busy() || reloadRequired()" />
+          }
           <label for="shadowing-youtube" class="grid gap-2 text-sm font-medium"
             >{{ t('adminShadowing.youtube') }}
             <input
@@ -308,8 +351,9 @@
           /></label>
           @if (draft.audioUrl) {
             <audio
+              #editorAudioEl
               controls
-              preload="none"
+              preload="metadata"
               [src]="asset(draft.audioUrl)"
               class="w-full"
               [attr.aria-label]="t('adminShadowing.audio')"
@@ -331,18 +375,37 @@
           <ol class="space-y-4">
             @for (sentence of draft.sentences; track sentence; let i = $index) {
               <li class="space-y-3 rounded-xl border border-[var(--hairline)] p-4">
-                <div class="flex items-center justify-between gap-3">
+                <div class="flex flex-wrap items-center justify-between gap-2">
                   <h3 class="text-sm font-semibold tabular-nums">
                     {{ t('adminShadowing.sentenceLabel', { count: i + 1 }) }}
                   </h3>
-                  <button
-                    type="button"
-                    class="btn-table"
-                    (click)="removeSentence(i)"
-                    [attr.aria-label]="t('adminShadowing.removeSentence', { count: i + 1 })"
-                  >
-                    <app-stroke-icon name="x" iconClass="h-4 w-4" />
-                  </button>
+                  <div class="flex flex-wrap items-center gap-1.5">
+                    @if (draft.audioUrl) {
+                      <button
+                        type="button"
+                        class="btn-table"
+                        (click)="previewSentence(sentence)"
+                      >
+                        {{ t('adminShadowing.previewSentence') }}
+                      </button>
+                      @if (!readOnly()) {
+                        <button type="button" class="btn-table" (click)="markStart(i)">
+                          {{ t('adminShadowing.markStart') }}
+                        </button>
+                        <button type="button" class="btn-table" (click)="markEnd(i)">
+                          {{ t('adminShadowing.markEnd') }}
+                        </button>
+                      }
+                    }
+                    <button
+                      type="button"
+                      class="btn-table"
+                      (click)="removeSentence(i)"
+                      [attr.aria-label]="t('adminShadowing.removeSentence', { count: i + 1 })"
+                    >
+                      <app-stroke-icon name="x" iconClass="h-4 w-4" />
+                    </button>
+                  </div>
                 </div>
                 <div class="grid grid-cols-2 gap-4">
                   <label [for]="'sentence-start-' + i" class="grid gap-2 text-sm"
@@ -408,6 +471,172 @@
         </div>
       </form>
     }
+  </p-dialog>
+  <p-dialog
+    [visible]="showImportDialog()"
+    (visibleChange)="!$event && closeImportDialog()"
+    (onHide)="restoreFocus()"
+    [modal]="true"
+    [blockScroll]="true"
+    [closeOnEscape]="false"
+    [closeAriaLabel]="t('common.close')"
+    [closable]="!busy()"
+    [draggable]="false"
+    [resizable]="false"
+    [header]="t('adminShadowing.importTitle')"
+    [style]="{ width: '34rem', maxWidth: 'calc(100vw - 2rem)' }"
+  >
+    <form (ngSubmit)="submitImport()" class="space-y-4">
+      <p class="text-xs leading-5 text-[var(--color-on-surface-muted)]">
+        {{
+          t(
+            importMode() === 'youtube'
+              ? 'adminShadowing.importYoutubeHint'
+              : 'adminShadowing.importAudioHint'
+          )
+        }}
+      </p>
+      @if (error(); as message) {
+        <p-message severity="error" role="alert">{{ errorDetail() || t(message) }}</p-message>
+      }
+      <div
+        class="flex rounded-xl bg-[var(--color-surface-muted)] p-1"
+        role="group"
+        [attr.aria-label]="t('dictationAudio.source')"
+      >
+        <button
+          type="button"
+          class="media-source-option"
+          [attr.aria-pressed]="importMode() === 'youtube'"
+          [disabled]="busy()"
+          (click)="importMode.set('youtube')"
+        >
+          {{ t('dictationAudio.youtube') }}
+        </button>
+        <button
+          type="button"
+          class="media-source-option"
+          [attr.aria-pressed]="importMode() === 'audio'"
+          [disabled]="busy()"
+          (click)="importMode.set('audio')"
+        >
+          {{ t('dictationAudio.upload') }}
+        </button>
+      </div>
+
+      @if (importMode() === 'youtube') {
+        <label for="shadowing-import-yt" class="grid gap-1.5 text-sm font-medium">
+          <span>{{ t('admin.dictation.youtubeLabel') }} *</span>
+          <input
+            id="shadowing-import-yt"
+            name="importYoutubeUrl"
+            type="url"
+            maxlength="500"
+            required
+            placeholder="https://youtube.com/watch?v=..."
+            class="field-control w-full"
+            [disabled]="busy()"
+            [(ngModel)]="importYoutubeUrl"
+          />
+        </label>
+      } @else {
+        <div class="grid gap-1.5 text-sm font-medium">
+          <span>{{ t('dictationAudio.upload') }} *</span>
+          <input
+            #shadowImportAudioInput
+            type="file"
+            class="sr-only"
+            tabindex="-1"
+            accept="audio/mpeg,audio/mp3,audio/wav,audio/x-wav,audio/ogg,audio/mp4,audio/x-m4a,audio/m4a,audio/webm,.mp3,.wav,.ogg,.m4a,.webm"
+            [disabled]="busy()"
+            (change)="selectImportAudio($event)"
+          />
+          <button
+            type="button"
+            class="min-h-10 rounded-xl border border-dashed border-[var(--color-outline)] bg-[var(--color-surface)] px-4 py-2.5 text-sm font-medium text-[var(--color-brand-700)] hover:bg-[var(--color-brand-50)]"
+            [disabled]="busy()"
+            (click)="shadowImportAudioInput.click()"
+          >
+            {{ t('mediaInput.chooseFile') }}
+          </button>
+          @if (importAudioFile(); as file) {
+            <p class="break-all text-xs text-[var(--color-on-surface-muted)]">{{ file.name }}</p>
+          }
+        </div>
+      }
+
+      <label for="shadowing-import-title" class="grid gap-1.5 text-sm font-medium">
+        <span>{{
+          t(
+            importMode() === 'youtube'
+              ? 'admin.dictation.titleOptional'
+              : 'dictationAudio.title'
+          )
+        }}</span>
+        <input
+          id="shadowing-import-title"
+          name="importTitle"
+          maxlength="255"
+          [required]="importMode() === 'audio'"
+          [placeholder]="
+            t(importMode() === 'youtube' ? 'inputHints.youtubeTitle' : 'inputHints.lessonTitle')
+          "
+          class="field-control w-full"
+          [disabled]="busy()"
+          [(ngModel)]="importTitle"
+        />
+      </label>
+
+      <div class="grid items-end gap-4 sm:grid-cols-2">
+        <div class="flex flex-col text-sm font-medium">
+          <label for="shadowing-import-level">{{ t('adminShadowing.level') }}</label>
+          <ng-select
+            class="mt-1.5"
+            labelForId="shadowing-import-level"
+            appendTo="body"
+            [items]="levels"
+            [(ngModel)]="importLevel"
+            name="importLevel"
+            [placeholder]="t('admin.dictation.levelAuto')"
+            [searchable]="false"
+            [clearable]="true"
+            [disabled]="busy()"
+          />
+        </div>
+        <div class="flex flex-col text-sm font-medium">
+          <label for="shadowing-import-topic">{{ t('adminTopics.assignTitle') }}</label>
+          <ng-select
+            class="mt-1.5"
+            labelForId="shadowing-import-topic"
+            appendTo="body"
+            [items]="topicOptions()"
+            bindLabel="name"
+            bindValue="id"
+            [(ngModel)]="importTopicId"
+            name="importTopicId"
+            [placeholder]="t('adminTopics.unassigned')"
+            [searchable]="true"
+            [clearable]="true"
+            [disabled]="busy()"
+          />
+        </div>
+      </div>
+
+      <div class="flex justify-end gap-2 border-t border-[var(--hairline)] pt-4">
+        <button
+          pButton
+          type="button"
+          [outlined]="true"
+          [disabled]="busy()"
+          (click)="closeImportDialog()"
+        >
+          {{ t('common.cancel') }}
+        </button>
+        <button pButton type="submit" [disabled]="!canSubmitImport()">
+          {{ t('adminShadowing.importSubmit') }}
+        </button>
+      </div>
+    </form>
   </p-dialog>
   <p-dialog
     [visible]="!!statusTarget()"

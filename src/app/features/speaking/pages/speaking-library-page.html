@@ -6,7 +6,7 @@
   <main class="min-w-0 flex-1 overflow-y-auto">
     <div class="learner-page space-y-6">
       <!-- Top Header -->
-      <header class="flex flex-wrap items-start justify-between gap-4">
+      <header class="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-3">
         <div class="flex min-w-0 items-start gap-3">
           <button
             type="button"
@@ -18,24 +18,24 @@
             <app-stroke-icon name="list" iconClass="h-5 w-5" />
           </button>
           <div class="min-w-0">
-            <p class="text-xs font-medium text-[var(--color-on-surface-muted)]">
+            <p class="hidden text-xs font-medium text-[var(--color-on-surface-muted)] sm:block">
               {{ t('sidebar.practice') }} / {{ t('speaking.title') }}
             </p>
-            <h1 class="mt-1 font-display text-2xl font-bold tracking-tight sm:text-3xl">
+            <h1
+              class="whitespace-nowrap font-display text-xl font-bold tracking-tight sm:mt-1 sm:text-3xl"
+            >
               {{ t('speaking.title') }}
             </h1>
-            <p class="mt-1.5 max-w-2xl text-sm leading-6 text-[var(--color-on-surface-muted)]">
-              {{ t('speaking.heroSubtitle') }}
-            </p>
           </div>
         </div>
         <div class="flex shrink-0 items-center gap-3">
           <a
             routerLink="history"
-            class="inline-flex min-h-10 items-center gap-2 rounded-xl border border-[var(--color-outline)] bg-[var(--color-surface-bright)] px-4 py-2 text-sm font-semibold text-[var(--color-on-surface)] transition-colors hover:border-[var(--color-brand-300)] hover:bg-[var(--color-brand-50)] hover:text-[var(--color-brand-700)]"
+            [attr.aria-label]="t('speaking.history')"
+            class="inline-flex min-h-10 items-center gap-2 rounded-xl border border-[var(--color-outline)] bg-[var(--color-surface-bright)] px-3 py-2 text-sm font-semibold text-[var(--color-on-surface)] transition-colors hover:border-[var(--color-brand-300)] hover:bg-[var(--color-brand-50)] hover:text-[var(--color-brand-700)]"
           >
             <app-stroke-icon name="clock" iconClass="h-4 w-4 text-[var(--color-brand-600)]" />
-            <span>{{ t('speaking.backToHistory') }}</span>
+            <span class="hidden sm:inline">{{ t('speaking.history') }}</span>
           </a>
           <app-language-switcher />
         </div>
@@ -71,7 +71,18 @@
       }
 
       <!-- Service Availability Notice -->
-      @if (!serviceReady()) {
+      @if (optionsError()) {
+        <div class="banner-error flex flex-wrap items-center justify-between gap-3" role="alert">
+          <p>{{ t('speaking.optionsLoadError') }}</p>
+          <button type="button" class="btn-secondary" (click)="loadOptions()">
+            {{ t('speaking.reloadOptions') }}
+          </button>
+        </div>
+      } @else if (optionsLoading()) {
+        <p class="text-sm text-[var(--color-on-surface-muted)]" role="status">
+          {{ t('speaking.loadingOptions') }}
+        </p>
+      } @else if (!serviceReady()) {
         <div
           class="flex items-start gap-3 rounded-2xl border border-[var(--color-warning-200)] bg-[var(--color-warning-50)] px-4 py-3 text-sm text-[var(--color-warning-700)]"
           role="status"
@@ -86,12 +97,12 @@
 
       <!-- Hero Card: Balanced Editorial Copy + Live Dialogue & AI Teacher Preview -->
       <section
-        class="grid gap-6 rounded-2xl border border-[var(--hairline-strong)] bg-[var(--color-surface-bright)] p-6 shadow-[var(--shadow-admin-surface)] sm:p-8 lg:grid-cols-[minmax(0,1.2fr)_minmax(300px,0.85fr)] lg:items-center lg:gap-8"
+        class="rounded-2xl border border-[var(--hairline-strong)] bg-[var(--color-surface-bright)] p-4 shadow-[var(--shadow-admin-surface)] sm:p-6"
         [attr.aria-label]="t('speaking.eyebrow')"
       >
         <div class="min-w-0">
           <div
-            class="inline-flex items-center gap-2 rounded-full border border-[var(--color-brand-200)] bg-[var(--color-brand-50)] px-3 py-1"
+            class="hidden items-center gap-2 rounded-full border border-[var(--color-brand-200)] bg-[var(--color-brand-50)] px-3 py-1 sm:inline-flex"
           >
             <app-stroke-icon name="mic" iconClass="h-3.5 w-3.5 text-[var(--color-brand-600)]" />
             <span class="text-2xs font-bold uppercase tracking-wider text-[var(--color-brand-700)]">
@@ -100,15 +111,15 @@
           </div>
 
           <h2
-            class="mt-3.5 font-display text-2xl font-bold tracking-tight text-[var(--color-on-surface)] sm:text-3xl"
+            class="font-display text-xl font-bold tracking-tight text-[var(--color-on-surface)] sm:mt-3 sm:text-2xl"
           >
             {{ t('speaking.heroTitle') }}
           </h2>
           <p class="mt-2.5 max-w-xl text-sm leading-6 text-[var(--color-on-surface-muted)]">
-            {{ t('speaking.subtitle') }}
+            {{ t('speaking.heroSubtitle') }}
           </p>
 
-          <div class="mt-4 flex flex-wrap items-center gap-2">
+          <div class="mt-4 hidden flex-wrap items-center gap-2 sm:flex">
             <span
               class="inline-flex items-center gap-1.5 rounded-lg border border-[var(--hairline)] bg-[var(--color-surface)] px-2.5 py-1.5 text-xs font-medium text-[var(--color-on-surface)]"
             >
@@ -138,14 +149,14 @@
             </span>
           </div>
 
-          <div class="mt-6 flex flex-wrap items-center gap-3">
+          <div class="mt-4 flex flex-wrap items-center gap-3">
             <button type="button" class="btn-primary gap-2 text-sm" (click)="scrollToCatalog()">
               <span>{{ t('speaking.exploreCta') }}</span>
               <app-stroke-icon name="arrow-right" iconClass="h-4 w-4" />
             </button>
             @if (options()) {
               <span
-                class="inline-flex min-h-10 items-center gap-2 rounded-xl border border-[var(--color-outline)] bg-[var(--color-surface)] px-3.5 py-2 text-xs font-semibold text-[var(--color-on-surface)] tabular-nums"
+                class="inline-flex items-center gap-2 text-xs font-medium text-[var(--color-on-surface-muted)] tabular-nums"
               >
                 <app-stroke-icon
                   name="clock"
@@ -156,76 +167,6 @@
             }
           </div>
         </div>
-
-        <!-- Right Visual Card: Miniature Live Roleplay + AI Teacher Coaching -->
-        <div
-          class="hidden rounded-2xl border border-[var(--hairline)] bg-[var(--color-surface)] p-4 sm:block sm:p-5"
-          aria-hidden="true"
-        >
-          <div
-            class="flex items-center justify-between gap-3 border-b border-[var(--hairline)] pb-3"
-          >
-            <div class="flex items-center gap-2.5">
-              <span
-                class="grid h-8 w-8 place-items-center rounded-full bg-[var(--color-brand-100)] font-display text-xs font-bold text-[var(--color-brand-700)]"
-              >
-                A
-              </span>
-              <div>
-                <p class="text-xs font-semibold text-[var(--color-on-surface)]">Aoede</p>
-                <p class="text-2xs text-[var(--color-on-surface-muted)]">
-                  {{ t('speaking.heroPreviewRole') }}
-                </p>
-              </div>
-            </div>
-            <div
-              class="inline-flex items-center gap-2 rounded-full border border-[var(--color-brand-200)] bg-[var(--color-brand-50)] px-2.5 py-1"
-            >
-              <div class="flex h-3.5 items-center gap-0.5">
-                @for (bar of waveBars; track $index) {
-                  <span
-                    class="block w-0.5 rounded-full bg-[var(--color-brand-500)]"
-                    [style.height.px]="bar / 3"
-                  ></span>
-                }
-              </div>
-              <span class="text-2xs font-semibold text-[var(--color-brand-700)]">{{
-                t('speaking.heroPreviewLive')
-              }}</span>
-            </div>
-          </div>
-
-          <div class="mt-3 space-y-2.5">
-            <div
-              class="max-w-xs rounded-2xl rounded-tl-sm border border-[var(--hairline)] bg-[var(--color-surface-bright)] px-3.5 py-2 text-xs leading-5 text-[var(--color-on-surface)]"
-            >
-              {{ t('speaking.heroPreviewGreeting') }}
-            </div>
-            <div
-              class="ml-auto max-w-xs rounded-2xl rounded-tr-sm border border-[var(--color-brand-200)] bg-[var(--color-brand-50)] px-3.5 py-2 text-xs leading-5 text-[var(--color-on-surface)]"
-            >
-              {{ t('speaking.heroPreviewReply') }}
-            </div>
-          </div>
-
-          <div
-            class="mt-3 flex items-start gap-2.5 rounded-xl border border-[var(--color-success-200)] bg-[var(--color-success-50)] px-3 py-2.5"
-          >
-            <span
-              class="mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full bg-[var(--color-surface-bright)] text-[var(--color-success-700)]"
-            >
-              <app-stroke-icon name="check" iconClass="h-3 w-3" />
-            </span>
-            <div class="min-w-0">
-              <p class="text-2xs font-bold text-[var(--color-success-700)]">
-                {{ t('speaking.heroPreviewTeacherLabel') }}
-              </p>
-              <p class="mt-0.5 text-xs leading-5 text-[var(--color-on-surface)]">
-                {{ t('speaking.heroPreviewTeacherNote') }}
-              </p>
-            </div>
-          </div>
-        </div>
       </section>
 
       <!-- Library Section + Mode Tabs + Filters -->
@@ -234,25 +175,26 @@
           <h2 class="font-display text-xl font-semibold text-[var(--color-on-surface)]">
             {{ t('speaking.libraryHeading') }}
           </h2>
-          <span
-            class="rounded-full bg-[var(--color-surface-muted)] px-3 py-1 text-xs font-semibold text-[var(--color-on-surface-muted)] tabular-nums"
-            aria-live="polite"
-          >
-            {{ t('speaking.lessonCount', { count: total() }) }}
-          </span>
+          @if (activeTab() !== 'FREE_TALK') {
+            <span
+              class="rounded-full bg-[var(--color-surface-muted)] px-3 py-1 text-xs font-semibold text-[var(--color-on-surface-muted)] tabular-nums"
+              aria-live="polite"
+            >
+              {{ t('speaking.lessonCount', { count: total() }) }}
+            </span>
+          }
         </div>
 
         <!-- Mode Tabs (faithful to preview.html .tabs while honoring feature flags) -->
         <div
-          class="flex gap-6 overflow-x-auto border-b border-[var(--hairline-strong)] scrollbar-none"
-          role="tablist"
-          [attr.aria-label]="t('adminSpeaking.lessonMode')"
+          class="grid grid-cols-2 gap-x-4 border-b border-[var(--hairline-strong)] sm:flex sm:flex-wrap sm:gap-x-6"
+          role="group"
+          [attr.aria-label]="t('speaking.lessonType')"
         >
           @if (options()?.topicSpeakingEnabled) {
             <button
               type="button"
-              role="tab"
-              [attr.aria-selected]="activeTab() === 'ALL'"
+              [attr.aria-pressed]="activeTab() === 'ALL'"
               (click)="selectTab('ALL')"
               class="whitespace-nowrap border-b-2 py-3 text-sm font-semibold transition-colors"
               [class.border-[var(--color-brand-500)]]="activeTab() === 'ALL'"
@@ -265,8 +207,7 @@
           }
           <button
             type="button"
-            role="tab"
-            [attr.aria-selected]="activeTab() === 'ROLEPLAY'"
+            [attr.aria-pressed]="activeTab() === 'ROLEPLAY'"
             (click)="selectTab('ROLEPLAY')"
             class="inline-flex shrink-0 items-center gap-2 whitespace-nowrap border-b-2 py-3 text-sm font-semibold transition-colors"
             [class.border-[var(--color-brand-500)]]="activeTab() === 'ROLEPLAY'"
@@ -280,11 +221,10 @@
 
           <button
             type="button"
-            role="tab"
             [disabled]="!options()?.topicSpeakingEnabled"
-            [attr.aria-selected]="activeTab() === 'TOPIC'"
+            [attr.aria-pressed]="activeTab() === 'TOPIC'"
             (click)="selectTab('TOPIC')"
-            class="inline-flex shrink-0 items-center gap-2 whitespace-nowrap border-b-2 py-3 text-sm font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-55"
+            class="inline-flex min-w-0 flex-wrap items-center gap-2 border-b-2 py-3 text-sm font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-55"
             [class.border-[var(--color-brand-500)]]="activeTab() === 'TOPIC'"
             [class.text-[var(--color-brand-600)]]="activeTab() === 'TOPIC'"
             [class.border-transparent]="activeTab() !== 'TOPIC'"
@@ -292,7 +232,7 @@
           >
             <app-stroke-icon name="layers" iconClass="h-4 w-4" />
             <span>{{ t('speaking.tabTopic') }}</span>
-            @if (!options()?.topicSpeakingEnabled) {
+            @if (options() && !options()?.topicSpeakingEnabled) {
               <span
                 class="rounded-full bg-[var(--color-surface-muted)] px-2 py-0.5 text-2xs font-semibold text-[var(--color-on-surface-muted)]"
               >
@@ -303,11 +243,10 @@
 
           <button
             type="button"
-            role="tab"
             [disabled]="!options()?.freeTalkEnabled"
-            [attr.aria-selected]="activeTab() === 'FREE_TALK'"
+            [attr.aria-pressed]="activeTab() === 'FREE_TALK'"
             (click)="selectTab('FREE_TALK')"
-            class="inline-flex shrink-0 items-center gap-2 whitespace-nowrap border-b-2 py-3 text-sm font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-55"
+            class="inline-flex min-w-0 flex-wrap items-center gap-2 border-b-2 py-3 text-sm font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-55"
             [class.border-[var(--color-brand-500)]]="activeTab() === 'FREE_TALK'"
             [class.text-[var(--color-brand-600)]]="activeTab() === 'FREE_TALK'"
             [class.border-transparent]="activeTab() !== 'FREE_TALK'"
@@ -315,7 +254,7 @@
           >
             <app-stroke-icon name="sparkles" iconClass="h-4 w-4" />
             <span>{{ t('speaking.tabFreeTalk') }}</span>
-            @if (!options()?.freeTalkEnabled) {
+            @if (options() && !options()?.freeTalkEnabled) {
               <span
                 class="rounded-full bg-[var(--color-surface-muted)] px-2 py-0.5 text-2xs font-semibold text-[var(--color-on-surface-muted)]"
               >
@@ -328,16 +267,11 @@
         <!-- Feature-Gated Free Talk Setup Panel -->
         @if (activeTab() === 'FREE_TALK' && options()?.freeTalkEnabled) {
           <form
-            class="grid max-w-3xl gap-5 rounded-2xl border border-[var(--hairline-strong)] bg-[var(--color-surface-bright)] p-6 shadow-[var(--shadow-admin-surface)] sm:grid-cols-2"
+            class="grid max-w-3xl gap-4 rounded-2xl border border-[var(--hairline-strong)] bg-[var(--color-surface-bright)] p-4 shadow-[var(--shadow-admin-surface)] sm:grid-cols-2 sm:p-6"
             (ngSubmit)="createFreeTalk()"
           >
             <div class="sm:col-span-2">
-              <span
-                class="text-2xs font-bold uppercase tracking-wider text-[var(--color-brand-600)]"
-              >
-                {{ t('speaking.tabFreeTalk') }}
-              </span>
-              <h3 class="mt-1 font-display text-lg font-semibold text-[var(--color-on-surface)]">
+              <h3 class="font-display text-lg font-semibold text-[var(--color-on-surface)]">
                 {{ t('speaking.freeTalkTitle') }}
               </h3>
               <p class="mt-1 text-sm leading-6 text-[var(--color-on-surface-muted)]">
@@ -363,106 +297,131 @@
                 [disabled]="freeBusy()"
                 [placeholder]="t('speaking.freeTalkTopicPlaceholder')"
               />
-              <div class="flex flex-wrap gap-1.5">
+              <div class="flex flex-wrap gap-2">
                 @for (starter of freeTopicStarters; track starter) {
                   <button
                     type="button"
-                    (click)="freeTopic = starter"
+                    (click)="freeTopic = t('speaking.topicStarters.' + starter)"
+                    [attr.aria-pressed]="freeTopic === t('speaking.topicStarters.' + starter)"
+                    [disabled]="freeBusy()"
                     class="relative rounded-full border px-3 py-1 text-xs font-medium transition-colors before:absolute before:-inset-1 before:content-['']"
-                    [class.border-[var(--color-brand-400)]]="freeTopic === starter"
-                    [class.bg-[var(--color-brand-50)]]="freeTopic === starter"
-                    [class.text-[var(--color-brand-700)]]="freeTopic === starter"
-                    [class.border-[var(--hairline-strong)]]="freeTopic !== starter"
-                    [class.bg-[var(--color-surface)]]="freeTopic !== starter"
-                    [class.text-[var(--color-on-surface-muted)]]="freeTopic !== starter"
+                    [class.border-[var(--color-brand-400)]]="
+                      freeTopic === t('speaking.topicStarters.' + starter)
+                    "
+                    [class.bg-[var(--color-brand-50)]]="
+                      freeTopic === t('speaking.topicStarters.' + starter)
+                    "
+                    [class.text-[var(--color-brand-700)]]="
+                      freeTopic === t('speaking.topicStarters.' + starter)
+                    "
+                    [class.border-[var(--hairline-strong)]]="
+                      freeTopic !== t('speaking.topicStarters.' + starter)
+                    "
+                    [class.bg-[var(--color-surface)]]="
+                      freeTopic !== t('speaking.topicStarters.' + starter)
+                    "
+                    [class.text-[var(--color-on-surface-muted)]]="
+                      freeTopic !== t('speaking.topicStarters.' + starter)
+                    "
                   >
-                    {{ starter }}
+                    {{ t('speaking.topicStarters.' + starter) }}
                   </button>
                 }
               </div>
             </div>
 
-            <div class="text-sm">
-              <div class="mb-1.5 flex min-h-7 items-center">
-                <label for="free-level" class="block text-xs font-semibold">{{
-                  t('speaking.levelFilter')
-                }}</label>
+            <details class="rounded-xl border border-[var(--color-outline)] p-4 sm:col-span-2">
+              <summary
+                class="cursor-pointer rounded-lg text-sm font-semibold text-[var(--color-brand-600)]"
+              >
+                {{ t('speaking.adjustSetup') }} · {{ freeLevel }} ·
+                {{ t('speaking.minutesUnit', { count: freeDuration / 60 }) }}
+              </summary>
+              <div class="mt-4 grid gap-4 sm:grid-cols-2">
+                <div class="text-sm">
+                  <div class="mb-1.5 flex min-h-7 items-center">
+                    <label for="free-level" class="block text-xs font-semibold">{{
+                      t('speaking.levelFilter')
+                    }}</label>
+                  </div>
+                  <ng-select
+                    labelForId="free-level"
+                    appDropdownDefaults
+                    [clearable]="false"
+                    [searchable]="false"
+                    name="freeLevel"
+                    [(ngModel)]="freeLevel"
+                    [disabled]="freeBusy()"
+                  >
+                    @for (lvl of options()?.levels ?? []; track lvl) {
+                      <ng-option [value]="lvl">{{ lvl }}</ng-option>
+                    }
+                  </ng-select>
+                </div>
+                <div class="text-sm">
+                  <div class="mb-1.5 flex min-h-7 items-center justify-between gap-2">
+                    <label for="free-voice" class="block text-xs font-semibold">{{
+                      t('speaking.voice')
+                    }}</label>
+                    <app-speaking-voice-preview [voice]="freeVoice" />
+                  </div>
+                  <ng-select
+                    labelForId="free-voice"
+                    appDropdownDefaults
+                    [clearable]="false"
+                    [searchable]="false"
+                    name="freeVoice"
+                    [(ngModel)]="freeVoice"
+                    [disabled]="freeBusy()"
+                  >
+                    @for (v of options()?.voices ?? []; track v) {
+                      <ng-option [value]="v"
+                        >{{ v }} — {{ t('speaking.voiceGuide.' + v) }}</ng-option
+                      >
+                    }
+                  </ng-select>
+                </div>
+                <div class="text-sm">
+                  <label for="free-duration" class="mb-1.5 block text-xs font-semibold">{{
+                    t('speaking.duration')
+                  }}</label>
+                  <ng-select
+                    labelForId="free-duration"
+                    class="tabular-nums"
+                    appDropdownDefaults
+                    [clearable]="false"
+                    [searchable]="false"
+                    name="freeDuration"
+                    [(ngModel)]="freeDuration"
+                    [disabled]="freeBusy()"
+                  >
+                    <ng-option [value]="300">5</ng-option>
+                    <ng-option [value]="600">10</ng-option>
+                    <ng-option [value]="900">15</ng-option>
+                  </ng-select>
+                </div>
+                <div class="text-sm">
+                  <label for="free-feedback" class="mb-1.5 block text-xs font-semibold">{{
+                    t('speaking.feedbackTimingLabel')
+                  }}</label>
+                  <ng-select
+                    labelForId="free-feedback"
+                    appDropdownDefaults
+                    [clearable]="false"
+                    [searchable]="false"
+                    name="freeFeedbackTiming"
+                    [(ngModel)]="freeFeedbackTiming"
+                    [disabled]="freeBusy()"
+                  >
+                    <ng-option value="turn">{{ t('speaking.feedbackPerTurn') }}</ng-option>
+                    <ng-option value="end">{{ t('speaking.feedbackEndOnly') }}</ng-option>
+                  </ng-select>
+                </div>
               </div>
-              <ng-select
-                labelForId="free-level"
-                appDropdownDefaults
-                [clearable]="false"
-                [searchable]="false"
-                name="freeLevel"
-                [(ngModel)]="freeLevel"
-                [disabled]="freeBusy()"
-              >
-                @for (lvl of options()?.levels ?? []; track lvl) {
-                  <ng-option [value]="lvl">{{ lvl }}</ng-option>
-                }
-              </ng-select>
-            </div>
-            <div class="text-sm">
-              <div class="mb-1.5 flex min-h-7 items-center justify-between gap-2">
-                <label for="free-voice" class="block text-xs font-semibold">{{
-                  t('speaking.voice')
-                }}</label>
-                <app-speaking-voice-preview [voice]="freeVoice" />
-              </div>
-              <ng-select
-                labelForId="free-voice"
-                appDropdownDefaults
-                [clearable]="false"
-                [searchable]="false"
-                name="freeVoice"
-                [(ngModel)]="freeVoice"
-                [disabled]="freeBusy()"
-              >
-                @for (v of options()?.voices ?? []; track v) {
-                  <ng-option [value]="v">{{ v }} — {{ t('speaking.voiceGuide.' + v) }}</ng-option>
-                }
-              </ng-select>
-            </div>
-            <div class="text-sm">
-              <label for="free-duration" class="mb-1.5 block text-xs font-semibold">{{
-                t('speaking.duration')
-              }}</label>
-              <ng-select
-                labelForId="free-duration"
-                class="tabular-nums"
-                appDropdownDefaults
-                [clearable]="false"
-                [searchable]="false"
-                name="freeDuration"
-                [(ngModel)]="freeDuration"
-                [disabled]="freeBusy()"
-              >
-                <ng-option [value]="300">5</ng-option>
-                <ng-option [value]="600">10</ng-option>
-                <ng-option [value]="900">15</ng-option>
-              </ng-select>
-            </div>
-            <div class="text-sm">
-              <label for="free-feedback" class="mb-1.5 block text-xs font-semibold">{{
-                t('speaking.feedbackTimingLabel')
-              }}</label>
-              <ng-select
-                labelForId="free-feedback"
-                appDropdownDefaults
-                [clearable]="false"
-                [searchable]="false"
-                name="freeFeedbackTiming"
-                [(ngModel)]="freeFeedbackTiming"
-                [disabled]="freeBusy()"
-              >
-                <ng-option value="turn">{{ t('speaking.feedbackPerTurn') }}</ng-option>
-                <ng-option value="end">{{ t('speaking.feedbackEndOnly') }}</ng-option>
-              </ng-select>
-            </div>
-
-            <div class="sm:col-span-2">
-              <app-speaking-mic-check />
-            </div>
+            </details>
+            <p class="text-xs leading-5 text-[var(--color-on-surface-muted)] sm:col-span-2">
+              {{ t('speaking.setupDataNotice') }}
+            </p>
 
             @if (freeError()) {
               <div class="banner-error flex items-start gap-2 sm:col-span-2" role="alert">
@@ -475,20 +434,36 @@
               <button
                 class="btn-primary w-full gap-2 text-sm sm:w-auto"
                 type="submit"
-                [disabled]="freeBusy() || !options()?.newSessionsEnabled"
+                [disabled]="freeBusy() || !serviceReady() || !freeVoice"
               >
                 <app-stroke-icon name="mic" iconClass="h-4 w-4" />
-                <span>{{ t('speaking.startPracticeCta') }}</span>
+                <span>{{
+                  t(freeBusy() ? 'speaking.creatingSession' : 'speaking.startPracticeCta')
+                }}</span>
               </button>
+            </div>
+            <div class="sm:col-span-2">
+              <button
+                type="button"
+                class="btn-secondary gap-2 text-sm"
+                (click)="freeMicCheckOpen.set(!freeMicCheckOpen())"
+                [attr.aria-expanded]="freeMicCheckOpen()"
+                aria-controls="free-mic-check"
+              >
+                <app-stroke-icon name="mic" iconClass="h-4 w-4" />{{ t('speaking.micCheckTitle') }}
+              </button>
+              @if (freeMicCheckOpen()) {
+                <div id="free-mic-check" class="mt-3"><app-speaking-mic-check /></div>
+              }
             </div>
           </form>
         } @else {
           <!-- Filter Bar (Pattern A .field search + ng-select dropdowns) -->
           <div
-            class="grid items-end gap-3 sm:grid-cols-2 lg:grid-cols-[minmax(0,1.8fr)_minmax(0,1fr)_minmax(0,1fr)]"
+            class="grid grid-cols-2 items-end gap-3 lg:grid-cols-[minmax(0,1.8fr)_minmax(0,1fr)_minmax(0,1fr)]"
             [attr.aria-label]="t('speaking.filters')"
           >
-            <div>
+            <div class="col-span-2 lg:col-span-1">
               <label
                 for="speaking-library-search"
                 class="mb-1.5 block text-xs font-semibold text-[var(--color-on-surface)]"
@@ -655,18 +630,18 @@
                     >
                       <app-stroke-icon [name]="scenarioIcon(item)" iconClass="h-5 w-5" />
                     </span>
-                    <div class="flex items-center gap-1.5">
+                    <div class="flex min-w-0 flex-wrap justify-end gap-1.5">
                       @if (item.lessonMode === 'TOPIC') {
                         <span
-                          class="rounded-lg bg-[var(--color-surface-muted)] px-2 py-1 text-2xs font-semibold text-[var(--color-on-surface-muted)]"
+                          class="shrink-0 whitespace-nowrap rounded-lg bg-[var(--color-surface-muted)] px-2 py-1 text-2xs font-semibold text-[var(--color-on-surface-muted)]"
                         >
                           {{ t('speaking.topicTitle') }}
                         </span>
                       }
                       <span
-                        class="rounded-lg border border-[var(--color-brand-200)] bg-[var(--color-brand-50)] px-2.5 py-1 text-xs font-bold text-[var(--color-brand-700)]"
+                        class="shrink-0 whitespace-nowrap rounded-lg border border-[var(--color-brand-200)] bg-[var(--color-brand-50)] px-2.5 py-1 text-xs font-bold text-[var(--color-brand-700)]"
                       >
-                        {{ item.level }}
+                        CEFR {{ item.level }}
                       </span>
                     </div>
                   </div>
@@ -674,6 +649,7 @@
                   <p class="mt-3 text-xs font-medium text-[var(--color-on-surface-muted)]">
                     {{ categoryLabel(item) ?? t('speaking.generalCategory') }}
                   </p>
+                  <app-content-goal-badges class="mt-2 block" [codes]="goalCodes(item.id)" />
 
                   <h3
                     class="mt-1 break-words font-display text-lg font-semibold leading-snug text-[var(--color-on-surface)] transition-colors group-hover:text-[var(--color-brand-600)]"
@@ -730,7 +706,7 @@
         <p
           class="border-t border-[var(--hairline)] pt-4 text-xs leading-5 text-[var(--color-on-surface-muted)]"
         >
-          {{ t('speaking.directLimit') }}
+          {{ t('speaking.connectionNotice') }}
         </p>
       }
     </div>

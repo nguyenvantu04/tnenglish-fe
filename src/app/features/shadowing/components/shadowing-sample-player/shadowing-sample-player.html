@@ -11,6 +11,9 @@
       (ended)="ended()"
       (error)="onError()"
     ></audio>
+    <div class="audio-cover" aria-hidden="true">
+      <app-stroke-icon name="audio-lines" iconClass="h-12 w-12" />
+    </div>
   } @else if (videoId()) {
     <div
       class="source-video"
@@ -35,15 +38,13 @@
         (click)="toggle()"
         [disabled]="disabled() || !ready()"
         [attr.aria-label]="t(playing() || waiting() ? 'dictation.pause' : 'shadowing.playSentence')"
-      ></button>
+      >
+        <span class="video-play" [class.video-play--playing]="playing()"
+          ><app-stroke-icon [name]="playing() || waiting() ? 'pause' : 'play'" iconClass="h-6 w-6"
+        /></span>
+      </button>
     </div>
   }
-  <div class="player-label-row">
-    <span>{{ t('shadowing.flow.sampleVoice') }}</span
-    ><span class="player-time"
-      >{{ formatTime(elapsed()) }} <span>/ {{ formatTime(span()) }}</span></span
-    >
-  </div>
   <div class="sample-player-row">
     <button
       type="button"
@@ -54,19 +55,19 @@
     >
       <app-stroke-icon [name]="playing() || waiting() ? 'pause' : 'play'" iconClass="h-5 w-5" />
     </button>
-    <input
-      class="audio-seek"
-      type="range"
-      min="0"
-      [max]="span() || 0.1"
-      step="0.1"
-      [value]="elapsed()"
-      [style.--played]="progress() + '%'"
-      (input)="seek($event)"
+    <button
+      type="button"
+      class="media-tool"
+      (click)="replay()"
       [disabled]="disabled() || !ready()"
-      [attr.aria-label]="t('shadowing.flow.seekSample')"
-      [attr.aria-valuetext]="formatTime(elapsed()) + ' / ' + formatTime(span())"
-    />
+      [attr.aria-label]="t('shadowing.flow.replay')"
+      [title]="t('shadowing.flow.replay')"
+    >
+      <app-stroke-icon name="refresh" iconClass="h-4 w-4" />
+    </button>
+    <span class="player-time"
+      >{{ formatTime(elapsed()) }} <span>/ {{ formatTime(span()) }}</span></span
+    >
     <button
       type="button"
       class="speed-button"
@@ -76,28 +77,51 @@
     >
       {{ rate() }}×
     </button>
-  </div>
-  <div class="sample-tools">
-    <button type="button" (click)="replay()" [disabled]="disabled() || !ready()">
-      <app-stroke-icon name="refresh" iconClass="h-4 w-4" />{{ t('shadowing.flow.replay') }}
-    </button>
     <button
       type="button"
+      class="media-tool loop-button"
       (click)="toggleLoop()"
       [disabled]="disabled()"
       [attr.aria-pressed]="loop()"
+      [attr.aria-label]="t('shadowing.flow.loop')"
+      [title]="t('shadowing.flow.loop')"
     >
-      <app-stroke-icon name="refresh" iconClass="h-4 w-4" />{{ t('shadowing.flow.loop')
-      }}<span class="loop-indicator" [class.loop-on]="loop()" aria-hidden="true"></span>
+      <app-stroke-icon name="refresh" iconClass="h-4 w-4" /><span
+        class="loop-indicator"
+        aria-hidden="true"
+      ></span>
     </button>
   </div>
+  <input
+    class="audio-seek"
+    type="range"
+    min="0"
+    [max]="span() || 0.1"
+    step="0.1"
+    [value]="elapsed()"
+    [style.--played]="progress() + '%'"
+    (input)="seek($event)"
+    [disabled]="disabled() || !ready()"
+    [attr.aria-label]="t('shadowing.flow.seekSample')"
+    [attr.aria-valuetext]="formatTime(elapsed()) + ' / ' + formatTime(span())"
+  />
   @if (waiting()) {
     <p class="player-status" role="status">{{ t('shadowing.flow.loopWaiting') }}</p>
   }
+  @if (sourceAvailable() && !ready() && !error() && !youtube()?.error()) {
+    <p class="player-status" role="status">{{ t('shadowingPractice.audioLoading') }}</p>
+  }
   @if (error() || youtube()?.error()) {
     <div class="player-error" role="alert">
-      {{ t('shadowing.flow.sampleError') }}
-      <button type="button" (click)="retry()">{{ t('common.retry') }}</button>
+      <p>{{ t('shadowing.flow.sampleError') }}</p>
+      <button
+        type="button"
+        class="btn-secondary btn-secondary-compact mt-3"
+        (click)="retry()"
+        [disabled]="disabled()"
+      >
+        {{ t('common.retry') }}
+      </button>
     </div>
   }
   @if (!sourceAvailable()) {

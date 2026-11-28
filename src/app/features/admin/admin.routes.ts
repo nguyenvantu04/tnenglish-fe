@@ -30,12 +30,10 @@ export const ADMIN_ROUTES: Routes = [
         pathMatch: 'full',
       },
       {
+        // Retired shared-category editor: keep old bookmarks usable without loading its CRUD.
         path: 'categories',
-        loadComponent: () =>
-          import('./pages/admin-categories-page/admin-categories-page').then(
-            (m) => m.AdminCategoriesPageComponent,
-          ),
-        title: 'Categories — TN English Admin',
+        redirectTo: 'dashboard',
+        pathMatch: 'full',
       },
       {
         path: 'vocabulary',
@@ -76,12 +74,18 @@ export const ADMIN_ROUTES: Routes = [
             data: { module: 'speaking' },
           },
           {
+            path: 'statistics-preview',
+            loadComponent: () =>
+              import('./preview/speaking-statistics-preview').then(
+                (m) => m.SpeakingStatisticsPreviewComponent,
+              ),
+          },
+          {
             path: 'statistics',
             loadComponent: () =>
-              import('./pages/admin-speaking-page/admin-speaking-operations-page').then(
-                (m) => m.AdminSpeakingOperationsPage,
+              import('./pages/admin-speaking-page/admin-speaking-statistics-page').then(
+                (m) => m.AdminSpeakingStatisticsPage,
               ),
-            data: { view: 'statistics' },
           },
           {
             path: 'settings',
@@ -111,6 +115,13 @@ export const ADMIN_ROUTES: Routes = [
               import('./pages/admin-topics-page/admin-topics-page').then((m) => m.AdminTopicsPage),
             data: { module: 'dictation' },
           },
+          {
+            path: 'settings',
+            loadComponent: () =>
+              import('./pages/admin-dictation-page/admin-dictation-settings-page').then(
+                (m) => m.AdminDictationSettingsPage,
+              ),
+          },
         ],
         title: 'Dictation — TN English Admin',
       },
@@ -131,6 +142,13 @@ export const ADMIN_ROUTES: Routes = [
             loadComponent: () =>
               import('./pages/admin-topics-page/admin-topics-page').then((m) => m.AdminTopicsPage),
             data: { module: 'shadowing' },
+          },
+          {
+            path: 'settings',
+            loadComponent: () =>
+              import('./pages/admin-shadowing-page/admin-shadowing-settings-page').then(
+                (m) => m.AdminShadowingSettingsPage,
+              ),
           },
         ],
         title: 'Shadowing — TN English Admin',

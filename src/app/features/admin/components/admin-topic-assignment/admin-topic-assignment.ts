@@ -2,29 +2,33 @@ import {
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
+  computed,
+  effect,
   inject,
   input,
   output,
   signal,
-  effect,
   untracked,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { ButtonModule } from 'primeng/button';
-import { CheckboxModule } from 'primeng/checkbox';
-import { RadioButtonModule } from 'primeng/radiobutton';
-import { MessageModule } from 'primeng/message';
+import { NgOptionTemplateDirective, NgSelectComponent } from '@ng-select/ng-select';
 import { Observable, Subscription, forkJoin, timeout } from 'rxjs';
 import { AuthService } from '../../../../core/services/auth.service';
+import { DropdownDefaultsDirective } from '../../../../shared/directives/dropdown-defaults';
+import { StrokeIcon } from '../../../../shared/components/stroke-icon/stroke-icon';
 import {
   AdminTopic,
   AdminTopicsApi,
   CollectionTopicAssignment,
   LessonTopicAssignment,
 } from '../../services/admin-topics.api';
+
+interface SelectableTopic extends AdminTopic {
+  readonly disabled: boolean;
+}
 
 @Component({
   selector: 'app-admin-topic-assignment',
@@ -33,115 +37,158 @@ import {
     FormsModule,
     RouterLink,
     TranslocoDirective,
-    ButtonModule,
-    CheckboxModule,
-    RadioButtonModule,
-    MessageModule,
+    NgSelectComponent,
+    NgOptionTemplateDirective,
+    DropdownDefaultsDirective,
+    StrokeIcon,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section
       *transloco="let t"
-      class="space-y-4 rounded-2xl border border-[var(--hairline)] bg-[var(--color-surface-bright)] p-4 sm:p-5"
+      class="rounded-xl border border-[var(--hairline)] bg-[var(--color-surface)] p-4"
     >
-      <header class="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h2 class="font-display text-lg font-semibold text-[var(--color-on-surface)]">
-            {{ t('adminTopics.assignTitle') }}
-          </h2>
-          <p class="mt-1 text-sm text-[var(--color-on-surface-muted)]">
-            {{ t(module() === 'vocabulary' ? 'adminTopics.assignMany' : 'adminTopics.assignOne') }}
-          </p>
-        </div>
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <label
+          [for]="'assign-topic-select-' + id()"
+          class="text-xs font-semibold text-[var(--color-on-surface)]"
+        >
+          {{ t('adminTopics.assignTitle') }}
+        </label>
         <a
           [routerLink]="'/admin/' + module() + '/categories'"
-          class="text-sm font-semibold text-[var(--color-brand-600)] underline underline-offset-4"
-          >{{ t('adminTopics.manage') }}</a
+          class="text-xs font-semibold text-[var(--color-brand-600)] hover:underline"
         >
-      </header>
-      @if (error(); as message) {
-        <p-message severity="error" role="alert">{{ t(message) }}</p-message>
-      }
-      @if (saved()) {
-        <p-message severity="success" role="status">{{ t('adminTopics.saved') }}</p-message>
-      }
+          {{ t('adminTopics.manage') }}
+        </a>
+      </div>
+
       @if (loading()) {
-        <p class="text-sm text-[var(--color-on-surface-muted)]" role="status">
+        <p class="mt-2.5 text-xs text-[var(--color-on-surface-muted)]" role="status">
           {{ t('adminTopics.loading') }}
         </p>
       } @else if (assignment()) {
-        <form (ngSubmit)="save()" class="space-y-4">
-          <fieldset [disabled]="busy()" class="space-y-3">
-            <legend class="sr-only">{{ t('adminTopics.assignTitle') }}</legend>
-            @if (module() === 'dictation') {
-              <label class="flex min-h-10 items-center gap-3 text-sm" [for]="'topic-none-' + id()">
-                <p-radiobutton
-                  [inputId]="'topic-none-' + id()"
-                  name="primaryTopic"
-                  [value]="null"
-                  [(ngModel)]="single"
-                />{{ t('adminTopics.unassigned') }}
-              </label>
-            }
-            @for (topic of options(); track topic.id) {
-              <label
-                class="flex min-h-10 items-center gap-3 text-sm text-[var(--color-on-surface)]"
-                [for]="'assign-topic-' + id() + '-' + topic.id"
+        <form (ngSubmit)="save()" class="mt-2.5 flex flex-col gap-2.5 sm:flex-row sm:items-center">
+          <div class="min-w-0 flex-1">
+            @if (module() === 'vocabulary') {
+              <ng-select
+                [labelForId]="'assign-topic-select-' + id()"
+                appDropdownDefaults
+                appendTo="body"
+                [items]="selectOptions()"
+                bindLabel="name"
+                bindValue="id"
+                [multiple]="true"
+                [closeOnSelect]="false"
+                [searchable]="true"
+                [clearable]="true"
+                [disabled]="busy() || blocked()"
+                [placeholder]="t('adminTopics.assignManyPlaceholder')"
+                name="topics"
+                [ngModel]="selected()"
+                (ngModelChange)="onSelectedChange($event)"
               >
-                @if (module() === 'vocabulary') {
-                  <p-checkbox
-                    [inputId]="'assign-topic-' + id() + '-' + topic.id"
-                    name="topics"
-                    [value]="topic.id"
-                    [(ngModel)]="selected"
-                    [disabled]="busy() || !topic.active"
-                  />
-                } @else {
-                  <p-radiobutton
-                    [inputId]="'assign-topic-' + id() + '-' + topic.id"
-                    name="primaryTopic"
-                    [value]="topic.id"
-                    [(ngModel)]="single"
-                    [disabled]="busy() || !topic.active"
-                  />
-                }
-                <span
-                  >{{ topic.name }}
-                  @if (!topic.active) {
-                    <span class="text-xs text-[var(--color-on-surface-muted)]"
+                <ng-template ng-option-tmp let-item="item">
+                  <span>{{ item.name }}</span>
+                  @if (!item.active) {
+                    <span class="ml-1 text-xs text-[var(--color-on-surface-muted)]"
                       >({{ t('adminTopics.retired') }})</span
                     >
                   }
-                </span>
-              </label>
+                </ng-template>
+              </ng-select>
+            } @else {
+              <ng-select
+                [labelForId]="'assign-topic-select-' + id()"
+                appDropdownDefaults
+                appendTo="body"
+                [items]="selectOptions()"
+                bindLabel="name"
+                bindValue="id"
+                [searchable]="true"
+                [clearable]="true"
+                [disabled]="busy() || blocked()"
+                [placeholder]="t('adminTopics.unassigned')"
+                name="primaryTopic"
+                [ngModel]="single()"
+                (ngModelChange)="onSingleChange($event)"
+              >
+                <ng-template ng-option-tmp let-item="item">
+                  <span>{{ item.name }}</span>
+                  @if (!item.active) {
+                    <span class="ml-1 text-xs text-[var(--color-on-surface-muted)]"
+                      >({{ t('adminTopics.retired') }})</span
+                    >
+                  }
+                </ng-template>
+              </ng-select>
             }
-          </fieldset>
-          @if (!options().length) {
-            <p class="text-sm text-[var(--color-on-surface-muted)]">{{ t('adminTopics.empty') }}</p>
-          }
-          <p class="text-xs leading-5 text-[var(--color-on-surface-muted)]">
-            {{ t('adminTopics.retireHint') }}
-          </p>
-          <div class="flex flex-wrap gap-2">
-            <button pButton type="submit" size="small" [disabled]="busy() || blocked()">
-              {{ t('adminTopics.saveAssignment') }}
-            </button>
+          </div>
+
+          <div class="flex shrink-0 items-center gap-2">
             <button
-              pButton
-              type="button"
-              size="small"
-              [outlined]="true"
-              [disabled]="busy()"
-              (click)="load()"
+              type="submit"
+              [disabled]="busy() || blocked() || !dirty()"
+              class="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-xl bg-[var(--color-brand-500)] px-4 text-sm font-semibold text-[var(--color-surface-bright)] hover:bg-[var(--color-brand-600)] disabled:cursor-not-allowed disabled:opacity-50"
             >
-              {{ t('adminTopics.reload') }}
+              @if (busy()) {
+                <span
+                  class="h-3.5 w-3.5 shrink-0 animate-spin rounded-full border-2 border-current border-t-transparent"
+                  aria-hidden="true"
+                ></span>
+              }
+              <span>{{ t('adminTopics.saveAssignment') }}</span>
             </button>
+            @if (blocked() || error()) {
+              <button
+                type="button"
+                [disabled]="busy()"
+                (click)="load()"
+                class="inline-flex min-h-10 items-center justify-center rounded-xl border border-[var(--color-outline)] bg-[var(--color-surface-bright)] px-3.5 text-sm font-semibold text-[var(--color-on-surface)] hover:bg-[var(--color-surface-muted)] disabled:opacity-50"
+              >
+                {{ t('adminTopics.reload') }}
+              </button>
+            }
           </div>
         </form>
+
+        @if (!options().length) {
+          <p class="mt-2 text-xs text-[var(--color-on-surface-muted)]">
+            {{ t('adminTopics.empty') }}
+          </p>
+        }
       } @else {
-        <button pButton type="button" size="small" [outlined]="true" (click)="load()">
-          {{ t('adminTopics.reload') }}
-        </button>
+        <div class="mt-2.5 flex flex-wrap items-center justify-between gap-2">
+          <span class="text-xs text-[var(--color-danger-600)]" role="alert">
+            {{ t(error() || 'adminTopics.loadError') }}
+          </span>
+          <button
+            type="button"
+            (click)="load()"
+            class="inline-flex min-h-9 items-center rounded-xl border border-[var(--color-outline)] bg-[var(--color-surface-bright)] px-3 text-xs font-semibold text-[var(--color-on-surface)] hover:bg-[var(--color-surface-muted)]"
+          >
+            {{ t('adminTopics.reload') }}
+          </button>
+        </div>
+      }
+
+      @if (error() && assignment()) {
+        <p
+          class="mt-2.5 flex items-center gap-1.5 text-xs font-medium text-[var(--color-danger-600)]"
+          role="alert"
+        >
+          <app-stroke-icon name="alert-circle" iconClass="h-3.5 w-3.5 shrink-0" />
+          <span>{{ t(error()!) }}</span>
+        </p>
+      }
+      @if (saved()) {
+        <p
+          class="mt-2.5 flex items-center gap-1.5 text-xs font-medium text-[var(--color-success-700)]"
+          role="status"
+        >
+          <app-stroke-icon name="check" iconClass="h-3.5 w-3.5 shrink-0" />
+          <span>{{ t('adminTopics.saved') }}</span>
+        </p>
       }
     </section>
   `,
@@ -162,9 +209,25 @@ export class AdminTopicAssignment {
   readonly blocked = signal(false);
   readonly error = signal<string | null>(null);
   readonly saved = signal(false);
-  selected: number[] = [];
-  single: number | null = null;
+  readonly selected = signal<number[]>([]);
+  readonly single = signal<number | null>(null);
+  private readonly initialSelected = signal<number[]>([]);
+  private readonly initialSingle = signal<number | null>(null);
   private request = 0;
+
+  readonly selectOptions = computed<SelectableTopic[]>(() =>
+    this.options().map((topic) => ({ ...topic, disabled: !topic.active })),
+  );
+
+  readonly dirty = computed(() => {
+    if (this.module() === 'vocabulary') {
+      const a = [...this.selected()].sort((x, y) => x - y);
+      const b = [...this.initialSelected()].sort((x, y) => x - y);
+      return a.length !== b.length || a.some((value, idx) => value !== b[idx]);
+    }
+    return this.single() !== this.initialSingle();
+  });
+
   constructor() {
     effect(() => {
       this.id();
@@ -174,16 +237,31 @@ export class AdminTopicAssignment {
         this.write?.unsubscribe();
         this.busy.set(false);
         this.options.set([]);
-        this.selected = [];
-        this.single = null;
+        this.selected.set([]);
+        this.single.set(null);
+        this.initialSelected.set([]);
+        this.initialSingle.set(null);
         this.load();
       });
     });
   }
-  load() {
+
+  onSingleChange(value: number | null | undefined): void {
+    this.single.set(value ?? null);
+    this.saved.set(false);
+    this.error.set(null);
+  }
+
+  onSelectedChange(values: number[] | null | undefined): void {
+    this.selected.set(Array.isArray(values) ? values : []);
+    this.saved.set(false);
+    this.error.set(null);
+  }
+
+  load(): void {
     if (this.busy()) return;
-    const request = ++this.request,
-      revision = this.auth.authRevision();
+    const request = ++this.request;
+    const revision = this.auth.authRevision();
     this.read?.unsubscribe();
     this.loading.set(true);
     this.error.set(null);
@@ -203,10 +281,14 @@ export class AdminTopicAssignment {
         next: ({ topics, assignment }) => {
           if (request !== this.request || revision !== this.auth.authRevision()) return;
           this.assignment.set(assignment);
-          this.selected = 'topicIds' in assignment ? [...assignment.topicIds] : [];
-          this.single = 'topicId' in assignment ? assignment.topicId : null;
+          const nextSelected = 'topicIds' in assignment ? [...assignment.topicIds] : [];
+          const nextSingle = 'topicId' in assignment ? assignment.topicId : null;
+          this.selected.set(nextSelected);
+          this.initialSelected.set(nextSelected);
+          this.single.set(nextSingle);
+          this.initialSingle.set(nextSingle);
           this.options.set(
-            topics.filter((t) => t.active || this.selected.includes(t.id) || t.id === this.single),
+            topics.filter((t) => t.active || nextSelected.includes(t.id) || t.id === nextSingle),
           );
           this.loading.set(false);
         },
@@ -218,22 +300,30 @@ export class AdminTopicAssignment {
         },
       });
   }
-  save() {
+
+  save(): void {
     const current = this.assignment();
-    if (!current || this.busy() || this.blocked()) return;
-    const request = this.request,
-      revision = this.auth.authRevision();
+    if (!current || this.busy() || this.blocked() || !this.dirty()) return;
+    const request = this.request;
+    const revision = this.auth.authRevision();
     this.busy.set(true);
     this.error.set(null);
     this.saved.set(false);
     const operation: Observable<CollectionTopicAssignment | LessonTopicAssignment> =
       'topicIds' in current
-        ? this.api.saveCollection(current, this.selected)
-        : this.api.saveLesson(current, this.single);
+        ? this.api.saveCollection(current, this.selected())
+        : this.api.saveLesson(current, this.single());
     this.write = operation.pipe(timeout(15000), takeUntilDestroyed(this.destroy)).subscribe({
       next: (updated) => {
         if (request !== this.request || revision !== this.auth.authRevision()) return;
         this.assignment.set(updated);
+        if ('topicIds' in updated) {
+          this.selected.set([...updated.topicIds]);
+          this.initialSelected.set([...updated.topicIds]);
+        } else {
+          this.single.set(updated.topicId);
+          this.initialSingle.set(updated.topicId);
+        }
         this.busy.set(false);
         this.saved.set(true);
         this.changed.emit();

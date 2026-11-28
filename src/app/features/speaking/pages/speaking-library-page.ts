@@ -19,6 +19,11 @@ import { StrokeIcon, StrokeIconName } from '../../../shared/components/stroke-ic
 import { SpeakingMicCheckComponent } from '../components/speaking-mic-check';
 import { SpeakingVoicePreviewComponent } from '../components/speaking-voice-preview';
 import { SpeakingApi } from '../speaking.api';
+import {
+  ClassificationApi,
+  ClassificationMetadata,
+} from '../../../core/services/classification.api';
+import { ContentGoalBadges } from '../../../shared/components/content-goal-badges/content-goal-badges';
 import { SpeakingOptions, SpeakingScenario, SpeakingSession } from '../speaking.models';
 
 @Component({
@@ -37,11 +42,21 @@ import { SpeakingOptions, SpeakingScenario, SpeakingSession } from '../speaking.
     DropdownDefaultsDirective,
     SpeakingMicCheckComponent,
     SpeakingVoicePreviewComponent,
+    ContentGoalBadges,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './speaking-library-page.html',
 })
 export class SpeakingLibraryPage {
+  private readonly classificationApi = inject(ClassificationApi);
+  readonly classification = signal<ClassificationMetadata | null>(null);
+  goalCodes(id: string): string[] {
+    return (
+      this.classification()?.assignments.find(
+        (item) => item.contentId.toLowerCase() === id.toLowerCase(),
+      )?.goalCodes ?? []
+    );
+  }
   private readonly api = inject(SpeakingApi);
   private readonly destroy = inject(DestroyRef);
   private readonly router = inject(Router);
@@ -52,12 +67,14 @@ export class SpeakingLibraryPage {
 
   readonly drawer = signal(false);
   readonly options = signal<SpeakingOptions | null>(null);
+  readonly optionsLoading = signal(false);
+  readonly optionsError = signal(false);
   readonly remainingMinutes = computed(() =>
     Math.floor((this.options()?.remainingSeconds ?? 0) / 60),
   );
   readonly serviceReady = computed(() => {
     const opt = this.options();
-    if (!opt) return true;
+    if (!opt) return false;
     return opt.newSessionsEnabled && (opt.realtimeEnabled || opt.turnBasedEnabled);
   });
 
@@ -77,18 +94,11 @@ export class SpeakingLibraryPage {
   readonly total = signal(0);
   readonly page = signal(0);
   readonly totalPages = computed(() => Math.max(1, Math.ceil(this.total() / 12)));
-  readonly waveBars = [18, 34, 48, 28, 40, 20];
+  readonly freeMicCheckOpen = signal(false);
 
   readonly freeBusy = signal(false);
   readonly freeError = signal('');
-  readonly freeTopicStarters = [
-    'Weekend plans & hobbies',
-    'Memorable travel stories',
-    'Movies, books & music',
-    'Career goals & daily work',
-    'Food & favorite restaurants',
-    'Technology & AI in daily life',
-  ];
+  readonly freeTopicStarters = ['weekend', 'travel', 'culture', 'career', 'food', 'technology'];
   freeLevel = 'B1';
   freeVoice = '';
   freeDuration = 300;
@@ -109,19 +119,14 @@ export class SpeakingLibraryPage {
   private generation = 0;
 
   constructor() {
-    this.api
-      .options()
+    this.classificationApi
+      .metadata('speaking')
       .pipe(takeUntilDestroyed(this.destroy))
       .subscribe({
-        next: (value) => {
-          this.options.set(value);
-          this.freeVoice = value.defaultVoice ?? value.voices?.[0] ?? '';
-          if (value.topicSpeakingEnabled && !this.userPickedTab) {
-            this.activeTab.set('ALL');
-          }
-        },
-        error: () => this.options.set(null),
+        next: (metadata) => this.classification.set(metadata),
+        error: () => this.classification.set(null),
       });
+    this.loadOptions();
     this.load(0);
     this.api
       .categories()
@@ -140,6 +145,30 @@ export class SpeakingLibraryPage {
               ['READY', 'IN_PROGRESS', 'FINISHING'].includes(item.status),
             ) ?? null,
           ),
+      });
+  }
+
+  loadOptions() {
+    if (this.optionsLoading()) return;
+    this.optionsLoading.set(true);
+    this.optionsError.set(false);
+    this.api
+      .options()
+      .pipe(takeUntilDestroyed(this.destroy))
+      .subscribe({
+        next: (value) => {
+          this.options.set(value);
+          this.freeVoice = value.defaultVoice ?? value.voices?.[0] ?? '';
+          if (value.topicSpeakingEnabled && !this.userPickedTab) {
+            this.activeTab.set('ALL');
+          }
+          this.optionsLoading.set(false);
+        },
+        error: () => {
+          this.options.set(null);
+          this.optionsLoading.set(false);
+          this.optionsError.set(true);
+        },
       });
   }
 
@@ -235,7 +264,12 @@ export class SpeakingLibraryPage {
   }
 
   createFreeTalk() {
-    if (this.freeBusy() || !this.options()?.freeTalkEnabled || !this.options()?.newSessionsEnabled)
+    if (
+      this.freeBusy() ||
+      !this.options()?.freeTalkEnabled ||
+      !this.serviceReady() ||
+      !this.freeVoice
+    )
       return;
     const topic = this.freeTopic.trim();
     if (
@@ -268,7 +302,9 @@ export class SpeakingLibraryPage {
           this.freeBusy.set(false);
           try {
             sessionStorage.setItem('tn_speaking_fb_' + session.id, this.freeFeedbackTiming);
-          } catch {}
+          } catch {
+            // Storage is optional: the room falls back to per-turn feedback.
+          }
           void this.router.navigate(['/home/speaking/sessions', session.id]);
         },
         error: (err) => {

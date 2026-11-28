@@ -22,7 +22,7 @@
             class="inline-flex min-h-9 items-center gap-2 rounded-lg px-2 text-sm font-semibold text-[var(--color-brand-600)] transition-colors hover:bg-[var(--color-brand-50)] hover:text-[var(--color-brand-700)]"
           >
             <app-stroke-icon name="arrow-left" iconClass="h-4 w-4" />
-            <span>{{ t('speaking.backToLibrary') }}</span>
+            <span>{{ t('speaking.libraryLink') }}</span>
           </a>
         </div>
         <app-language-switcher class="shrink-0" />
@@ -47,7 +47,7 @@
       <!-- Setup Card (faithful to preview.html .setup.card) -->
       @if (item(); as item) {
         <article
-          class="mx-auto max-w-3xl rounded-2xl border border-[var(--hairline-strong)] bg-[var(--color-surface-bright)] p-6 shadow-[var(--shadow-card-hover)] sm:p-8"
+          class="max-w-3xl rounded-2xl border border-[var(--hairline-strong)] bg-[var(--color-surface-bright)] p-4 shadow-[var(--shadow-card-hover)] sm:p-6"
         >
           <!-- Header Badges -->
           <div class="flex flex-wrap items-center justify-between gap-3">
@@ -63,7 +63,7 @@
               <span
                 class="rounded-full border border-[var(--color-brand-200)] bg-[var(--color-brand-50)] px-3 py-1 text-xs font-bold text-[var(--color-brand-700)] tabular-nums"
               >
-                {{ item.level }} · v{{ item.version }}
+                {{ item.level }}
               </span>
               <span
                 class="inline-flex items-center gap-1.5 rounded-full bg-[var(--color-surface-muted)] px-3 py-1 text-xs font-medium text-[var(--color-on-surface-muted)] tabular-nums"
@@ -85,283 +85,135 @@
 
           <hr class="my-6 border-t border-[var(--hairline)]" />
 
-          <!-- Situation & 2-Column Roles -->
-          <section class="space-y-4">
-            <h2 class="font-display text-base font-semibold text-[var(--color-on-surface)]">
-              {{ t('speaking.situationTitle') }}
-            </h2>
-            <p class="text-sm leading-7 text-[var(--color-on-surface)] sm:text-base">
-              {{ item.background }}
-            </p>
-            @if (item.learnerBrief) {
-              <div class="rounded-xl border border-[var(--hairline)] bg-[var(--color-surface)] p-4">
-                <p class="text-xs font-semibold text-[var(--color-brand-600)]">
-                  {{ t('speaking.preparation') }}
-                </p>
-                <p
-                  class="mt-1.5 whitespace-pre-line text-sm leading-6 text-[var(--color-on-surface)]"
-                >
-                  {{ item.learnerBrief }}
-                </p>
-              </div>
-            }
-
-            @if (item.lessonMode === 'TOPIC' && item.questions?.length) {
-              <div class="space-y-2.5 pt-1">
-                <h3
-                  class="text-xs font-semibold uppercase tracking-wider text-[var(--color-brand-600)]"
-                >
-                  {{ t('speaking.topicQuestionsPreviewTitle', { count: item.questions!.length }) }}
-                </h3>
-                <ol class="space-y-2">
-                  @for (q of item.questions; track q.id; let idx = $index) {
-                    <li
-                      class="flex items-start gap-3 rounded-xl border border-[var(--hairline)] bg-[var(--color-surface)] p-3.5 text-sm"
-                    >
-                      <span
-                        class="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-[var(--color-brand-100)] text-xs font-bold text-[var(--color-brand-700)] tabular-nums"
-                      >
-                        {{ idx + 1 }}
-                      </span>
-                      <div class="min-w-0 flex-1">
-                        <p class="font-medium leading-6 text-[var(--color-on-surface)]">
-                          {{ q.prompt }}
-                        </p>
-                        @if (q.targetSeconds) {
-                          <p
-                            class="mt-0.5 text-xs text-[var(--color-on-surface-muted)] tabular-nums"
-                          >
-                            {{ t('speaking.topicQuestionTarget', { seconds: q.targetSeconds }) }}
-                          </p>
-                        }
-                      </div>
-                    </li>
-                  }
-                </ol>
-              </div>
-            } @else {
-              <div class="grid gap-3 pt-1 sm:grid-cols-2">
-                <div
-                  class="rounded-xl border border-[var(--hairline-strong)] bg-[var(--color-surface)] p-4"
-                >
-                  <p class="text-xs font-medium text-[var(--color-on-surface-muted)]">
-                    {{ t('speaking.yourRoleLabel') }}
-                  </p>
-                  <p
-                    class="mt-1 font-display text-base font-semibold text-[var(--color-on-surface)]"
-                  >
-                    {{ item.learnerRole }}
-                  </p>
-                </div>
-                <div
-                  class="rounded-xl border border-[var(--color-brand-200)] bg-[var(--color-brand-50)] p-4"
-                >
-                  <p class="text-xs font-medium text-[var(--color-brand-700)]">
-                    {{ t('speaking.aiRoleLabel') }}
-                  </p>
-                  <p
-                    class="mt-1 font-display text-base font-semibold text-[var(--color-brand-700)]"
-                  >
-                    {{ item.partnerRole }}
-                  </p>
-                </div>
-              </div>
-            }
-          </section>
-
-          <hr class="my-6 border-t border-[var(--hairline)]" />
-
-          <!-- Objectives & Vocabulary Support -->
-          <section class="space-y-4">
-            <h2 class="font-display text-base font-semibold text-[var(--color-on-surface)]">
-              {{ t('speaking.objectiveTitle') }}
-            </h2>
-            <ul class="space-y-2.5">
-              @if (item.objectives?.length) {
-                @for (objective of item.objectives; track objective.id) {
-                  <li class="flex items-start gap-3 text-sm leading-6">
-                    <span
-                      class="mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full border border-[var(--color-brand-300)] bg-[var(--color-brand-50)] text-[var(--color-brand-600)]"
-                    >
-                      <app-stroke-icon name="target" iconClass="h-3 w-3" />
-                    </span>
-                    <span class="text-[var(--color-on-surface)]">
-                      {{ objective.title }}
-                      @if (objective.required) {
-                        <span
-                          class="ml-1.5 rounded-full bg-[var(--color-surface-muted)] px-2 py-0.5 text-2xs font-medium text-[var(--color-on-surface-muted)]"
-                        >
-                          {{ t('speaking.requiredObjective') }}
-                        </span>
-                      }
-                    </span>
-                  </li>
-                }
-              } @else {
-                @for (goal of item.goals; track goal) {
-                  <li class="flex items-start gap-3 text-sm leading-6">
-                    <span
-                      class="mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full border border-[var(--color-brand-300)] bg-[var(--color-brand-50)] text-[var(--color-brand-600)]"
-                    >
-                      <app-stroke-icon name="target" iconClass="h-3 w-3" />
-                    </span>
-                    <span>{{ goal }}</span>
-                  </li>
-                }
-              }
-            </ul>
-
-            @if (item.vocabulary?.length || item.samplePhrases?.length) {
-              <div class="grid gap-4 pt-2 sm:grid-cols-2">
-                @if (item.vocabulary?.length) {
-                  <div
-                    class="rounded-xl border border-[var(--hairline)] bg-[var(--color-surface)] p-4"
-                  >
-                    <h3
-                      class="text-xs font-semibold uppercase tracking-wider text-[var(--color-on-surface-muted)]"
-                    >
-                      {{ t('speaking.vocabularySupport') }}
-                    </h3>
-                    <div class="mt-2.5 flex flex-wrap gap-2">
-                      @for (word of item.vocabulary; track $index) {
-                        <span
-                          class="rounded-lg border border-[var(--hairline-strong)] bg-[var(--color-surface-bright)] px-2.5 py-1 text-xs font-medium text-[var(--color-on-surface)]"
-                        >
-                          {{ word }}
-                        </span>
-                      }
-                    </div>
-                  </div>
-                }
-                @if (item.samplePhrases?.length) {
-                  <div
-                    class="rounded-xl border border-[var(--hairline)] bg-[var(--color-surface)] p-4"
-                  >
-                    <h3
-                      class="text-xs font-semibold uppercase tracking-wider text-[var(--color-on-surface-muted)]"
-                    >
-                      {{ t('speaking.phraseSupport') }}
-                    </h3>
-                    <ul class="mt-2.5 space-y-2 text-xs leading-5 text-[var(--color-on-surface)]">
-                      @for (phrase of item.samplePhrases; track $index) {
-                        <li class="border-l-2 border-[var(--color-brand-300)] pl-2.5">
-                          {{ phrase }}
-                        </li>
-                      }
-                    </ul>
-                  </div>
-                }
-              </div>
-            }
-          </section>
-
-          <hr class="my-6 border-t border-[var(--hairline)]" />
-
           <!-- Session Setup Controls -->
           <form class="space-y-5" (ngSubmit)="create()">
             <h2 class="font-display text-base font-semibold text-[var(--color-on-surface)]">
               {{ t('speaking.setupTitle') }}
             </h2>
 
-            <div class="grid gap-4 sm:grid-cols-2">
-              <div>
-                <div class="mb-1.5 flex min-h-7 items-center justify-between gap-2">
-                  <label
-                    for="speaking-voice"
-                    class="block text-xs font-semibold text-[var(--color-on-surface)]"
-                  >
-                    {{ t('speaking.voice') }}
-                  </label>
-                  <app-speaking-voice-preview [voice]="voice()" />
-                </div>
-                <ng-select
-                  labelForId="speaking-voice"
-                  appDropdownDefaults
-                  [clearable]="false"
-                  [searchable]="false"
-                  [ngModel]="voice()"
-                  (ngModelChange)="voice.set($event)"
-                  name="voice"
-                  [disabled]="busy()"
-                >
-                  @for (name of options()?.voices ?? []; track name) {
-                    <ng-option [value]="name"
-                      >{{ name }} — {{ t('speaking.voiceGuide.' + name) }}</ng-option
-                    >
-                  }
-                </ng-select>
-              </div>
-
-              <div>
-                <div class="mb-1.5 flex min-h-7 items-center">
-                  <label
-                    for="speaking-feedback-timing"
-                    class="block text-xs font-semibold text-[var(--color-on-surface)]"
-                  >
-                    {{ t('speaking.feedbackTimingLabel') }}
-                  </label>
-                </div>
-                <ng-select
-                  labelForId="speaking-feedback-timing"
-                  appDropdownDefaults
-                  [clearable]="false"
-                  [searchable]="false"
-                  [ngModel]="feedbackTiming()"
-                  (ngModelChange)="feedbackTiming.set($event)"
-                  name="feedbackTiming"
-                  [disabled]="busy()"
-                >
-                  <ng-option value="turn">{{ t('speaking.feedbackPerTurn') }}</ng-option>
-                  <ng-option value="end">{{ t('speaking.feedbackEndOnly') }}</ng-option>
-                </ng-select>
-              </div>
-
-              <div>
-                <label
-                  for="speaking-duration"
-                  class="mb-1.5 block text-xs font-semibold text-[var(--color-on-surface)]"
-                >
-                  {{ t('speaking.duration') }}
-                </label>
-                <ng-select
-                  labelForId="speaking-duration"
-                  class="tabular-nums"
-                  appDropdownDefaults
-                  [clearable]="false"
-                  [searchable]="false"
-                  [ngModel]="duration()"
-                  (ngModelChange)="duration.set($event)"
-                  name="duration"
-                  [disabled]="busy()"
-                >
-                  <ng-option [value]="300">5</ng-option>
-                  <ng-option [value]="600">10</ng-option>
-                  <ng-option [value]="900">15</ng-option>
-                </ng-select>
-              </div>
-
-              <div>
-                <label
-                  for="speaking-support"
-                  class="mb-1.5 block text-xs font-semibold text-[var(--color-on-surface)]"
-                >
-                  {{ t('speaking.support') }}
-                </label>
-                <ng-select
-                  labelForId="speaking-support"
-                  appDropdownDefaults
-                  [clearable]="false"
-                  [searchable]="false"
-                  [ngModel]="support()"
-                  (ngModelChange)="support.set($event)"
-                  name="support"
-                  [disabled]="busy()"
-                >
-                  <ng-option value="MINIMAL">{{ t('speaking.minimal') }}</ng-option>
-                  <ng-option value="HINTS">{{ t('speaking.hints') }}</ng-option>
-                </ng-select>
-              </div>
+            <div
+              class="flex flex-wrap items-center gap-2 text-sm text-[var(--color-on-surface-muted)] tabular-nums"
+            >
+              <span>{{ t('speaking.minutesUnit', { count: duration() / 60 }) }}</span>
+              <span aria-hidden="true">·</span>
+              <span>{{ voice() }}</span>
+              <span aria-hidden="true">·</span>
+              <span>{{
+                t(
+                  feedbackTiming() === 'turn'
+                    ? 'speaking.feedbackPerTurn'
+                    : 'speaking.feedbackEndOnly'
+                )
+              }}</span>
             </div>
+            <details class="rounded-xl border border-[var(--color-outline)] p-4">
+              <summary
+                class="cursor-pointer rounded-lg text-sm font-semibold text-[var(--color-brand-600)]"
+              >
+                {{ t('speaking.adjustSetup') }}
+              </summary>
+              <div class="mt-4">
+                <div class="grid gap-4 sm:grid-cols-2">
+                  <div>
+                    <div class="mb-1.5 flex min-h-7 items-center justify-between gap-2">
+                      <label
+                        for="speaking-voice"
+                        class="block text-xs font-semibold text-[var(--color-on-surface)]"
+                      >
+                        {{ t('speaking.voice') }}
+                      </label>
+                      <app-speaking-voice-preview [voice]="voice()" />
+                    </div>
+                    <ng-select
+                      labelForId="speaking-voice"
+                      appDropdownDefaults
+                      [clearable]="false"
+                      [searchable]="false"
+                      [ngModel]="voice()"
+                      (ngModelChange)="voice.set($event)"
+                      name="voice"
+                      [disabled]="busy()"
+                    >
+                      @for (name of options()?.voices ?? []; track name) {
+                        <ng-option [value]="name"
+                          >{{ name }} — {{ t('speaking.voiceGuide.' + name) }}</ng-option
+                        >
+                      }
+                    </ng-select>
+                  </div>
+
+                  <div>
+                    <div class="mb-1.5 flex min-h-7 items-center">
+                      <label
+                        for="speaking-feedback-timing"
+                        class="block text-xs font-semibold text-[var(--color-on-surface)]"
+                      >
+                        {{ t('speaking.feedbackTimingLabel') }}
+                      </label>
+                    </div>
+                    <ng-select
+                      labelForId="speaking-feedback-timing"
+                      appDropdownDefaults
+                      [clearable]="false"
+                      [searchable]="false"
+                      [ngModel]="feedbackTiming()"
+                      (ngModelChange)="feedbackTiming.set($event)"
+                      name="feedbackTiming"
+                      [disabled]="busy()"
+                    >
+                      <ng-option value="turn">{{ t('speaking.feedbackPerTurn') }}</ng-option>
+                      <ng-option value="end">{{ t('speaking.feedbackEndOnly') }}</ng-option>
+                    </ng-select>
+                  </div>
+
+                  <div>
+                    <label
+                      for="speaking-duration"
+                      class="mb-1.5 block text-xs font-semibold text-[var(--color-on-surface)]"
+                    >
+                      {{ t('speaking.duration') }}
+                    </label>
+                    <ng-select
+                      labelForId="speaking-duration"
+                      class="tabular-nums"
+                      appDropdownDefaults
+                      [clearable]="false"
+                      [searchable]="false"
+                      [ngModel]="duration()"
+                      (ngModelChange)="duration.set($event)"
+                      name="duration"
+                      [disabled]="busy()"
+                    >
+                      <ng-option [value]="300">5</ng-option>
+                      <ng-option [value]="600">10</ng-option>
+                      <ng-option [value]="900">15</ng-option>
+                    </ng-select>
+                  </div>
+
+                  <div>
+                    <label
+                      for="speaking-support"
+                      class="mb-1.5 block text-xs font-semibold text-[var(--color-on-surface)]"
+                    >
+                      {{ t('speaking.support') }}
+                    </label>
+                    <ng-select
+                      labelForId="speaking-support"
+                      appDropdownDefaults
+                      [clearable]="false"
+                      [searchable]="false"
+                      [ngModel]="support()"
+                      (ngModelChange)="support.set($event)"
+                      name="support"
+                      [disabled]="busy()"
+                    >
+                      <ng-option value="MINIMAL">{{ t('speaking.minimal') }}</ng-option>
+                      <ng-option value="HINTS">{{ t('speaking.hints') }}</ng-option>
+                    </ng-select>
+                  </div>
+                </div>
+              </div>
+            </details>
 
             @if (openSession(); as active) {
               <div
@@ -382,7 +234,9 @@
               </div>
             }
 
-            <app-speaking-mic-check />
+            <p class="text-xs leading-5 text-[var(--color-on-surface-muted)]">
+              {{ t('speaking.setupDataNotice') }}
+            </p>
 
             @if (error()) {
               <div class="banner-error flex items-start gap-2.5" role="alert">
@@ -392,9 +246,15 @@
             }
 
             @if (options()?.newSessionsEnabled !== false) {
-              <button class="btn-primary w-full gap-2 text-base" type="submit" [disabled]="busy()">
+              <button
+                class="btn-primary w-full gap-2 text-base"
+                type="submit"
+                [disabled]="busy() || !options() || !voice()"
+              >
                 <app-stroke-icon name="mic" iconClass="h-5 w-5" />
-                <span>{{ t('speaking.startPracticeCta') }}</span>
+                <span>{{
+                  t(busy() ? 'speaking.creatingSession' : 'speaking.startPracticeCta')
+                }}</span>
               </button>
             } @else {
               <div class="banner-warning" role="status">
@@ -402,6 +262,211 @@
               </div>
             }
           </form>
+          <div class="mt-4">
+            <button
+              type="button"
+              class="btn-secondary gap-2 text-sm"
+              (click)="micCheckOpen.set(!micCheckOpen())"
+              [attr.aria-expanded]="micCheckOpen()"
+              aria-controls="setup-mic-check"
+            >
+              <app-stroke-icon name="mic" iconClass="h-4 w-4" />
+              {{ t('speaking.micCheckTitle') }}
+            </button>
+            @if (micCheckOpen()) {
+              <div id="setup-mic-check" class="mt-3"><app-speaking-mic-check /></div>
+            }
+          </div>
+          <details class="mt-6 rounded-xl border border-[var(--hairline-strong)] p-4 sm:p-6">
+            <summary
+              class="cursor-pointer rounded-lg font-display text-base font-semibold text-[var(--color-on-surface)]"
+            >
+              {{ t('speaking.preparationDetails') }}
+            </summary>
+            <div class="mt-6 space-y-6">
+              <!-- Situation & 2-Column Roles -->
+              <section class="space-y-4">
+                <h2 class="font-display text-base font-semibold text-[var(--color-on-surface)]">
+                  {{ t('speaking.situationTitle') }}
+                </h2>
+                <p class="text-base leading-7 text-[var(--color-on-surface)]">
+                  {{ item.background }}
+                </p>
+                @if (item.learnerBrief) {
+                  <div
+                    class="rounded-xl border border-[var(--hairline)] bg-[var(--color-surface)] p-4"
+                  >
+                    <p class="text-xs font-semibold text-[var(--color-brand-600)]">
+                      {{ t('speaking.preparation') }}
+                    </p>
+                    <p
+                      class="mt-2 whitespace-pre-line text-base leading-7 text-[var(--color-on-surface)]"
+                    >
+                      {{ item.learnerBrief }}
+                    </p>
+                  </div>
+                }
+
+                @if (item.lessonMode === 'TOPIC' && item.questions?.length) {
+                  <div class="space-y-2.5 pt-1">
+                    <h3
+                      class="text-xs font-semibold uppercase tracking-wider text-[var(--color-brand-600)]"
+                    >
+                      {{
+                        t('speaking.topicQuestionsPreviewTitle', { count: item.questions!.length })
+                      }}
+                    </h3>
+                    <ol class="space-y-2">
+                      @for (q of item.questions; track q.id; let idx = $index) {
+                        <li
+                          class="flex items-start gap-3 rounded-xl border border-[var(--hairline)] bg-[var(--color-surface)] p-3.5 text-sm"
+                        >
+                          <span
+                            class="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-[var(--color-brand-100)] text-xs font-bold text-[var(--color-brand-700)] tabular-nums"
+                          >
+                            {{ idx + 1 }}
+                          </span>
+                          <div class="min-w-0 flex-1">
+                            <p
+                              class="text-base font-medium leading-7 text-[var(--color-on-surface)]"
+                            >
+                              {{ q.prompt }}
+                            </p>
+                            @if (q.targetSeconds) {
+                              <p
+                                class="mt-0.5 text-xs text-[var(--color-on-surface-muted)] tabular-nums"
+                              >
+                                {{
+                                  t('speaking.topicQuestionTarget', { seconds: q.targetSeconds })
+                                }}
+                              </p>
+                            }
+                          </div>
+                        </li>
+                      }
+                    </ol>
+                  </div>
+                } @else {
+                  <div class="grid gap-3 pt-1 sm:grid-cols-2">
+                    <div
+                      class="rounded-xl border border-[var(--hairline-strong)] bg-[var(--color-surface)] p-4"
+                    >
+                      <p class="text-xs font-medium text-[var(--color-on-surface-muted)]">
+                        {{ t('speaking.yourRoleLabel') }}
+                      </p>
+                      <p
+                        class="mt-1 font-display text-base font-semibold text-[var(--color-on-surface)]"
+                      >
+                        {{ item.learnerRole }}
+                      </p>
+                    </div>
+                    <div
+                      class="rounded-xl border border-[var(--color-brand-200)] bg-[var(--color-brand-50)] p-4"
+                    >
+                      <p class="text-xs font-medium text-[var(--color-brand-700)]">
+                        {{ t('speaking.aiRoleLabel') }}
+                      </p>
+                      <p
+                        class="mt-1 font-display text-base font-semibold text-[var(--color-brand-700)]"
+                      >
+                        {{ item.partnerRole }}
+                      </p>
+                    </div>
+                  </div>
+                }
+              </section>
+
+              <hr class="my-6 border-t border-[var(--hairline)]" />
+
+              <!-- Objectives & Vocabulary Support -->
+              <section class="space-y-4">
+                <h2 class="font-display text-base font-semibold text-[var(--color-on-surface)]">
+                  {{ t('speaking.objectiveTitle') }}
+                </h2>
+                <ul class="space-y-2.5">
+                  @if (item.objectives?.length) {
+                    @for (objective of item.objectives; track objective.id) {
+                      <li class="flex items-start gap-3 text-base leading-7">
+                        <span
+                          class="mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full border border-[var(--color-brand-300)] bg-[var(--color-brand-50)] text-[var(--color-brand-600)]"
+                        >
+                          <app-stroke-icon name="target" iconClass="h-3 w-3" />
+                        </span>
+                        <span class="text-[var(--color-on-surface)]">
+                          {{ objective.title }}
+                          @if (objective.required) {
+                            <span
+                              class="ml-1.5 rounded-full bg-[var(--color-surface-muted)] px-2 py-0.5 text-2xs font-medium text-[var(--color-on-surface-muted)]"
+                            >
+                              {{ t('speaking.requiredObjective') }}
+                            </span>
+                          }
+                        </span>
+                      </li>
+                    }
+                  } @else {
+                    @for (goal of item.goals; track goal) {
+                      <li class="flex items-start gap-3 text-base leading-7">
+                        <span
+                          class="mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full border border-[var(--color-brand-300)] bg-[var(--color-brand-50)] text-[var(--color-brand-600)]"
+                        >
+                          <app-stroke-icon name="target" iconClass="h-3 w-3" />
+                        </span>
+                        <span>{{ goal }}</span>
+                      </li>
+                    }
+                  }
+                </ul>
+
+                @if (item.vocabulary?.length || item.samplePhrases?.length) {
+                  <div class="grid gap-4 pt-2 sm:grid-cols-2">
+                    @if (item.vocabulary?.length) {
+                      <div
+                        class="rounded-xl border border-[var(--hairline)] bg-[var(--color-surface)] p-4"
+                      >
+                        <h3
+                          class="text-xs font-semibold uppercase tracking-wider text-[var(--color-on-surface-muted)]"
+                        >
+                          {{ t('speaking.vocabularySupport') }}
+                        </h3>
+                        <div class="mt-2.5 flex flex-wrap gap-2">
+                          @for (word of item.vocabulary; track $index) {
+                            <span
+                              class="rounded-lg border border-[var(--hairline-strong)] bg-[var(--color-surface-bright)] px-3 py-1 text-base font-medium text-[var(--color-on-surface)]"
+                            >
+                              {{ word }}
+                            </span>
+                          }
+                        </div>
+                      </div>
+                    }
+                    @if (item.samplePhrases?.length) {
+                      <div
+                        class="rounded-xl border border-[var(--hairline)] bg-[var(--color-surface)] p-4"
+                      >
+                        <h3
+                          class="text-xs font-semibold uppercase tracking-wider text-[var(--color-on-surface-muted)]"
+                        >
+                          {{ t('speaking.phraseSupport') }}
+                        </h3>
+                        <ul
+                          class="mt-3 space-y-2 text-base leading-7 text-[var(--color-on-surface)]"
+                        >
+                          @for (phrase of item.samplePhrases; track $index) {
+                            <li class="border-l-2 border-[var(--color-brand-300)] pl-2.5">
+                              {{ phrase }}
+                            </li>
+                          }
+                        </ul>
+                      </div>
+                    }
+                  </div>
+                }
+              </section>
+
+              <hr class="my-6 border-t border-[var(--hairline)]" />
+            </div>
+          </details>
         </article>
       } @else if (!loading() && error()) {
         <div class="banner-error max-w-2xl" role="alert">

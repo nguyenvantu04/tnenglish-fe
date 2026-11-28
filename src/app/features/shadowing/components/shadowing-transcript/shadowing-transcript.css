@@ -8,7 +8,8 @@
 .transcript-viewport {
   display: flex;
   flex-direction: column;
-  height: 108px;
+  min-height: 72px;
+  max-height: 108px;
   padding: 0 4px;
   overflow-y: auto;
   overscroll-behavior-y: contain;
@@ -126,7 +127,8 @@ button:focus-visible,
     padding: 12px 16px;
   }
   .transcript-viewport {
-    height: 96px;
+    min-height: 64px;
+    max-height: 96px;
   }
   .transcript-text {
     font-size: 20px;

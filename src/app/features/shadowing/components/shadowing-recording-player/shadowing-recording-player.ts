@@ -28,7 +28,7 @@ import { StrokeIcon } from '../../../../shared/components/stroke-icon/stroke-ico
       (play)="onPlay()"
       (pause)="playing.set(false)"
       (ended)="playing.set(false)"
-      (error)="error.set(true)"
+      (error)="onError()"
     ></audio>
     <div class="recorded-player">
       <button
@@ -49,11 +49,22 @@ import { StrokeIcon } from '../../../../shared/components/stroke-icon/stroke-ico
         (input)="seek($event)"
         [disabled]="disabled() || !total()"
         [attr.aria-label]="t('shadowing.score.seek')"
+        [attr.aria-valuetext]="formatTime(current()) + ' / ' + formatTime(total())"
       />
       <span>{{ formatTime(total()) }}</span>
     </div>
     @if (error()) {
-      <p class="replay-error" role="alert">{{ t('shadowing.playbackError') }}</p>
+      <div class="replay-error" role="alert">
+        <p>{{ t('shadowing.playbackError') }}</p>
+        <button
+          type="button"
+          class="btn-secondary btn-secondary-compact mt-3"
+          (click)="retry()"
+          [disabled]="disabled()"
+        >
+          {{ t('common.retry') }}
+        </button>
+      </div>
     }
   </div>`,
   styles: `
@@ -65,7 +76,7 @@ import { StrokeIcon } from '../../../../shared/components/stroke-icon/stroke-ico
       align-items: center;
       gap: 12px;
     }
-    button {
+    .recorded-player button {
       position: relative;
       display: grid;
       place-items: center;
@@ -76,7 +87,7 @@ import { StrokeIcon } from '../../../../shared/components/stroke-icon/stroke-ico
       border-radius: 50%;
       cursor: pointer;
     }
-    button::before {
+    .recorded-player button::before {
       content: '';
       position: absolute;
       inset: -6px;
@@ -169,7 +180,18 @@ export class ShadowingRecordingPlayerComponent {
     this.audio()?.nativeElement.pause();
     this.playing.set(false);
   }
+  onError(): void {
+    this.pause();
+    this.error.set(true);
+  }
+  retry(): void {
+    if (this.disabled()) return;
+    this.pause();
+    this.error.set(false);
+    this.audio()?.nativeElement.load();
+  }
   onMetadata(): void {
+    this.error.set(false);
     const value = this.audio()?.nativeElement.duration;
     this.duration.set(value && Number.isFinite(value) ? value : 0);
   }

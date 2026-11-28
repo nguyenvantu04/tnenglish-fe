@@ -41,6 +41,9 @@ export type RecorderState =
 export class ShadowingRecorderComponent {
   readonly maxDurationSeconds = input(120);
   readonly disabled = input(false);
+  /** The practice page can own a sticky action bar without recreating this recorder. */
+  readonly externalControls = input(false);
+  readonly focusRequested = output<void>();
   readonly recordingReady = output<ShadowingRecording>();
   readonly cleared = output<void>();
   readonly starting = output<void>();
@@ -78,6 +81,7 @@ export class ShadowingRecorderComponent {
     }
     this.starting.emit();
     this.setState('requesting');
+    if (this.externalControls()) this.focus();
     let stream: MediaStream;
     try {
       stream = await navigator.mediaDevices.getUserMedia({
@@ -217,9 +221,14 @@ export class ShadowingRecorderComponent {
     }
   }
   focus(): void {
-    afterNextRender(() => this.control()?.nativeElement.focus({ preventScroll: true }), {
-      injector: this.injector,
-    });
+    afterNextRender(
+      () => {
+        if (this.destroyRef.destroyed) return;
+        if (this.externalControls()) this.focusRequested.emit();
+        else this.control()?.nativeElement.focus();
+      },
+      { injector: this.injector },
+    );
   }
   formatTime(): string {
     const s = Math.floor(this.elapsedMs() / 1000);

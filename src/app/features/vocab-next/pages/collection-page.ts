@@ -18,6 +18,7 @@ import { StudyIdentity } from '../auth/study-identity';
 import { VocabularyNextApi } from '../api/vocabulary-next.api';
 import { CollectionCardDto, VocabularyApiError, WordSetDto } from '../api/vocabulary-next.models';
 import { visibleCatalogDescription } from '../catalog/catalog-copy';
+import { contentLevelLabelKey, isCefrLevel } from '../../../core/models/content-level.model';
 import {
   WordSetGroup,
   groupWordSets,
@@ -47,6 +48,8 @@ import {
   templateUrl: './collection-page.html',
 })
 export class CollectionPage {
+  readonly contentLevelLabelKey = contentLevelLabelKey;
+  readonly isCefrLevel = isCefrLevel;
   private readonly api = inject(VocabularyNextApi);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
@@ -177,6 +180,7 @@ export class CollectionPage {
       category: query.get('category'),
       topic: query.get('topic'),
       level: query.get('level'),
+      goal: query.get('goal'),
       page: Number.isSafeInteger(page) && page >= 0 ? page : 0,
     };
   }

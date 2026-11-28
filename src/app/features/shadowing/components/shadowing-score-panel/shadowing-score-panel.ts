@@ -43,7 +43,9 @@ export class ShadowingScorePanelComponent {
       .join(' '),
   );
   readonly weakWords = computed(() =>
-    this.words().filter((word) => word.status !== 'correct' && word.phonemes?.length),
+    this.isAzure()
+      ? this.words().filter((word) => word.status !== 'correct' && word.phonemes?.length)
+      : [],
   );
   readonly displayScore = computed(() =>
     this.attempt()?.accuracyScore == null
@@ -54,16 +56,8 @@ export class ShadowingScorePanelComponent {
     const score = this.attempt()?.accuracyScore;
     return score == null ? 'unknown' : score >= 80 ? 'good' : score >= 60 ? 'mid' : 'low';
   });
-  readonly spokenText = computed(
-    () =>
-      this.attempt()?.transcribedText?.trim() ||
-      (this.isAzure()
-        ? ''
-        : this.words()
-            .filter((word) => word.status !== 'missing')
-            .map((word) => word.word)
-            .join(' ')),
-  );
+  // A word-diff is not a transcript. Never reconstruct what the learner said from reference words.
+  readonly spokenText = computed(() => this.attempt()?.transcribedText?.trim() ?? '');
   readonly metrics = computed(() =>
     [
       { key: 'shadowing.score.fluency', value: this.attempt()?.fluencyScore },
