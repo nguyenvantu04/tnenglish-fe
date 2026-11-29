@@ -1,0 +1,243 @@
+<main *transloco="let t" class="learner-page reading-practice">
+  @if (!store.attempt()) {
+    <app-learner-header class="mb-4" />
+  }
+  @if (store.loading()) {
+    <div
+      class="skeleton h-96 w-full"
+      aria-busy="true"
+      [attr.aria-label]="t('reading.loading')"
+    ></div>
+  }
+  @if (store.attempt(); as attempt) {
+    <div class="reading-practice-header">
+      <app-learner-header>
+        <a
+          learnerBack
+          [routerLink]="['/home/reading/lessons', attempt.lessonId]"
+          class="inline-flex items-center gap-2 text-sm text-[var(--color-brand-600)]"
+        >
+          <app-stroke-icon name="arrow-left" iconClass="h-4 w-4" />{{ t('reading.leave') }}
+        </a>
+        <span
+          learnerMeta
+          role="status"
+          aria-live="polite"
+          class="inline-flex items-center gap-2 text-xs text-[var(--color-on-surface-muted)]"
+        >
+          @if (store.saved()) {
+            <app-stroke-icon name="check" iconClass="h-4 w-4" />
+          }
+          {{
+            t(store.busy() ? 'reading.saving' : store.saved() ? 'reading.saved' : 'reading.dirty')
+          }}
+        </span>
+      </app-learner-header>
+      <div class="mt-3 flex flex-wrap items-start justify-between gap-3">
+        <h1
+          class="min-w-0 flex-1 break-words font-display text-lg font-semibold sm:text-xl"
+          lang="en"
+        >
+          {{ attempt.metadata.title }}
+        </h1>
+      </div>
+      <div class="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2 text-sm">
+        <span class="text-[var(--color-on-surface-muted)]">{{ attempt.metadata.level }}</span>
+        <dl class="flex flex-wrap items-center gap-x-3 gap-y-2">
+          <div class="inline-flex items-center gap-2">
+            <app-stroke-icon
+              name="clock"
+              iconClass="h-4 w-4 text-[var(--color-on-surface-muted)]"
+            />
+            <dt
+              id="reading-elapsed-label"
+              class="sr-only text-[var(--color-on-surface-muted)] sm:not-sr-only"
+            >
+              {{ t('reading.elapsed') }}
+            </dt>
+            <dd
+              role="timer"
+              aria-live="off"
+              aria-labelledby="reading-elapsed-label"
+              aria-describedby="reading-time-hint"
+              class="font-semibold tabular-nums"
+            >
+              <span aria-hidden="true" data-reading-elapsed>{{ clock.display() }}</span>
+              <span class="sr-only">{{ t('reading.elapsedValue', clock.units()) }}</span>
+            </dd>
+          </div>
+          @if (attempt.metadata.suggestedMinutes) {
+            <div class="hidden flex-wrap items-center gap-2 sm:inline-flex">
+              <dt class="text-[var(--color-on-surface-muted)]">{{ t('reading.suggested') }}</dt>
+              <dd class="tabular-nums">
+                {{ attempt.metadata.suggestedMinutes }} {{ t('reading.minutes') }}
+              </dd>
+            </div>
+          }
+        </dl>
+        <button
+          type="button"
+          class="btn-secondary btn-secondary-compact ml-auto inline-flex items-center gap-2"
+          data-reading-word-trigger
+          (click)="openWord()"
+        >
+          <app-stroke-icon name="bookmark" iconClass="h-4 w-4" />{{ t('reading.saveWord') }}
+        </button>
+      </div>
+      <p id="reading-time-hint" class="sr-only">{{ t('reading.elapsedHint') }}</p>
+    </div>
+    <div class="reading-practice-notices">
+      @if (attempt.newVersion) {
+        <p class="banner-info">{{ t('reading.newVersion') }}</p>
+      }
+      @if (attempt.seenFeedbackBeforeStart) {
+        <p class="text-sm text-[var(--color-on-surface-muted)]">
+          {{ t('reading.practicedBefore') }}
+        </p>
+      }
+      @if (store.pendingSubmission()) {
+        <div class="banner-warning" role="status">
+          <p>{{ t('reading.pendingSubmission') }}</p>
+          <button
+            type="button"
+            class="btn-secondary mt-3"
+            [disabled]="store.busy() || store.submitting()"
+            (click)="submit()"
+          >
+            {{ t('reading.retry') }}
+          </button>
+        </div>
+      }
+      @if (attempt.status === 'CANCELLED' || attempt.status === 'ABANDONED') {
+        <p class="banner-info" role="status">{{ t('reading.attemptClosed') }}</p>
+      }
+      <ng-container *ngTemplateOutlet="recovery" />
+    </div>
+    <app-reading-exercise-layout
+      [metadata]="attempt.metadata"
+      [paragraphs]="attempt.content.paragraphs"
+      [groups]="attempt.content.groups"
+      [answers]="store.answers()"
+      [sourceRef]="'reading:' + attempt.lessonId + ':' + attempt.versionId"
+      [pointerCapture]="capturePointer"
+      [readonly]="
+        store.submitting() || store.pendingSubmission() || attempt.status !== 'IN_PROGRESS'
+      "
+      (answerChange)="store.change($event.answer, $event.immediate)"
+    >
+      <button
+        readingSubmit
+        type="button"
+        class="btn-primary shrink-0"
+        [disabled]="
+          store.submitting() ||
+          store.pendingSubmission() ||
+          !!store.conflict() ||
+          attempt.status !== 'IN_PROGRESS'
+        "
+        (click)="submitVisible = true"
+      >
+        {{ t(store.submitting() ? 'reading.submitting' : 'reading.submit') }}
+      </button>
+    </app-reading-exercise-layout>
+    <app-reading-word-dialog
+      [(visible)]="wordVisible"
+      [sourceRef]="'reading:' + attempt.lessonId + ':' + attempt.versionId"
+    />
+  } @else {
+    <ng-container *ngTemplateOutlet="recovery" />
+  }
+  <ng-template #recovery>
+    @if (store.error()) {
+      <div class="banner-error mt-6" role="alert">
+        <p>{{ t(errorKey()) }}</p>
+        @if (!store.attempt() && store.error() !== 'READING_CONTENT_BLOCKED') {
+          <button
+            type="button"
+            class="btn-secondary mt-3"
+            [disabled]="store.loading()"
+            (click)="retryLoad()"
+          >
+            {{ t('reading.retry') }}
+          </button>
+        } @else if (store.attempt()?.status === 'IN_PROGRESS' && !store.conflict()) {
+          <button
+            type="button"
+            class="btn-secondary mt-3"
+            [disabled]="store.busy()"
+            (click)="store.flush()"
+          >
+            {{ t('reading.retry') }}
+          </button>
+        }
+      </div>
+    }
+    @if (store.conflict()) {
+      <div class="banner-warning mt-6" role="alert">
+        <p>{{ t('reading.conflict') }}</p>
+        <div class="mt-4 flex flex-wrap gap-3">
+          <button type="button" class="btn-secondary" (click)="store.useServer()">
+            {{ t('reading.useServer') }}
+          </button>
+          @if (store.conflict()?.status === 'IN_PROGRESS') {
+            <button type="button" class="btn-secondary" (click)="localVisible = true">
+              {{ t('reading.useLocal') }}
+            </button>
+          }
+        </div>
+      </div>
+    }
+  </ng-template>
+  <p-dialog
+    [(visible)]="submitVisible"
+    [modal]="true"
+    [header]="t('reading.confirmSubmit')"
+    [closeAriaLabel]="t('reading.close')"
+    [style]="{ width: '28rem', maxWidth: 'calc(100vw - 2rem)' }"
+    ><p class="text-sm leading-relaxed">{{ t('reading.confirmSubmitHint') }}</p>
+    @if (missing()) {
+      <p class="mt-4 text-sm font-medium tabular-nums">
+        {{ t('reading.missing', { count: missing() }) }}
+      </p>
+    }
+    <div class="mt-6 flex flex-wrap justify-end gap-3">
+      <button type="button" class="btn-secondary" (click)="submitVisible = false">
+        {{ t('reading.returnQuestions') }}</button
+      ><button type="button" class="btn-primary" (click)="submit()">
+        {{ t(missing() ? 'reading.submitAnyway' : 'reading.submit') }}
+      </button>
+    </div></p-dialog
+  >
+  <p-dialog
+    [(visible)]="leaveVisible"
+    [modal]="true"
+    [header]="t('reading.leaveTitle')"
+    [closable]="false"
+    [closeOnEscape]="false"
+    [style]="{ width: '30rem', maxWidth: 'calc(100vw - 2rem)' }"
+    ><div class="flex flex-wrap gap-3">
+      <button type="button" class="btn-secondary" (click)="finishLeave(false)">
+        {{ t('reading.stay') }}</button
+      ><button type="button" class="btn-secondary" (click)="finishLeave(true)">
+        {{ t('reading.discard') }}</button
+      ><button type="button" class="btn-primary" [disabled]="store.busy()" (click)="saveLeave()">
+        {{ t('reading.saveLeave') }}
+      </button>
+    </div></p-dialog
+  >
+  <p-dialog
+    [(visible)]="localVisible"
+    [modal]="true"
+    [header]="t('reading.useLocal')"
+    [closeAriaLabel]="t('reading.close')"
+    [style]="{ width: '28rem', maxWidth: 'calc(100vw - 2rem)' }"
+    ><p class="text-sm">{{ t('reading.useLocalConfirm') }}</p>
+    <div class="mt-6 flex justify-end gap-3">
+      <button type="button" class="btn-secondary" (click)="localVisible = false">
+        {{ t('reading.cancel') }}</button
+      ><button type="button" class="btn-primary" (click)="localVisible = false; store.applyLocal()">
+        {{ t('reading.useLocal') }}
+      </button>
+    </div></p-dialog
+  >
+</main>

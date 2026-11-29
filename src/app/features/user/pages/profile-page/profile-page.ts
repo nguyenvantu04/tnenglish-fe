@@ -9,11 +9,13 @@ import {
 import { Location, SlicePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { PageNavigation } from '../../../../shared/navigation/page-navigation';
-import { TranslocoDirective } from '@jsverse/transloco';
+import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
+import { ToastService } from '../../../../shared/services/toast.service';
 
 import { HomeSidebarComponent } from '../../../home/components/home-sidebar/home-sidebar';
 import { UserService } from '../../services/user-service';
 import { UserResponse, UserUpdateRequest } from '../../dto/user.dto';
+import { normalizeDisplayName, userDisplayName, validDisplayName } from '../../dto/display-name';
 import { FileUploadComponent } from '../../../../shared/components/file-upload/file-upload.component';
 import { NgSelectComponent } from '@ng-select/ng-select';
 import { StrokeIcon } from '../../../../shared/components/stroke-icon/stroke-icon';
@@ -43,6 +45,8 @@ export class ProfilePageComponent implements OnInit {
   private readonly userService = inject(UserService);
   private readonly location = inject(Location);
   private readonly navigation = inject(PageNavigation);
+  private readonly toast = inject(ToastService);
+  private readonly transloco = inject(TranslocoService);
 
   constructor() {
     this.navigation.panel('edit', this.editing, false);
@@ -60,15 +64,16 @@ export class ProfilePageComponent implements OnInit {
 
   /** Bản nháp dữ liệu khi đang chỉnh sửa (tách khỏi user gốc để có thể hủy) */
   readonly draft = signal<UserUpdateRequest>({
-    userName: '',
+    displayName: '',
     avatarUrl: '',
     level: 'A1',
     dailyGoalMinutes: 0,
   });
 
   /** Initials hiển thị trên avatar khi không có avatarUrl */
+  readonly displayName = computed(() => userDisplayName(this.user()));
   readonly initials = computed(() => {
-    const name = this.user()?.userName?.trim();
+    const name = this.displayName();
     if (!name) {
       return '';
     }
@@ -91,7 +96,7 @@ export class ProfilePageComponent implements OnInit {
     }
     // Nạp dữ liệu hiện tại vào bản nháp
     this.draft.set({
-      userName: u.userName,
+      displayName: userDisplayName(u),
       avatarUrl: u.avatarUrl ?? '',
       level: u.level,
       dailyGoalMinutes: u.dailyGoalMinutes,
@@ -113,6 +118,13 @@ export class ProfilePageComponent implements OnInit {
 
   save(): void {
     if (this.mediaBusy() || this.saving()) return;
+    const raw = this.draft().displayName ?? '';
+    const displayName = normalizeDisplayName(raw);
+    if (!validDisplayName(displayName) || /[\p{Cc}\p{Cf}]/u.test(raw)) {
+      this.errorMessage.set('welcome.invalid');
+      return;
+    }
+    this.patchDraft({ displayName });
     this.saving.set(true);
     this.errorMessage.set(undefined);
     this.userService.UpdateMe(this.draft()).subscribe({
@@ -120,10 +132,12 @@ export class ProfilePageComponent implements OnInit {
         this.user.set(res.data);
         this.editing.set(false);
         this.saving.set(false);
+        this.toast.success(this.transloco.translate('profile.saveSuccess'));
       },
       error: () => {
         this.errorMessage.set('profile.saveError');
         this.saving.set(false);
+        this.toast.error(this.transloco.translate('profile.saveError'));
       },
     });
   }

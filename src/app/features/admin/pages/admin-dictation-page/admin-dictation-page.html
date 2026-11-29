@@ -1,778 +1,597 @@
-<ng-container *transloco="let t">
-  <section class="flex flex-col">
-    <div class="rise mb-6 flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
-      <div class="min-w-0">
-        <h1 class="text-3xl font-semibold text-[var(--color-on-surface)]">
-          {{ t('admin.dictation.title') }}
-        </h1>
-        <p class="mt-2 max-w-3xl text-sm leading-6 text-[var(--color-on-surface-muted)]">
-          {{ t('admin.dictation.description') }}
+<section *transloco="let t" class="w-full min-w-0 space-y-6">
+  <header class="flex flex-wrap items-start justify-between gap-4">
+    <div class="max-w-3xl">
+      <h1 class="font-display text-3xl font-semibold text-[var(--color-on-surface)]">
+        {{ t('admin.dictation.title') }}
+      </h1>
+      <p class="mt-2 text-sm leading-6 text-[var(--color-on-surface-muted)]">
+        {{ t('admin.dictation.description') }}
+      </p>
+    </div>
+    <div class="flex flex-wrap items-center gap-2">
+      <button
+        pButton
+        type="button"
+        severity="secondary"
+        [outlined]="true"
+        [disabled]="loading() || importing() || editorBusy()"
+        (click)="refresh()"
+      >
+        <app-stroke-icon name="refresh" iconClass="h-4 w-4" />{{ t('admin.dictation.refresh') }}
+      </button>
+      <button
+        id="dictation-import"
+        pButton
+        type="button"
+        [outlined]="true"
+        [disabled]="importing() || editorBusy()"
+        (click)="openImportDialog()"
+      >
+        <app-stroke-icon name="upload" iconClass="h-4 w-4" />{{ t('admin.dictation.importAuto') }}
+      </button>
+      <button
+        id="dictation-create"
+        pButton
+        type="button"
+        [disabled]="importing() || editorBusy()"
+        (click)="openCreateEditor()"
+      >
+        <app-stroke-icon name="plus" iconClass="h-4 w-4" />{{ t('admin.dictation.createLesson') }}
+      </button>
+    </div>
+  </header>
+
+  <div
+    class="overflow-hidden rounded-2xl border border-[var(--hairline)] bg-[var(--color-surface-bright)]"
+  >
+    @if (loading()) {
+      <p role="status" class="p-8 text-sm text-[var(--color-on-surface-muted)]">
+        {{ t('admin.categories.loading') }}
+      </p>
+    } @else if (!page()?.items?.length) {
+      <div
+        class="admin-empty-state m-4 flex flex-col items-center justify-center py-16 text-center"
+      >
+        <app-stroke-icon
+          name="headphones"
+          iconClass="h-10 w-10 text-[var(--color-on-surface-muted)]"
+        />
+        <p class="mt-4 text-sm font-medium text-[var(--color-on-surface-muted)]">
+          {{ t('admin.dictation.empty') }}
         </p>
       </div>
-    </div>
-
-    <app-admin-search-filters
-      [title]="t('admin.dictation.controlsTitle')"
-      [description]="t('admin.dictation.refreshHint')"
-      [showSearch]="false"
-    >
-      <button
-        type="button"
-        (click)="refresh()"
-        [disabled]="loading()"
-        class="inline-flex min-h-10 items-center gap-2 rounded-xl border border-[var(--color-outline)] bg-[var(--color-surface-bright)] px-4 text-sm font-semibold text-[var(--color-on-surface)] hover:bg-[var(--color-surface)] disabled:cursor-not-allowed disabled:opacity-50"
-      >
-        <app-stroke-icon name="refresh" iconClass="h-4 w-4" />
-        {{ t('admin.dictation.refresh') }}
-      </button>
-      <button
-        type="button"
-        (click)="openCreateForm()"
-        class="inline-flex min-h-10 items-center gap-2 rounded-xl bg-[var(--color-brand-500)] px-4 text-sm font-semibold text-[var(--color-surface-bright)] hover:bg-[var(--color-brand-600)]"
-      >
-        <app-stroke-icon name="plus" iconClass="h-4 w-4" />
-        {{ t('admin.dictation.createLesson') }}
-      </button>
-    </app-admin-search-filters>
-
-    <div class="admin-table-shell overflow-hidden">
-      @if (loading()) {
-        <div class="flex items-center justify-center py-20">
-          <span class="text-sm text-[var(--color-on-surface-muted)]">{{
-            t('admin.categories.loading')
-          }}</span>
-        </div>
-      } @else if (!page()?.items?.length) {
-        <div
-          class="admin-empty-state m-4 flex flex-col items-center justify-center py-16 text-center"
-        >
-          <svg
-            class="h-12 w-12 text-[var(--color-outline)]"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="1.5"
-            stroke-linecap="round"
-          >
-            <polygon points="23 7 16 12 23 17 23 7" />
-            <rect x="1" y="5" width="15" height="14" rx="2" ry="2" />
-          </svg>
-          <p class="mt-4 text-sm font-medium text-[var(--color-on-surface-muted)]">
-            {{ t('admin.dictation.empty') }}
-          </p>
-        </div>
-      } @else {
-        <div class="overflow-x-auto">
-          <table class="w-full min-w-[900px] text-left text-sm">
-            <thead class="border-b border-[var(--color-outline)]/10 bg-[var(--color-surface)]/60">
-              <tr>
-                <th
-                  class="px-4 py-3 text-xs font-semibold uppercase tracking-wider text-[var(--color-on-surface-muted)]"
-                >
-                  {{ t('admin.dictation.colThumbnail') }}
-                </th>
-                <th
-                  class="px-4 py-3 text-xs font-semibold uppercase tracking-wider text-[var(--color-on-surface-muted)]"
-                >
-                  {{ t('admin.dictation.colTitle') }}
-                </th>
-                <th
-                  class="px-4 py-3 text-xs font-semibold uppercase tracking-wider text-[var(--color-on-surface-muted)]"
-                >
-                  {{ t('admin.dictation.colLevel') }}
-                </th>
-                <th
-                  class="px-4 py-3 text-xs font-semibold uppercase tracking-wider text-[var(--color-on-surface-muted)]"
-                >
-                  {{ t('admin.dictation.colSentences') }}
-                </th>
-                <th
-                  class="px-4 py-3 text-xs font-semibold uppercase tracking-wider text-[var(--color-on-surface-muted)]"
-                >
-                  {{ t('admin.dictation.colStatus') }}
-                </th>
-                <th
-                  class="px-4 py-3 text-right text-xs font-semibold uppercase tracking-wider text-[var(--color-on-surface-muted)]"
-                >
-                  {{ t('admin.common.actions') }}
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              @for (item of page()!.items; track item.id) {
-                <tr
-                  class="border-b border-[var(--color-outline)]/6 align-middle transition-colors hover:bg-[var(--color-surface)]/70"
-                >
-                  <td class="px-4 py-4">
-                    @if (item.thumbnailUrl) {
-                      <img
-                        [src]="getFullAssetUrl(item.thumbnailUrl)"
-                        alt=""
-                        class="h-10 w-16 rounded-lg object-cover"
-                      />
-                    } @else {
-                      <div
-                        class="flex h-10 w-16 items-center justify-center rounded-lg bg-[var(--color-surface)] text-[var(--color-on-surface-muted)]"
-                      >
-                        <svg
-                          class="h-4 w-4"
-                          viewBox="0 0 24 24"
-                          fill="none"
-                          stroke="currentColor"
-                          stroke-width="1.8"
-                          stroke-linecap="round"
-                          stroke-linejoin="round"
-                        >
-                          <polygon points="23 7 16 12 23 17 23 7" />
-                          <rect x="1" y="5" width="15" height="14" rx="2" ry="2" />
-                        </svg>
-                      </div>
-                    }
-                  </td>
-                  <td class="max-w-[320px] px-4 py-4">
-                    <p
-                      class="truncate font-semibold text-[var(--color-on-surface)]"
-                      [title]="item.title"
-                    >
-                      {{ item.title }}
-                    </p>
-                    @if (item.youtubeUrl) {
-                      <a
-                        [href]="item.youtubeUrl"
-                        target="_blank"
-                        rel="noopener"
-                        [title]="item.youtubeUrl"
-                        class="mt-0.5 inline-flex max-w-full items-center gap-1 truncate text-xs text-[var(--color-brand-600)] hover:underline"
-                      >
-                        <svg
-                          class="h-3 w-3 shrink-0 opacity-70"
-                          viewBox="0 0 24 24"
-                          fill="currentColor"
-                        >
-                          <path
-                            d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"
-                          />
-                        </svg>
-                        <span class="truncate">Mở video</span>
-                      </a>
-                    } @else {
-                      <span class="text-xs text-[var(--color-on-surface-muted)]">{{
-                        t('dictationAudio.upload')
-                      }}</span>
-                    }
-                  </td>
-                  <td class="px-4 py-4 text-[var(--color-on-surface-muted)]">
-                    {{ item.level || t('admin.common.notAvailable') }}
-                  </td>
-                  <td class="px-4 py-4 text-[var(--color-on-surface-muted)]">
-                    {{ item.sentenceCount }}
-                  </td>
-                  <td class="px-4 py-4">
-                    <span
-                      class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold"
-                      [class]="statusBadgeClass(item.status)"
-                    >
-                      @if (item.status === 'PROCESSING') {
-                        <span
-                          class="h-3 w-3 shrink-0 animate-spin rounded-full border-2 border-current border-t-transparent"
-                          aria-hidden="true"
-                        ></span>
-                      }
-                      {{ formatStatus(item.status) }}
-                    </span>
-                  </td>
-                  <td class="px-4 py-4 text-right">
-                    <div class="flex items-center justify-end gap-1.5">
-                      <button type="button" (click)="openDetail(item)" class="btn-table">
-                        {{ t('admin.dictation.viewDetail') }}
-                      </button>
-                      @if (item.status === 'DRAFT') {
-                        <button
-                          type="button"
-                          (click)="publish(item)"
-                          class="btn-table btn-table-success"
-                        >
-                          {{ t('admin.dictation.publish') }}
-                        </button>
-                      } @else if (item.status === 'PUBLISHED') {
-                        <button
-                          type="button"
-                          (click)="unpublish(item)"
-                          class="btn-table btn-table-warning"
-                        >
-                          {{ t('admin.dictation.unpublish') }}
-                        </button>
-                      }
-                      <button
-                        type="button"
-                        (click)="confirmDelete(item)"
-                        class="btn-table btn-table-danger"
-                      >
-                        {{ t('admin.common.delete') }}
-                      </button>
-                    </div>
-                  </td>
-                </tr>
-              }
-            </tbody>
-          </table>
-        </div>
-        <div class="px-4 pb-4 pt-3">
-          <app-admin-pagination
-            [currentPage]="currentPage()"
-            [totalPages]="page()!.totalPages"
-            [totalElements]="page()!.totalElements"
-            [pageSize]="pageSize()"
-            [showPageSize]="true"
-            [busy]="loading()"
-            (pageChange)="onPageChange($event)"
-            (pageSizeChange)="onPageSizeChange($event)"
-          />
-        </div>
-      }
-    </div>
-
-    @if (showForm()) {
-      <div
-        class="fixed inset-0 z-50 flex items-center justify-center bg-[var(--color-scrim)] p-4"
-        (click)="!submitting() && showForm.set(false)"
-      >
-        <div
-          class="admin-surface-card max-h-[90vh] w-full overflow-y-auto p-6"
-          [class.max-w-2xl]="sourceMode() === 'manual'"
-          [class.max-w-lg]="sourceMode() !== 'manual'"
-          (click)="$event.stopPropagation()"
-        >
-          <h3 class="text-lg font-semibold text-[var(--color-on-surface)]">
-            {{ t('admin.dictation.createLesson') }}
-          </h3>
-          <p class="mt-2 text-xs leading-5 text-[var(--color-on-surface-muted)]">
+    } @else {
+      <div class="overflow-x-auto">
+        <table class="w-full min-w-[820px] text-left text-sm">
+          <caption class="sr-only">
             {{
-              t(
-                sourceMode() === 'audio'
-                  ? 'dictationAudio.fileHint'
-                  : sourceMode() === 'manual'
-                    ? 'dictationAudio.manualHint'
-                    : 'admin.dictation.processingHint'
-              )
+              t('admin.dictation.title')
             }}
-          </p>
-          <div class="mt-4 space-y-4">
-            <div
-              class="flex flex-wrap gap-1 rounded-xl bg-[var(--color-surface-muted)] p-1"
-              role="group"
-              [attr.aria-label]="t('dictationAudio.source')"
-            >
-              <button
-                type="button"
-                class="media-source-option"
-                [attr.aria-pressed]="sourceMode() === 'youtube'"
-                [disabled]="submitting()"
-                (click)="setSourceMode('youtube')"
+          </caption>
+          <thead class="bg-[var(--color-surface)] text-[var(--color-on-surface-muted)]">
+            <tr>
+              <th scope="col" class="px-4 py-3">{{ t('admin.dictation.colThumbnail') }}</th>
+              <th scope="col" class="px-4 py-3">{{ t('admin.dictation.colTitle') }}</th>
+              <th scope="col" class="px-4 py-3">{{ t('admin.dictation.colLevel') }}</th>
+              <th scope="col" class="px-4 py-3">{{ t('admin.dictation.colSentences') }}</th>
+              <th scope="col" class="px-4 py-3">{{ t('admin.dictation.colStatus') }}</th>
+              <th scope="col" class="px-4 py-3 text-right">{{ t('admin.common.actions') }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (item of page()!.items; track item.id) {
+              <tr class="border-t border-[var(--hairline)] align-middle">
+                <td class="px-4 py-4">
+                  @if (item.thumbnailUrl) {
+                    <img
+                      [src]="getFullAssetUrl(item.thumbnailUrl)"
+                      alt=""
+                      class="h-10 w-16 rounded-lg border border-[var(--hairline)] object-cover"
+                    />
+                  } @else {
+                    <div
+                      class="flex h-10 w-16 items-center justify-center rounded-lg border border-[var(--hairline)] bg-[var(--color-surface)] text-[var(--color-on-surface-muted)]"
+                      aria-hidden="true"
+                    >
+                      <app-stroke-icon name="image" iconClass="h-4 w-4" />
+                    </div>
+                  }
+                </td>
+                <td class="max-w-sm px-4 py-4">
+                  <p
+                    class="break-words font-semibold text-[var(--color-on-surface)]"
+                    [title]="item.title"
+                  >
+                    {{ item.title }}
+                  </p>
+                  <p class="mt-1 text-xs tabular-nums text-[var(--color-on-surface-muted)]">#{{ item.id }}</p>
+                  @if (item.youtubeUrl) {
+                    <a
+                      [href]="item.youtubeUrl"
+                      target="_blank"
+                      rel="noopener"
+                      [title]="item.youtubeUrl"
+                      class="mt-0.5 inline-flex max-w-full items-center gap-1 truncate text-xs text-[var(--color-brand-600)] hover:underline"
+                    >
+                      <span class="truncate">{{ t('admin.dictation.openSourceVideo') }}</span>
+                    </a>
+                  } @else {
+                    <span class="text-xs text-[var(--color-on-surface-muted)]">{{
+                      t('dictationAudio.upload')
+                    }}</span>
+                  }
+                </td>
+                <td class="px-4 py-4 text-[var(--color-on-surface-muted)]">
+                  {{ item.level || '—' }}
+                </td>
+                <td class="px-4 py-4 tabular-nums text-[var(--color-on-surface-muted)]">
+                  {{ item.sentenceCount }}
+                </td>
+                <td class="px-4 py-4">
+                  <span
+                    class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold"
+                    [class]="statusBadgeClass(item.status)"
+                  >
+                    @if (item.status === 'PROCESSING') {
+                      <span
+                        class="h-3 w-3 shrink-0 animate-spin rounded-full border-2 border-current border-t-transparent"
+                        aria-hidden="true"
+                      ></span>
+                    }
+                    {{ formatStatus(item.status) }}
+                  </span>
+                </td>
+                <td class="px-4 py-4 text-right">
+                  <div class="flex flex-nowrap items-center justify-end gap-2">
+                    <button
+                      type="button"
+                      (click)="openDetail(item)"
+                      [disabled]="importing() || editorBusy()"
+                      class="btn-table"
+                    >
+                      {{
+                        t(
+                          item.status === 'DRAFT' || item.status === 'FAILED'
+                            ? 'adminTopics.edit'
+                            : 'admin.dictation.viewDetail'
+                        )
+                      }}
+                    </button>
+                    @if (item.status !== 'PROCESSING') {
+                      <app-admin-shared-practice module="dictation" [id]="item.id" [revision]="item.updatedAt"
+                        [shareAllowed]="item.status === 'DRAFT' || item.status === 'PUBLISHED'"
+                        [blocked]="loading() || importing() || editorBusy() || showEditor()"
+                        [actions]="rowActions(item)" (busyChange)="sharedContentBusy.set($event)" />
+                    }
+                  </div>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      <div class="px-4 pb-4 pt-3">
+        <app-admin-pagination
+          [currentPage]="currentPage()"
+          [totalPages]="page()!.totalPages"
+          [totalElements]="page()!.totalElements"
+          [pageSize]="pageSize()"
+          [showPageSize]="true"
+          [busy]="loading()"
+          (pageChange)="onPageChange($event)"
+          (pageSizeChange)="onPageSizeChange($event)"
+        />
+      </div>
+    }
+  </div>
+
+  <!-- Unified Editor Dialog (Create Manual + View/Edit Existing) -->
+  <p-dialog
+    styleClass="tn-form-dialog"
+    [visible]="showEditor()"
+    (visibleChange)="!$event && closeEditor()"
+    (onHide)="restoreFocus()"
+    [modal]="true"
+    [blockScroll]="true"
+    [closeOnEscape]="false"
+    [closeAriaLabel]="t('common.close')"
+    [closable]="false"
+    [draggable]="false"
+    [resizable]="false"
+    [header]="t(isCreating() ? 'admin.dictation.createLesson' : 'admin.dictation.editorTitle')"
+    [style]="{ width: '64rem', maxWidth: 'calc(100vw - 2rem)' }"
+  >
+    <ng-template #header let-ariaLabelledBy="ariaLabelledBy">
+      <div class="flex w-full min-w-0 items-center justify-between gap-4">
+        <span [id]="ariaLabelledBy" class="p-dialog-title">{{ t(isCreating() ? 'admin.dictation.createLesson' : 'admin.dictation.editorTitle') }}</span>
+        <button pButton type="button" severity="secondary" [text]="true" [rounded]="true"
+          class="h-8 w-8 shrink-0 p-0" [attr.aria-label]="t('common.close')"
+          [disabled]="editorBusy() || importing() || discardDialogOpen()" (click)="closeEditor()">
+          <app-stroke-icon name="x" iconClass="h-4 w-4" />
+        </button>
+      </div>
+    </ng-template>
+    @if (editorLoading()) {
+      <p role="status" class="py-6 text-sm text-[var(--color-on-surface-muted)]">
+        {{ t('adminTopics.loading') }}
+      </p>
+    } @else {
+      <form (ngSubmit)="saveEditor()" class="tn-dialog-form">
+        <div class="tn-form-body space-y-6">
+          @if (detailItem(); as detail) {
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <span
+                class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold"
+                [class]="statusBadgeClass(detail.status)"
               >
-                {{ t('dictationAudio.youtube') }}
-              </button>
-              <button
-                type="button"
-                class="media-source-option"
-                [attr.aria-pressed]="sourceMode() === 'audio'"
-                [disabled]="submitting()"
-                (click)="setSourceMode('audio')"
-              >
-                {{ t('dictationAudio.upload') }}
-              </button>
-              <button
-                type="button"
-                class="media-source-option"
-                [attr.aria-pressed]="sourceMode() === 'manual'"
-                [disabled]="submitting()"
-                (click)="setSourceMode('manual')"
-              >
-                {{ t('dictationAudio.manual') }}
-              </button>
+                @if (detail.status === 'PROCESSING') {
+                  <span
+                    class="h-3 w-3 shrink-0 animate-spin rounded-full border-2 border-current border-t-transparent"
+                    aria-hidden="true"
+                  ></span>
+                }
+                {{ formatStatus(detail.status) }}
+              </span>
+              @if (detail.status === 'DRAFT' || detail.status === 'PUBLISHED') {
+                <app-admin-shared-practice module="dictation" [id]="detail.id" [revision]="detail.updatedAt"
+                  [blocked]="editorBusy() || dirty()" (busyChange)="sharedContentBusy.set($event)" />
+              }
+            </div>
+            @if (dirty()) {
+              <p class="text-xs text-[var(--color-on-surface-muted)]">{{ t('adminSharedPractice.saveFirst') }}</p>
+            }
+
+            @if (detail.status === 'PROCESSING') {
+              <p class="banner-info">{{ t('admin.dictation.processingNote') }}</p>
+            } @else if (detail.status === 'FAILED') {
+              <p class="banner-error" role="alert">{{ t('admin.dictation.failedNote') }}</p>
+            } @else if (detail.status === 'PUBLISHED') {
+              <p class="banner-info">{{ t('admin.dictation.readOnlyHint') }}</p>
+            }
+
+            @if (detail.status !== 'PROCESSING') {
+              <app-admin-audio-quality
+                module="dictation"
+                [id]="detail.id"
+                [mediaUrl]="detail.audioUrl"
+                [contentRevision]="detail.updatedAt"
+                [editable]="detail.status === 'DRAFT'"
+                [sentences]="detail.sentences ?? []"
+                [draftSentences]="editSentences()"
+                [sentenceActionsBlocked]="editorBusy() || !!pendingAudioFile() || !qualitySentenceStructureMatches()"
+                [blocked]="editorBusy() || dirty()"
+                (editSentence)="editQualitySentence($event)"
+                (applySentenceTiming)="applyQualitySentence($event)"
+                (playbackStarted)="pauseQualityPlayback()"
+              />
+            }
+          } @else {
+            <p class="text-sm leading-6 text-[var(--color-on-surface-muted)]">
+              {{ t('dictationAudio.manualHint') }}
+            </p>
+          }
+
+          <fieldset [disabled]="editorBusy() || readOnly()" class="space-y-4">
+            <legend class="sr-only">
+              {{ t(isCreating() ? 'admin.dictation.createLesson' : 'admin.dictation.editorTitle') }}
+            </legend>
+
+            <label for="dictation-title" class="grid gap-2 text-sm font-medium">
+              <span>
+                {{ t('admin.dictation.titleLabel') }}
+                <span class="text-[var(--color-danger-600)]" aria-hidden="true">*</span>
+              </span>
+              <input
+                id="dictation-title"
+                name="title"
+                class="field-control w-full"
+                maxlength="255"
+                required
+                [placeholder]="t('inputHints.lessonTitle')"
+                [ngModel]="editTitle()"
+                (ngModelChange)="editTitle.set($event)"
+              />
+            </label>
+
+            <label for="dictation-description" class="grid gap-2 text-sm font-medium">
+              {{ t('adminTopics.descriptionLabel') }}
+              <textarea
+                id="dictation-description"
+                name="description"
+                class="field-control w-full"
+                rows="2"
+                maxlength="1000"
+                [placeholder]="t('formExamples.description')"
+                [ngModel]="editDescription()"
+                (ngModelChange)="editDescription.set($event)"
+              ></textarea>
+            </label>
+
+            <div class="grid gap-4 sm:grid-cols-2">
+              @if (isCreating()) {
+                <div class="grid gap-2 text-sm font-medium">
+                  <label for="dictation-topic">{{ t('admin.dictation.categoryLabel') }}</label>
+                  <ng-select
+                    labelForId="dictation-topic"
+                    appendTo="body"
+                    name="topic"
+                    [items]="categoryOptions()"
+                    bindLabel="name"
+                    bindValue="id"
+                    [ngModel]="editTopicId()"
+                    (ngModelChange)="editTopicId.set($event)"
+                    [placeholder]="t('admin.dictation.categoryNone')"
+                    [searchable]="true"
+                    [clearable]="true"
+                    [disabled]="editorBusy()"
+                  />
+                </div>
+              }
+              <div class="grid gap-2 text-sm font-medium">
+                <label for="dictation-level">{{ t('admin.dictation.levelLabel') }}</label>
+                <ng-select
+                  labelForId="dictation-level"
+                  appendTo="body"
+                  name="level"
+                  [items]="levelOptions"
+                  [ngModel]="editLevel()"
+                  (ngModelChange)="editLevel.set($event)"
+                  [placeholder]="t('admin.dictation.levelAuto')"
+                  [searchable]="false"
+                  [clearable]="true"
+                  [disabled]="editorBusy() || readOnly()"
+                />
+              </div>
+              @if (!isCreating()) {
+                <label for="dictation-youtube" class="grid gap-2 text-sm font-medium">
+                  {{ t('dictationAudio.manualYoutubeOptional') }}
+                  <input
+                    id="dictation-youtube"
+                    name="youtube"
+                    type="url"
+                    maxlength="500"
+                    placeholder="https://youtube.com/watch?v=..."
+                    class="field-control w-full"
+                    [ngModel]="editYoutubeUrl()"
+                    (ngModelChange)="editYoutubeUrl.set($event)"
+                  />
+                </label>
+              }
             </div>
 
-            @if (sourceMode() === 'audio') {
-              <label class="grid gap-2 text-sm font-medium text-[var(--color-on-surface)]">
-                {{ t('dictationAudio.upload') }} *
+            @if (isCreating()) {
+              <label for="dictation-youtube-create" class="grid gap-2 text-sm font-medium">
+                {{ t('dictationAudio.manualYoutubeOptional') }}
                 <input
-                  #audioInput
-                  type="file"
-                  class="sr-only"
-                  tabindex="-1"
-                  accept="audio/mpeg,audio/mp3,audio/wav,audio/x-wav,audio/ogg,audio/mp4,audio/x-m4a,audio/m4a,audio/webm,.mp3,.wav,.ogg,.m4a,.webm"
-                  [disabled]="submitting()"
-                  (change)="selectAudio($event)"
-                />
-                <button
-                  type="button"
-                  class="min-h-10 rounded-xl border border-dashed border-[var(--color-outline)] bg-[var(--color-surface)] px-4 py-3 text-sm font-medium text-[var(--color-brand-700)] hover:bg-[var(--color-brand-50)]"
-                  [disabled]="submitting()"
-                  (click)="audioInput.click()"
-                >
-                  {{ t('mediaInput.chooseFile') }}
-                </button>
-              </label>
-              @if (audioFile(); as file) {
-                <p class="break-all text-xs text-[var(--color-on-surface-muted)]">{{ file.name }}</p>
-              }
-            } @else if (sourceMode() === 'youtube') {
-              <label class="block text-sm font-medium text-[var(--color-on-surface)]">
-                {{ t('admin.dictation.youtubeLabel') }}
-                <span class="text-[var(--color-danger-600)]" aria-hidden="true">*</span>
-                <input
-                  class="field-control mt-1 block w-full rounded-xl px-3 py-3 text-sm"
+                  id="dictation-youtube-create"
+                  name="youtubeCreate"
                   type="url"
-                  required
+                  maxlength="500"
                   placeholder="https://youtube.com/watch?v=..."
-                  [ngModel]="formYoutubeUrl()"
-                  (ngModelChange)="formYoutubeUrl.set($event)"
+                  class="field-control w-full"
+                  [ngModel]="editYoutubeUrl()"
+                  (ngModelChange)="editYoutubeUrl.set($event)"
                 />
               </label>
             }
 
-            <label class="block text-sm font-medium text-[var(--color-on-surface)]">
-              {{
-                t(
-                  sourceMode() === 'youtube'
-                    ? 'admin.dictation.titleOptional'
-                    : 'dictationAudio.title'
-                )
-              }}
-              <input
-                class="field-control mt-1 block w-full rounded-xl px-3 py-3 text-sm"
-                maxlength="255"
-                [disabled]="submitting()"
-                [required]="sourceMode() !== 'youtube'"
-                [placeholder]="
-                  t(sourceMode() === 'youtube' ? 'inputHints.youtubeTitle' : 'inputHints.lessonTitle')
-                "
-                [ngModel]="formTitle()"
-                (ngModelChange)="formTitle.set($event)"
-              />
-            </label>
+            @if (detailItem(); as detail) {
+              <div class="space-y-4">
+                <app-admin-topic-assignment module="dictation" [id]="detail.id" />
+                <app-admin-classification
+                  module="dictation"
+                  [id]="detail.id"
+                  [blocked]="editorBusy()"
+                />
+              </div>
+            }
 
-            @if (sourceMode() === 'manual') {
-              <label class="block text-sm font-medium text-[var(--color-on-surface)]">
-                {{ t('adminTopics.descriptionLabel') }}
-                <textarea
-                  class="field-control mt-1 block w-full rounded-xl px-3 py-2.5 text-sm"
-                  rows="2"
-                  maxlength="1000"
-                  [disabled]="submitting()"
-                  [placeholder]="t('formExamples.description')"
-                  [ngModel]="formDescription()"
-                  (ngModelChange)="formDescription.set($event)"
-                ></textarea>
-              </label>
-
-              <div class="grid items-start gap-4 sm:grid-cols-2">
-                <div class="grid gap-2 text-sm font-medium text-[var(--color-on-surface)]">
-                  <span>{{ t('dictationAudio.manualAudioOptional') }}</span>
-                  <input
-                    #manualAudioInput
-                    type="file"
-                    class="sr-only"
-                    tabindex="-1"
-                    accept="audio/mpeg,audio/mp3,audio/wav,audio/x-wav,audio/ogg,audio/mp4,audio/x-m4a,audio/m4a,audio/webm,.mp3,.wav,.ogg,.m4a,.webm"
-                    [disabled]="submitting()"
-                    (change)="selectAudio($event)"
-                  />
-                  <div class="flex items-center gap-2">
+            <!-- Lesson Audio Block -->
+            <div
+              class="space-y-3 rounded-xl border border-[var(--hairline)] bg-[var(--color-surface)] p-4"
+            >
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <span class="text-sm font-medium text-[var(--color-on-surface)]">
+                  {{ t('admin.dictation.lessonAudio') }}
+                </span>
+                @if (!readOnly()) {
+                  <div class="flex flex-wrap items-center gap-2">
+                    <input
+                      #editorAudioInput
+                      type="file"
+                      class="sr-only"
+                      tabindex="-1"
+                      accept="audio/mpeg,audio/mp3,audio/wav,audio/x-wav,audio/ogg,audio/mp4,audio/x-m4a,audio/m4a,audio/webm,.mp3,.wav,.ogg,.m4a,.webm"
+                      [disabled]="editorBusy()"
+                      (change)="onEditorAudioSelected($event)"
+                    />
                     <button
                       type="button"
-                      class="min-h-10 flex-1 rounded-xl border border-dashed border-[var(--color-outline)] bg-[var(--color-surface)] px-3 py-2 text-xs font-medium text-[var(--color-brand-700)] hover:bg-[var(--color-brand-50)]"
-                      [disabled]="submitting()"
-                      (click)="manualAudioInput.click()"
+                      class="btn-table"
+                      [disabled]="editorBusy()"
+                      (click)="editorAudioInput.click()"
                     >
-                      {{ t('mediaInput.chooseFile') }}
+                      {{
+                        t(
+                          uploadingAudio()
+                            ? 'admin.dictation.uploadingAudio'
+                            : activeAudioSrc()
+                              ? 'admin.dictation.replaceLessonAudio'
+                              : 'admin.dictation.uploadLessonAudio'
+                        )
+                      }}
                     </button>
-                    @if (audioFile()) {
+                    @if (isCreating() && pendingAudioFile()) {
                       <button
                         type="button"
                         class="btn-table"
-                        [disabled]="submitting()"
-                        (click)="clearAudioFile()"
+                        [disabled]="editorBusy()"
+                        (click)="clearPendingAudio()"
                       >
                         {{ t('admin.common.cancel') }}
                       </button>
                     }
                   </div>
-                  @if (audioFile(); as file) {
-                    <p class="truncate text-xs text-[var(--color-on-surface-muted)]">{{ file.name }}</p>
-                  }
-                </div>
-
-                <label class="block text-sm font-medium text-[var(--color-on-surface)]">
-                  {{ t('dictationAudio.manualYoutubeOptional') }}
-                  <input
-                    class="field-control mt-1 block w-full rounded-xl px-3 py-2.5 text-sm"
-                    type="url"
-                    maxlength="500"
-                    [disabled]="submitting()"
-                    placeholder="https://youtube.com/watch?v=..."
-                    [ngModel]="formYoutubeUrl()"
-                    (ngModelChange)="formYoutubeUrl.set($event)"
-                  />
-                </label>
+                }
               </div>
-            }
-
-            <div class="grid items-end gap-4 sm:grid-cols-2">
-              <div class="flex flex-col text-sm font-medium text-[var(--color-on-surface)]">
-                <span>{{ t('admin.dictation.levelLabel') }}</span>
-                <ng-select
-                  class="mt-1.5"
-                  appendTo="body"
-                  [items]="levelOptions"
-                  [ariaLabel]="t('admin.dictation.levelLabel')"
-                  [ngModel]="formLevel()"
-                  (ngModelChange)="formLevel.set($event)"
-                  [placeholder]="t('admin.dictation.levelAuto')"
-                  [clearable]="true"
-                  [searchable]="false"
-                ></ng-select>
-              </div>
-
-              <div class="flex flex-col text-sm font-medium text-[var(--color-on-surface)]">
-                <span>{{ t('admin.dictation.categoryLabel') }}</span>
-                <ng-select
-                  class="mt-1.5"
-                  appendTo="body"
-                  [items]="categoryOptions()"
-                  [ariaLabel]="t('adminModules.dictation.categories')"
-                  [disabled]="submitting()"
-                  bindLabel="name"
-                  bindValue="id"
-                  [ngModel]="formCategoryId()"
-                  (ngModelChange)="formCategoryId.set($event)"
-                  [placeholder]="t('admin.dictation.categoryNone')"
-                  [clearable]="true"
-                  [searchable]="false"
-                ></ng-select>
-              </div>
-            </div>
-
-            @if (sourceMode() === 'manual') {
-              <div class="space-y-3 border-t border-[var(--hairline)] pt-4">
-                <div class="flex items-center justify-between gap-3">
-                  <h4 class="text-sm font-semibold text-[var(--color-on-surface)]">
-                    {{ t('admin.dictation.sentencesHeading') }}
-                    <span class="ml-1 tabular-nums text-[var(--color-on-surface-muted)]"
-                      >({{ manualSentences().length }})</span
-                    >
-                  </h4>
-                  <button
-                    type="button"
-                    class="inline-flex min-h-9 items-center gap-1.5 rounded-xl border border-[var(--color-outline)] bg-[var(--color-surface-bright)] px-3 py-1.5 text-xs font-semibold text-[var(--color-on-surface)] hover:bg-[var(--color-surface-muted)]"
-                    [disabled]="submitting()"
-                    (click)="addManualSentence()"
-                  >
-                    <app-stroke-icon name="plus" iconClass="h-3.5 w-3.5" />
-                    {{ t('admin.dictation.addSentence') }}
-                  </button>
-                </div>
-
-                <div class="space-y-3">
-                  @for (row of manualSentences(); track $index) {
-                    <div class="rounded-xl border border-[var(--hairline)] bg-[var(--color-surface)] p-3">
-                      <div class="mb-2 flex items-center justify-between gap-2">
-                        <span class="text-xs font-semibold tabular-nums text-[var(--color-brand-600)]">
-                          #{{ $index + 1 }}
-                        </span>
-                        <button
-                          type="button"
-                          class="btn-table btn-table-danger"
-                          [disabled]="submitting()"
-                          (click)="removeManualSentence($index)"
-                        >
-                          {{ t('admin.dictation.removeSentence') }}
-                        </button>
-                      </div>
-                      <div class="grid gap-2 sm:grid-cols-2">
-                        <label class="block text-xs font-medium text-[var(--color-on-surface-muted)]">
-                          {{ t('admin.dictation.sentenceStart') }}
-                          <input
-                            type="number"
-                            step="0.01"
-                            min="0"
-                            class="field-control mt-1 block w-full rounded-lg px-2.5 py-2 text-sm tabular-nums"
-                            [disabled]="submitting()"
-                            [ngModel]="row.startTime"
-                            (ngModelChange)="updateManualSentence($index, { startTime: +$event })"
-                          />
-                        </label>
-                        <label class="block text-xs font-medium text-[var(--color-on-surface-muted)]">
-                          {{ t('admin.dictation.sentenceEnd') }}
-                          <input
-                            type="number"
-                            step="0.01"
-                            min="0"
-                            class="field-control mt-1 block w-full rounded-lg px-2.5 py-2 text-sm tabular-nums"
-                            [disabled]="submitting()"
-                            [ngModel]="row.endTime"
-                            (ngModelChange)="updateManualSentence($index, { endTime: +$event })"
-                          />
-                        </label>
-                      </div>
-                      <label class="mt-2 block text-xs font-medium text-[var(--color-on-surface-muted)]">
-                        {{ t('admin.dictation.sentenceTranscript') }}
-                        <textarea
-                          rows="2"
-                          maxlength="2000"
-                          class="field-control mt-1 block w-full rounded-lg px-2.5 py-2 text-sm"
-                          [disabled]="submitting()"
-                          [placeholder]="t('admin.dictation.sentenceTranscriptPlaceholder')"
-                          [ngModel]="row.transcript"
-                          (ngModelChange)="updateManualSentence($index, { transcript: $event })"
-                        ></textarea>
-                      </label>
-                    </div>
-                  }
-                </div>
-              </div>
-            }
-          </div>
-          <div class="mt-6 flex justify-end gap-3">
-            <button
-              type="button"
-              (click)="!submitting() && showForm.set(false)"
-              [disabled]="submitting()"
-              class="min-h-10 rounded-xl border border-[var(--color-outline)] bg-[var(--color-surface-bright)] px-5 py-2 text-sm font-medium text-[var(--color-on-surface)] hover:bg-[var(--color-surface-muted)]"
-            >
-              {{ t('admin.common.cancel') }}
-            </button>
-            <button
-              type="button"
-              (click)="submitCreateAuto()"
-              [disabled]="!canSubmitCreate()"
-              class="inline-flex min-h-10 items-center gap-2 rounded-xl bg-[var(--color-brand-500)] px-5 py-2 text-sm font-semibold text-[var(--color-surface-bright)] hover:bg-[var(--color-brand-600)] disabled:opacity-50"
-            >
-              @if (submitting()) {
-                <span
-                  class="h-4 w-4 shrink-0 animate-spin rounded-full border-2 border-current border-t-transparent"
-                  aria-hidden="true"
-                ></span>
-                <span>{{ t('admin.dictation.creating') }}</span>
-              } @else {
-                <span>{{ t('admin.common.save') }}</span>
+              @if (pendingAudioFile(); as audioFile) {
+                <p class="break-all text-xs text-[var(--color-on-surface-muted)]">
+                  {{ audioFile.name }}
+                </p>
               }
-            </button>
-          </div>
-        </div>
-      </div>
-    }
-
-    @if (detailItem(); as detail) {
-      <div
-        class="fixed inset-0 z-50 flex items-center justify-center bg-[var(--color-scrim)] p-4"
-        (click)="!savingEdit() && closeDetail()"
-      >
-        <div
-          class="admin-surface-card max-h-[90vh] w-full max-w-3xl overflow-y-auto p-6"
-          (click)="$event.stopPropagation()"
-        >
-          <div class="flex items-start justify-between gap-4">
-            <div class="min-w-0">
-              <h3 class="text-lg font-semibold text-[var(--color-on-surface)]">
-                {{ detail.title }}
-              </h3>
-              <span
-                class="mt-1 inline-block rounded-full px-2.5 py-1 text-xs font-semibold"
-                [class]="statusBadgeClass(detail.status)"
-                >{{ formatStatus(detail.status) }}</span
-              >
-            </div>
-            <div class="flex shrink-0 items-center gap-2">
-              @if (detail.status !== 'PROCESSING' && !editMode()) {
-                <button
-                  type="button"
-                  (click)="startEdit()"
-                  class="inline-flex min-h-9 items-center gap-1.5 rounded-xl border border-[var(--color-outline)] bg-[var(--color-surface-bright)] px-3.5 py-1.5 text-xs font-semibold text-[var(--color-on-surface)] hover:bg-[var(--color-surface-muted)]"
-                >
-                  <app-stroke-icon name="pen" iconClass="h-3.5 w-3.5" />
-                  {{ t('admin.dictation.editSentences') }}
-                </button>
+              @if (activeAudioSrc()) {
+                <audio
+                  #lessonAudioEl
+                  (play)="audioQuality?.stop()"
+                  controls
+                  preload="metadata"
+                  [src]="activeAudioSrc()"
+                  class="w-full"
+                  [attr.aria-label]="t('admin.dictation.lessonAudio')"
+                ></audio>
               }
-              <button
-                type="button"
-                [attr.aria-label]="t('common.close')"
-                (click)="!savingEdit() && closeDetail()"
-                class="shrink-0 rounded-lg p-2 text-[var(--color-on-surface-muted)] hover:bg-[var(--color-surface)]"
-              >
-                <app-stroke-icon name="x" iconClass="h-4 w-4" />
-              </button>
-            </div>
-          </div>
-
-          @if (detail.status === 'PROCESSING') {
-            <p
-              class="mt-4 flex items-center gap-2 rounded-xl bg-[var(--color-info-50)] px-4 py-3 text-sm text-[var(--color-info-700)]"
-            >
-              <span
-                class="h-4 w-4 shrink-0 animate-spin rounded-full border-2 border-current border-t-transparent"
-                aria-hidden="true"
-              ></span>
-              {{ t('admin.dictation.processingNote') }}
-            </p>
-          } @else if (detail.status === 'FAILED') {
-            <p
-              class="mt-4 rounded-xl bg-[var(--color-danger-50)] px-4 py-3 text-sm text-[var(--color-danger-600)]"
-            >
-              {{ t('admin.dictation.failedNote') }}
-            </p>
-          }
-
-          <div class="mt-4 rounded-xl border border-[var(--hairline)] bg-[var(--color-surface)] p-4">
-            <div class="flex flex-wrap items-center justify-between gap-2">
-              <span class="text-xs font-semibold text-[var(--color-on-surface)]">
-                {{ t('admin.dictation.lessonAudio') }}
-              </span>
-              @if (detail.status !== 'PROCESSING') {
-                <div>
-                  <input
-                    #detailLessonAudioInput
-                    type="file"
-                    class="sr-only"
-                    tabindex="-1"
-                    accept="audio/mpeg,audio/mp3,audio/wav,audio/x-wav,audio/ogg,audio/mp4,audio/x-m4a,audio/m4a,audio/webm,.mp3,.wav,.ogg,.m4a,.webm"
-                    [disabled]="uploadingAudio()"
-                    (change)="uploadDetailLessonAudio($event)"
-                  />
-                  <button
-                    type="button"
-                    class="inline-flex min-h-8 items-center gap-1.5 rounded-lg border border-[var(--color-outline)] bg-[var(--color-surface-bright)] px-3 py-1 text-xs font-semibold text-[var(--color-on-surface)] hover:bg-[var(--color-surface-muted)] disabled:opacity-50"
-                    [disabled]="uploadingAudio()"
-                    (click)="detailLessonAudioInput.click()"
-                  >
-                    <app-stroke-icon name="upload" iconClass="h-3.5 w-3.5" />
-                    {{
-                      t(
-                        uploadingAudio()
-                          ? 'admin.dictation.uploadingAudio'
-                          : detail.audioUrl
-                            ? 'admin.dictation.replaceLessonAudio'
-                            : 'admin.dictation.uploadLessonAudio'
-                      )
-                    }}
-                  </button>
-                </div>
-              }
-            </div>
-            @if (detail.audioUrl) {
-              <audio
-                #lessonAudioEl
-                controls
-                preload="metadata"
-                [src]="getFullAssetUrl(detail.audioUrl)"
-                class="mt-3 w-full"
-              ></audio>
-            }
-          </div>
-
-          <div class="mt-5 space-y-4">
-            <app-admin-topic-assignment module="dictation" [id]="detail.id" />
-            <app-admin-classification module="dictation" [id]="detail.id" [blocked]="submitting()" />
-          </div>
-
-          @if (editMode()) {
-            <div class="mt-5 space-y-4 border-t border-[var(--hairline)] pt-5">
               <p class="text-xs leading-5 text-[var(--color-on-surface-muted)]">
-                {{ t('admin.dictation.editHint') }}
+                {{ t('admin.dictation.lessonAudioHint') }}
               </p>
-              <div class="grid items-end gap-3 sm:grid-cols-2">
-                <label class="block text-sm font-medium text-[var(--color-on-surface)]">
-                  {{ t('admin.dictation.titleLabel') }} *
-                  <input
-                    class="field-control mt-1 block w-full rounded-xl px-3 py-2.5 text-sm"
-                    maxlength="255"
-                    [disabled]="savingEdit()"
-                    [ngModel]="editTitle()"
-                    (ngModelChange)="editTitle.set($event)"
+            </div>
+
+            <!-- Thumbnail Block -->
+            <div
+              class="space-y-3 rounded-xl border border-[var(--hairline)] bg-[var(--color-surface)] p-4"
+            >
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <span class="text-sm font-medium text-[var(--color-on-surface)]">
+                  {{ t('admin.dictation.thumbnailLabel') }}
+                </span>
+                @if (!readOnly()) {
+                  <div class="flex flex-wrap items-center gap-2">
+                    <input
+                      #editorThumbnailInput
+                      type="file"
+                      class="sr-only"
+                      tabindex="-1"
+                      accept="image/png,image/jpeg,image/webp,.png,.jpg,.jpeg,.webp"
+                      [disabled]="editorBusy()"
+                      (change)="onEditorThumbnailSelected($event)"
+                    />
+                    <button
+                      type="button"
+                      class="btn-table"
+                      [disabled]="editorBusy()"
+                      (click)="editorThumbnailInput.click()"
+                    >
+                      {{
+                        t(
+                          uploadingThumbnail()
+                            ? 'admin.dictation.uploadingThumbnail'
+                            : activeThumbnailSrc()
+                              ? 'admin.dictation.replaceThumbnail'
+                              : 'admin.dictation.uploadThumbnail'
+                        )
+                      }}
+                    </button>
+                    @if (activeThumbnailSrc()) {
+                      <button
+                        type="button"
+                        class="btn-table"
+                        [disabled]="editorBusy()"
+                        (click)="clearThumbnail()"
+                      >
+                        {{ t('admin.dictation.clearThumbnail') }}
+                      </button>
+                    }
+                  </div>
+                }
+              </div>
+              <div class="flex flex-col gap-3 sm:flex-row sm:items-center">
+                @if (activeThumbnailSrc() && !thumbnailBroken()) {
+                  <img
+                    [src]="activeThumbnailSrc()"
+                    alt=""
+                    (error)="thumbnailBroken.set(true)"
+                    class="h-20 w-36 shrink-0 rounded-lg border border-[var(--hairline)] object-cover"
                   />
-                </label>
-                <div class="block text-sm font-medium text-[var(--color-on-surface)]">
-                  {{ t('admin.dictation.levelLabel') }}
-                  <ng-select
-                    class="mt-1"
-                    appendTo="body"
-                    [items]="levelOptions"
-                    [ariaLabel]="t('admin.dictation.levelLabel')"
-                    [disabled]="savingEdit()"
-                    [ngModel]="editLevel()"
-                    (ngModelChange)="editLevel.set($event)"
-                    [placeholder]="t('admin.dictation.levelAuto')"
-                    [clearable]="true"
-                    [searchable]="false"
-                  ></ng-select>
+                } @else {
+                  <div
+                    class="flex h-20 w-36 shrink-0 items-center justify-center rounded-lg border border-dashed border-[var(--color-outline)] bg-[var(--color-surface-bright)] text-[var(--color-on-surface-muted)]"
+                    aria-hidden="true"
+                  >
+                    <app-stroke-icon name="image" iconClass="h-5 w-5" />
+                  </div>
+                }
+                <div class="min-w-0 flex-1 space-y-1">
+                  @if (pendingThumbnailFile(); as thumbFile) {
+                    <p class="truncate text-xs font-medium text-[var(--color-on-surface)]">
+                      {{ thumbFile.name }}
+                    </p>
+                  }
+                  <p class="text-xs leading-5 text-[var(--color-on-surface-muted)]">
+                    {{ t('admin.dictation.thumbnailHint') }}
+                  </p>
                 </div>
               </div>
-              <div class="grid gap-3 sm:grid-cols-2">
-                <label class="block text-sm font-medium text-[var(--color-on-surface)]">
-                  {{ t('dictationAudio.manualYoutubeOptional') }}
-                  <input
-                    class="field-control mt-1 block w-full rounded-xl px-3 py-2.5 text-sm"
-                    type="url"
-                    maxlength="500"
-                    [disabled]="savingEdit()"
-                    placeholder="https://youtube.com/watch?v=..."
-                    [ngModel]="editYoutubeUrl()"
-                    (ngModelChange)="editYoutubeUrl.set($event)"
-                  />
-                </label>
-                <label class="block text-sm font-medium text-[var(--color-on-surface)]">
-                  {{ t('adminTopics.descriptionLabel') }}
-                  <input
-                    class="field-control mt-1 block w-full rounded-xl px-3 py-2.5 text-sm"
-                    maxlength="1000"
-                    [disabled]="savingEdit()"
-                    [ngModel]="editDescription()"
-                    (ngModelChange)="editDescription.set($event)"
-                  />
-                </label>
-              </div>
+            </div>
 
-              <div class="flex items-center justify-between gap-3 pt-2">
-                <h4 class="text-sm font-semibold text-[var(--color-on-surface)]">
-                  {{ t('admin.dictation.sentencesHeading') }}
-                  <span class="ml-1 tabular-nums text-[var(--color-on-surface-muted)]"
-                    >({{ editSentences().length }})</span
-                  >
-                </h4>
+            <!-- Sentences Section -->
+            <div class="flex items-center justify-between gap-3 pt-2">
+              <h2 class="text-lg font-semibold text-[var(--color-on-surface)]">
+                {{ t('admin.dictation.sentencesHeading') }}
+                <span
+                  class="ml-1 tabular-nums text-sm font-medium text-[var(--color-on-surface-muted)]"
+                >
+                  ({{ editSentences().length }})
+                </span>
+              </h2>
+              @if (!readOnly()) {
                 <button
+                  pButton
                   type="button"
-                  class="inline-flex min-h-9 items-center gap-1.5 rounded-xl border border-[var(--color-outline)] bg-[var(--color-surface-bright)] px-3 py-1.5 text-xs font-semibold text-[var(--color-on-surface)] hover:bg-[var(--color-surface-muted)]"
-                  [disabled]="savingEdit()"
+                  [outlined]="true"
+                  size="small"
+                  [disabled]="editorBusy() || editSentences().length >= 500"
                   (click)="addEditSentence()"
                 >
-                  <app-stroke-icon name="plus" iconClass="h-3.5 w-3.5" />
                   {{ t('admin.dictation.addSentence') }}
                 </button>
-              </div>
+              }
+            </div>
 
-              <div class="space-y-3">
+            @if (!editSentences().length) {
+              <p class="text-sm text-[var(--color-on-surface-muted)]">
+                {{ t('admin.dictation.noSentences') }}
+              </p>
+            } @else {
+              <ol class="space-y-4">
                 @for (row of editSentences(); track $index) {
-                  <div class="rounded-xl border border-[var(--hairline)] bg-[var(--color-surface)] p-3.5">
-                    <div class="mb-2 flex flex-wrap items-center justify-between gap-2">
-                      <span class="text-xs font-semibold tabular-nums text-[var(--color-brand-600)]">
-                        #{{ $index + 1 }}
-                      </span>
-                      <div class="flex flex-wrap items-center gap-1.5">
-                        @if (detail.audioUrl || row.audioUrl) {
-                          <button
-                            type="button"
-                            class="btn-table"
-                            [disabled]="savingEdit()"
-                            (click)="previewSentence(row)"
-                          >
-                            {{ t('admin.dictation.previewSentence') }}
+                  <li class="space-y-3 rounded-xl border border-[var(--hairline)] p-4">
+                    <p class="text-xs text-[var(--color-on-surface-muted)]">
+                      {{ t(row.audioUrl && row.audioUrl !== detailItem()?.audioUrl ? 'audioQuality.sentenceSource' : 'audioQuality.lessonSource') }} · {{ t('audioQuality.exactHint') }}
+                    </p>
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                      <h3 class="text-sm font-semibold tabular-nums text-[var(--color-on-surface)]">
+                        {{ t('adminShadowing.sentenceLabel', { count: $index + 1 }) }}
+                      </h3>
+                      <div class="flex flex-wrap items-center gap-3">
+                        @if (audioQuality?.editingSentence() === $index + 1) {
+                          <button type="button" class="btn-table" (click)="audioQuality?.returnToSentence($index + 1)">
+                            {{ t('audioQuality.backToReview') }}
                           </button>
                         }
-                        @if (detail.audioUrl && !row.audioUrl) {
+                        @if (activeAudioSrc() || row.audioUrl) {
                           <button
                             type="button"
                             class="btn-table"
-                            [disabled]="savingEdit()"
+                            [disabled]="editorBusy()"
+                            (click)="previewSentence(row)"
+                          >
+                            {{ t('audioQuality.listenExact') }}
+                          </button>
+                        }
+                        @if (!readOnly() && activeAudioSrc() && !row.audioUrl) {
+                          <button
+                            type="button"
+                            class="btn-table"
+                            [disabled]="editorBusy()"
                             (click)="markSentenceStart($index)"
                           >
                             {{ t('admin.dictation.markStartNow') }}
@@ -780,187 +599,352 @@
                           <button
                             type="button"
                             class="btn-table"
-                            [disabled]="savingEdit()"
+                            [disabled]="editorBusy()"
                             (click)="markSentenceEnd($index)"
                           >
                             {{ t('admin.dictation.markEndNow') }}
                           </button>
                         }
-                        <input
-                          #rowAudioInput
-                          type="file"
-                          class="sr-only"
-                          tabindex="-1"
-                          accept="audio/mpeg,audio/mp3,audio/wav,audio/x-wav,audio/ogg,audio/mp4,audio/x-m4a,audio/m4a,audio/webm,.mp3,.wav,.ogg,.m4a,.webm"
-                          [disabled]="savingEdit() || uploadingSentenceIndex() !== null"
-                          (change)="uploadRowSentenceAudio($index, $event)"
-                        />
-                        <button
-                          type="button"
-                          class="btn-table"
-                          [disabled]="savingEdit() || uploadingSentenceIndex() !== null"
-                          (click)="rowAudioInput.click()"
-                        >
-                          {{
-                            t(
-                              uploadingSentenceIndex() === $index
-                                ? 'admin.dictation.uploadingAudio'
-                                : row.audioUrl
-                                  ? 'admin.dictation.replaceSentenceAudio'
-                                  : 'admin.dictation.uploadSentenceAudio'
-                            )
-                          }}
-                        </button>
-                        @if (row.audioUrl) {
+                        @if (!readOnly() && detailItem()) {
+                          <input
+                            #rowAudioInput
+                            type="file"
+                            class="sr-only"
+                            tabindex="-1"
+                            accept="audio/mpeg,audio/mp3,audio/wav,audio/x-wav,audio/ogg,audio/mp4,audio/x-m4a,audio/m4a,audio/webm,.mp3,.wav,.ogg,.m4a,.webm"
+                            [disabled]="editorBusy()"
+                            (change)="uploadRowSentenceAudio($index, $event)"
+                          />
                           <button
                             type="button"
                             class="btn-table"
-                            [disabled]="savingEdit()"
-                            (click)="updateEditSentence($index, { audioUrl: null })"
+                            [disabled]="editorBusy()"
+                            (click)="rowAudioInput.click()"
                           >
-                            {{ t('admin.dictation.clearSentenceAudio') }}
+                            {{
+                              t(
+                                uploadingSentenceIndex() === $index
+                                  ? 'admin.dictation.uploadingAudio'
+                                  : row.audioUrl
+                                    ? 'admin.dictation.replaceSentenceAudio'
+                                    : 'admin.dictation.uploadSentenceAudio'
+                              )
+                            }}
+                          </button>
+                          @if (row.audioUrl) {
+                            <button
+                              type="button"
+                              class="btn-table"
+                              [disabled]="editorBusy()"
+                              (click)="updateEditSentence($index, { audioUrl: null })"
+                            >
+                              {{ t('admin.dictation.clearSentenceAudio') }}
+                            </button>
+                          }
+                        }
+                        @if (!readOnly()) {
+                          <button
+                            type="button"
+                            class="btn-table"
+                            [disabled]="
+                              editorBusy() || (!isCreating() && editSentences().length <= 1)
+                            "
+                            (click)="removeEditSentence($index)"
+                            [attr.aria-label]="t('admin.dictation.removeSentence')"
+                          >
+                            <app-stroke-icon name="x" iconClass="h-4 w-4" />
                           </button>
                         }
-                        <button
-                          type="button"
-                          class="btn-table btn-table-danger"
-                          [disabled]="savingEdit() || editSentences().length <= 1"
-                          (click)="removeEditSentence($index)"
-                        >
-                          {{ t('admin.dictation.removeSentence') }}
-                        </button>
                       </div>
                     </div>
 
-                    <div class="grid gap-2 sm:grid-cols-2">
-                      <label class="block text-xs font-medium text-[var(--color-on-surface-muted)]">
+                    <div class="grid grid-cols-2 gap-4">
+                      <label [for]="'dictation-edit-start-' + $index" class="grid gap-2 text-sm">
                         {{ t('admin.dictation.sentenceStart') }}
                         <input
+                          [id]="'dictation-edit-start-' + $index"
+                          [name]="'dict-start-' + $index"
                           type="number"
                           step="0.01"
                           min="0"
-                          class="field-control mt-1 block w-full rounded-lg px-2.5 py-2 text-sm tabular-nums"
-                          [disabled]="savingEdit()"
+                          max="86400"
+                          class="field-control w-full min-w-0 tabular-nums"
                           [ngModel]="row.startTime"
                           (ngModelChange)="updateEditSentence($index, { startTime: +$event })"
                         />
                       </label>
-                      <label class="block text-xs font-medium text-[var(--color-on-surface-muted)]">
+                      <label [for]="'dictation-edit-end-' + $index" class="grid gap-2 text-sm">
                         {{ t('admin.dictation.sentenceEnd') }}
                         <input
+                          [id]="'dictation-edit-end-' + $index"
+                          [name]="'dict-end-' + $index"
                           type="number"
                           step="0.01"
                           min="0"
-                          class="field-control mt-1 block w-full rounded-lg px-2.5 py-2 text-sm tabular-nums"
-                          [disabled]="savingEdit()"
+                          max="86400"
+                          class="field-control w-full min-w-0 tabular-nums"
                           [ngModel]="row.endTime"
                           (ngModelChange)="updateEditSentence($index, { endTime: +$event })"
                         />
                       </label>
                     </div>
-                    <label class="mt-2 block text-xs font-medium text-[var(--color-on-surface-muted)]">
+
+                    <label [for]="'dictation-edit-text-' + $index" class="grid gap-2 text-sm">
                       {{ t('admin.dictation.sentenceTranscript') }}
                       <textarea
+                        [id]="'dictation-edit-text-' + $index"
+                        [name]="'dict-text-' + $index"
                         rows="2"
                         maxlength="2000"
-                        class="field-control mt-1 block w-full rounded-lg px-2.5 py-2 text-sm"
-                        [disabled]="savingEdit()"
+                        class="field-control w-full"
                         [placeholder]="t('admin.dictation.sentenceTranscriptPlaceholder')"
                         [ngModel]="row.transcript"
                         (ngModelChange)="updateEditSentence($index, { transcript: $event })"
                       ></textarea>
                     </label>
-                  </div>
-                }
-              </div>
 
-              <div class="flex justify-end gap-3 pt-2">
-                <button
-                  type="button"
-                  (click)="cancelEdit()"
-                  [disabled]="savingEdit()"
-                  class="min-h-10 rounded-xl border border-[var(--color-outline)] bg-[var(--color-surface-bright)] px-4 py-2 text-sm font-medium text-[var(--color-on-surface)] hover:bg-[var(--color-surface-muted)]"
-                >
-                  {{ t('admin.common.cancel') }}
-                </button>
-                <button
-                  type="button"
-                  (click)="saveEdit()"
-                  [disabled]="!canSaveEdit()"
-                  class="inline-flex min-h-10 items-center gap-2 rounded-xl bg-[var(--color-brand-500)] px-5 py-2 text-sm font-semibold text-[var(--color-surface-bright)] hover:bg-[var(--color-brand-600)] disabled:opacity-50"
-                >
-                  @if (savingEdit()) {
-                    <span
-                      class="h-4 w-4 shrink-0 animate-spin rounded-full border-2 border-current border-t-transparent"
-                      aria-hidden="true"
-                    ></span>
-                  }
-                  <span>{{ t('admin.dictation.saveChanges') }}</span>
-                </button>
-              </div>
-            </div>
-          } @else {
-            <div class="mt-5">
-              <h4 class="text-sm font-semibold text-[var(--color-on-surface)]">
-                {{ t('admin.dictation.detailTitle') }}
-              </h4>
-              @if (!detail.sentences?.length) {
-                <p class="mt-2 text-sm text-[var(--color-on-surface-muted)]">
-                  {{ t('admin.dictation.noSentences') }}
-                </p>
-              } @else {
-                <ol class="mt-3 space-y-2">
-                  @for (s of detail.sentences; track s.id) {
-                    <li
-                      class="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--hairline)] bg-[var(--color-surface-bright)] px-4 py-3 text-sm"
-                    >
-                      <div class="min-w-0 flex-1">
-                        <span class="mr-2 font-semibold tabular-nums text-[var(--color-brand-600)]"
-                          >{{ s.orderIndex + 1 }}.</span
-                        >
-                        <span class="text-[var(--color-on-surface)]">{{
-                          s.transcript || t('admin.common.notAvailable')
-                        }}</span>
-                        <span class="ml-2 text-xs tabular-nums text-[var(--color-on-surface-muted)]"
-                          >[{{ s.startTime }}s – {{ s.endTime }}s]</span
-                        >
-                      </div>
-                      @if (detail.audioUrl || s.audioUrl) {
-                        <button
-                          type="button"
-                          class="btn-table shrink-0"
-                          (click)="
-                            previewSentence({
-                              startTime: s.startTime,
-                              endTime: s.endTime,
-                              transcript: s.transcript || '',
-                              audioUrl: s.audioUrl,
-                            })
-                          "
-                        >
-                          {{ t('admin.dictation.previewSentence') }}
-                        </button>
-                      }
-                    </li>
-                  }
-                </ol>
-              }
-            </div>
+                    @if (row.transcript.trim() && !isValidSentence(row)) {
+                      <p class="text-xs text-[var(--color-danger-600)]">
+                        {{ t('admin.dictation.sentenceInvalid') }}
+                      </p>
+                    }
+                  </li>
+                }
+              </ol>
+            }
+          </fieldset>
+        </div>
+        <div class="tn-form-actions">
+          <button
+            pButton
+            type="button"
+            [outlined]="true"
+            [disabled]="editorBusy()"
+            (click)="closeEditor()"
+          >
+            {{ t('common.close') }}
+          </button>
+          @if (!readOnly()) {
+            <button pButton type="submit" [disabled]="!canSaveEditor()">
+              {{
+                t(
+                  savingEdit()
+                    ? 'admin.common.processing'
+                    : isCreating()
+                      ? 'admin.dictation.createManualBtn'
+                      : 'admin.dictation.saveChanges'
+                )
+              }}
+            </button>
           }
         </div>
-      </div>
+      </form>
     }
+  </p-dialog>
 
-    @if (deleteTarget(); as target) {
-      <app-admin-confirm-dialog
-        [title]="t('admin.dictation.deleteTitle')"
-        [message]="t('admin.dictation.deleteMessage')"
-        [warning]="t('admin.common.deletePermanentWarning')"
-        [confirmLabel]="t('admin.common.deletePermanently')"
-        [danger]="true"
-        (confirmed)="doDelete()"
-        (cancelled)="deleteTarget.set(null)"
-      />
-    }
-  </section>
-</ng-container>
+  <!-- Auto Import Dialog (YouTube / Audio) -->
+  <p-dialog
+    styleClass="tn-form-dialog"
+    [visible]="showImportDialog()"
+    (visibleChange)="!$event && closeImportDialog()"
+    (onHide)="restoreFocus()"
+    [modal]="true"
+    [blockScroll]="true"
+    [closeOnEscape]="false"
+    [closeAriaLabel]="t('common.close')"
+    [closable]="!importing()"
+    [draggable]="false"
+    [resizable]="false"
+    [header]="t('admin.dictation.importTitle')"
+    [style]="{ width: '34rem', maxWidth: 'calc(100vw - 2rem)' }"
+  >
+    <form (ngSubmit)="submitImport()" class="tn-dialog-form">
+      <div class="tn-form-body space-y-4">
+        <p class="text-xs leading-5 text-[var(--color-on-surface-muted)]">
+          {{
+            t(
+              importMode() === 'youtube'
+                ? 'admin.dictation.processingHint'
+                : 'dictationAudio.fileHint'
+            )
+          }}
+        </p>
+
+        <div
+          class="flex rounded-xl bg-[var(--color-surface-muted)] p-1"
+          role="group"
+          [attr.aria-label]="t('dictationAudio.source')"
+        >
+          <button
+            type="button"
+            class="media-source-option"
+            [attr.aria-pressed]="importMode() === 'youtube'"
+            [disabled]="importing()"
+            (click)="setImportMode('youtube')"
+          >
+            {{ t('dictationAudio.youtube') }}
+          </button>
+          <button
+            type="button"
+            class="media-source-option"
+            [attr.aria-pressed]="importMode() === 'audio'"
+            [disabled]="importing()"
+            (click)="setImportMode('audio')"
+          >
+            {{ t('dictationAudio.upload') }}
+          </button>
+        </div>
+
+        @if (importMode() === 'youtube') {
+          <label for="dictation-import-yt" class="grid gap-1.5 text-sm font-medium">
+            <span>
+              {{ t('admin.dictation.youtubeLabel') }}
+              <span class="text-[var(--color-danger-600)]" aria-hidden="true">*</span>
+            </span>
+            <input
+              id="dictation-import-yt"
+              name="importYoutubeUrl"
+              type="url"
+              maxlength="500"
+              required
+              placeholder="https://youtube.com/watch?v=..."
+              class="field-control w-full"
+              [disabled]="importing()"
+              [ngModel]="importYoutubeUrl()"
+              (ngModelChange)="importYoutubeUrl.set($event)"
+            />
+          </label>
+        } @else {
+          <div class="grid gap-1.5 text-sm font-medium">
+            <span>
+              {{ t('dictationAudio.upload') }}
+              <span class="text-[var(--color-danger-600)]" aria-hidden="true">*</span>
+            </span>
+            <input
+              #dictImportAudioInput
+              type="file"
+              class="sr-only"
+              tabindex="-1"
+              accept="audio/mpeg,audio/mp3,audio/wav,audio/x-wav,audio/ogg,audio/mp4,audio/x-m4a,audio/m4a,audio/webm,.mp3,.wav,.ogg,.m4a,.webm"
+              [disabled]="importing()"
+              (change)="selectImportAudio($event)"
+            />
+            <button
+              type="button"
+              class="min-h-10 rounded-xl border border-dashed border-[var(--color-outline)] bg-[var(--color-surface)] px-4 py-2.5 text-sm font-medium text-[var(--color-brand-700)] hover:bg-[var(--color-brand-50)]"
+              [disabled]="importing()"
+              (click)="dictImportAudioInput.click()"
+            >
+              {{ t('mediaInput.chooseFile') }}
+            </button>
+            @if (importAudioFile(); as file) {
+              <p class="break-all text-xs text-[var(--color-on-surface-muted)]">{{ file.name }}</p>
+            }
+          </div>
+        }
+
+        <label for="dictation-import-title" class="grid gap-1.5 text-sm font-medium">
+          <span>
+            {{
+              t(
+                importMode() === 'youtube'
+                  ? 'admin.dictation.titleOptional'
+                  : 'dictationAudio.title'
+              )
+            }}
+          </span>
+          <input
+            id="dictation-import-title"
+            name="importTitle"
+            maxlength="255"
+            [required]="importMode() === 'audio'"
+            [placeholder]="
+              t(importMode() === 'youtube' ? 'inputHints.youtubeTitle' : 'inputHints.lessonTitle')
+            "
+            class="field-control w-full"
+            [disabled]="importing()"
+            [ngModel]="importTitle()"
+            (ngModelChange)="importTitle.set($event)"
+          />
+        </label>
+
+        <div class="grid items-end gap-4 sm:grid-cols-2">
+          <div class="flex flex-col text-sm font-medium">
+            <label for="dictation-import-level">{{ t('admin.dictation.levelLabel') }}</label>
+            <ng-select
+              class="mt-1.5"
+              labelForId="dictation-import-level"
+              appendTo="body"
+              [items]="levelOptions"
+              [ngModel]="importLevel()"
+              (ngModelChange)="importLevel.set($event)"
+              name="importLevel"
+              [placeholder]="t('admin.dictation.levelAuto')"
+              [searchable]="false"
+              [clearable]="true"
+              [disabled]="importing()"
+            />
+          </div>
+          <div class="flex flex-col text-sm font-medium">
+            <label for="dictation-import-topic">{{ t('admin.dictation.categoryLabel') }}</label>
+            <ng-select
+              class="mt-1.5"
+              labelForId="dictation-import-topic"
+              appendTo="body"
+              [items]="categoryOptions()"
+              bindLabel="name"
+              bindValue="id"
+              [ngModel]="importTopicId()"
+              (ngModelChange)="importTopicId.set($event)"
+              name="importTopicId"
+              [placeholder]="t('admin.dictation.categoryNone')"
+              [searchable]="true"
+              [clearable]="true"
+              [disabled]="importing()"
+            />
+          </div>
+        </div>
+      </div>
+      <div class="tn-form-actions">
+        <button
+          pButton
+          type="button"
+          [outlined]="true"
+          [disabled]="importing()"
+          (click)="closeImportDialog()"
+        >
+          {{ t('common.cancel') }}
+        </button>
+        <button pButton type="submit" [disabled]="!canSubmitImport()">
+          {{ t('admin.dictation.importSubmit') }}
+        </button>
+      </div>
+    </form>
+  </p-dialog>
+
+  @if (discardDialogOpen()) {
+    <app-admin-confirm-dialog
+      [title]="t('adminShadowing.discardTitle')"
+      [message]="t('adminShadowing.discard')"
+      [confirmLabel]="t('adminShadowing.discardConfirm')"
+      [cancelLabel]="t('adminShadowing.keepEditing')"
+      [danger]="true"
+      (confirmed)="finishDiscard(true)"
+      (cancelled)="finishDiscard(false)"
+    />
+  }
+
+  @if (deleteTarget(); as target) {
+    <app-admin-confirm-dialog
+      [title]="t('admin.dictation.deleteTitle')"
+      [message]="
+        t('admin.dictation.deleteMessage', { title: target.title || t('admin.dictation.title') })
+      "
+      [warning]="t('admin.common.deletePermanentWarning')"
+      [confirmLabel]="t('admin.common.deletePermanently')"
+      [danger]="true"
+      (confirmed)="doDelete()"
+      (cancelled)="deleteTarget.set(null)"
+    />
+  }
+</section>

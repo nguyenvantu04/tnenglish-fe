@@ -50,6 +50,7 @@ const MODES = STUDY_MODES;
 export class StudySessionDialog {
   readonly visible = input(false);
   readonly adapter = input<StudySessionAdapter | null>(null);
+  readonly initialLimit = input<number | null>(null);
   readonly learningOnly = signal(true);
   private readonly adapterBusy = signal(false);
   readonly startError = signal<VocabularyApiError | null>(null);
@@ -97,7 +98,7 @@ export class StudySessionDialog {
   readonly quickSizes = computed(() => {
     const max = this.max();
     return max > 0
-      ? [...new Set([5, 10, 20].filter((n) => n <= max).concat(max < 20 ? [max] : []))].sort(
+      ? [...new Set([5, 10, 15, 20].filter((n) => n <= max).concat(max > 0 ? [max] : []))].sort(
           (a, b) => a - b,
         )
       : [];
@@ -152,6 +153,7 @@ export class StudySessionDialog {
       const user = this.identity.userId();
       const unit = this.unit();
       const source = this.adapter()?.preferenceSource ?? this.source();
+      const initialLimit = this.initialLimit();
       untracked(() => {
         this.startRequest?.unsubscribe();
         this.adapterBusy.set(false);
@@ -170,6 +172,11 @@ export class StudySessionDialog {
         this.learningOnly.set(true);
         this.startError.set(null);
         this.restorePreferences(user, source);
+        if (initialLimit != null && Number.isSafeInteger(initialLimit) && initialLimit > 0) {
+          this.rememberedCount = initialLimit;
+          this.rememberedCustom = false;
+          this.countText.set(String(initialLimit));
+        }
         this.availability.set(null);
         // Reading these inputs here ensures a changed Unit never reuses the old projection.
         void unit;
@@ -355,9 +362,10 @@ export class StudySessionDialog {
     if (this.rememberedCount != null) {
       const remembered = this.rememberedCount;
       this.rememberedCount = null;
-      if (remembered >= 1 && remembered <= max) {
-        this.countText.set(String(remembered));
-        this.custom.set(this.rememberedCustom || !this.quickSizes().includes(remembered));
+      const target = Math.max(1, Math.min(remembered, max));
+      if (target >= 1 && target <= max) {
+        this.countText.set(String(target));
+        this.custom.set(this.rememberedCustom || !this.quickSizes().includes(target));
         return;
       }
     }

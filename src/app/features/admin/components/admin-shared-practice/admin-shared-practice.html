@@ -1,0 +1,21 @@
+<ng-container *transloco="let t">
+  <p-menu #menu [popup]="true" appendTo="body" [model]="menuActions()"
+    [ariaLabel]="t('adminSharedPractice.more')" [motionOptions]="{ disabled: true }"
+    [style]="{ width: '20rem', maxWidth: 'calc(100vw - 2rem)', maxHeight: 'calc(100dvh - 2rem)', overflowY: 'auto' }" />
+  <button data-practice-actions type="button"
+    class="btn-table h-8 w-8 shrink-0 justify-center p-0"
+    aria-haspopup="menu" [attr.aria-expanded]="menu.visible" [attr.aria-busy]="busy() || preparing()"
+    [attr.aria-label]="t('adminSharedPractice.actionsFor', { id: id() })"
+    [title]="t(blocked() && !busy() ? 'adminSharedPractice.saveFirst' : busy() || preparing() ? 'adminSharedPractice.working' : 'adminSharedPractice.more')"
+    [disabled]="blocked() || busy()" (click)="toggle($event)">
+    <app-stroke-icon name="more-horizontal" iconClass="h-4 w-4" />
+    <span class="sr-only">{{ t(busy() || preparing() ? 'adminSharedPractice.working' : 'adminSharedPractice.more') }}</span>
+  </button>
+  @if (confirmation()) {
+    <app-admin-confirm-dialog
+      [title]="t(module() === 'dictation' ? 'adminSharedPractice.toShadowing' : 'adminSharedPractice.toDictation')"
+      [message]="t('adminSharedPractice.confirm')" [warning]="t('adminSharedPractice.reviewSeparately')"
+      [confirmLabel]="t('adminSharedPractice.confirmLabel')" [busy]="busy()"
+      (confirmed)="confirm()" (cancelled)="cancel()" />
+  }
+</ng-container>

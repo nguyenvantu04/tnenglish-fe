@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Test Exact Waveform Match</title>
+    <style>
+      :root {
+        --color-brand-500: #d92d7d;
+        --color-brand-600: #b81e67;
+        --color-outline: #857377;
+        --color-surface-bright: #ffffff;
+        --color-surface: #faf8f9;
+        --hairline: rgba(133, 115, 119, 0.18);
+      }
+      body {
+        background: #f1f5f9;
+        padding: 40px;
+        font-family: sans-serif;
+      }
+      .box {
+        width: 785px;
+        background: white;
+        padding: 16px;
+        border-radius: 16px;
+        margin-bottom: 24px;
+      }
+      .scrubber {
+        height: 76px;
+        background: var(--color-surface);
+        border: 1px solid var(--hairline);
+        border-radius: 12px;
+        padding: 10px 16px;
+        display: flex;
+        align-items: center;
+      }
+
+      /* OPTION A: 64 bars, space-between, fixed 3.5px width */
+      .bars-a {
+        display: flex;
+        width: 100%;
+        height: 100%;
+        align-items: center;
+        justify-content: space-between;
+      }
+      .bars-a span {
+        width: 3.5px;
+        flex: 0 0 3.5px;
+        border-radius: 9999px;
+        background: color-mix(in srgb, var(--color-outline) 22%, var(--color-surface-bright));
+      }
+      .bars-a span.played {
+        background: var(--color-brand-500);
+      }
+      .bars-a span.current {
+        background: var(--color-brand-600);
+      }
+
+      /* OPTION B: 72 bars, gap 6px, centered or space-between */
+      .bars-b {
+        display: flex;
+        width: 100%;
+        height: 100%;
+        align-items: center;
+        justify-content: space-between;
+      }
+      .bars-b span {
+        width: 4px;
+        flex: 0 0 4px;
+        border-radius: 9999px;
+        background: color-mix(in srgb, var(--color-outline) 22%, var(--color-surface-bright));
+      }
+      .bars-b span.played {
+        background: var(--color-brand-500);
+      }
+      .bars-b span.current {
+        background: var(--color-brand-600);
+      }
+
+      /* OPTION C: 80 bars, space-between, 4px width */
+      .bars-c {
+        display: flex;
+        width: 100%;
+        height: 100%;
+        align-items: center;
+        justify-content: space-between;
+      }
+      .bars-c span {
+        width: 3.5px;
+        flex: 0 0 3.5px;
+        border-radius: 9999px;
+        background: color-mix(in srgb, var(--color-outline) 22%, var(--color-surface-bright));
+      }
+      .bars-c span.played {
+        background: var(--color-brand-500);
+      }
+      .bars-c span.current {
+        background: var(--color-brand-600);
+      }
+    </style>
+  </head>
+  <body>
+    <h2>Target Width (785px) Comparison</h2>
+
+    <p><strong>A: 64 bars (width 3.5px, space-between)</strong></p>
+    <div class="box">
+      <div class="scrubber">
+        <div class="bars-a" id="box-a"></div>
+      </div>
+    </div>
+
+    <p><strong>B: 72 bars (width 4px, space-between)</strong></p>
+    <div class="box">
+      <div class="scrubber">
+        <div class="bars-b" id="box-b"></div>
+      </div>
+    </div>
+
+    <p><strong>C: 80 bars (width 3.5px, space-between)</strong></p>
+    <div class="box">
+      <div class="scrubber">
+        <div class="bars-c" id="box-c"></div>
+      </div>
+    </div>
+
+    <script>
+      function generateBars(count) {
+        const bars = [];
+        const syllables = 5;
+        for (let i = 0; i < count; i++) {
+          const phase = (i / count) * Math.PI * syllables;
+          const envelope = Math.sin(phase) ** 2;
+          const pseudo = (((31 + i * 37) * 2654435761) >>> 0) / 4294967296;
+          const edgeFade = Math.min(1, Math.min(i + 1, count - i) / 4);
+          const raw = 18 + (0.2 + envelope * 0.52 + pseudo * 0.28) * 68 * edgeFade;
+          bars.push(Math.round(Math.max(16, Math.min(88, raw))));
+        }
+        return bars;
+      }
+
+      function render(containerId, count) {
+        const el = document.getElementById(containerId);
+        const data = generateBars(count);
+        const played = Math.round(count * 0.35);
+        data.forEach((h, i) => {
+          const span = document.createElement('span');
+          span.style.height = h + '%';
+          if (i < played) span.className = 'played';
+          else if (i === played) span.className = 'current';
+          el.appendChild(span);
+        });
+      }
+
+      render('box-a', 64);
+      render('box-b', 72);
+      render('box-c', 80);
+    </script>
+  </body>
+</html>

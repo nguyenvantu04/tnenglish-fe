@@ -15,6 +15,7 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { HomeSidebarComponent } from '../../home/components/home-sidebar/home-sidebar';
 import { LanguageSwitcherComponent } from '../../../shared/components/language-switcher/language-switcher';
+import { MascotComponent } from '../../../shared/components/mascot/mascot';
 import { StrokeIcon } from '../../../shared/components/stroke-icon/stroke-icon';
 import { WordCaptureDirective } from '../../wordlist/capture/word-capture.directive';
 import { ActiveStudyTracker } from '../../home/services/active-study-tracker';
@@ -40,6 +41,7 @@ import {
     WordCaptureDirective,
     HomeSidebarComponent,
     LanguageSwitcherComponent,
+    MascotComponent,
     StrokeIcon,
   ],
   providers: [SpeakingSessionCoordinator, ActiveStudyTracker],

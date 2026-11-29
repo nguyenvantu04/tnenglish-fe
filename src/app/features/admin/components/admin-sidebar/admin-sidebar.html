@@ -30,16 +30,12 @@
           class="flex min-w-0 flex-1 items-center gap-3 rounded-xl py-1 text-left transition-opacity hover:opacity-85 focus-visible:outline-2 focus-visible:outline-[var(--color-brand-500)]"
           [attr.aria-label]="t('admin.nav.dashboard')"
         >
-          <span
-            aria-hidden="true"
-            class="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-[var(--color-brand-600)] text-sm font-semibold text-[var(--color-surface-bright)]"
-            >TN</span
-          >
+          <app-brand-logo variant="mascot" size="sm" />
           <div class="min-w-0 flex-1 whitespace-nowrap">
-            <p class="text-sm font-semibold leading-tight text-[var(--color-on-surface)]">
-              {{ t('admin.brand.title') }}
+            <p class="leading-none">
+              <app-brand-logo variant="wordmark" size="sm" [label]="t('admin.brand.title')" />
             </p>
-            <p class="text-xs leading-tight text-[var(--color-on-surface-muted)]">
+            <p class="mt-0.5 text-xs leading-tight text-[var(--color-on-surface-muted)]">
               {{ t('admin.brand.workspace') }}
             </p>
           </div>
@@ -213,18 +209,10 @@
               (click)="goToProfile()"
               class="flex w-full items-center gap-3 px-3.5 py-2.5 text-sm font-medium text-[var(--color-on-surface)] hover:bg-[var(--color-surface-muted)] transition-colors"
             >
-              <svg
-                class="h-[18px] w-[18px] shrink-0 text-[var(--color-on-surface-muted)]"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="2"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-              >
-                <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
-                <circle cx="12" cy="7" r="4" />
-              </svg>
+              <app-stroke-icon
+                name="user"
+                iconClass="h-[18px] w-[18px] shrink-0 text-[var(--color-on-surface-muted)]"
+              />
               <span class="flex-1 text-left">{{ t('userMenu.profile') }}</span>
             </button>
 
@@ -234,18 +222,10 @@
               (click)="goToHome()"
               class="flex w-full items-center gap-3 px-3.5 py-2.5 text-sm font-medium text-[var(--color-on-surface)] hover:bg-[var(--color-surface-muted)] transition-colors"
             >
-              <svg
-                class="h-[18px] w-[18px] shrink-0 text-[var(--color-on-surface-muted)]"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="2"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-              >
-                <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
-                <polyline points="9 22 9 12 15 12 15 22" />
-              </svg>
+              <app-stroke-icon
+                name="home"
+                iconClass="h-[18px] w-[18px] shrink-0 text-[var(--color-on-surface-muted)]"
+              />
               <span class="flex-1 text-left">{{ t('admin.nav.backToApp') }}</span>
             </button>
 
@@ -255,21 +235,10 @@
               (click)="toggleLanguage()"
               class="flex w-full items-center gap-3 px-3.5 py-2.5 text-sm font-medium text-[var(--color-on-surface)] hover:bg-[var(--color-surface-muted)] transition-colors"
             >
-              <svg
-                class="h-[18px] w-[18px] shrink-0 text-[var(--color-on-surface-muted)]"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="2"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-              >
-                <circle cx="12" cy="12" r="10" />
-                <line x1="2" y1="12" x2="22" y2="12" />
-                <path
-                  d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"
-                />
-              </svg>
+              <app-stroke-icon
+                name="globe"
+                iconClass="h-[18px] w-[18px] shrink-0 text-[var(--color-on-surface-muted)]"
+              />
               <span class="flex-1 text-left">{{ t('userMenu.language') }}</span>
               <span
                 class="rounded bg-[var(--color-surface-muted)] px-1.5 py-0.5 text-2xs font-bold uppercase text-[var(--color-on-surface-muted)]"
@@ -286,19 +255,7 @@
               (click)="logout()"
               class="flex w-full items-center gap-3 px-3.5 py-2.5 text-sm font-medium text-[var(--color-danger-600)] hover:bg-[var(--color-danger-50)] transition-colors"
             >
-              <svg
-                class="h-[18px] w-[18px] shrink-0"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="2"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-              >
-                <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
-                <polyline points="16 17 21 12 16 7" />
-                <line x1="21" y1="12" x2="9" y2="12" />
-              </svg>
+              <app-stroke-icon name="log-out" iconClass="h-[18px] w-[18px] shrink-0" />
               <span class="flex-1 text-left">{{ t('common.logout') }}</span>
             </button>
           </div>
@@ -348,18 +305,13 @@
                 {{ userEmail() }}
               </p>
             </div>
-            <svg
-              class="h-4 w-4 shrink-0 text-[var(--color-on-surface-muted)] transition-transform duration-200"
-              [class.rotate-180]="menuOpen()"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-            >
-              <polyline points="6 9 12 15 18 9" />
-            </svg>
+            <app-stroke-icon
+              name="chevron-down"
+              [iconClass]="
+                'h-4 w-4 shrink-0 text-[var(--color-on-surface-muted)] transition-transform duration-200 ' +
+                (menuOpen() ? 'rotate-180' : '')
+              "
+            />
           }
         </button>
       </div>

@@ -7,8 +7,10 @@
   }
   @if (attempt()?.status === 'COMPLETED') {
     <div class="result-header">
-      <div>
-        <h2>{{ t('shadowing.flow.scoreTone.' + scoreTone()) }}</h2>
+      <div class="min-w-0">
+        <div class="result-title-row">
+          <h2>{{ t('shadowing.flow.scoreTone.' + scoreTone()) }}</h2>
+        </div>
         <p class="score-caption">
           {{ t(isAzure() ? 'shadowing.score.accuracy' : 'shadowing.flow.wordMatch') }}
         </p>
@@ -22,16 +24,34 @@
         {{ displayScore() }}<span>/100</span>
       </div>
     </div>
+
     @if (isAzure() && metrics().length) {
-      <dl class="metrics">
+      <dl class="metrics-grid">
         @for (metric of metrics(); track metric.key) {
-          <div>
-            <dt>{{ t(metric.key) }}</dt>
-            <dd>{{ metric.value == null ? '—' : metric.value!.toFixed(0) }}</dd>
+          <div class="metric-card">
+            <div class="metric-card-top">
+              <dt>{{ t(metric.key) }}</dt>
+              <dd
+                [class.score-good]="metric.tone === 'good'"
+                [class.score-mid]="metric.tone === 'mid'"
+                [class.score-low]="metric.tone === 'low'"
+              >
+                {{ metric.value == null ? '—' : metric.value!.toFixed(0) }}
+              </dd>
+            </div>
+            <div class="metric-bar" aria-hidden="true">
+              <span
+                [class.bar-good]="metric.tone === 'good'"
+                [class.bar-mid]="metric.tone === 'mid'"
+                [class.bar-low]="metric.tone === 'low'"
+                [style.width.%]="metric.value ?? 0"
+              ></span>
+            </div>
           </div>
         }
       </dl>
     }
+
     @if (attempt()?.wordDetails?.fallbackReason) {
       <p class="fallback-note" role="status">
         {{
@@ -46,35 +66,124 @@
         }}
       </p>
     }
+
     <div class="word-feedback" lang="en">
-      @for (word of gradedWords(); track $index) {
-        <span
-          [class.word-correct]="word.status === 'correct'"
-          [class.word-missing]="word.status === 'missing'"
-          [class.word-partial]="word.status === 'partial'"
-          [class.word-substituted]="word.status === 'substituted'"
-          [attr.aria-label]="
-            t(
-              word.status === 'correct'
-                ? 'shadowing.flow.wordCorrect'
-                : word.status === 'missing'
-                  ? 'shadowingPractice.wordMissing'
-                  : word.status === 'partial'
-                    ? 'shadowingPractice.wordPartial'
-                    : word.status === 'substituted'
-                      ? 'shadowingPractice.wordSubstituted'
-                      : 'shadowing.flow.wordUnknown',
-              { word: word.word }
-            )
-          "
-        >
-          {{ word.word }}
-          @if (word.status !== 'correct' && word.status !== 'unknown') {
-            <app-stroke-icon name="headphones" iconClass="h-3 w-3" />
-          }
-        </span>
+      @for (word of gradedWords(); track $index; let i = $index) {
+        @if (isAzure()) {
+          <button
+            type="button"
+            class="word-token"
+            [class.word-correct]="word.status === 'correct'"
+            [class.word-missing]="word.status === 'missing'"
+            [class.word-partial]="word.status === 'partial'"
+            [class.word-substituted]="word.status === 'substituted'"
+            [class.is-selected]="selectedWordIndex() === i"
+            [attr.aria-pressed]="selectedWordIndex() === i"
+            [attr.aria-label]="
+              t(
+                word.status === 'correct'
+                  ? 'shadowing.flow.wordCorrect'
+                  : word.status === 'missing'
+                    ? 'shadowingPractice.wordMissing'
+                    : word.status === 'partial'
+                      ? 'shadowingPractice.wordPartial'
+                      : word.status === 'substituted'
+                        ? 'shadowingPractice.wordSubstituted'
+                        : 'shadowing.flow.wordUnknown',
+                { word: word.word }
+              )
+            "
+            (click)="toggleWordInspector(i)"
+          >
+            <span>{{ word.word }}</span>
+            @if (word.accuracyScore != null && word.status !== 'missing') {
+              <span class="word-mini-score">{{ word.accuracyScore.toFixed(0) }}</span>
+            }
+          </button>
+        } @else {
+          <span
+            [class.word-correct]="word.status === 'correct'"
+            [class.word-missing]="word.status === 'missing'"
+            [class.word-partial]="word.status === 'partial'"
+            [class.word-substituted]="word.status === 'substituted'"
+            [attr.aria-label]="
+              t(
+                word.status === 'correct'
+                  ? 'shadowing.flow.wordCorrect'
+                  : word.status === 'missing'
+                    ? 'shadowingPractice.wordMissing'
+                    : word.status === 'partial'
+                      ? 'shadowingPractice.wordPartial'
+                      : word.status === 'substituted'
+                        ? 'shadowingPractice.wordSubstituted'
+                        : 'shadowing.flow.wordUnknown',
+                { word: word.word }
+              )
+            "
+          >
+            {{ word.word }}
+            @if (word.status !== 'correct' && word.status !== 'unknown') {
+              <app-stroke-icon name="headphones" iconClass="h-3 w-3" />
+            }
+          </span>
+        }
       }
     </div>
+
+    @if (isAzure() && gradedWords().length) {
+      <p class="word-tap-hint">{{ t('shadowingPractice.wordTapHint') }}</p>
+    }
+
+    @if (isAzure() && selectedWord(); as inspected) {
+      <div class="word-inspector" role="region" [attr.aria-label]="inspected.word">
+        <div class="word-inspector-head">
+          <strong lang="en">{{ inspected.word }}</strong>
+          @if (inspected.accuracyScore != null && inspected.status !== 'missing') {
+            <span
+              class="inspector-score-pill"
+              [class.tone-good]="phonemeTone(inspected.accuracyScore) === 'good'"
+              [class.tone-mid]="phonemeTone(inspected.accuracyScore) === 'mid'"
+              [class.tone-low]="phonemeTone(inspected.accuracyScore) === 'low'"
+            >
+              {{
+                t('shadowingPractice.wordInspectorScore', {
+                  score: inspected.accuracyScore.toFixed(0),
+                })
+              }}
+            </span>
+          }
+        </div>
+        @if (inspected.status === 'missing') {
+          <p class="inspector-empty">{{ t('shadowingPractice.wordInspectorMissing') }}</p>
+        } @else if (inspected.phonemes.length) {
+          <div class="inspector-phonemes">
+            @for (phoneme of inspected.phonemes; track $index) {
+              <div
+                class="phoneme-card"
+                [class.phoneme-good]="phonemeTone(phoneme.accuracyScore) === 'good'"
+                [class.phoneme-mid]="phonemeTone(phoneme.accuracyScore) === 'mid'"
+                [class.phoneme-low]="phonemeTone(phoneme.accuracyScore) === 'low'"
+              >
+                <div class="phoneme-card-main">
+                  <span class="font-ipa phoneme-symbol">/{{ phoneme.phoneme }}/</span>
+                  <span class="phoneme-score">{{
+                    phoneme.accuracyScore == null ? '—' : phoneme.accuracyScore.toFixed(0)
+                  }}</span>
+                </div>
+                @if (phoneme.heardAs) {
+                  <span class="phoneme-heard">
+                    {{ t('shadowingPractice.wordInspectorHeardAs', { phoneme: phoneme.heardAs }) }}
+                  </span>
+                }
+              </div>
+            }
+          </div>
+        } @else {
+          <p class="inspector-empty">{{ t('shadowingPractice.wordInspectorNoPhonemes') }}</p>
+        }
+      </div>
+    }
+
     @if (hasWordFeedback()) {
       <p class="match-summary">
         <app-stroke-icon name="check" iconClass="h-4 w-4" />{{
@@ -119,6 +228,28 @@
         </button>
       </div>
     }
+
+    @if (!isAzure() && canUpgradeToAzure()) {
+      <div class="whisper-upsell" role="region" [attr.aria-label]="t('shadowingPractice.azureUnlockTitle')">
+        <div class="whisper-upsell-copy">
+          <span class="whisper-upsell-badge">
+            <app-stroke-icon name="sparkles" iconClass="h-3.5 w-3.5" />
+            <span>{{ t('shadowingPractice.premiumBadge') }}</span>
+          </span>
+          <h3>{{ t('shadowingPractice.azureUnlockTitle') }}</h3>
+          <p>{{ t('shadowingPractice.azureUnlockBody') }}</p>
+        </div>
+        <button
+          type="button"
+          class="whisper-upsell-cta"
+          (click)="upgradeRequested.emit()"
+        >
+          <app-stroke-icon name="award" iconClass="h-4 w-4" />
+          <span>{{ t('shadowingPractice.azureUnlockCta') }}</span>
+        </button>
+      </div>
+    }
+
     <details class="result-details">
       <summary>
         {{
@@ -134,33 +265,13 @@
       @if (!isAzure()) {
         <p class="recognition-caveat">{{ t('shadowing.flow.recognitionCaveat') }}</p>
       }
-      @if (weakWords().length) {
-        <h3 class="phoneme-title">{{ t('shadowing.score.phoneme') }}</h3>
-        <div class="phonemes-body">
-          @for (word of weakWords(); track $index) {
-            <div class="phoneme-row">
-              <strong lang="en">{{ word.word }}</strong>
-              @for (phoneme of word.phonemes; track $index) {
-                <span
-                  class="phoneme-chip"
-                  [class.phoneme-weak]="phoneme.accuracyScore != null && phoneme.accuracyScore < 60"
-                  ><span class="font-ipa">{{ phoneme.phoneme }}</span
-                  ><span>{{
-                    phoneme.accuracyScore == null ? '—' : phoneme.accuracyScore.toFixed(0)
-                  }}</span></span
-                >
-              }
-            </div>
-          }
-        </div>
+      @if (isAzure() && pronScore() != null) {
+        <p class="engine-used">{{ t('shadowingPractice.pronScoreBadge', { score: pronScore() }) }}</p>
       }
       <p class="engine-used">
         {{ t('shadowing.engine.used') }}
         {{ t(isAzure() ? 'shadowing.engine.azure' : 'shadowing.engine.whisper') }}
       </p>
     </details>
-    <p class="score-limit">
-      {{ t(isAzure() ? 'shadowing.engine.azureHelp' : 'shadowing.flow.wordMatchLimit') }}
-    </p>
   }
 </div>

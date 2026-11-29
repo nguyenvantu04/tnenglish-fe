@@ -6,6 +6,7 @@ import {
   inject,
   signal,
 } from '@angular/core';
+import { LearnerHeader } from '../../../shared/components/learner-header/learner-header';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { NgSelectComponent, NgOptionComponent } from '@ng-select/ng-select';
@@ -14,7 +15,6 @@ import { Router, RouterLink } from '@angular/router';
 import { PaginationComponent } from '../../../shared/components/pagination/pagination';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { HomeSidebarComponent } from '../../home/components/home-sidebar/home-sidebar';
-import { LanguageSwitcherComponent } from '../../../shared/components/language-switcher/language-switcher';
 import { StrokeIcon, StrokeIconName } from '../../../shared/components/stroke-icon/stroke-icon';
 import { SpeakingMicCheckComponent } from '../components/speaking-mic-check';
 import { SpeakingVoicePreviewComponent } from '../components/speaking-voice-preview';
@@ -30,8 +30,8 @@ import { SpeakingOptions, SpeakingScenario, SpeakingSession } from '../speaking.
   selector: 'app-speaking-library-page',
   standalone: true,
   imports: [
+    LearnerHeader,
     HomeSidebarComponent,
-    LanguageSwitcherComponent,
     StrokeIcon,
     RouterLink,
     PaginationComponent,
@@ -93,7 +93,9 @@ export class SpeakingLibraryPage {
   readonly filtered = this.scenarios;
   readonly total = signal(0);
   readonly page = signal(0);
-  readonly totalPages = computed(() => Math.max(1, Math.ceil(this.total() / 12)));
+  readonly pageSize = signal(12);
+  readonly pageSizeOptions = [6, 12, 24, 48] as const;
+  readonly totalPages = computed(() => Math.max(1, Math.ceil(this.total() / this.pageSize())));
   readonly freeMicCheckOpen = signal(false);
 
   readonly freeBusy = signal(false);
@@ -199,16 +201,6 @@ export class SpeakingLibraryPage {
     this.load(0);
   }
 
-  scrollToCatalog() {
-    const reduced =
-      typeof window !== 'undefined' &&
-      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    document.getElementById('speaking-library-catalog')?.scrollIntoView({
-      behavior: reduced ? 'auto' : 'smooth',
-      block: 'start',
-    });
-  }
-
   categoryOptionName(cat: { id: number; name: string; nameEn: string }): string {
     if (this.activeLang() === 'en' && cat.nameEn?.trim()) return cat.nameEn;
     return cat.name;
@@ -235,17 +227,21 @@ export class SpeakingLibraryPage {
     return item.objectives?.length || item.goals?.length || 0;
   }
 
-  load(page = 0) {
+  load(page = 0, size = this.pageSize()) {
     const generation = ++this.generation;
     this.loading.set(true);
     this.error.set(false);
     this.api
-      .scenariosPage(page, {
-        q: this.keyword(),
-        level: this.level(),
-        lessonMode: this.lessonMode(),
-        topicId: this.category() === null ? '' : String(this.category()),
-      })
+      .scenariosPage(
+        page,
+        {
+          q: this.keyword(),
+          level: this.level(),
+          lessonMode: this.lessonMode(),
+          topicId: this.category() === null ? '' : String(this.category()),
+        },
+        size,
+      )
       .pipe(takeUntilDestroyed(this.destroy))
       .subscribe({
         next: (result) => {
@@ -261,6 +257,12 @@ export class SpeakingLibraryPage {
           this.error.set(true);
         },
       });
+  }
+
+  setPageSize(size: number) {
+    if (!(this.pageSizeOptions as readonly number[]).includes(size)) return;
+    this.pageSize.set(size);
+    this.load(0, size);
   }
 
   createFreeTalk() {

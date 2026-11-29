@@ -1,0 +1,854 @@
+<ng-container *transloco="let t; prefix: 'p'">
+  <a class="skip-link" href="#main" (click)="skipToMain($event)">{{ t('yourWriting') }}</a>
+  <div class="app-shell" [class.compact]="collapsed()">
+    <aside class="desktop-sidebar" [attr.aria-label]="t('practice')">
+      <div class="brand-row">
+        <app-brand-logo
+          [variant]="collapsed() ? 'head' : 'horizontal'"
+          size="sm"
+          [animated]="false"
+          label="TN English"
+        />
+      </div>
+      <div class="sidebar-section">
+        @if (!collapsed()) {
+          {{ t('practice') }}
+        }
+      </div>
+      <nav>
+        @for (item of navItems; track item.key) {
+          <button
+            type="button"
+            class="nav-item"
+            [class.current]="item.key === 'title'"
+            [attr.aria-current]="item.key === 'title' ? 'page' : null"
+            [attr.title]="collapsed() ? t(item.key) : null"
+            [attr.aria-label]="t(item.key)"
+            (click)="navAction(item.key)"
+          >
+            <app-stroke-icon [name]="item.icon" iconClass="h-5 w-5" />
+            @if (!collapsed()) {
+              <span>{{ t(item.key) }}</span>
+            }
+          </button>
+        }
+      </nav>
+      <div class="sidebar-bottom">
+        <button
+          type="button"
+          class="nav-item"
+          (click)="collapsed.set(!collapsed())"
+          [attr.aria-label]="t(collapsed() ? 'expand' : 'collapse')"
+        >
+          <app-stroke-icon name="panel-left" iconClass="h-5 w-5" />
+          @if (!collapsed()) {
+            <span>{{ t('collapse') }}</span>
+          }
+        </button>
+        <div class="profile-row">
+          <span class="avatar"><app-stroke-icon name="user" iconClass="h-5 w-5" /></span>
+          @if (!collapsed()) {
+            <div>
+              <strong>{{ t('learner') }}</strong
+              ><small>{{ t('previewAccount') }}</small>
+            </div>
+          }
+        </div>
+      </div>
+    </aside>
+    <div class="page-shell">
+      <header class="topbar">
+        <div class="flex min-w-0 items-center gap-3">
+          <button
+            id="mobile-menu-trigger"
+            type="button"
+            class="icon-button lg:hidden"
+            [attr.aria-label]="t('menu')"
+            (click)="openMenu()"
+          >
+            <app-stroke-icon name="menu" iconClass="h-5 w-5" />
+          </button>
+          <span class="topbar-label"
+            ><app-stroke-icon name="pen" iconClass="h-4 w-4" />{{ t('title') }}</span
+          >
+        </div>
+        <div class="language-control" role="group" [attr.aria-label]="t('chooseLanguage')">
+          <button
+            type="button"
+            [class.selected]="language() === 'vi'"
+            [attr.aria-pressed]="language() === 'vi'"
+            lang="vi"
+            (click)="setLanguage('vi')"
+          >
+            VI
+          </button>
+          <button
+            type="button"
+            [class.selected]="language() === 'en'"
+            [attr.aria-pressed]="language() === 'en'"
+            lang="en"
+            (click)="setLanguage('en')"
+          >
+            EN
+          </button>
+        </div>
+      </header>
+      <main id="main" class="learner-page" tabindex="-1">
+        @if (notice()) {
+          <p class="banner-info mb-6" role="status">{{ t(notice()) }}</p>
+        }
+        @if (view() === 'library') {
+          <header class="page-heading">
+            <div>
+              <h1 id="library-title" tabindex="-1">{{ t('title') }}</h1>
+              <p>{{ t('subtitle') }}</p>
+            </div>
+            <span class="heading-icon"><app-stroke-icon name="pen" iconClass="h-7 w-7" /></span>
+          </header>
+          <div
+            class="library-tabs"
+            role="tablist"
+            [attr.aria-label]="t('libraryTabs')"
+            (keydown)="tabKeys($event, 'library')"
+          >
+            <button
+              id="tab-tasks"
+              type="button"
+              role="tab"
+              aria-controls="library-panel"
+              [attr.aria-selected]="libraryTab() === 'tasks'"
+              [tabIndex]="libraryTab() === 'tasks' ? 0 : -1"
+              (click)="selectLibraryTab('tasks')"
+            >
+              {{ t('library') }}
+            </button>
+            <button
+              id="tab-mine"
+              type="button"
+              role="tab"
+              aria-controls="library-panel"
+              [attr.aria-selected]="libraryTab() === 'mine'"
+              [tabIndex]="libraryTab() === 'mine' ? 0 : -1"
+              (click)="selectLibraryTab('mine')"
+            >
+              {{ t('mine') }}<span class="count-badge">{{ works().length }}</span>
+            </button>
+          </div>
+          <section
+            id="library-panel"
+            role="tabpanel"
+            [attr.aria-labelledby]="libraryTab() === 'tasks' ? 'tab-tasks' : 'tab-mine'"
+          >
+            @if (libraryTab() === 'tasks') {
+              <div class="filters" role="search" [attr.aria-label]="t('filterLabel')">
+                <div>
+                  <label for="task-search">{{ t('search') }}</label>
+                  <div class="field search-field">
+                    <app-stroke-icon name="search" iconClass="h-4 w-4" /><input
+                      id="task-search"
+                      type="search"
+                      [formControl]="search"
+                      [placeholder]="t('searchPlaceholder')"
+                      class="w-full border-none bg-transparent shadow-none outline-none"
+                    />
+                  </div>
+                </div>
+                <div>
+                  <label for="level-filter">{{ t('level') }}</label
+                  ><ng-select
+                    labelForId="level-filter"
+                    [items]="levelOptions"
+                    bindLabel="label"
+                    bindValue="value"
+                    [formControl]="level"
+                    [searchable]="false"
+                    [placeholder]="t('allLevels')"
+                  />
+                </div>
+                <div>
+                  <label for="type-filter">{{ t('type') }}</label
+                  ><ng-select
+                    labelForId="type-filter"
+                    [items]="typeOptions()"
+                    bindLabel="label"
+                    bindValue="value"
+                    [formControl]="type"
+                    [searchable]="false"
+                    [placeholder]="t('allTypes')"
+                  />
+                </div>
+              </div>
+              <p class="results-count">
+                <span class="tabular-nums">{{ filtered().length }}</span> {{ t('results') }}
+              </p>
+              <div class="learner-grid">
+                @for (task of filtered(); track task.id) {
+                  <a
+                    class="task-card"
+                    [href]="'#task/' + task.id"
+                    (click)="openLesson(task.id, $event)"
+                  >
+                    <div class="flex items-center gap-2">
+                      <span class="level-badge">{{ task.level }}</span
+                      ><span class="task-type">{{ t(task.type) }}</span>
+                    </div>
+                    <h2 lang="en">{{ task.title }}</h2>
+                    <p class="task-description">{{ copy(task.summary) }}</p>
+                    <div class="task-meta">
+                      <span
+                        ><app-stroke-icon name="file-text" iconClass="h-4 w-4" />{{ task.min }}–{{
+                          task.max
+                        }}
+                        {{ t('words') }}</span
+                      ><span
+                        ><app-stroke-icon name="clock" iconClass="h-4 w-4" />{{ task.minutes }}
+                        {{ t('minutes') }}</span
+                      >
+                    </div>
+                    <div class="card-footer">
+                      <span [class.progress-label]="!!workFor(task.id)">{{
+                        t(workFor(task.id) ? stateFor(task.id) : 'openTask')
+                      }}</span
+                      ><app-stroke-icon name="arrow-right" iconClass="h-4 w-4" />
+                    </div>
+                  </a>
+                }
+              </div>
+              @if (!filtered().length) {
+                <div class="empty-state">
+                  <span class="heading-icon"
+                    ><app-stroke-icon name="search" iconClass="h-7 w-7"
+                  /></span>
+                  <h2>{{ t('noResults') }}</h2>
+                  <p>{{ t('noResultsBody') }}</p>
+                  <button type="button" class="btn-secondary" (click)="clearFilters()">
+                    {{ t('clearFilters') }}
+                  </button>
+                </div>
+              }
+            } @else {
+              <div class="work-list">
+                @for (item of works(); track item.lessonId) {
+                  <a
+                    class="work-row"
+                    [href]="'#task/' + item.lessonId"
+                    (click)="openLesson(item.lessonId, $event)"
+                  >
+                    <span class="work-icon"
+                      ><app-stroke-icon name="file-text" iconClass="h-5 w-5"
+                    /></span>
+                    <div class="work-info">
+                      <h2 lang="en">{{ lessonFor(item.lessonId).title }}</h2>
+                      <p>
+                        {{ lessonFor(item.lessonId).level }} · {{ item.submissions.length }}
+                        {{ t('submissions') }} · {{ date(item.updated) }}
+                      </p>
+                    </div>
+                    <span class="work-state">{{ t(stateFor(item.lessonId)) }}</span>
+                    @if (latestScore(item) !== null) {
+                      <span class="work-score tabular-nums"
+                        >{{ latestScore(item) }}<small>/100</small></span
+                      >
+                    }
+                    <app-stroke-icon name="arrow-right" iconClass="h-4 w-4" />
+                  </a>
+                } @empty {
+                  <div class="empty-state">
+                    <span class="heading-icon"
+                      ><app-stroke-icon name="pen" iconClass="h-7 w-7"
+                    /></span>
+                    <h2>{{ t('emptyMine') }}</h2>
+                    <p>{{ t('emptyMineBody') }}</p>
+                    <button class="btn-secondary" type="button" (click)="selectLibraryTab('tasks')">
+                      {{ t('library') }}
+                    </button>
+                  </div>
+                }
+              </div>
+            }
+          </section>
+        } @else {
+          <a href="#library" class="back-link" (click)="goLibrary($event)"
+            ><app-stroke-icon name="arrow-left" iconClass="h-4 w-4" />{{ t('back') }}</a
+          >
+          <header class="workspace-heading">
+            <div class="min-w-0">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="level-badge">{{ lesson().level }}</span
+                ><span class="task-type">{{ t(lesson().type) }}</span>
+              </div>
+              <h1 id="workspace-title" tabindex="-1" lang="en">{{ lesson().title }}</h1>
+            </div>
+            @if (work()?.mode === 'edit') {
+              <div id="save-status" class="save-status" tabindex="-1" role="status">
+                <app-stroke-icon
+                  [name]="dirty() || storageError() ? 'alert-circle' : saving() ? 'clock' : 'check'"
+                  iconClass="h-4 w-4"
+                />{{
+                  t(
+                    storageError()
+                      ? 'storageError'
+                      : saveFailure() && dirty()
+                        ? 'saveError'
+                        : saving()
+                          ? 'saving'
+                          : dirty()
+                            ? 'saveError'
+                            : 'saved'
+                  )
+                }}
+              </div>
+            }
+          </header>
+          @if (!work() || work()?.mode === 'edit') {
+            <div class="writing-grid">
+              <aside class="prompt-column">
+                <details class="prompt-card" open>
+                  <summary>
+                    {{ t('prompt') }}<app-stroke-icon name="chevron-down" iconClass="h-4 w-4" />
+                  </summary>
+                  <div class="prompt-content">
+                    <p class="prompt-text" lang="en">{{ lesson().prompt }}</p>
+                    <h3>{{ t('include') }}</h3>
+                    <ol class="content-points" lang="en">
+                      @for (point of lesson().points; track point) {
+                        <li>{{ point }}</li>
+                      }
+                    </ol>
+                    <dl>
+                      <div>
+                        <dt>{{ t('reader') }}</dt>
+                        <dd lang="en">{{ lesson().recipient }}</dd>
+                      </div>
+                      <div>
+                        <dt>{{ t('purpose') }}</dt>
+                        <dd lang="en">{{ lesson().purpose }}</dd>
+                      </div>
+                    </dl>
+                    <p class="prompt-time">
+                      <app-stroke-icon name="clock" iconClass="h-4 w-4" />{{ lesson().minutes }}
+                      {{ t('minutes') }} · {{ t('timeHint') }}
+                    </p>
+                  </div>
+                </details>
+                <section class="checklist">
+                  <h2>{{ t('beforeSend') }}</h2>
+                  @for (key of ['check1', 'check2', 'check3']; track key) {
+                    <p><app-stroke-icon name="check" iconClass="h-4 w-4" />{{ t(key) }}</p>
+                  }
+                </section>
+              </aside>
+              <section class="editor-column">
+                @if (!work()) {
+                  <div class="start-card">
+                    <span class="heading-icon"
+                      ><app-stroke-icon name="pen" iconClass="h-7 w-7"
+                    /></span>
+                    <h2>{{ t('yourWriting') }}</h2>
+                    <p>{{ t('placeholder') }}</p>
+                    <button type="button" class="btn-primary" (click)="start()">
+                      {{ t('start') }}<app-stroke-icon name="arrow-right" iconClass="h-4 w-4" />
+                    </button>
+                  </div>
+                } @else {
+                  @if (work()!.submissions.length) {
+                    <div class="revision-note">
+                      <app-stroke-icon name="pen" iconClass="h-4 w-4" /><span
+                        >{{ t('revising') }} {{ work()!.submissions.length }}</span
+                      ><button
+                        type="button"
+                        class="btn-secondary btn-secondary-compact"
+                        (click)="viewOld()"
+                      >
+                        {{ t('showOld') }}
+                      </button>
+                    </div>
+                  }
+                  <div class="editor-card">
+                    <div class="editor-label">
+                      <label for="writing-editor">{{ t('yourWriting') }}</label
+                      ><span>{{ lesson().min }}–{{ lesson().max }} {{ t('words') }}</span>
+                    </div>
+                    <textarea
+                      id="writing-editor"
+                      lang="en"
+                      spellcheck="true"
+                      class="field-control writing-editor"
+                      [formControl]="editor"
+                      [placeholder]="t('placeholder')"
+                      aria-describedby="word-count writing-limit"
+                      (blur)="flushSave()"
+                    ></textarea>
+                    <div class="editor-footer">
+                      <p id="word-count" class="tabular-nums">
+                        <strong>{{ count() }}</strong> {{ t('words')
+                        }}<span>
+                          · {{ t('suggestionRange') }} {{ lesson().min }}–{{ lesson().max }}</span
+                        >
+                      </p>
+                      <div class="copy-action">
+                        <button
+                          type="button"
+                          class="icon-button"
+                          [attr.aria-label]="t('copy')"
+                          [title]="t('copy')"
+                          (click)="copyWriting('editor')"
+                        >
+                          <app-stroke-icon name="layers" iconClass="h-4 w-4" />
+                        </button>
+                        <span class="copy-feedback" role="status" aria-atomic="true">{{ copyFeedback()?.target === 'editor' ? t(copyFeedback()!.message) : '' }}</span>
+                      </div>
+                    </div>
+                  </div>
+                  <p id="writing-limit" class="text-sm text-[var(--color-danger-600)]">
+                    @if (tooLong()) {
+                      {{ t('tooLong') }}
+                    }
+                  </p>
+                  @if ((saveFailure() && dirty()) || storageError()) {
+                    <div class="banner-error mt-4" role="alert">
+                      <p>{{ t(storageError() ? 'storageError' : 'saveError') }}</p>
+                      <div class="copy-feedback-group mt-3 flex flex-wrap gap-3">
+                        <button
+                          type="button"
+                          class="btn-secondary btn-secondary-compact"
+                          (click)="retrySave()"
+                        >
+                          {{ t('retrySave') }}</button
+                        >
+                        <div class="copy-action">
+                          <button
+                            type="button"
+                            class="btn-secondary btn-secondary-compact"
+                            (click)="copyWriting('save-error')"
+                          >
+                            {{ t('copy') }}
+                          </button>
+                          <span class="copy-feedback" role="status" aria-atomic="true">{{ copyFeedback()?.target === 'save-error' ? t(copyFeedback()!.message) : '' }}</span>
+                        </div>
+                      </div>
+                    </div>
+                  }
+                  <div class="submit-row">
+                    <button
+                      type="button"
+                      class="btn-primary"
+                      [disabled]="tooLong() || count() < 5 || saveFailure() || storageError()"
+                      (click)="submit()"
+                    >
+                      {{ t(work()!.submissions.length ? 'resubmit' : 'submit')
+                      }}<app-stroke-icon name="arrow-right" iconClass="h-4 w-4" />
+                    </button>
+                    <p>{{ t('submitNote') }}</p>
+                  </div>
+                }
+              </section>
+            </div>
+          } @else {
+            <div class="review-toolbar">
+              <div>
+                <label for="submission-select">{{ t('history') }}</label
+                ><ng-select
+                  labelForId="submission-select"
+                  [items]="historyOptions()"
+                  bindLabel="label"
+                  bindValue="value"
+                  [formControl]="history"
+                  [clearable]="false"
+                  [searchable]="false"
+                />
+              </div>
+              <p>{{ date(submission()!.at) }}</p>
+              @if (!assessmentBusy()) {
+                <button type="button" class="btn-primary" (click)="revise()">
+                  <app-stroke-icon name="pen" iconClass="h-4 w-4" />{{
+                    t(work()!.draft !== work()!.submissions.at(-1)?.text ? 'resume' : 'revise')
+                  }}
+                </button>
+              }
+            </div>
+            @if (submission()!.state === 'ready' && report(); as feedback) {
+              <section class="score-summary">
+                <div class="score-number">
+                  <span class="tabular-nums">{{ feedback.score }}</span
+                  ><small>/100</small>
+                </div>
+                <div>
+                  <p class="score-label">{{ t('score') }} · {{ t('sampleFeedback') }}</p>
+                  <h2>{{ copy(feedback.summary) }}</h2>
+                  <p class="score-note">{{ t('aiNote') }}</p>
+                </div>
+              </section>
+            }
+            <div
+              class="review-mobile-tabs"
+              role="tablist"
+              [attr.aria-label]="t('feedbackTabs')"
+              (keydown)="tabKeys($event, 'feedback')"
+            >
+              <button
+                id="tab-writing"
+                type="button"
+                role="tab"
+                aria-controls="submitted-panel"
+                [attr.aria-selected]="panel() === 'writing'"
+                [tabIndex]="panel() === 'writing' ? 0 : -1"
+                (click)="choosePanel('writing')"
+              >
+                {{ t('submitted') }}</button
+              ><button
+                id="tab-feedback"
+                type="button"
+                role="tab"
+                aria-controls="feedback-panel"
+                [attr.aria-selected]="panel() === 'feedback'"
+                [tabIndex]="panel() === 'feedback' ? 0 : -1"
+                (click)="choosePanel('feedback')"
+              >
+                {{ t('feedback') }}
+              </button>
+            </div>
+            <div class="review-grid">
+              <section
+                id="submitted-panel"
+                class="submitted-panel"
+                [class.mobile-hidden]="panel() !== 'writing'"
+                aria-labelledby="submitted-heading"
+              >
+                <div class="paper-heading">
+                  <h2 id="submitted-heading">{{ t('submitted') }}</h2>
+                  <button
+                    type="button"
+                    class="btn-secondary btn-secondary-compact"
+                    [attr.aria-pressed]="plain()"
+                    (click)="plain.set(!plain())"
+                  >
+                    {{ t(plain() ? 'viewMarks' : 'viewPlain') }}
+                  </button>
+                </div>
+                <div class="submitted-paper" lang="en">
+                  @for (part of parts(); track $index) {
+                    @if (part.marked) {
+                      <mark id="selected-quote" tabindex="-1">{{ part.text }}</mark>
+                    } @else {
+                      <span>{{ part.text }}</span>
+                    }
+                  }
+                </div>
+                @if (selectedSuggestion() >= 0 && !plain()) {
+                  <div class="quote-return">
+                    <button
+                      type="button"
+                      class="btn-secondary btn-secondary-compact"
+                      (click)="returnToSuggestion()"
+                    >
+                      <app-stroke-icon name="arrow-right" iconClass="h-4 w-4" />{{
+                        t('returnFeedback')
+                      }}
+                    </button>
+                  </div>
+                }
+                <details class="submitted-prompt">
+                  <summary>{{ t('prompt') }}</summary>
+                  <p lang="en">{{ lesson().prompt }}</p>
+                </details>
+              </section>
+              <section
+                id="feedback-panel"
+                class="feedback-panel"
+                [class.mobile-hidden]="panel() !== 'feedback'"
+                aria-labelledby="feedback-heading"
+              >
+                <h2 id="feedback-heading" tabindex="-1" class="sr-only">{{ t('feedback') }}</h2>
+                @if (submission()!.state === 'pending') {
+                  <div class="state-panel" role="status" aria-live="polite">
+                    <span class="heading-icon"
+                      ><app-stroke-icon name="clock" iconClass="h-7 w-7"
+                    /></span>
+                    <h3>{{ t('inProgress') }}</h3>
+                    <p>{{ t(submission()!.slow ? 'slow' : 'inProgressBody') }}</p>
+                    @if (submission()!.slow) {
+                      <button type="button" class="btn-secondary" (click)="finishSlow()">
+                        {{ t('checkAgain') }}
+                      </button>
+                    }
+                  </div>
+                } @else if (submission()!.state === 'unknown') {
+                  <div class="state-panel" role="status">
+                    <span class="heading-icon"
+                      ><app-stroke-icon name="clock" iconClass="h-7 w-7"
+                    /></span>
+                    <h3>{{ t('unknownTitle') }}</h3>
+                    <p>{{ t('unknownBody') }}</p>
+                    <button type="button" class="btn-secondary" (click)="finishSlow()">
+                      {{ t('checkAgain') }}
+                    </button>
+                  </div>
+                } @else if (submission()!.state === 'notAssessable') {
+                  <div class="state-panel">
+                    <span class="heading-icon"
+                      ><app-stroke-icon name="file-text" iconClass="h-7 w-7"
+                    /></span>
+                    <h3>{{ t('notAssessableTitle') }}</h3>
+                    <p>{{ t('notAssessableBody') }}</p>
+                  </div>
+                } @else if (submission()!.state === 'error') {
+                  <div class="state-panel error-panel" role="alert">
+                    <span class="heading-icon"
+                      ><app-stroke-icon name="alert-circle" iconClass="h-7 w-7"
+                    /></span>
+                    <h3>{{ t('errorTitle') }}</h3>
+                    <p>{{ t('errorBody') }}</p>
+                    @if (canRetry()) {
+                      <button type="button" class="btn-secondary" (click)="retryAssessment()">
+                        {{ t('retry') }}
+                      </button>
+                    }
+                  </div>
+                } @else if (submission()!.state === 'custom') {
+                  <div class="state-panel">
+                    <span class="heading-icon"
+                      ><app-stroke-icon name="file-text" iconClass="h-7 w-7"
+                    /></span>
+                    <h3>{{ t('noAssessment') }}</h3>
+                    <p>{{ t('noAssessmentBody') }}</p>
+                  </div>
+                } @else if (report(); as feedback) {
+                  @if (submission()!.state === 'partial') {
+                    <p class="banner-info mb-6" role="status">{{ t('partialBody') }}</p>
+                  }
+                  @if (submission()!.state === 'ready') {
+                    <section class="rubric-section">
+                      <h3>{{ t('criteria') }}</h3>
+                      <div class="rubric-list">
+                        @for (value of feedback.criteria; track $index) {
+                          <details class="rubric-item">
+                            <summary>
+                              <span>{{ t('criterion' + $index) }}</span
+                              ><strong class="tabular-nums">{{ value }}<small>/5</small></strong
+                              ><app-stroke-icon name="chevron-down" iconClass="h-4 w-4" />
+                            </summary>
+                            <p>{{ copy(feedback.comments[$index]) }}</p>
+                          </details>
+                        }
+                      </div>
+                    </section>
+                  }
+                  <section class="feedback-section">
+                    <h3>
+                      <app-stroke-icon name="check" iconClass="h-4 w-4" />{{ t('strengths') }}
+                    </h3>
+                    <ul>
+                      @for (point of feedback.strengths; track $index) {
+                        <li>{{ copy(point) }}</li>
+                      }
+                    </ul>
+                  </section>
+                  <section class="feedback-section">
+                    <h3>
+                      <app-stroke-icon name="target" iconClass="h-4 w-4" />{{ t('priorities') }}
+                    </h3>
+                    <ol>
+                      @for (point of feedback.priorities; track $index) {
+                        <li>{{ copy(point) }}</li>
+                      }
+                    </ol>
+                  </section>
+                  <section class="feedback-section">
+                    <h3>
+                      {{ t('details')
+                      }}<span class="count-badge">{{ feedback.suggestions.length }}</span>
+                    </h3>
+                    <div class="suggestion-list">
+                      @for (item of feedback.suggestions; track $index) {
+                        <article
+                          class="suggestion-card"
+                          [class.active]="selectedSuggestion() === $index"
+                        >
+                          <h4>
+                            <span class="suggestion-number">{{ $index + 1 }}</span
+                            >{{ t(item.category === 'grammar' ? 'grammar' : 'vocabularyIssue') }}
+                          </h4>
+                          <dl>
+                            <dt>{{ t('original') }}</dt>
+                            <dd class="original-quote" lang="en">{{ item.quote }}</dd>
+                            <dt>{{ t('replacement') }}</dt>
+                            <dd class="replacement-quote" lang="en">{{ item.replacement }}</dd>
+                          </dl>
+                          <p>{{ copy(item.reason) }}</p>
+                          <button
+                            [id]="'suggestion-' + $index"
+                            type="button"
+                            class="btn-secondary btn-secondary-compact"
+                            (click)="locate($index)"
+                          >
+                            <app-stroke-icon name="eye" iconClass="h-4 w-4" />{{ t('locate') }}
+                          </button>
+                        </article>
+                      } @empty {
+                        <p class="feedback-empty">{{ t('none') }} {{ t('noneBody') }}</p>
+                      }
+                    </div>
+                  </section>
+                }
+              </section>
+            </div>
+          }
+        }
+        <footer class="preview-footer">
+          <p><app-stroke-icon name="info" iconClass="h-4 w-4" />{{ t('demo') }}</p>
+          <details class="review-tools">
+            <summary>{{ t('reviewTools') }}</summary>
+            <p>{{ t('toolNote') }}</p>
+            <div class="review-buttons">
+              <button
+                type="button"
+                class="btn-secondary btn-secondary-compact"
+                (click)="loadSample('draft')"
+              >
+                {{ t('sampleDraft') }}</button
+              ><button
+                type="button"
+                class="btn-secondary btn-secondary-compact"
+                (click)="loadSample('result')"
+              >
+                {{ t('sampleResult') }}</button
+              ><button
+                type="button"
+                class="btn-secondary btn-secondary-compact"
+                (click)="loadSample('revised')"
+              >
+                {{ t('sampleRevised') }}</button
+              ><button
+                type="button"
+                class="btn-secondary btn-secondary-compact"
+                (click)="loadSample('blank')"
+              >
+                {{ t('newDraft') }}</button
+              ><button
+                type="button"
+                class="btn-secondary btn-secondary-compact"
+                [attr.aria-pressed]="nextOutcome() === 'error'"
+                (click)="nextOutcome.set('error')"
+              >
+                {{ t('failNext') }}</button
+              ><button
+                type="button"
+                class="btn-secondary btn-secondary-compact"
+                [attr.aria-pressed]="nextOutcome() === 'slow'"
+                (click)="nextOutcome.set('slow')"
+              >
+                {{ t('slowNext') }}
+              </button>
+              @for (
+                outcome of ['unknown', 'quota', 'unavailable', 'notAssessable', 'partial'];
+                track outcome
+              ) {
+                <button
+                  type="button"
+                  class="btn-secondary btn-secondary-compact"
+                  [attr.aria-pressed]="nextOutcome() === outcome"
+                  (click)="nextOutcome.set($any(outcome))"
+                >
+                  {{ t(outcome + 'Tool') }}
+                </button>
+              }
+              <button
+                type="button"
+                class="btn-secondary btn-secondary-compact"
+                [attr.aria-pressed]="saveFailure()"
+                (click)="saveFailure.set(!saveFailure())"
+              >
+                {{ t('saveFailure') }}</button
+              ><button
+                type="button"
+                class="btn-secondary btn-secondary-compact"
+                (click)="showConflict()"
+              >
+                {{ t('conflict') }}
+              </button>
+            </div>
+          </details>
+        </footer>
+      </main>
+    </div>
+  </div>
+  <dialog
+    id="mobile-navigation"
+    class="mobile-navigation"
+    [attr.aria-label]="t('practice')"
+    (keydown)="dialogKeys($event)"
+    (cancel)="$event.preventDefault(); closeMenu()"
+  >
+    <div class="mobile-brand">
+      <app-brand-logo size="sm" [animated]="false" label="TN English" /><button
+        type="button"
+        class="icon-button"
+        [attr.aria-label]="t('close')"
+        (click)="closeMenu()"
+      >
+        <app-stroke-icon name="x" iconClass="h-5 w-5" />
+      </button>
+    </div>
+    <nav>
+      @for (item of navItems; track item.key) {
+        <button
+          [id]="item.key === 'title' ? 'mobile-writing' : null"
+          type="button"
+          class="nav-item"
+          [class.current]="item.key === 'title'"
+          (click)="navAction(item.key)"
+        >
+          <app-stroke-icon [name]="item.icon" iconClass="h-5 w-5" />{{ t(item.key) }}
+        </button>
+      }
+    </nav>
+  </dialog>
+  <dialog
+    id="preview-dialog"
+    class="preview-dialog"
+    [attr.aria-labelledby]="'modal-title'"
+    (keydown)="dialogKeys($event)"
+    (cancel)="$event.preventDefault(); closeModal()"
+  >
+    <div class="dialog-content">
+      <h2 id="modal-title" tabindex="-1">
+        {{ t(modal() === 'conflict' ? 'conflictTitle' : 'leaveTitle') }}
+      </h2>
+      <p>{{ t(modal() === 'conflict' ? 'conflictBody' : 'leaveBody') }}</p>
+      @if (modal() === 'conflict') {
+        <div class="conflict-versions">
+          <section>
+            <h3>{{ t('localVersion') }}</h3>
+            <pre lang="en">{{ work()?.draft }}</pre>
+          </section>
+          <section>
+            <h3>{{ t('otherVersion') }}</h3>
+            <pre lang="en">{{ otherDraft() }}</pre>
+          </section>
+        </div>
+        <div class="dialog-actions">
+          <div class="copy-action">
+            <button type="button" class="btn-secondary" (click)="copyWriting('conflict')">{{ t('copy') }}</button>
+            <span class="copy-feedback" role="status" aria-atomic="true">{{ copyFeedback()?.target === 'conflict' ? t(copyFeedback()!.message) : '' }}</span>
+          </div>
+          <button type="button" class="btn-secondary" (click)="resolveConflict(false)">
+            {{ t('useOther') }}</button
+          ><button type="button" class="btn-primary" (click)="resolveConflict(true)">
+            {{ t('useLocal') }}
+          </button>
+        </div>
+      } @else {
+        <div class="dialog-actions">
+          <div class="copy-action">
+            <button type="button" class="btn-secondary" (click)="copyWriting('leave')">{{ t('copy') }}</button>
+            <span class="copy-feedback" role="status" aria-atomic="true">{{ copyFeedback()?.target === 'leave' ? t(copyFeedback()!.message) : '' }}</span>
+          </div>
+          <button type="button" class="btn-secondary" (click)="leaveUnsaved()">
+            {{ t('leave') }}</button
+          ><button type="button" class="btn-primary" (click)="closeModal()">{{ t('stay') }}</button>
+        </div>
+      }
+    </div>
+  </dialog>
+</ng-container>

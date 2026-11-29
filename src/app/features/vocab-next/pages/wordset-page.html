@@ -1,10 +1,12 @@
 <app-study-session-dialog [visible]="studyOpen()" [unit]="set()" (closed)="studyOpen.set(false)" />
 <section class="vocab-page space-y-6" *transloco="let t">
-  <a pButton [text]="true" size="small" [routerLink]="['/vocab', slug()]"
-    ><app-stroke-icon name="arrow-left" iconClass="h-4 w-4" />{{
-      t('vocabNext.wordset.backToCollection')
-    }}</a
-  >
+  <app-learner-header class="mb-6">
+    <a learnerBack pButton [text]="true" size="small" [routerLink]="['/vocab', slug()]"
+      ><app-stroke-icon name="arrow-left" iconClass="h-4 w-4" />{{
+        t('vocabNext.wordset.backToCollection')
+      }}</a
+    >
+  </app-learner-header>
   @if (loading()) {
     <div class="space-y-4" aria-busy="true">
       <div class="skeleton h-24 rounded-xl"></div>
@@ -44,9 +46,8 @@
       <div class="flex flex-wrap gap-3">
         <a pButton [outlined]="true" [routerLink]="['/vocab', slug(), current.id, 'games']"
           ><app-stroke-icon name="gamepad" iconClass="h-4 w-4" />{{ t('vocabNext.games.title') }}</a
-        ><a pButton [outlined]="true" [routerLink]="['/vocab', slug(), current.id, 'reading']"
-          ><app-stroke-icon name="book" iconClass="h-4 w-4" />{{ t('vocabNext.reading.title') }}</a
         >
+        <app-context-reading-dialog [unit]="current" />
       </div>
     }
     <div>

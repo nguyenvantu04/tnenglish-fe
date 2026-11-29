@@ -1,0 +1,624 @@
+<div
+  class="min-h-screen bg-[var(--color-surface)] text-[var(--color-on-surface)]"
+  *transloco="let t; prefix: 'contextPreview'"
+>
+  <header
+    class="flex min-h-16 items-center justify-between gap-4 border-b border-[var(--hairline)] bg-[var(--color-surface-bright)] px-4 sm:px-8"
+  >
+    <div class="flex items-center gap-3 font-display text-lg font-semibold">
+      <span
+        class="flex h-8 w-8 items-center justify-center rounded-lg bg-[var(--color-brand-50)] text-[var(--color-brand-600)]"
+        ><app-stroke-icon name="book" iconClass="h-5 w-5"
+      /></span>
+      {{ t('brand') }}
+    </div>
+    <div class="flex gap-2" role="group" [attr.aria-label]="t('language')">
+      <button
+        type="button"
+        class="language-button"
+        [attr.aria-pressed]="lang() !== 'en'"
+        (click)="setLanguage('vi')"
+        lang="vi"
+      >
+        {{ t('languageVi') }}
+      </button>
+      <button
+        type="button"
+        class="language-button"
+        [attr.aria-pressed]="lang() === 'en'"
+        (click)="setLanguage('en')"
+        lang="en"
+      >
+        {{ t('languageEn') }}
+      </button>
+    </div>
+  </header>
+
+  <main class="learner-page">
+    <nav
+      class="mb-6 flex flex-wrap items-center gap-2 text-sm text-[var(--color-on-surface-muted)]"
+      [attr.aria-label]="t('vocabulary')"
+    >
+      <span>{{ t('vocabulary') }}</span
+      ><app-stroke-icon name="chevron-right" iconClass="h-4 w-4" />
+      <span aria-current="page" lang="en">{{ t('collection') }}</span>
+    </nav>
+    <header class="flex flex-wrap items-start justify-between gap-6">
+      <div>
+        <h1 class="font-display text-3xl font-semibold" lang="en">{{ t('collection') }}</h1>
+        <p class="mt-3 text-sm text-[var(--color-on-surface-muted)]">{{ t('sourceMeta') }}</p>
+      </div>
+      <button
+        data-open-reading
+        type="button"
+        class="btn-secondary gap-2"
+        (click)="openDialog($event)"
+      >
+        <app-stroke-icon name="book" iconClass="h-4 w-4" />{{
+          t(phase() === 'practice' ? 'resume' : 'aiLabel')
+        }}
+      </button>
+    </header>
+    <h2 class="mb-4 mt-8 font-display text-xl font-semibold">{{ t('wordsHeading') }}</h2>
+    <div class="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+      @for (word of allWords; track word.id) {
+        <article
+          class="rounded-xl border border-[var(--hairline)] bg-[var(--color-surface-bright)] p-6"
+        >
+          <h3 class="font-display text-xl font-medium" lang="en">{{ word.word }}</h3>
+          <p class="mt-3 text-sm leading-6 text-[var(--color-on-surface-muted)]">
+            {{ meaning(word.id) }}
+          </p>
+        </article>
+      }
+    </div>
+    <footer class="mt-8 border-t border-[var(--hairline)] pt-6">
+      <p class="text-xs leading-6 text-[var(--color-on-surface-muted)]">{{ t('notice') }}</p>
+      <details class="mt-3 text-xs text-[var(--color-on-surface-muted)]">
+        <summary class="w-fit cursor-pointer rounded-lg py-2">{{ t('reviewControls') }}</summary>
+        <p class="my-3">{{ t('reviewDisclosure') }}</p>
+        <label class="flex min-h-11 w-fit items-center gap-3"
+          ><input
+            type="checkbox"
+            class="h-4 w-4 accent-[var(--color-brand-600)]"
+            [checked]="simulateError()"
+            (change)="simulateError.set(!simulateError())"
+          />{{ t('simulateError') }}</label
+        >
+      </details>
+    </footer>
+  </main>
+
+  <dialog
+    #dialog
+    class="context-dialog"
+    [class.practice-dialog]="phase() === 'practice'"
+    aria-labelledby="context-dialog-title"
+    aria-describedby="context-dialog-note"
+    (cancel)="onDialogCancel($event)"
+    (close)="onDialogClosed()"
+    (keydown)="onDialogKeydown($event)"
+  >
+    <div class="dialog-frame">
+      <header class="dialog-header">
+        <div class="min-w-0">
+          <h2 id="context-dialog-title" class="font-display text-base font-semibold">
+            {{ t('aiLabel')
+            }}<span
+              class="hidden font-sans text-sm font-normal text-[var(--color-on-surface-muted)] sm:inline"
+            >
+              · {{ t('collection') }}</span
+            >
+          </h2>
+          <p id="context-dialog-note" class="mt-1 text-xs text-[var(--color-on-surface-muted)]">
+            {{ t('sampleNotice') }}
+          </p>
+        </div>
+        <div class="flex shrink-0 items-center gap-2">
+          <div class="flex gap-2" role="group" [attr.aria-label]="t('language')">
+            <button
+              type="button"
+              class="language-button"
+              [attr.aria-pressed]="lang() !== 'en'"
+              (click)="setLanguage('vi')"
+              lang="vi"
+            >
+              {{ t('languageVi') }}
+            </button>
+            <button
+              type="button"
+              class="language-button"
+              [attr.aria-pressed]="lang() === 'en'"
+              (click)="setLanguage('en')"
+              lang="en"
+            >
+              {{ t('languageEn') }}
+            </button>
+          </div>
+          <button
+            data-close
+            type="button"
+            class="close-button"
+            [attr.aria-label]="t('close')"
+            (click)="closeDialog()"
+          >
+            <app-stroke-icon name="x" iconClass="h-5 w-5" />
+          </button>
+        </div>
+      </header>
+      <div #content class="dialog-content">
+        @if (phase() === 'setup') {
+          <section aria-labelledby="setup-heading">
+            <h3
+              id="setup-heading"
+              data-phase-heading
+              tabindex="-1"
+              class="font-display text-2xl font-semibold"
+            >
+              {{ t('setupTitle') }}
+            </h3>
+            <p class="mt-2 text-sm leading-6 text-[var(--color-on-surface-muted)]">
+              {{ t('setupHelp') }}
+            </p>
+            <p
+              class="mt-4 flex flex-wrap items-center gap-2 rounded-xl bg-[var(--color-surface-muted)] px-4 py-3 text-sm"
+            >
+              <app-stroke-icon name="book" iconClass="h-4 w-4" /><span lang="en">{{
+                t('collection')
+              }}</span
+              ><span class="text-xs tabular-nums text-[var(--color-on-surface-muted)]">{{
+                t('setCount')
+              }}</span>
+            </p>
+            <fieldset class="mt-6">
+              <legend class="mb-3 text-sm font-semibold">{{ t('level') }}</legend>
+              <div class="grid gap-3 sm:grid-cols-2">
+                @for (option of ['A2', 'B1']; track option) {
+                  <label class="choice-card"
+                    ><input
+                      type="radio"
+                      name="target-level"
+                      [value]="option"
+                      [checked]="level() === option"
+                      (change)="level.set(option === 'A2' ? 'A2' : 'B1')"
+                    /><span>{{ t(option === 'A2' ? 'levelA2' : 'levelB1') }}</span></label
+                  >
+                }
+              </div>
+            </fieldset>
+            <fieldset class="mt-6">
+              <legend class="mb-3 text-sm font-semibold">{{ t('count') }}</legend>
+              <div class="grid grid-cols-2 gap-3">
+                @for (option of [4, 6]; track option) {
+                  <label class="choice-card"
+                    ><input
+                      type="radio"
+                      name="target-count"
+                      [value]="option"
+                      [checked]="count() === option"
+                      (change)="count.set(option === 4 ? 4 : 6)"
+                    /><span>{{ t('countOption', { count: option }) }}</span></label
+                  >
+                }
+              </div>
+            </fieldset>
+            <p class="mt-6 flex items-center gap-2 text-sm text-[var(--color-on-surface-muted)]">
+              <app-stroke-icon name="clock" iconClass="h-4 w-4" />{{ t('length') }}
+            </p>
+            <p class="mt-3 text-xs leading-6 text-[var(--color-on-surface-muted)]">
+              {{ t('freePractice') }}
+            </p>
+            <div
+              class="mt-6 flex flex-wrap justify-end gap-3 border-t border-[var(--hairline)] pt-6"
+            >
+              <button type="button" class="btn-secondary" (click)="closeDialog()">
+                {{ t('cancel') }}
+              </button>
+              <button data-generate type="button" class="btn-primary gap-2" (click)="generate()">
+                {{ t('generate') }}<app-stroke-icon name="arrow-right" iconClass="h-4 w-4" />
+              </button>
+            </div>
+          </section>
+        }
+
+        @if (phase() === 'generating' || phase() === 'error') {
+          <section class="py-6" [attr.aria-busy]="phase() === 'generating'">
+            <span
+              class="mb-6 flex h-12 w-12 items-center justify-center rounded-xl bg-[var(--color-surface-muted)]"
+              ><app-stroke-icon
+                [name]="phase() === 'error' ? 'alert-circle' : 'book'"
+                iconClass="h-6 w-6"
+            /></span>
+            <h3
+              data-phase-heading
+              tabindex="-1"
+              class="font-display text-2xl font-semibold"
+              [attr.role]="phase() === 'error' ? 'alert' : 'status'"
+            >
+              {{ t(phase() === 'error' ? 'failureTitle' : 'generating') }}
+            </h3>
+            <p class="mt-3 text-sm leading-6 text-[var(--color-on-surface-muted)]">
+              {{ t(phase() === 'error' ? 'failureHelp' : 'generatingHelp') }}
+            </p>
+            @if (phase() === 'generating') {
+              <div class="my-8 space-y-4" aria-hidden="true">
+                <div class="skeleton h-4 w-full rounded-lg"></div>
+                <div class="skeleton h-4 w-4/5 rounded-lg"></div>
+                <div class="skeleton h-4 w-3/5 rounded-lg"></div>
+              </div>
+              <button type="button" class="btn-secondary" (click)="cancelGeneration()">
+                {{ t('cancel') }}
+              </button>
+            } @else {
+              <div class="mt-6 flex flex-wrap gap-3">
+                <button type="button" class="btn-primary" (click)="generate()">
+                  {{ t('retry') }}</button
+                ><button type="button" class="btn-secondary" (click)="returnToSetup()">
+                  {{ t('settings') }}
+                </button>
+              </div>
+            }
+          </section>
+        }
+
+        @if (phase() === 'practice') {
+          <header class="mb-6">
+            <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
+              <div
+                class="flex flex-wrap items-center gap-3 text-xs text-[var(--color-on-surface-muted)]"
+              >
+                <span
+                  class="rounded-full bg-[var(--color-brand-50)] px-3 py-1 font-semibold text-[var(--color-brand-600)]"
+                  >{{ t('targetLevel', { level: level() }) }}</span
+                ><span class="tabular-nums">{{
+                  t('meta', { words: wordCount(), blanks: count() })
+                }}</span>
+              </div>
+              <button
+                data-new-passage
+                type="button"
+                class="btn-secondary btn-secondary-compact gap-2"
+                (click)="requestNew()"
+              >
+                <app-stroke-icon name="refresh" iconClass="h-4 w-4" />{{ t('newPassage') }}
+              </button>
+            </div>
+            <h3
+              data-phase-heading
+              tabindex="-1"
+              lang="en"
+              class="font-display text-2xl font-semibold"
+            >
+              {{ passage().title }}
+            </h3>
+            <p class="mt-2 text-sm text-[var(--color-on-surface-muted)]">
+              {{ t(answersShown() ? 'answerHelp' : 'instruction') }}
+            </p>
+          </header>
+          @if (confirmingNew()) {
+            <section
+              class="mb-6 rounded-xl border border-[var(--color-outline)] bg-[var(--color-surface-muted)] p-4"
+              aria-labelledby="new-heading"
+            >
+              <h4 id="new-heading" class="text-base font-semibold">{{ t('newPrompt') }}</h4>
+              <p class="mt-2 text-sm leading-6 text-[var(--color-on-surface-muted)]">
+                {{ t('newPromptHelp') }}
+              </p>
+              <div class="mt-4 flex flex-wrap gap-3">
+                <button
+                  data-keep-practising
+                  type="button"
+                  class="btn-secondary"
+                  (click)="keepPractising()"
+                >
+                  {{ t('stay') }}</button
+                ><button type="button" class="btn-primary" (click)="returnToSetup()">
+                  {{ t('confirmNew') }}
+                </button>
+              </div>
+            </section>
+          }
+          @if (!answersShown()) {
+            <section
+              class="support-tools mb-6 rounded-xl border border-[var(--hairline-strong)] bg-[var(--color-surface)] p-4"
+              [attr.aria-label]="t('support')"
+            >
+              <div class="flex flex-wrap items-center justify-between gap-3">
+                <span
+                  class="text-xs font-medium tabular-nums text-[var(--color-on-surface-muted)]"
+                  >{{ t('position', { number: activeBlank() }) }}</span
+                >
+                <div class="flex flex-wrap gap-3">
+                  <button
+                    type="button"
+                    class="btn-secondary btn-secondary-compact gap-2"
+                    [attr.aria-expanded]="bankOpen()"
+                    aria-controls="context-bank"
+                    (click)="toggleBank()"
+                  >
+                    <app-stroke-icon name="book" iconClass="h-4 w-4" />{{ t('bank') }}
+                  </button>
+                  <button
+                    type="button"
+                    class="btn-secondary btn-secondary-compact gap-2"
+                    [attr.aria-expanded]="hintsOpen()"
+                    aria-controls="context-hint"
+                    (click)="toggleHints()"
+                  >
+                    <app-stroke-icon name="lightbulb" iconClass="h-4 w-4" />{{ t('hints') }}
+                  </button>
+                </div>
+              </div>
+              <div id="context-bank" [hidden]="!bankOpen()">
+                <p class="mt-4 text-xs leading-6 text-[var(--color-on-surface-muted)]">
+                  {{ t('bankHelp') }}
+                </p>
+                <div class="mt-3 flex flex-wrap gap-3" lang="en">
+                  @for (word of bank(); track word.id) {
+                    <button
+                      type="button"
+                      class="word-chip"
+                      [disabled]="isLocked(activeBlank())"
+                      (click)="fillFromBank(word.word)"
+                    >
+                      {{ word.word }}
+                    </button>
+                  }
+                </div>
+              </div>
+              <div
+                id="context-hint"
+                [hidden]="!hintsOpen()"
+                class="mt-4 border-t border-[var(--hairline)] pt-3"
+                aria-live="polite"
+              >
+                <p class="text-xs text-[var(--color-on-surface-muted)]">
+                  {{ t('hintFor', { number: activeBlank() }) }}
+                </p>
+                <p class="mt-2 text-sm font-medium">{{ meaning(activeBlank()) }}</p>
+              </div>
+            </section>
+          }
+          <article aria-labelledby="context-dialog-title">
+            @if (!answersShown()) {
+              <div
+                class="mb-4 flex flex-wrap items-center justify-between gap-3 text-xs text-[var(--color-on-surface-muted)]"
+              >
+                <span>{{ t('rule') }}</span
+                ><span class="tabular-nums" aria-live="polite">{{
+                  t('answered', { done: answeredCount(), total: count() })
+                }}</span>
+              </div>
+              <div class="passage space-y-6" lang="en" aria-describedby="passage-instructions">
+                @for (paragraph of paragraphs(); track $index) {
+                  <p>
+                    @for (segment of paragraph; track $index) {
+                      @if (segment.kind === 'text') {
+                        <ng-container>{{ segment.text }}</ng-container>
+                      } @else {
+                        <span class="gap-wrap"
+                          ><span
+                            class="field gap-field"
+                            [class.gap-correct]="feedback(segment.id) === 'correct'"
+                            [class.gap-incorrect]="
+                              feedback(segment.id) === 'incorrect' && !isEdited(segment.id)
+                            "
+                            [class.gap-unanswered]="
+                              feedback(segment.id) === 'unanswered' && !isEdited(segment.id)
+                            "
+                          >
+                            <span aria-hidden="true" class="gap-number tabular-nums">{{
+                              segment.id
+                            }}</span>
+                            <input
+                              [id]="'context-blank-' + segment.id"
+                              type="text"
+                              class="w-full border-none bg-transparent shadow-none outline-none"
+                              maxlength="40"
+                              autocomplete="off"
+                              autocapitalize="none"
+                              spellcheck="false"
+                              [value]="answers()[segment.id] ?? ''"
+                              [readonly]="isLocked(segment.id)"
+                              [placeholder]="t('placeholder')"
+                              [attr.aria-label]="t('blankLabel', { number: segment.id })"
+                              [attr.aria-invalid]="
+                                !isEdited(segment.id) && feedback(segment.id) === 'incorrect'
+                                  ? 'true'
+                                  : null
+                              "
+                              [attr.aria-describedby]="
+                                checkedAnswers()
+                                  ? 'gap-status-' + segment.id
+                                  : 'passage-instructions'
+                              "
+                              (input)="setAnswer(segment.id, $event)"
+                              (focus)="selectBlank(segment.id)"
+                              (keydown.enter)="moveNext($event, segment.id)"
+                            />
+                            @if (feedback(segment.id) && !isEdited(segment.id)) {
+                              <app-stroke-icon
+                                [name]="
+                                  feedback(segment.id) === 'correct' ? 'check' : 'alert-circle'
+                                "
+                                iconClass="h-4 w-4"
+                              />
+                            }
+                          </span>
+                          @if (checkedAnswers()) {
+                            <span class="sr-only" [id]="'gap-status-' + segment.id">{{
+                              t(isEdited(segment.id) ? 'edited' : feedback(segment.id)!)
+                            }}</span>
+                          }
+                        </span>
+                      }
+                    }
+                  </p>
+                }
+              </div>
+              <p
+                id="passage-instructions"
+                class="mt-4 text-xs leading-6 text-[var(--color-on-surface-muted)]"
+              >
+                {{ t('navigation') }}
+              </p>
+              <div
+                class="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-[var(--hairline)] pt-6"
+              >
+                <p class="text-xs text-[var(--color-on-surface-muted)]">
+                  {{ t(assisted() ? 'supportUsed' : 'noSupport') }}
+                </p>
+                <button
+                  data-check
+                  type="button"
+                  class="btn-primary gap-2"
+                  [disabled]="!answeredCount() || !hasChanges()"
+                  (click)="checkAnswers()"
+                >
+                  <app-stroke-icon name="check" iconClass="h-4 w-4" />{{
+                    t(checkedAnswers() ? 'checkAgain' : 'check')
+                  }}
+                </button>
+              </div>
+            } @else {
+              <h4 class="mb-4 flex items-center gap-2 text-sm font-semibold">
+                <app-stroke-icon name="book" iconClass="h-4 w-4" />{{ t('fullPassage') }}
+              </h4>
+              <div class="passage space-y-6" lang="en">
+                @for (paragraph of paragraphs(); track $index) {
+                  <p>
+                    @for (segment of paragraph; track $index) {
+                      @if (segment.kind === 'text') {
+                        <ng-container>{{ segment.text }}</ng-container>
+                      } @else {
+                        <mark
+                          class="rounded bg-[var(--color-brand-50)] px-1 font-semibold text-[var(--color-brand-700)]"
+                          >{{ allWords[segment.id - 1].word }}</mark
+                        >
+                      }
+                    }
+                  </p>
+                }
+              </div>
+            }
+          </article>
+          @if (checkedAnswers()) {
+            <section
+              class="mt-6 rounded-xl border border-[var(--hairline-strong)] bg-[var(--color-surface)] p-4 sm:p-6"
+              aria-labelledby="result-heading"
+            >
+              <div class="flex items-start gap-3">
+                <span
+                  class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[var(--color-surface-muted)]"
+                  ><app-stroke-icon [name]="perfect() ? 'award' : 'pen'" iconClass="h-5 w-5"
+                /></span>
+                <div>
+                  <h4
+                    id="result-heading"
+                    data-result-heading
+                    tabindex="-1"
+                    class="font-display text-xl font-semibold"
+                  >
+                    {{
+                      t(answersShown() ? 'revealed' : perfect() ? 'perfectTitle' : 'reviewTitle')
+                    }}
+                  </h4>
+                  <p class="mt-2 text-sm leading-6 text-[var(--color-on-surface-muted)]">
+                    {{
+                      t(answersShown() ? 'answerHelp' : perfect() ? 'perfectHelp' : 'reviewHelp')
+                    }}
+                  </p>
+                </div>
+              </div>
+              <dl class="mt-6 grid grid-cols-2 gap-4">
+                <div>
+                  <dt class="text-xs text-[var(--color-on-surface-muted)]">
+                    {{ t('firstScore') }}
+                  </dt>
+                  <dd class="mt-1 font-display text-2xl font-semibold tabular-nums">
+                    {{ firstScore() }}/{{ count() }}
+                  </dd>
+                </div>
+                <div>
+                  <dt class="text-xs text-[var(--color-on-surface-muted)]">
+                    {{ t('currentScore') }}
+                  </dt>
+                  <dd class="mt-1 font-display text-2xl font-semibold tabular-nums">
+                    {{ latestScore() }}/{{ count() }}
+                  </dd>
+                </div>
+              </dl>
+              <p class="mt-3 text-xs leading-6 text-[var(--color-on-surface-muted)]">
+                {{ t('firstScore') }} · {{ t(firstSupported() ? 'supportUsed' : 'noSupport') }}
+              </p>
+              <h5 class="mb-3 mt-6 text-sm font-semibold">{{ t('feedbackTitle') }}</h5>
+              <ul class="grid gap-x-6 gap-y-3 sm:grid-cols-2">
+                @for (word of words(); track word.id) {
+                  <li class="flex items-center justify-between gap-3 text-sm">
+                    <span class="min-w-0 tabular-nums"
+                      >{{ word.id }}.
+                      <span lang="en" class="break-all">{{
+                        checkedAnswers()![word.id] || t('noAnswer')
+                      }}</span></span
+                    ><span
+                      class="inline-flex shrink-0 items-center gap-1 text-xs"
+                      [class.text-success]="feedback(word.id) === 'correct'"
+                      [class.text-danger]="feedback(word.id) === 'incorrect'"
+                      [class.text-warning]="feedback(word.id) === 'unanswered'"
+                      ><app-stroke-icon
+                        [name]="feedback(word.id) === 'correct' ? 'check' : 'alert-circle'"
+                        iconClass="h-4 w-4"
+                      />{{ t(feedback(word.id)!) }}</span
+                    >
+                  </li>
+                }
+              </ul>
+              @if (!answersShown()) {
+                <div class="mt-6 flex flex-wrap gap-3">
+                  @if (!perfect()) {
+                    <button type="button" class="btn-secondary" (click)="editIncorrect()">
+                      {{ t('edit') }}
+                    </button>
+                  }
+                  <button type="button" class="btn-secondary" (click)="revealAnswers()">
+                    {{ t('reveal') }}
+                  </button>
+                </div>
+              }
+            </section>
+          }
+          @if (answersShown()) {
+            <section class="mt-8" aria-labelledby="answers-heading">
+              <h4
+                data-answer-heading
+                id="answers-heading"
+                tabindex="-1"
+                class="font-display text-xl font-semibold"
+              >
+                {{ t('answerTitle') }}
+              </h4>
+              <div class="mt-4 grid gap-4 sm:grid-cols-2">
+                @for (word of words(); track word.id) {
+                  <article class="rounded-xl border border-[var(--hairline-strong)] p-4">
+                    <h5 class="font-display text-lg font-semibold">
+                      <span class="mr-2 text-sm tabular-nums text-[var(--color-on-surface-muted)]"
+                        >{{ word.id }}.</span
+                      ><span lang="en">{{ word.word }}</span>
+                    </h5>
+                    <p class="mt-2 text-sm text-[var(--color-on-surface-muted)]">
+                      {{ meaning(word.id) }}
+                    </p>
+                    <p class="mt-3 text-sm leading-6">{{ explanation(word.id) }}</p>
+                  </article>
+                }
+              </div>
+            </section>
+          }
+          <p class="mt-6 text-xs leading-6 text-[var(--color-on-surface-muted)]">
+            {{ t('draftHelp') }}
+          </p>
+        }
+      </div>
+    </div>
+  </dialog>
+</div>

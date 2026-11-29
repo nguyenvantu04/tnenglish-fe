@@ -377,12 +377,12 @@
           } @else if (!words().length) {
             <!-- Empty state -->
             <div class="app-card flex flex-col items-center rounded-2xl p-8 sm:p-12 text-center">
-              <span
-                class="grid h-16 w-16 place-items-center rounded-2xl bg-[var(--color-brand-50)] text-[var(--color-brand-600)]"
-              >
-                <app-stroke-icon name="bookmark" iconClass="h-8 w-8" />
-              </span>
               @if (isFiltered()) {
+                <span
+                  class="grid h-16 w-16 place-items-center rounded-2xl bg-[var(--color-brand-50)] text-[var(--color-brand-600)]"
+                >
+                  <app-stroke-icon name="bookmark" iconClass="h-8 w-8" />
+                </span>
                 <h2 class="mt-4 text-lg font-semibold text-[var(--color-on-surface)]">
                   {{ t('wordlist.empty.filtered') }}
                 </h2>
@@ -394,6 +394,7 @@
                   {{ t('vocabNext.hub.clearFilters') }}
                 </button>
               } @else {
+                <app-mascot mood="wave" size="lg" [interactive]="true" />
                 <h2 class="mt-4 text-xl font-bold text-[var(--color-on-surface)]">
                   {{ t(selectedSet() ? 'wordlist.workspace.emptyTitle' : 'wordlist.empty.title') }}
                 </h2>

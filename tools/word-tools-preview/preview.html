@@ -1,0 +1,1060 @@
+<div *transloco="let t" class="preview-shell">
+  <header class="site-header">
+    <app-brand-logo size="sm" [animated]="false" />
+    <div class="flex items-center gap-3">
+      <span class="hidden text-sm text-[var(--color-on-surface-muted)] sm:block">{{
+        t('nav.reading')
+      }}</span>
+      <button
+        #headerDictTrigger
+        type="button"
+        class="btn-secondary btn-secondary-compact inline-flex items-center gap-2"
+        [attr.aria-label]="t('nav.openDictionary')"
+        (click)="openDictionary(headerDictTrigger)"
+      >
+        <app-stroke-icon name="book" iconClass="h-4 w-4 text-[var(--color-brand-600)]" />
+        <span>{{ t('nav.dictionary') }}</span>
+        <kbd class="kbd-hint hidden sm:inline-flex">Ctrl K</kbd>
+      </button>
+      <button
+        type="button"
+        class="btn-secondary btn-secondary-compact"
+        [attr.aria-label]="t('nav.language')"
+        (click)="toggleLang()"
+      >
+        {{ lang.getActiveLang() === 'vi' ? 'EN' : 'VI' }}
+      </button>
+    </div>
+  </header>
+
+  <main class="preview-main">
+    <div class="reading-heading">
+      <div>
+        <p class="mb-3 text-sm text-[var(--color-on-surface-muted)]">{{ t('page.level') }}</p>
+        <h1 class="font-display text-2xl font-semibold sm:text-3xl" lang="en">
+          {{ t('page.title') }}
+        </h1>
+        <p class="mt-3 text-sm text-[var(--color-on-surface-muted)]">{{ t('page.lesson') }}</p>
+      </div>
+      <span class="inline-flex items-center gap-2 text-sm text-[var(--color-on-surface-muted)]">
+        <app-stroke-icon name="book" iconClass="h-4 w-4" />{{ t('page.section') }}
+      </span>
+    </div>
+
+    <div class="reading-layout">
+      <article class="reading-sheet" aria-labelledby="passage-heading">
+        <div class="sheet-header">
+          <h2 id="passage-heading" class="text-sm font-semibold">{{ t('page.section') }}</h2>
+          <span class="text-xs text-[var(--color-on-surface-muted)]">{{ t('page.source') }}</span>
+        </div>
+        <div
+          #reader
+          class="passage"
+          tabindex="0"
+          [attr.aria-label]="t('page.section')"
+          lang="en"
+          (pointerup)="onPointerUp($event)"
+        >
+          @for (paragraph of paragraphs; track $index) {
+            <p>{{ paragraph }}</p>
+          }
+        </div>
+        @if (selectionAction()) {
+          <div class="px-6 pb-4">
+            <button
+              #selectionTrigger
+              type="button"
+              class="btn-secondary btn-secondary-compact"
+              (click)="openSelection(selectionTrigger)"
+            >
+              {{ t('review.selectedAction') }}
+            </button>
+          </div>
+        }
+        <footer class="sheet-footer">
+          <p class="text-sm leading-relaxed text-[var(--color-on-surface-muted)]">
+            {{ t('page.hint') }}
+          </p>
+          <div class="mt-4 flex flex-wrap items-center gap-3">
+            <span class="text-xs text-[var(--color-on-surface-muted)]">{{ t('page.sample') }}</span>
+            @for (word of sampleWords; track word) {
+              <button
+                #trigger
+                type="button"
+                class="word-chip"
+                lang="en"
+                (click)="chooseSample(word, trigger)"
+              >
+                {{ word }}<app-stroke-icon name="arrow-right" iconClass="h-4 w-4" />
+              </button>
+            }
+            <button
+              #phraseTrigger
+              type="button"
+              class="word-chip"
+              (click)="chooseSample('national park', phraseTrigger)"
+            >
+              {{ t('page.phrase') }}
+            </button>
+          </div>
+        </footer>
+      </article>
+
+      <aside class="word-list" aria-labelledby="saved-heading">
+        <div class="flex items-center justify-between gap-3">
+          <h2 id="saved-heading" class="text-sm font-semibold">{{ t('page.count') }}</h2>
+          <span class="count-badge tabular-nums">{{ savedWords().length }}</span>
+        </div>
+        @if (savedWords().length) {
+          <ul class="mt-4 divide-y divide-[var(--hairline)]">
+            @for (item of savedWords(); track item.word) {
+              <li class="py-4 first:pt-1 last:pb-1">
+                <button
+                  #savedBtn
+                  type="button"
+                  class="saved-item-btn"
+                  (click)="openWordInDrawer(item.word, item.source, 'edit', savedBtn)"
+                >
+                  <div class="flex items-center justify-between gap-2">
+                    <span class="flex items-center gap-2 font-semibold" lang="en">
+                      <app-stroke-icon
+                        name="bookmark-check"
+                        iconClass="h-4 w-4 shrink-0 text-[var(--color-success-700)]"
+                      />
+                      {{ item.word }}
+                    </span>
+                    <span class="meta-pill">{{ sourceLabel(item.source) }}</span>
+                  </div>
+                  @if (item.pronunciation || item.partOfSpeech) {
+                    <p
+                      class="mt-1 flex flex-wrap items-center gap-2 text-xs text-[var(--color-on-surface-muted)]"
+                    >
+                      @if (item.pronunciation) {
+                        <span class="font-ipa" lang="en">{{ item.pronunciation }}</span>
+                      }
+                      @if (item.partOfSpeech) {
+                        <span>{{ t('tool.' + item.partOfSpeech) }}</span>
+                      }
+                    </p>
+                  }
+                  @if (item.meaning) {
+                    <p class="mt-2 text-sm text-[var(--color-on-surface)]">{{ item.meaning }}</p>
+                  }
+                  @if (item.contextSentence) {
+                    <p
+                      class="mt-1 line-clamp-2 text-xs leading-relaxed text-[var(--color-on-surface-muted)]"
+                      lang="en"
+                    >
+                      “{{ item.contextSentence }}”
+                    </p>
+                  }
+                  @if (item.note) {
+                    <p class="mt-1 text-xs text-[var(--color-brand-600)]">{{ item.note }}</p>
+                  }
+                </button>
+              </li>
+            }
+          </ul>
+        } @else {
+          <div class="empty-word-list">
+            <app-stroke-icon name="bookmark" iconClass="h-6 w-6" />
+            <p class="mt-4 text-sm font-medium">{{ t('page.empty') }}</p>
+            <p class="mt-2 text-sm leading-relaxed text-[var(--color-on-surface-muted)]">
+              {{ t('page.savedHint') }}
+            </p>
+          </div>
+        }
+      </aside>
+    </div>
+
+    <p class="preview-disclosure">{{ t('page.disclosure') }}</p>
+
+    <details class="review-options">
+      <summary>{{ t('review.title') }}</summary>
+      <div class="mt-4 flex flex-wrap items-start gap-6">
+        <fieldset class="flex flex-wrap gap-4">
+          <legend class="mb-2 text-xs text-[var(--color-on-surface-muted)]">
+            {{ t('review.launcher') }}
+          </legend>
+          <label class="flex items-center gap-2 text-sm">
+            <input
+              type="radio"
+              name="launcher"
+              value="floating"
+              [ngModel]="launcherStyle()"
+              (ngModelChange)="launcherStyle.set($event)"
+            />{{ t('review.launcherFloating') }}
+          </label>
+          <label class="flex items-center gap-2 text-sm">
+            <input
+              type="radio"
+              name="launcher"
+              value="header"
+              [ngModel]="launcherStyle()"
+              (ngModelChange)="launcherStyle.set($event)"
+            />{{ t('review.launcherHeader') }}
+          </label>
+        </fieldset>
+
+        <fieldset class="flex flex-wrap gap-4">
+          <legend class="mb-2 text-xs text-[var(--color-on-surface-muted)]">
+            {{ t('review.mode') }}
+          </legend>
+          <label class="flex items-center gap-2 text-sm">
+            <input
+              type="radio"
+              name="mode"
+              value="click"
+              [ngModel]="mode()"
+              (ngModelChange)="mode.set($event)"
+            />{{ t('review.click') }}
+          </label>
+          <label class="flex items-center gap-2 text-sm">
+            <input
+              type="radio"
+              name="mode"
+              value="selection"
+              [ngModel]="mode()"
+              (ngModelChange)="mode.set($event)"
+            />{{ t('review.selection') }}
+          </label>
+        </fieldset>
+
+        <div class="flex flex-wrap items-center gap-4 pt-5">
+          <label class="flex items-center gap-2 text-sm">
+            <input type="checkbox" [ngModel]="failAi()" (ngModelChange)="failAi.set($event)" />{{
+              t('review.fail')
+            }}
+          </label>
+          <button type="button" class="btn-secondary btn-secondary-compact" (click)="reset()">
+            {{ t('review.reset') }}
+          </button>
+        </div>
+      </div>
+    </details>
+
+    <div role="status" aria-live="polite" aria-atomic="true">
+      @if (message().trim() && !quickOpen() && !drawerOpen()) {
+        <p class="mt-4 text-sm text-[var(--color-on-surface-muted)]">{{ message() }}</p>
+      }
+    </div>
+  </main>
+
+  <!-- Floating System Dictionary Launcher (assistant-style) -->
+  @if (launcherStyle() === 'floating' && !drawerOpen()) {
+    <button
+      #fabTrigger
+      type="button"
+      class="dict-fab"
+      [attr.aria-label]="t('dict.launcherAria')"
+      [attr.aria-expanded]="drawerOpen()"
+      (click)="openDictionary(fabTrigger)"
+    >
+      <span class="dict-fab-icon">
+        <app-stroke-icon name="book" iconClass="h-5 w-5" />
+      </span>
+      <span class="dict-fab-label">{{ t('dict.launcher') }}</span>
+      <span class="dict-fab-count tabular-nums">{{ savedWords().length }}</span>
+    </button>
+  }
+
+  <!-- 1. Compact Inline Quick Lookup Card (opened when clicking a word in the passage) -->
+  <dialog
+    #quickDialog
+    class="quick-dialog"
+    [style.left.px]="quickPos().left"
+    [style.top.px]="quickPos().top"
+    [style.width.px]="quickPos().width"
+    aria-modal="true"
+    aria-labelledby="quick-word-title"
+    (close)="onQuickClose()"
+    (click)="quickBackdrop($event)"
+  >
+    <div class="quick-shell">
+      <header class="quick-header">
+        <div class="min-w-0 flex-1">
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="text-xs text-[var(--color-on-surface-muted)]">{{ t('tool.title') }}</span>
+            @if (currentSaved()) {
+              <span class="status-pill status-pill-saved">
+                <app-stroke-icon name="bookmark-check" iconClass="h-3.5 w-3.5" />{{
+                  t('dict.inPersonal')
+                }}
+              </span>
+            } @else if (entry(); as item) {
+              <span class="status-pill status-pill-system">{{ item.level }}</span>
+            }
+          </div>
+          <h2
+            id="quick-word-title"
+            class="mt-1 break-words font-display text-2xl font-semibold"
+            lang="en"
+          >
+            {{ selected() }}
+          </h2>
+          @if (pronunciation() || partOfSpeech()) {
+            <p
+              class="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-[var(--color-on-surface-muted)]"
+            >
+              @if (pronunciation()) {
+                <span class="font-ipa" lang="en">{{ pronunciation() }}</span>
+              }
+              @if (partOfSpeech(); as pos) {
+                <span>{{ t('tool.' + pos) }}</span>
+              }
+            </p>
+          } @else {
+            <p class="mt-1 text-sm text-[var(--color-on-surface-muted)]">{{ t('tool.unknown') }}</p>
+          }
+        </div>
+        <button
+          type="button"
+          class="tool-icon"
+          (click)="play()"
+          [attr.aria-label]="t('tool.listen')"
+        >
+          <app-stroke-icon name="volume" iconClass="h-5 w-5" />
+        </button>
+        <button
+          type="button"
+          data-close
+          class="tool-icon"
+          (click)="closeQuick()"
+          [attr.aria-label]="t('tool.close')"
+        >
+          <app-stroke-icon name="x" iconClass="h-5 w-5" />
+        </button>
+      </header>
+
+      <div class="quick-body">
+        @if (entry(); as item) {
+          <p class="text-base font-semibold text-[var(--color-on-surface)]">
+            {{ currentSaved()?.meaning || text(item.meaning) }}
+          </p>
+          <p class="mt-1 text-sm leading-relaxed text-[var(--color-on-surface-muted)]" lang="en">
+            {{ item.definition }}
+          </p>
+        } @else if (currentSaved(); as savedItem) {
+          <p class="text-base font-semibold text-[var(--color-on-surface)]">
+            {{ savedItem.meaning || t('tool.unknown') }}
+          </p>
+        } @else {
+          <p class="text-sm leading-relaxed text-[var(--color-on-surface-muted)]">
+            {{ t('tool.noData') }}
+          </p>
+        }
+
+        @if (contextSentence()) {
+          <blockquote class="context-quote" lang="en">{{ contextSentence() }}</blockquote>
+        }
+
+        <p class="mt-3 flex items-center gap-2 text-xs text-[var(--color-on-surface-muted)]">
+          <app-stroke-icon name="info" iconClass="h-4 w-4 shrink-0" />
+          <span>{{ currentSaved() ? t('tool.savedInList') : t('tool.willSaveFull') }}</span>
+        </p>
+      </div>
+
+      <footer class="quick-footer">
+        <div role="status" aria-live="polite" aria-atomic="true">
+          @if (quickOpen() && message().trim(); as feedback) {
+            <p class="save-feedback text-xs leading-relaxed text-[var(--color-on-surface-muted)]">
+              {{ feedback }}
+            </p>
+          }
+        </div>
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <button
+            type="button"
+            class="btn-secondary btn-secondary-compact inline-flex items-center gap-2"
+            (click)="openFullFromQuick(false)"
+          >
+            {{ t('tool.openFull') }}<app-stroke-icon name="arrow-right" iconClass="h-4 w-4" />
+          </button>
+          @if (currentSaved()) {
+            <button
+              type="button"
+              class="btn-primary inline-flex items-center justify-center gap-2"
+              (click)="openFullFromQuick(true)"
+            >
+              <app-stroke-icon name="pen" iconClass="h-4 w-4" />{{ t('tool.editInfo') }}
+            </button>
+          } @else {
+            <button
+              type="button"
+              class="btn-primary inline-flex items-center justify-center gap-2"
+              (click)="saveWord()"
+            >
+              <app-stroke-icon name="bookmark" iconClass="h-4 w-4" />{{ t('tool.save') }}
+            </button>
+          }
+        </div>
+      </footer>
+    </div>
+  </dialog>
+
+  <!-- 2. Right-Side System Dictionary Drawer (Unified Personal Wordlist + System Catalog + Full Detail/Save) -->
+  <dialog
+    #drawerDialog
+    class="dict-drawer"
+    aria-modal="true"
+    [attr.aria-labelledby]="drawerView() === 'search' ? 'drawer-search-title' : 'drawer-word-title'"
+    (close)="onDrawerClose()"
+    (click)="drawerBackdrop($event)"
+  >
+    <div class="drawer-shell">
+      @if (drawerView() === 'search') {
+        <header class="drawer-header">
+          <div class="min-w-0 flex-1">
+            <h2 id="drawer-search-title" class="font-display text-xl font-semibold">
+              {{ t('dict.title') }}
+            </h2>
+            <p class="mt-1 text-xs text-[var(--color-on-surface-muted)]">
+              {{ t('dict.subtitle') }}
+            </p>
+          </div>
+          <button
+            type="button"
+            class="tool-icon"
+            (click)="closeDrawer()"
+            [attr.aria-label]="t('dict.close')"
+          >
+            <app-stroke-icon name="x" iconClass="h-5 w-5" />
+          </button>
+        </header>
+
+        <div class="drawer-search-bar">
+          <label for="dict-search-input" class="sr-only">{{ t('dict.searchLabel') }}</label>
+          <div class="field flex min-h-11 items-center gap-2 px-3">
+            <app-stroke-icon
+              name="search"
+              iconClass="h-4 w-4 shrink-0 text-[var(--color-on-surface-muted)]"
+            />
+            <input
+              #searchInput
+              id="dict-search-input"
+              type="text"
+              class="w-full border-none bg-transparent text-sm shadow-none outline-none"
+              [placeholder]="t('dict.searchPlaceholder')"
+              [ngModel]="query()"
+              (ngModelChange)="query.set($event)"
+            />
+            @if (query()) {
+              <button
+                type="button"
+                class="tool-icon"
+                [attr.aria-label]="t('dict.clearSearch')"
+                (click)="query.set(''); searchInput.focus()"
+              >
+                <app-stroke-icon name="x" iconClass="h-4 w-4" />
+              </button>
+            }
+          </div>
+
+          <div class="scope-pills" role="group" [attr.aria-label]="t('dict.title')">
+            <button
+              type="button"
+              class="scope-pill"
+              [attr.aria-pressed]="scope() === 'all'"
+              (click)="scope.set('all')"
+            >
+              {{ t('dict.scopeAll') }}
+            </button>
+            <button
+              type="button"
+              class="scope-pill"
+              [attr.aria-pressed]="scope() === 'personal'"
+              (click)="scope.set('personal')"
+            >
+              {{ t('dict.scopePersonal') }}
+              <span class="tabular-nums">({{ filteredPersonal().length }})</span>
+            </button>
+            <button
+              type="button"
+              class="scope-pill"
+              [attr.aria-pressed]="scope() === 'system'"
+              (click)="scope.set('system')"
+            >
+              {{ t('dict.scopeSystem') }}
+              <span class="tabular-nums">({{ filteredSystem().length }})</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="drawer-body">
+          @if (!hasAnySearchResult() && query().trim()) {
+            <div class="empty-search-card">
+              <div class="empty-icon-tile">
+                <app-stroke-icon name="search" iconClass="h-6 w-6" />
+              </div>
+              <h3 class="mt-4 text-base font-semibold">{{ t('dict.noMatchTitle') }}</h3>
+              <p class="mt-2 text-sm leading-relaxed text-[var(--color-on-surface-muted)]">
+                {{ t('dict.noMatchHint') }}
+              </p>
+              <button
+                type="button"
+                class="btn-primary mt-4 inline-flex items-center gap-2"
+                (click)="openCustomWordFromSearch()"
+              >
+                <app-stroke-icon name="plus" iconClass="h-4 w-4" />
+                {{ t('dict.addCustom') }} “{{ query().trim() }}”
+              </button>
+            </div>
+          } @else {
+            @if (scope() !== 'system' && filteredPersonal().length) {
+              <section aria-labelledby="group-personal">
+                <div class="group-heading">
+                  <h3
+                    id="group-personal"
+                    class="text-xs font-semibold text-[var(--color-success-700)]"
+                  >
+                    {{ t('dict.personalGroup') }}
+                  </h3>
+                  <span class="text-xs text-[var(--color-on-surface-muted)] tabular-nums">
+                    {{ filteredPersonal().length }}
+                  </span>
+                </div>
+                <ul class="mt-2 space-y-2">
+                  @for (item of filteredPersonal(); track item.word) {
+                    <li>
+                      <button
+                        type="button"
+                        class="result-card"
+                        (click)="openWordInDrawer(item.word, item.source, 'lookup')"
+                      >
+                        <div class="flex items-start justify-between gap-2">
+                          <div class="min-w-0">
+                            <p class="flex items-center gap-2 text-base font-semibold" lang="en">
+                              <app-stroke-icon
+                                name="bookmark-check"
+                                iconClass="h-4 w-4 shrink-0 text-[var(--color-success-700)]"
+                              />
+                              <span>{{ item.word }}</span>
+                            </p>
+                            @if (item.pronunciation || item.partOfSpeech) {
+                              <p
+                                class="mt-1 flex flex-wrap items-center gap-2 text-xs text-[var(--color-on-surface-muted)]"
+                              >
+                                @if (item.pronunciation) {
+                                  <span class="font-ipa" lang="en">{{ item.pronunciation }}</span>
+                                }
+                                @if (item.partOfSpeech) {
+                                  <span>{{ t('tool.' + item.partOfSpeech) }}</span>
+                                }
+                              </p>
+                            }
+                          </div>
+                          <span
+                            class="status-pill"
+                            [class.status-pill-saved]="item.mastered"
+                            [class.status-pill-learning]="!item.mastered"
+                          >
+                            {{ t(item.mastered ? 'dict.mastered' : 'dict.learning') }}
+                          </span>
+                        </div>
+                        @if (item.meaning) {
+                          <p class="mt-2 text-sm text-[var(--color-on-surface)]">
+                            {{ item.meaning }}
+                          </p>
+                        }
+                        @if (item.note) {
+                          <p class="mt-1 text-xs text-[var(--color-brand-600)]">{{ item.note }}</p>
+                        }
+                      </button>
+                    </li>
+                  }
+                </ul>
+              </section>
+            }
+
+            @if (scope() !== 'personal' && filteredSystem().length) {
+              <section class="mt-6 first:mt-0" aria-labelledby="group-system">
+                <div class="group-heading">
+                  <h3 id="group-system" class="text-xs font-semibold text-[var(--color-brand-600)]">
+                    {{ query().trim() ? t('dict.systemGroup') : t('dict.quickSuggest') }}
+                  </h3>
+                  <span class="text-xs text-[var(--color-on-surface-muted)] tabular-nums">
+                    {{ filteredSystem().length }}
+                  </span>
+                </div>
+                <ul class="mt-2 space-y-2">
+                  @for (item of filteredSystem(); track item.word) {
+                    <li>
+                      <button
+                        type="button"
+                        class="result-card"
+                        (click)="openWordInDrawer(item.word, 'DICTIONARY', 'lookup')"
+                      >
+                        <div class="flex items-start justify-between gap-2">
+                          <div class="min-w-0">
+                            <p class="text-base font-semibold" lang="en">{{ item.word }}</p>
+                            <p
+                              class="mt-1 flex flex-wrap items-center gap-2 text-xs text-[var(--color-on-surface-muted)]"
+                            >
+                              <span class="font-ipa" lang="en">{{ item.ipa }}</span>
+                              <span>{{ t('tool.' + item.pos) }}</span>
+                              <span>· {{ text(item.setName) }}</span>
+                            </p>
+                          </div>
+                          <div class="flex shrink-0 items-center gap-1.5">
+                            <span class="meta-pill">{{ item.level }}</span>
+                            @if (isSavedWord(item.word)) {
+                              <span class="status-pill status-pill-saved">{{
+                                t('dict.inPersonal')
+                              }}</span>
+                            }
+                          </div>
+                        </div>
+                        <p class="mt-2 text-sm text-[var(--color-on-surface)]">
+                          {{ text(item.meaning) }}
+                        </p>
+                      </button>
+                    </li>
+                  }
+                </ul>
+              </section>
+            }
+          }
+        </div>
+
+        <footer class="drawer-footer">
+          <p
+            class="flex items-start gap-2 text-xs leading-relaxed text-[var(--color-on-surface-muted)]"
+          >
+            <app-stroke-icon
+              name="sparkles"
+              iconClass="mt-0.5 h-4 w-4 shrink-0 text-[var(--color-brand-600)]"
+            />
+            <span>{{ t('dict.futureNote') }}</span>
+          </p>
+        </footer>
+      } @else {
+        <!-- Detail View inside Drawer: clean top bar + clear Lookup vs Saved Details switch -->
+        <header class="drawer-detail-top">
+          <button
+            type="button"
+            data-back
+            class="btn-secondary btn-secondary-compact inline-flex items-center gap-2"
+            (click)="backToSearch()"
+          >
+            <app-stroke-icon name="arrow-left" iconClass="h-4 w-4" />{{ t('dict.back') }}
+          </button>
+          <button
+            type="button"
+            class="tool-icon"
+            (click)="closeDrawer()"
+            [attr.aria-label]="t('dict.close')"
+          >
+            <app-stroke-icon name="x" iconClass="h-5 w-5" />
+          </button>
+        </header>
+
+        <div class="drawer-word-head">
+          <div class="flex items-start justify-between gap-3">
+            <div class="min-w-0 flex-1">
+              <div class="flex flex-wrap items-center gap-2">
+                @if (currentSaved()) {
+                  <span class="status-pill status-pill-saved">
+                    <app-stroke-icon name="bookmark-check" iconClass="h-3.5 w-3.5" />{{
+                      t('dict.inPersonal')
+                    }}
+                  </span>
+                }
+                @if (entry(); as item) {
+                  <span class="status-pill status-pill-system">
+                    {{ t('dict.inSystem') }} · {{ item.level }}
+                  </span>
+                }
+              </div>
+              <h2
+                id="drawer-word-title"
+                class="mt-2 break-words font-display text-2xl font-semibold"
+                lang="en"
+              >
+                {{ selected() }}
+              </h2>
+              @if (pronunciation() || partOfSpeech()) {
+                <p
+                  class="mt-1 flex flex-wrap items-center gap-3 text-sm text-[var(--color-on-surface-muted)]"
+                >
+                  @if (pronunciation()) {
+                    <span class="font-ipa" lang="en">{{ pronunciation() }}</span>
+                  }
+                  @if (partOfSpeech(); as pos) {
+                    <span>{{ t('tool.' + pos) }}</span>
+                  }
+                </p>
+              }
+            </div>
+            <button
+              type="button"
+              class="tool-icon"
+              (click)="play()"
+              [attr.aria-label]="t('tool.listen')"
+            >
+              <app-stroke-icon name="volume" iconClass="h-5 w-5" />
+            </button>
+          </div>
+
+          <div class="mode-switch mt-4" role="group" [attr.aria-label]="selected()">
+            <button
+              type="button"
+              [attr.aria-pressed]="detailMode() === 'lookup'"
+              (click)="setDetailMode('lookup')"
+            >
+              {{ t('tool.modeLookup') }}
+            </button>
+            <button
+              type="button"
+              [attr.aria-pressed]="detailMode() === 'edit'"
+              (click)="setDetailMode('edit')"
+            >
+              {{ t('tool.modeEdit') }}
+            </button>
+          </div>
+        </div>
+
+        @if (detailMode() === 'lookup') {
+          <div role="tablist" class="tool-tabs" [attr.aria-label]="t('tool.modeLookup')">
+            @for (name of ['dictionary', 'context', 'related']; track name) {
+              <button
+                type="button"
+                data-tab
+                role="tab"
+                [id]="'tab-' + name"
+                [attr.aria-selected]="tab() === name"
+                [attr.tabindex]="tab() === name ? 0 : -1"
+                [attr.aria-controls]="'content-' + name"
+                (click)="setTab($any(name))"
+                (keydown)="tabKey($event, $any(name))"
+              >
+                {{ t('tool.' + name) }}
+              </button>
+            }
+          </div>
+        }
+
+        <div class="drawer-body">
+          @if (detailMode() === 'lookup') {
+            @switch (tab()) {
+              @case ('dictionary') {
+                <section
+                  role="tabpanel"
+                  id="content-dictionary"
+                  aria-labelledby="tab-dictionary"
+                  tabindex="0"
+                >
+                  @if (entry(); as item) {
+                    <p class="text-xs text-[var(--color-on-surface-muted)]">
+                      {{ t('tool.base') }} · <span lang="en">{{ item.base }}</span> ·
+                      {{ text(item.setName) }}
+                    </p>
+                    <h3 class="mt-3 text-lg font-semibold">{{ text(item.meaning) }}</h3>
+                    <p class="mt-2 text-base leading-relaxed" lang="en">{{ item.definition }}</p>
+                    <h4 class="section-label">{{ t('tool.example') }}</h4>
+                    <p class="example-sentence" lang="en">{{ item.example }}</p>
+                    <h4 class="section-label">{{ t('tool.senses') }}</h4>
+                    <p class="text-sm leading-relaxed text-[var(--color-on-surface-muted)]">
+                      {{ text(item.other) }}
+                    </p>
+                    <p class="mt-6 text-xs text-[var(--color-on-surface-muted)]">
+                      {{ t('tool.previewSource') }}
+                    </p>
+                  } @else {
+                    <div class="empty-search-card">
+                      <p class="text-sm leading-relaxed text-[var(--color-on-surface-muted)]">
+                        {{ t('tool.noData') }}
+                      </p>
+                      <button
+                        type="button"
+                        class="btn-secondary mt-4"
+                        (click)="setDetailMode('edit')"
+                      >
+                        {{ t('tool.editInfo') }}
+                      </button>
+                    </div>
+                  }
+                </section>
+              }
+              @case ('context') {
+                <section
+                  role="tabpanel"
+                  id="content-context"
+                  aria-labelledby="tab-context"
+                  tabindex="0"
+                >
+                  <h3 class="text-sm font-semibold">{{ t('tool.inPassage') }}</h3>
+                  @if (contextSentence()) {
+                    <blockquote class="context-quote" lang="en">{{ contextSentence() }}</blockquote>
+                  }
+                  @if (!entry()) {
+                    <p class="mt-4 text-sm leading-relaxed text-[var(--color-on-surface-muted)]">
+                      {{ t('tool.noAi') }}
+                    </p>
+                  } @else {
+                    @switch (aiState()) {
+                      @case ('idle') {
+                        <div class="ai-prompt">
+                          <app-stroke-icon
+                            name="message-circle"
+                            iconClass="h-6 w-6 text-[var(--color-brand-600)]"
+                          />
+                          <h3 class="mt-3 text-base font-semibold">{{ t('tool.aiTitle') }}</h3>
+                          <p
+                            class="mt-2 text-sm leading-relaxed text-[var(--color-on-surface-muted)]"
+                          >
+                            {{ t('tool.aiHint') }}
+                          </p>
+                          <button type="button" class="btn-secondary mt-4" (click)="explain()">
+                            {{ t('tool.explain') }}
+                          </button>
+                        </div>
+                      }
+                      @case ('loading') {
+                        <p role="status" class="mt-6 text-sm text-[var(--color-on-surface-muted)]">
+                          {{ t('tool.loading') }}
+                        </p>
+                      }
+                      @case ('error') {
+                        <div class="banner-error mt-4" role="alert">
+                          <p>{{ t('tool.aiError') }}</p>
+                          <button
+                            type="button"
+                            class="btn-secondary mt-3"
+                            (click)="failAi.set(false); explain()"
+                          >
+                            {{ t('tool.retry') }}
+                          </button>
+                        </div>
+                      }
+                      @case ('ready') {
+                        <div class="mt-6" aria-live="polite">
+                          <span class="ai-label">
+                            <app-stroke-icon name="message-circle" iconClass="h-4 w-4" />{{
+                              t('tool.aiLabel')
+                            }}
+                          </span>
+                          <p class="mt-4 text-base leading-relaxed">
+                            {{ text(entry()!.explanation) }}
+                          </p>
+                          <h4 class="section-label">{{ t('tool.nuance') }}</h4>
+                          <p class="text-sm leading-relaxed text-[var(--color-on-surface-muted)]">
+                            {{ text(entry()!.nuance) }}
+                          </p>
+                        </div>
+                      }
+                    }
+                  }
+                </section>
+              }
+              @case ('related') {
+                <section
+                  role="tabpanel"
+                  id="content-related"
+                  aria-labelledby="tab-related"
+                  tabindex="0"
+                >
+                  <p class="text-sm leading-relaxed text-[var(--color-on-surface-muted)]">
+                    {{ t('tool.relationHint') }}
+                  </p>
+                  @if (entry(); as item) {
+                    <h3 class="section-label">{{ t('tool.synonyms') }}</h3>
+                    <ul class="relation-chips" lang="en">
+                      @for (word of item.synonyms; track word) {
+                        <li>{{ word }}</li>
+                      }
+                    </ul>
+                    <h3 class="section-label">{{ t('tool.antonyms') }}</h3>
+                    @if (item.antonyms.length) {
+                      <ul class="relation-chips" lang="en">
+                        @for (word of item.antonyms; track word) {
+                          <li>{{ word }}</li>
+                        }
+                      </ul>
+                    } @else {
+                      <p class="text-sm leading-relaxed text-[var(--color-on-surface-muted)]">
+                        {{ t('tool.noAntonym') }}
+                      </p>
+                    }
+                    <h3 class="section-label">{{ t('tool.collocations') }}</h3>
+                    <ul class="space-y-3 text-base" lang="en">
+                      @for (word of item.collocations; track word) {
+                        <li>{{ word }}</li>
+                      }
+                    </ul>
+                    <p
+                      class="mt-6 border-t border-[var(--hairline)] pt-4 text-sm leading-relaxed text-[var(--color-on-surface-muted)]"
+                    >
+                      {{ text(item.nuance) }}
+                    </p>
+                  } @else {
+                    <p class="mt-4 text-sm leading-relaxed text-[var(--color-on-surface-muted)]">
+                      {{ t('tool.noData') }}
+                    </p>
+                  }
+                </section>
+              }
+            }
+          } @else {
+            <!-- Dedicated Full Structured Save / Edit Form (clean, never mixed with scrolled lookup!) -->
+            <form class="space-y-4" (ngSubmit)="saveWord()">
+              <div>
+                <label for="meaning" class="mb-1.5 block text-sm font-medium">{{
+                  t('tool.meaning')
+                }}</label>
+                <input
+                  id="meaning"
+                  name="meaning"
+                  type="text"
+                  class="field-control w-full px-3 py-2.5 text-sm"
+                  maxlength="500"
+                  [placeholder]="t('tool.meaningPlaceholder')"
+                  [ngModel]="meaning()"
+                  (ngModelChange)="meaning.set($event)"
+                />
+              </div>
+
+              <div>
+                <label for="pronunciation" class="mb-1.5 block text-sm font-medium">{{
+                  t('tool.pronunciation')
+                }}</label>
+                <input
+                  id="pronunciation"
+                  name="pronunciation"
+                  type="text"
+                  class="field-control font-ipa w-full px-3 py-2.5 text-sm"
+                  maxlength="255"
+                  lang="en"
+                  [placeholder]="t('tool.pronunciationPlaceholder')"
+                  [ngModel]="pronunciation()"
+                  (ngModelChange)="pronunciation.set($event)"
+                />
+              </div>
+
+              <fieldset>
+                <legend class="mb-2 block text-sm font-medium">{{ t('tool.partOfSpeech') }}</legend>
+                <div class="flex flex-wrap gap-2">
+                  @for (pos of posOptions; track pos) {
+                    <button
+                      type="button"
+                      class="scope-pill"
+                      [attr.aria-pressed]="partOfSpeech() === pos"
+                      (click)="partOfSpeech.set(partOfSpeech() === pos ? '' : pos)"
+                    >
+                      {{ t('tool.' + pos) }}
+                    </button>
+                  }
+                </div>
+              </fieldset>
+
+              <div>
+                <label for="contextSentence" class="mb-1.5 block text-sm font-medium">{{
+                  t('tool.contextField')
+                }}</label>
+                <textarea
+                  id="contextSentence"
+                  name="contextSentence"
+                  rows="2"
+                  class="field-control w-full resize-y px-3 py-2.5 text-sm"
+                  maxlength="1000"
+                  lang="en"
+                  [placeholder]="t('tool.contextPlaceholder')"
+                  [ngModel]="contextSentence()"
+                  (ngModelChange)="contextSentence.set($event)"
+                ></textarea>
+              </div>
+
+              <div>
+                <label for="note" class="mb-1.5 block text-sm font-medium">{{
+                  t('tool.note')
+                }}</label>
+                <textarea
+                  id="note"
+                  name="note"
+                  rows="2"
+                  class="field-control w-full resize-y px-3 py-2.5 text-sm"
+                  maxlength="1000"
+                  [placeholder]="t('tool.notePlaceholder')"
+                  [ngModel]="note()"
+                  (ngModelChange)="note.set($event)"
+                ></textarea>
+              </div>
+
+              <div
+                class="flex items-center justify-between gap-3 rounded-xl bg-[var(--color-surface)] px-3 py-2.5 text-xs"
+              >
+                <span class="text-[var(--color-on-surface-muted)]">{{
+                  t('tool.sourceLabel')
+                }}</span>
+                <span class="font-medium text-[var(--color-on-surface)]">{{
+                  sourceLabel(source())
+                }}</span>
+              </div>
+
+              @if (currentSaved()) {
+                <div class="pt-2">
+                  <button
+                    type="button"
+                    class="btn-secondary-danger btn-secondary-compact inline-flex items-center gap-2"
+                    (click)="removeCurrentWord()"
+                  >
+                    <app-stroke-icon name="delete" iconClass="h-4 w-4" />{{ t('tool.remove') }}
+                  </button>
+                </div>
+              }
+            </form>
+          }
+        </div>
+
+        <footer class="drawer-footer">
+          <div role="status" aria-live="polite" aria-atomic="true">
+            @if (drawerOpen() && message().trim(); as feedback) {
+              <p class="save-feedback text-xs leading-relaxed text-[var(--color-on-surface-muted)]">
+                {{ feedback }}
+              </p>
+            }
+          </div>
+          <div class="flex items-center justify-between gap-3">
+            <span
+              class="inline-flex items-center gap-2 text-xs text-[var(--color-on-surface-muted)]"
+            >
+              @if (currentSaved()) {
+                <app-stroke-icon
+                  name="bookmark-check"
+                  iconClass="h-4 w-4 text-[var(--color-success-700)]"
+                />{{ t('tool.saved') }}
+              } @else {
+                <app-stroke-icon name="bookmark" iconClass="h-4 w-4" />{{ t('nav.words') }}
+              }
+            </span>
+
+            @if (!currentSaved()) {
+              <button
+                type="button"
+                class="btn-primary inline-flex items-center justify-center gap-2"
+                (click)="saveWord()"
+              >
+                <app-stroke-icon name="bookmark" iconClass="h-4 w-4" />{{ t('tool.save') }}
+              </button>
+            } @else if (detailMode() === 'lookup') {
+              <button
+                type="button"
+                class="btn-secondary inline-flex items-center justify-center gap-2"
+                (click)="setDetailMode('edit')"
+              >
+                <app-stroke-icon name="pen" iconClass="h-4 w-4" />{{ t('tool.editInfo') }}
+              </button>
+            } @else {
+              <button
+                type="button"
+                class="btn-primary inline-flex items-center justify-center gap-2"
+                (click)="saveWord()"
+              >
+                <app-stroke-icon name="check" iconClass="h-4 w-4" />{{ t('tool.update') }}
+              </button>
+            }
+          </div>
+        </footer>
+      }
+    </div>
+  </dialog>
+</div>

@@ -1,0 +1,44 @@
+:host {
+  display: block;
+}
+:host :is(a, button):focus-visible {
+  outline: 2px solid var(--color-brand-500);
+  outline-offset: 2px;
+  box-shadow: var(--focus-ring-glow);
+}
+.detail-composition {
+  display: grid;
+  gap: 2rem;
+}
+.detail-composition > :first-child,
+.detail-without-image .detail-composition,
+.detail-without-image .detail-source {
+  max-inline-size: 46rem;
+}
+.detail-without-image .detail-facts {
+  margin-block-start: 1.5rem;
+  padding-block-end: 1rem;
+}
+.detail-without-image .detail-source {
+  margin-block-start: 2rem;
+  padding-block-start: 1rem;
+}
+.detail-title {
+  max-inline-size: 28ch;
+  text-wrap: balance;
+  overflow-wrap: break-word;
+}
+.detail-image-frame {
+  aspect-ratio: 4 / 3;
+}
+@media (min-width: 1024px) {
+  .detail-composition.detail-with-image {
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+    align-items: center;
+  }
+}
+@media (min-width: 1280px) {
+  .detail-composition.detail-with-image {
+    gap: 3rem;
+  }
+}

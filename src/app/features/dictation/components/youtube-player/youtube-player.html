@@ -33,7 +33,15 @@
       >
     </span>
     <span *ngIf="isWaitingForLoop()" class="segment-badge segment-badge--waiting">
-      ⏸ {{ t('dictation.pauseDelayLabel') }} {{ countdownRemaining() }}s...
+      <svg
+        class="mr-1 inline-block h-3.5 w-3.5 align-text-bottom"
+        viewBox="0 0 24 24"
+        fill="currentColor"
+      >
+        <rect x="6" y="4" width="4" height="16" rx="1" />
+        <rect x="14" y="4" width="4" height="16" rx="1" />
+      </svg>
+      {{ t('dictation.pauseDelayLabel') }} {{ countdownRemaining() }}s...
     </span>
   </div>
 

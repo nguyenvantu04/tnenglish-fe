@@ -74,11 +74,52 @@ export interface CatalogHintDto {
   contextSentence?: string | null;
 }
 
+export interface DictionaryEntryDto {
+  vocabularyId: number;
+  word: string;
+  meaning: string | null;
+  pronunciation: string | null;
+  pronunciationUs: string | null;
+  pronunciationUk: string | null;
+  partOfSpeech: string | null;
+  level: string | null;
+  definitionEn: string | null;
+  exampleSentence: string | null;
+  exampleTranslation: string | null;
+  audioUrl: string | null;
+  audioUsUrl: string | null;
+  audioUkUrl: string | null;
+  imageUrl: string | null;
+  collectionName: string | null;
+  wordSetName: string | null;
+}
+
+export interface WordAiSuggestionDto {
+  word: string;
+  recognized: boolean;
+  meaning: string;
+  pronunciation: string;
+  partOfSpeech: string;
+  explanation: string;
+  exampleSentence: string;
+  exampleTranslation: string;
+  synonyms: string[];
+  antonyms: string[];
+}
+
+export interface DictionarySearchDto {
+  query: string;
+  personal: SavedWordDto[];
+  system: DictionaryEntryDto[];
+}
+
 export interface WordLookupDto {
   word: string;
   saved: boolean;
   savedId: number | null;
   catalog: CatalogHintDto | null;
+  savedWord?: SavedWordDto | null;
+  dictionaryEntry?: DictionaryEntryDto | null;
 }
 
 export interface BatchImportItemDto {

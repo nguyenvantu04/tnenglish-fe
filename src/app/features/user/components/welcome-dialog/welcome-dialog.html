@@ -1,0 +1,76 @@
+<ng-container *transloco="let t">
+  <dialog
+    #dialog
+    class="welcome-dialog"
+    [attr.aria-labelledby]="phase() === 'name' ? 'welcome-title' : 'success-title'"
+    [attr.aria-describedby]="phase() === 'name' ? 'welcome-intro' : 'success-intro'"
+    (cancel)="cancel($event)"
+  >
+    <div class="dialog-top">
+      <app-brand-logo variant="wordmark" size="sm" [animated]="false" />
+      <app-language-switcher />
+    </div>
+    <div class="mascot-scene" [attr.data-motion]="mascotMotion()" aria-hidden="true">
+      <div class="mascot-disc"></div>
+      <app-mascot mood="static" svgClass="h-40 w-40" /><span class="speech-bubble">{{
+        t(phase() === 'success' ? 'welcome.bubbleSuccess' : 'welcome.bubble')
+      }}</span>
+    </div>
+    @if (phase() === 'name') {
+      <div class="intro">
+        <h2 id="welcome-title" data-heading tabindex="-1" autofocus>{{ t('welcome.title') }}</h2>
+        <p id="welcome-intro">{{ t('welcome.intro') }}</p>
+      </div>
+      <form (submit)="submit($event)" [attr.aria-busy]="busy()" novalidate>
+        <label for="display-name">{{ t('welcome.label') }}</label>
+        <div class="field name-field" [class.invalid]="!!error()">
+          <input
+            #nameInput
+            id="display-name"
+            name="displayName"
+            autocomplete="nickname"
+            type="text"
+            maxlength="120"
+            [readOnly]="busy()"
+            [ngModel]="name()"
+            (ngModelChange)="name.set($event); error.set('')"
+            [placeholder]="t('welcome.placeholder')"
+            [attr.aria-invalid]="!!error()"
+            [attr.aria-describedby]="
+              error() ? 'name-error name-hint name-privacy' : 'name-hint name-privacy'
+            "
+          />
+        </div>
+        <p id="name-hint" class="field-hint">{{ t('welcome.hint') }}</p>
+        <div class="validation-slot" aria-live="polite">
+          @if (error()) {
+            <p id="name-error" class="field-error">{{ t(error()) }}</p>
+          }
+        </div>
+        <button class="btn-primary start-button" type="submit" [disabled]="busy()">
+          {{ t(busy() ? 'welcome.saving' : 'welcome.start')
+          }}<app-stroke-icon name="arrow-right" iconClass="h-4 w-4" />
+        </button>
+        <button
+          class="btn-secondary later-button"
+          type="button"
+          [disabled]="busy()"
+          (click)="skip()"
+        >
+          {{ t('welcome.later') }}
+        </button>
+      </form>
+      <p id="name-privacy" class="privacy-note">
+        <app-stroke-icon name="users" iconClass="h-4 w-4" />{{ t('welcome.privacy') }}
+      </p>
+    } @else {
+      <div class="success-content">
+        <h2 id="success-title" data-success tabindex="-1">
+          {{ t('welcome.success', { name: confirmedName() }) }}
+        </h2>
+        <p id="success-intro">{{ t('welcome.successHint') }}</p>
+        <div class="success-check"><app-stroke-icon name="check" iconClass="h-6 w-6" /></div>
+      </div>
+    }
+  </dialog>
+</ng-container>

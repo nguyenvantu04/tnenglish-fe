@@ -27,6 +27,7 @@ import { API_CONFIG } from '../../../../core/config/api.config';
 import { AuthService } from '../../../../core/services/auth.service';
 import { ToastService } from '../../../../shared/services/toast.service';
 import { safeInternalNext } from '../../../../core/navigation/safe-internal-next';
+import { BrandLogoComponent } from '../../../../shared/components/brand-logo/brand-logo';
 import { StrokeIcon } from '../../../../shared/components/stroke-icon/stroke-icon';
 
 export type AuthMode = 'login' | 'register';
@@ -43,6 +44,7 @@ export type AuthMode = 'login' | 'register';
     ButtonModule,
     MessageModule,
     DividerModule,
+    BrandLogoComponent,
     StrokeIcon,
   ],
   templateUrl: './auth-page.html',

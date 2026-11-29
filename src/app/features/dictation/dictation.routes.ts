@@ -4,13 +4,29 @@ export const DICTATION_ROUTES: Routes = [
   {
     path: '',
     loadComponent: () =>
-      import('./pages/dictation-list-page/dictation-list-page').then((m) => m.DictationListPageComponent),
+      import('./pages/dictation-list-page/dictation-list-page').then(
+        (m) => m.DictationListPageComponent,
+      ),
     title: 'Nghe chép chính tả — TN English',
+  },
+  {
+    path: 'personal/:id',
+    data: { personalMode: 'DICTATION' },
+    loadComponent: () =>
+      import('./pages/dictation-practice-page/dictation-practice-page').then(
+        (m) => m.DictationPracticePageComponent,
+      ),
+    canDeactivate: [
+      (component: { canLeave(): boolean | Promise<boolean> }) => component.canLeave(),
+    ],
+    title: 'Dictation — TN English',
   },
   {
     path: ':id',
     loadComponent: () =>
-      import('./pages/dictation-practice-page/dictation-practice-page').then((m) => m.DictationPracticePageComponent),
+      import('./pages/dictation-practice-page/dictation-practice-page').then(
+        (m) => m.DictationPracticePageComponent,
+      ),
     title: 'Luyện nghe — TN English',
   },
 ];

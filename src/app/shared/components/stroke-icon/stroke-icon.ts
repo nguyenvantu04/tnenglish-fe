@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 
 export type StrokeIconName =
   | 'book'
+  | 'file-text'
   | 'play'
   | 'gamepad'
   | 'arrow-left'

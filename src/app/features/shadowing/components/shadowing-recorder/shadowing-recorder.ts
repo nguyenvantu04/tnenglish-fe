@@ -230,9 +230,9 @@ export class ShadowingRecorderComponent {
       { injector: this.injector },
     );
   }
-  formatTime(): string {
-    const s = Math.floor(this.elapsedMs() / 1000);
-    return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+  formatTime(milliseconds = this.elapsedMs()): string {
+    const s = Math.floor(Math.max(0, milliseconds) / 1000);
+    return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
   }
   private setState(state: RecorderState): void {
     this.state.set(state);

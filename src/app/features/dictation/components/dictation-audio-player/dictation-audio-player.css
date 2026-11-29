@@ -81,6 +81,11 @@
   cursor: pointer;
   touch-action: none;
   user-select: none;
+  transition: border-color var(--duration-micro) ease;
+}
+
+.waveform:hover {
+  border-color: var(--hairline-strong);
 }
 
 .waveform:focus-visible {
@@ -98,64 +103,34 @@
   position: relative;
   display: flex;
   align-items: center;
-  gap: 3px;
+  justify-content: space-between;
+  gap: 2px;
   width: 100%;
   height: 100%;
 }
 
-.waveform__bars::before {
-  content: '';
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: 50%;
-  height: 1px;
-  background: color-mix(in srgb, var(--color-outline) 16%, transparent);
-  pointer-events: none;
-}
-
 .waveform__bar {
-  flex: 1 1 0;
-  min-width: 2px;
+  position: relative;
+  width: 3.5px;
+  min-width: 1.5px;
+  max-width: 4px;
+  flex: 0 1 3.5px;
   border-radius: 999px;
-  background: color-mix(in srgb, var(--color-outline) 38%, var(--color-surface-bright));
-  transition: background 0.12s linear;
+  background: color-mix(in srgb, var(--color-outline) 22%, var(--color-surface-bright));
+  transition: background-color var(--duration-micro) ease;
 }
 
 .waveform__bar--played {
-  background: linear-gradient(180deg, var(--color-brand-400), var(--color-brand-600));
+  background: var(--color-brand-500);
 }
 
 .waveform__bar--current {
-  background: var(--color-brand-500);
+  background: var(--color-brand-600);
+  box-shadow: 0 0 6px color-mix(in srgb, var(--color-brand-500) 40%, transparent);
 }
 
 .waveform__playhead {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  width: 2px;
-  margin-left: -1px;
-  border-radius: 999px;
-  background: var(--color-brand-600);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-brand-500) 16%, transparent);
-  pointer-events: none;
-}
-
-.waveform__playhead::after {
-  content: '';
-  position: absolute;
-  left: 50%;
-  top: -1px;
-  width: 8px;
-  height: 8px;
-  transform: translateX(-50%);
-  border-radius: 999px;
-  background: var(--color-brand-500);
-}
-
-.waveform--live .waveform__playhead::after {
-  box-shadow: 0 0 0 4px color-mix(in srgb, var(--color-brand-500) 22%, transparent);
+  display: none;
 }
 
 .waveform-meta {

@@ -1,53 +1,55 @@
 <section class="vocab-page" [class.pb-8]="gameKind() === 'MENU'" *transloco="let t">
+  @if (gameKind() !== 'MENU') {
+    <app-learner-header class="mb-4" />
+  }
   @if (gameKind() === 'MENU') {
-    <header class="mb-6 space-y-4">
-      <a pButton [text]="true" size="small" [routerLink]="backUrl()"
+    <app-learner-header class="mb-6">
+      <a learnerBack pButton [text]="true" size="small" [routerLink]="backUrl()"
         ><app-stroke-icon name="arrow-left" iconClass="h-4 w-4" />{{
           t('vocabNext.common.back')
         }}</a
       >
-      <div class="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <h1 class="font-display text-3xl font-semibold">{{ t('vocabNext.games.title') }}</h1>
-          <p class="mt-2 text-sm text-[var(--color-on-surface-muted)]">
-            {{ t('vocabNext.games.subtitle') }}
+      <h1 learnerTitle class="mt-2 font-display text-2xl font-semibold sm:text-3xl">
+        {{ t('vocabNext.games.title') }}
+      </h1>
+      <div learnerDescription>
+        <p class="text-sm text-[var(--color-on-surface-muted)]">
+          {{ t('vocabNext.games.subtitle') }}
+        </p>
+        @if (!loading() && isPositive(pool().length)) {
+          <p class="mt-2 text-xs tabular-nums text-[var(--color-on-surface-muted)]">
+            {{ t('vocabNext.games.availablePool', { count: pool().length }) }}
           </p>
-          @if (!loading() && isPositive(pool().length)) {
-            <p class="mt-2 text-xs tabular-nums text-[var(--color-on-surface-muted)]">
-              {{ t('vocabNext.games.availablePool', { count: pool().length }) }}
-            </p>
-          }
-        </div>
-        <div class="flex flex-wrap gap-2">
-          <button
-            pButton
-            type="button"
-            size="small"
-            [outlined]="true"
-            [attr.aria-pressed]="soundEnabled()"
-            (click)="toggleSound()"
-          >
-            <app-stroke-icon
-              [name]="soundEnabled() ? 'volume' : 'volume-x'"
-              iconClass="h-4 w-4"
-            />{{
-              soundEnabled() ? t('vocabNext.games.soundOn') : t('vocabNext.games.soundOff')
-            }}</button
-          ><button
-            pButton
-            type="button"
-            size="small"
-            [outlined]="true"
-            [attr.aria-pressed]="autoSpeak()"
-            (click)="toggleAutoSpeak()"
-          >
-            <app-stroke-icon name="speech" iconClass="h-4 w-4" />{{
-              autoSpeak() ? t('vocabNext.games.autoSpeakOn') : t('vocabNext.games.autoSpeakOff')
-            }}
-          </button>
-        </div>
+        }
       </div>
-    </header>
+    </app-learner-header>
+    <div class="mb-6">
+      <div class="flex flex-wrap gap-2">
+        <button
+          pButton
+          type="button"
+          size="small"
+          [outlined]="true"
+          [attr.aria-pressed]="soundEnabled()"
+          (click)="toggleSound()"
+        >
+          <app-stroke-icon [name]="soundEnabled() ? 'volume' : 'volume-x'" iconClass="h-4 w-4" />{{
+            soundEnabled() ? t('vocabNext.games.soundOn') : t('vocabNext.games.soundOff')
+          }}</button
+        ><button
+          pButton
+          type="button"
+          size="small"
+          [outlined]="true"
+          [attr.aria-pressed]="autoSpeak()"
+          (click)="toggleAutoSpeak()"
+        >
+          <app-stroke-icon name="speech" iconClass="h-4 w-4" />{{
+            autoSpeak() ? t('vocabNext.games.autoSpeakOn') : t('vocabNext.games.autoSpeakOff')
+          }}
+        </button>
+      </div>
+    </div>
     @if (loading()) {
       <div class="grid gap-4 sm:grid-cols-2" aria-busy="true">
         @for (item of [1, 2, 3, 4]; track item) {
@@ -2119,6 +2121,14 @@
     <article
       class="app-card mx-auto max-w-2xl rounded-2xl border-2 border-b-4 border-[var(--hairline-strong)] p-6 text-center sm:p-8"
     >
+      <div class="mb-2 flex justify-center">
+        <app-mascot
+          [mood]="summaryStars() >= 2 ? 'celebrate' : 'encourage'"
+          size="lg"
+          [interactive]="true"
+        />
+      </div>
+
       <div class="mb-3 flex items-center justify-center gap-2 text-[var(--color-gold-500)]">
         @for (star of [1, 2, 3]; track star) {
           <span

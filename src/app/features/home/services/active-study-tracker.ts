@@ -49,7 +49,11 @@ export class ActiveStudyTracker {
       this.generation++;
     });
   }
-  bind(skill: 'DICTATION' | 'SHADOWING' | 'VOCABULARY' | 'SPEAKING', content: string | number, enabled = true) {
+  bind(
+    skill: 'DICTATION' | 'SHADOWING' | 'VOCABULARY' | 'SPEAKING' | 'READING' | 'WRITING',
+    content: string | number,
+    enabled = true,
+  ) {
     const ref = String(content);
     if (this.content !== ref || this.skill !== skill) {
       this.flush();

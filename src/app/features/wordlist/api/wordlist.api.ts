@@ -12,11 +12,13 @@ import { toApiError } from '../../vocab-next/api/vocabulary-next.api';
 import {
   BatchImportBody,
   BatchImportResponse,
+  DictionarySearchDto,
   SaveWordRequest,
   SaveWordResult,
   SavedWordDto,
   UpdateWordRequest,
   WordLookupDto,
+  WordAiSuggestionDto,
   WordlistCounts,
   WordlistQuery,
 } from './wordlist.models';
@@ -62,6 +64,39 @@ export class WordlistApi {
       .get<ApiEnvelope<WordLookupDto>>(`${this.root}/lookup`, {
         params: new HttpParams().set('word', word),
       })
+      .pipe(
+        map((body) => body.data),
+        catchError(toApiError),
+      );
+  }
+
+  searchDictionary(query: string, limit = 12): Observable<DictionarySearchDto> {
+    let params = new HttpParams().set('limit', limit);
+    if (query.trim()) params = params.set('q', query.trim());
+    return this.http
+      .get<ApiEnvelope<DictionarySearchDto>>(`${API_CONFIG.baseUrl}/vocabulary/dictionary/search`, {
+        params,
+      })
+      .pipe(
+        map((body) => body.data),
+        catchError(toApiError),
+      );
+  }
+
+  explainWord(
+    word: string,
+    context: string,
+    language: 'vi' | 'en',
+  ): Observable<WordAiSuggestionDto> {
+    return this.http
+      .post<ApiEnvelope<WordAiSuggestionDto>>(
+        `${API_CONFIG.baseUrl}/vocabulary/me/word-lookup-ai`,
+        {
+          word,
+          context,
+          language,
+        },
+      )
       .pipe(
         map((body) => body.data),
         catchError(toApiError),

@@ -1,21 +1,25 @@
 import { ChangeDetectionStrategy, Component, OnInit, PLATFORM_ID, inject } from '@angular/core';
 import { isPlatformBrowser } from '@angular/common';
 import { Router } from '@angular/router';
+import { TranslocoDirective } from '@jsverse/transloco';
 
 import { AuthService } from '../../../../core/services/auth.service';
 
 @Component({
   selector: 'app-auth-callback-page',
   standalone: true,
+  imports: [TranslocoDirective],
   template: `
-    <div class="aurora-bg flex min-h-screen items-center justify-center px-6">
+    <div *transloco="let t" class="aurora-bg flex min-h-screen items-center justify-center px-6">
       <div class="glass w-full max-w-md rounded-3xl p-8 text-center">
-        <p class="text-sm font-medium text-[var(--color-brand-600)]">Đăng nhập Google</p>
+        <p class="text-sm font-medium text-[var(--color-brand-600)]">
+          {{ t('auth.callback.eyebrow') }}
+        </p>
         <h1 class="mt-2 font-display text-3xl font-semibold text-[var(--color-on-surface)]">
-          Đang hoàn tất đăng nhập...
+          {{ t('auth.callback.heading') }}
         </h1>
         <p class="mt-3 text-sm text-[var(--color-on-surface-muted)]">
-          Hệ thống đang xác nhận phiên của bạn. Vui lòng chờ trong giây lát.
+          {{ t('auth.callback.message') }}
         </p>
       </div>
     </div>

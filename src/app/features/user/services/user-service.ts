@@ -1,6 +1,6 @@
 import { HttpClient } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
-import { finalize, Observable, of, shareReplay, tap } from 'rxjs';
+import { finalize, Observable, of, shareReplay, Subject, tap } from 'rxjs';
 
 import { ApiResponse } from '../../../core/dto/api-response.dto';
 import { ChangePasswordRequest, UserResponse, UserUpdateRequest } from '../dto/user.dto';
@@ -14,6 +14,8 @@ export class UserService {
   private cachedMe: ApiResponse<UserResponse> | null = null;
   private meRequest$: Observable<ApiResponse<UserResponse>> | null = null;
   private epoch = 0;
+  private readonly profileUpdates = new Subject<UserResponse>();
+  readonly profileUpdates$ = this.profileUpdates.asObservable();
 
   getMe(forceRefresh = false): Observable<ApiResponse<UserResponse>> {
     if (forceRefresh) {
@@ -51,13 +53,40 @@ export class UserService {
   }
 
   UpdateMe(payload: UserUpdateRequest): Observable<ApiResponse<UserResponse>> {
+    const epoch = this.epoch;
     return this.http
       .put<
         ApiResponse<UserResponse>
       >(`${API_CONFIG.baseUrl}/users/me`, payload, { withCredentials: API_CONFIG.withCredentials })
       .pipe(
         tap((response) => {
-          this.cachedMe = response;
+          if (this.epoch === epoch && response.data) {
+            this.epoch += 1;
+            this.meRequest$ = null;
+            this.cachedMe = response;
+            this.profileUpdates.next(response.data);
+          }
+        }),
+      );
+  }
+
+  completeWelcome(payload: {
+    displayName?: string;
+    skip: boolean;
+  }): Observable<ApiResponse<UserResponse>> {
+    const epoch = this.epoch;
+    return this.http
+      .put<
+        ApiResponse<UserResponse>
+      >(`${API_CONFIG.baseUrl}/users/me/welcome`, payload, { withCredentials: API_CONFIG.withCredentials })
+      .pipe(
+        tap((response) => {
+          if (this.epoch === epoch && response.data) {
+            this.epoch += 1;
+            this.meRequest$ = null;
+            this.cachedMe = response;
+            this.profileUpdates.next(response.data);
+          }
         }),
       );
   }
@@ -66,6 +95,10 @@ export class UserService {
     return this.http.put<ApiResponse<void>>(`${API_CONFIG.baseUrl}/users/me/password`, payload, {
       withCredentials: API_CONFIG.withCredentials,
     });
+  }
+
+  getCachedMe(): UserResponse | null {
+    return this.cachedMe?.data ?? null;
   }
 
   clearMeCache(): void {

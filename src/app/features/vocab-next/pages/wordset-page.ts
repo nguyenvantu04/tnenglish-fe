@@ -6,6 +6,7 @@ import {
   inject,
   signal,
 } from '@angular/core';
+import { LearnerHeader } from '../../../shared/components/learner-header/learner-header';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { StrokeIcon } from '../../../shared/components/stroke-icon/stroke-icon';
@@ -32,13 +33,16 @@ import { VocabularyNextApi } from '../api/vocabulary-next.api';
 import { VocabularyApiError, WordDto, WordSetDto } from '../api/vocabulary-next.models';
 import { StudyAudio } from '../audio/study-audio';
 import { StudySessionDialog } from '../components/study-session-dialog';
+import { ContextReadingDialog } from '../components/context-reading-dialog/context-reading-dialog';
 import { safeMediaUrl } from '../audio/media-url';
 
 @Component({
   selector: 'app-vocab-wordset',
   standalone: true,
   imports: [
+    LearnerHeader,
     StudySessionDialog,
+    ContextReadingDialog,
     RouterLink,
     StrokeIcon,
     TranslocoDirective,

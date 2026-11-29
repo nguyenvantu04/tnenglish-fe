@@ -1,0 +1,19 @@
+<div *transloco="let t; prefix: 'shadowingFeedbackPreview'">
+  <div class="preview-notice">
+    <span>{{ t('preview') }}</span>
+    <details class="preview-examples">
+      <summary>{{ t('examples') }}</summary>
+      <div class="example-actions">
+        <p>{{ t('demoNotice') }}</p>
+        <button type="button" class="btn-secondary btn-secondary-compact"
+          [disabled]="page()?.navigationLocked() || !!page()?.recording()"
+          (click)="showExample('whisper')">{{ t('basic') }}</button>
+        <button type="button" class="btn-secondary btn-secondary-compact"
+          [disabled]="page()?.navigationLocked() || !!page()?.recording()"
+          (click)="showExample('azure')">{{ t('advanced') }}</button>
+      </div>
+    </details>
+  </div>
+  <app-shadowing-practice-page />
+  <app-word-capture-popover />
+</div>

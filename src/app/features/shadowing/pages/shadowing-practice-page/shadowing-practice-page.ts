@@ -11,12 +11,18 @@ import {
   effect,
   inject,
   signal,
+  untracked,
   viewChild,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { CdkTrapFocus } from '@angular/cdk/a11y';
 import { Title } from '@angular/platform-browser';
-import { ActivatedRoute } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
+import { PERSONAL_EN, PERSONAL_VI } from '../../../personal-media/personal-media.i18n';
+import {
+  PersonalPracticeData,
+  PersonalShadowingAdapter,
+} from '../../../personal-media/personal-practice-data';
 import { API_CONFIG } from '../../../../core/config/api.config';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { TranslocoDirective, TranslocoService, provideTranslocoScope } from '@jsverse/transloco';
@@ -62,14 +68,41 @@ import { ShadowingSamplePlayerComponent } from '../../components/shadowing-sampl
 import { ShadowingRecordingPlayerComponent } from '../../components/shadowing-recording-player/shadowing-recording-player';
 
 import { SHADOWING_PRACTICE_EN, SHADOWING_PRACTICE_VI } from './shadowing-practice.i18n';
+import { SHADOWING_FEEDBACK_PREVIEW } from '../../utils/shadowing-presentation';
 
 type PlaybackMode = 'video' | 'audio';
+interface PracticeConfirmDialog {
+  titleKey: string;
+  messageKey: string;
+  confirmKey: string;
+  cancelKey: string;
+  danger: boolean;
+}
 const PLAYBACK_MODE_KEY = 'tnenglish.shadowing.playbackMode';
+const SCORER_PREF_KEY = 'tnenglish.shadowing.preferredScorer';
+const AZURE_MAX_DURATION_SEC = 30;
 
 @Component({
   selector: 'app-shadowing-practice-page',
   providers: [
-    ActiveStudyTracker,
+    PersonalPracticeData,
+    PersonalShadowingAdapter,
+    provideTranslocoScope({
+      scope: 'personal',
+      loader: { vi: () => Promise.resolve(PERSONAL_VI), en: () => Promise.resolve(PERSONAL_EN) },
+    }),
+    {
+      provide: ShadowingService,
+      useFactory: () =>
+        inject(ActivatedRoute).snapshot.data['personalMode']
+          ? inject(PersonalShadowingAdapter)
+          : new ShadowingService(),
+    },
+    {
+      provide: ActiveStudyTracker,
+      useFactory: () =>
+        inject(SHADOWING_FEEDBACK_PREVIEW) ? { bind: () => undefined } : new ActiveStudyTracker(),
+    },
     provideTranslocoScope({
       scope: 'shadowing-practice',
       alias: 'shadowingPractice',
@@ -96,13 +129,18 @@ const PLAYBACK_MODE_KEY = 'tnenglish.shadowing.playbackMode';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ShadowingPracticePageComponent implements OnInit {
+  readonly feedbackPreview = inject(SHADOWING_FEEDBACK_PREVIEW);
   private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
   private readonly navigationHistory = inject(NavigationHistory);
   private readonly transloco = inject(TranslocoService);
   private readonly title = inject(Title);
   private readonly destroyRef = inject(DestroyRef);
   private readonly injector = inject(Injector);
   private readonly shadowingService = inject(ShadowingService);
+  readonly personal = this.route.snapshot.data['personalMode']
+    ? inject(PersonalPracticeData)
+    : null;
   private readonly notificationService = inject(ShadowingNotificationService);
   private readonly studyTracker = inject(ActiveStudyTracker);
   readonly sidebar = viewChild(HomeSidebarComponent);
@@ -116,8 +154,12 @@ export class ShadowingPracticePageComponent implements OnInit {
   readonly resultHeading = viewChild<ElementRef<HTMLElement>>('resultHeading');
   readonly optionsMenu = viewChild<ElementRef<HTMLDetailsElement>>('optionsMenu');
   readonly railEl = viewChild<ElementRef<HTMLOListElement>>('sentenceRail');
+  readonly confirmCancelBtn = viewChild<ElementRef<HTMLButtonElement>>('confirmCancelBtn');
   readonly drawerOpen = signal(false);
   readonly listOpen = signal(false);
+  readonly confirmDialog = signal<PracticeConfirmDialog | null>(null);
+  private confirmResolver: ((accepted: boolean) => void) | null = null;
+  private confirmOpener: HTMLElement | null = null;
   readonly focusMode = signal(false);
   readonly showTranscript = signal(true);
   readonly playbackMode = signal<PlaybackMode>(this.readStoredPlaybackMode());
@@ -131,6 +173,7 @@ export class ShadowingPracticePageComponent implements OnInit {
   readonly scoringOptions = signal<ShadowingScoringOptions | null>(null);
   readonly scoringOptionsError = signal(false);
   readonly selectedScorer = signal<ShadowingScorer>('whisper');
+  readonly premiumPromptOpen = signal(false);
   readonly isSubmitting = signal(false);
   readonly submissionUncertain = signal(false);
   readonly submitError = signal<string | null>(null);
@@ -144,7 +187,9 @@ export class ShadowingPracticePageComponent implements OnInit {
   readonly deletingId = signal<number | null>(null);
   readonly pollExhausted = signal<ReadonlySet<number>>(new Set());
   readonly recordingPlaybackUrl = signal<string | null>(null);
-  readonly currentSentence = computed(() => this.sentences()[this.currentIndex()] ?? null);
+  readonly currentSentence = computed<DictationSentenceResponse | null>(
+    () => this.sentences()[this.currentIndex()] ?? null,
+  );
   readonly currentWordCount = computed(
     () =>
       this.currentSentence()?.wordCount ??
@@ -167,6 +212,16 @@ export class ShadowingPracticePageComponent implements OnInit {
       ? !!this.scoringOptions()?.premium && !!this.scoringOptions()?.azureAvailable
       : !!this.scoringOptions()?.whisperAvailable,
   );
+  readonly effectiveMaxDurationSeconds = computed(() =>
+    this.selectedScorer() === 'azure' ? AZURE_MAX_DURATION_SEC : 120,
+  );
+  readonly azureDurationExceeded = computed(() => {
+    const rec = this.recording();
+    return (
+      this.selectedScorer() === 'azure' && !!rec && rec.durationMs > AZURE_MAX_DURATION_SEC * 1000
+    );
+  });
+  readonly recordedSeconds = computed(() => Math.ceil((this.recording()?.durationMs ?? 0) / 1000));
   readonly canSubmit = computed(
     () =>
       !!this.recording() &&
@@ -177,6 +232,7 @@ export class ShadowingPracticePageComponent implements OnInit {
       !this.historyError() &&
       this.deletingId() == null &&
       this.selectedScorerAvailable() &&
+      !this.azureDurationExceeded() &&
       !this.microphoneBusy(),
   );
   readonly sentenceScores = computed(() => {
@@ -191,10 +247,12 @@ export class ShadowingPracticePageComponent implements OnInit {
   });
   readonly practicedCount = computed(
     () =>
-      this.sentences().filter((sentence) =>
-        this.histories()
-          .get(sentence.id)
-          ?.some((attempt) => attempt.status === 'COMPLETED'),
+      this.sentences().filter(
+        (sentence) =>
+          this.personal?.completed().includes(sentence.id - 1) ||
+          this.histories()
+            .get(sentence.id)
+            ?.some((attempt) => attempt.status === 'COMPLETED'),
       ).length,
   );
   readonly completion = computed(() =>
@@ -222,8 +280,12 @@ export class ShadowingPracticePageComponent implements OnInit {
       i < rows.length - 1 ? Math.max(0, rows[i + 1].startTime - row.endTime) : NaN,
     );
   });
-  readonly audioSrc = computed(() => this.mediaUrl(this.lesson()?.audioUrl));
-  readonly videoId = computed(() => this.lesson()?.youtubeUrl ?? '');
+  readonly audioSrc = computed(() =>
+    this.personal ? this.personal.audioUrl() : this.mediaUrl(this.lesson()?.audioUrl),
+  );
+  readonly videoId = computed(() =>
+    this.personal?.videoUrl() ? 'personal-video' : (this.lesson()?.youtubeUrl ?? ''),
+  );
   readonly activeRecordingUrl = computed(() => {
     const attempt = this.currentAttempt();
     // The server removes audio after scoring. Keep this session's Blob for replay.
@@ -261,9 +323,24 @@ export class ShadowingPracticePageComponent implements OnInit {
   private readonly deletedAttempts = new Set<number>();
 
   constructor() {
-    effect(() => this.sidebar()?.active.set('/home/shadowing'));
+    effect(() => this.sidebar()?.active.set(this.personal ? '/home/videos' : '/home/shadowing'));
+    effect(() => {
+      if (this.personal?.invalidated())
+        untracked(() => {
+          this.polls.forEach((p) => p.unsubscribe());
+          this.polls.clear();
+          this.recorder()?.cancel();
+          this.samplePlayer()?.pause();
+          this.clearDraft();
+          this.histories.set(new Map());
+          this.lesson.set(null);
+          this.sentences.set([]);
+          this.isLoading.set(false);
+          this.loadError.set('personal.errors.auth');
+        });
+    });
     effect((onCleanup) => {
-      if (!this.listOpen()) return;
+      if (!this.listOpen() && !this.confirmDialog()) return;
       const previous = document.body.style.overflow;
       document.body.style.overflow = 'hidden';
       onCleanup(() => (document.body.style.overflow = previous));
@@ -273,7 +350,7 @@ export class ShadowingPracticePageComponent implements OnInit {
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe((title) => this.title.setTitle(`${title} — TN English`));
     effect(() => {
-      if (this.lesson())
+      if (this.lesson() && !this.personal)
         this.studyTracker.bind(
           'SHADOWING',
           String(this.lesson()!.id),
@@ -295,13 +372,18 @@ export class ShadowingPracticePageComponent implements OnInit {
     this.notificationService.notifications$
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe((notification) => {
-        if (!this.sentences().some((sentence) => sentence.id === notification.sentenceId)) return;
+        if (
+          this.personal ||
+          !this.sentences().some((sentence) => sentence.id === notification.sentenceId)
+        )
+          return;
         this.refreshAttempt(notification.attemptId);
       });
     this.destroyRef.onDestroy(() => {
+      this.resolveConfirm(false);
       this.polls.forEach((poll) => poll.unsubscribe());
       this.polls.clear();
-      this.notificationService.disconnect();
+      if (!this.personal) this.notificationService.disconnect();
       this.recorder()?.cancel();
       this.samplePlayer()?.pause();
       this.revokeRecording();
@@ -309,7 +391,7 @@ export class ShadowingPracticePageComponent implements OnInit {
   }
 
   ngOnInit(): void {
-    this.notificationService.connect();
+    if (!this.personal) this.notificationService.connect();
     this.loadScoringOptions();
     this.loadLesson();
   }
@@ -321,11 +403,24 @@ export class ShadowingPracticePageComponent implements OnInit {
       .pipe(timeout(15000), takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (response) => {
-          this.scoringOptions.set(response.data ?? null);
-          this.scoringOptionsError.set(!response.data);
-          if (!response.data?.premium || !response.data.azureAvailable)
+          const opts = response.data ?? null;
+          this.scoringOptions.set(opts);
+          this.scoringOptionsError.set(!opts);
+          if (!opts) return;
+          if (!opts.premium || !opts.azureAvailable) {
             this.selectedScorer.set('whisper');
-          else if (!response.data.whisperAvailable) this.selectedScorer.set('azure');
+            return;
+          }
+          this.premiumPromptOpen.set(false);
+          const stored = this.readStoredScorer();
+          if (stored === 'whisper' && opts.whisperAvailable) {
+            this.selectedScorer.set('whisper');
+          } else if (stored === 'azure' || !opts.whisperAvailable) {
+            this.selectedScorer.set('azure');
+          } else {
+            // Tài khoản Premium có Azure khả dụng và chưa tự chọn Whisper: ưu tiên Azure.
+            this.selectedScorer.set('azure');
+          }
         },
         error: () => {
           this.scoringOptions.set(null);
@@ -334,8 +429,41 @@ export class ShadowingPracticePageComponent implements OnInit {
       });
   }
 
+  chooseScorer(scorer: ShadowingScorer): void {
+    if (this.isSubmitting() || this.isPending() || this.microphoneBusy()) return;
+    const opts = this.scoringOptions();
+    if (scorer === 'azure') {
+      if (opts && !opts.premium) {
+        this.premiumPromptOpen.set(true);
+        return;
+      }
+      if (!opts?.azureAvailable) return;
+      this.premiumPromptOpen.set(false);
+      this.selectedScorer.set('azure');
+      this.saveStoredScorer('azure');
+      return;
+    }
+    if (opts && !opts.whisperAvailable) return;
+    this.premiumPromptOpen.set(false);
+    this.selectedScorer.set('whisper');
+    this.saveStoredScorer('whisper');
+  }
+
+  dismissPremiumPrompt(): void {
+    this.premiumPromptOpen.set(false);
+  }
+
+  openPremiumUpgrade(): void {
+    this.premiumPromptOpen.set(false);
+    void this.router.navigate(['/home/premium']);
+  }
+
   loadLesson(): void {
-    const id = Number(this.route.snapshot.paramMap.get('id'));
+    const id = this.personal
+      ? 1
+      : this.feedbackPreview
+        ? 41
+        : Number(this.route.snapshot.paramMap.get('id'));
     if (!Number.isSafeInteger(id) || id <= 0) {
       this.loadError.set('shadowing.invalidLesson');
       this.isLoading.set(false);
@@ -356,8 +484,11 @@ export class ShadowingPracticePageComponent implements OnInit {
           }
           this.lesson.set(lesson);
           this.sentences.set([...lesson.sentences].sort((a, b) => a.orderIndex - b.orderIndex));
-          this.currentIndex.set(0);
-          if (!lesson.youtubeUrl && lesson.audioUrl) this.playbackMode.set('audio');
+          this.currentIndex.set(
+            this.personal ? Math.min(this.personal.resumeIndex(), lesson.sentences.length - 1) : 0,
+          );
+          if (!lesson.youtubeUrl && !this.personal?.videoUrl() && lesson.audioUrl)
+            this.playbackMode.set('audio');
           if (!lesson.audioUrl && lesson.youtubeUrl) this.playbackMode.set('video');
           this.isLoading.set(false);
           this.loadHistory(this.currentSentence()!.id);
@@ -376,12 +507,23 @@ export class ShadowingPracticePageComponent implements OnInit {
       this.closeList();
       return;
     }
-    if (!this.confirmDiscard()) return;
+    if (!this.needsDiscardConfirm()) {
+      this.applySelectSentence(index);
+      return;
+    }
+    void this.confirmDiscardAsync().then((confirmed) => {
+      if (!confirmed || this.navigationLocked() || index < 0 || index >= this.sentences().length)
+        return;
+      this.applySelectSentence(index);
+    });
+  }
+  private applySelectSentence(index: number): void {
     this.samplePlayer()?.pause();
     this.recordingPlayer()?.pause();
     this.clearDraft();
     this.suppressAutoRestore = false;
     this.currentIndex.set(index);
+    this.personal?.progress(index);
     this.submitError.set(null);
     this.historyError.set(false);
     this.currentAttempt.set(this.history().find((attempt) => attempt.status === 'PENDING') ?? null);
@@ -414,7 +556,7 @@ export class ShadowingPracticePageComponent implements OnInit {
     this.samplePlayer()?.pause();
     this.playbackMode.set(mode);
     try {
-      localStorage.setItem(PLAYBACK_MODE_KEY, mode);
+      if (!this.feedbackPreview) localStorage.setItem(PLAYBACK_MODE_KEY, mode);
     } catch {
       /* privacy mode */
     }
@@ -442,7 +584,17 @@ export class ShadowingPracticePageComponent implements OnInit {
     this.revokeRecording();
   }
   resetRecording(): void {
-    if (this.navigationLocked() || !this.confirmDiscard()) return;
+    if (this.navigationLocked()) return;
+    if (!this.needsDiscardConfirm()) {
+      this.applyResetRecording();
+      return;
+    }
+    void this.confirmDiscardAsync().then((confirmed) => {
+      if (!confirmed || this.navigationLocked()) return;
+      this.applyResetRecording();
+    });
+  }
+  private applyResetRecording(): void {
     this.suppressAutoRestore = true;
     this.clearDraft();
     this.currentAttempt.set(null);
@@ -490,7 +642,8 @@ export class ShadowingPracticePageComponent implements OnInit {
             return;
           }
           if (status === 403) {
-            this.submitError.set('shadowing.engine.loadError');
+            this.submitError.set('shadowingPractice.azurePremiumRequired');
+            this.premiumPromptOpen.set(true);
             this.loadScoringOptions();
           } else
             this.submitError.set(
@@ -722,7 +875,16 @@ export class ShadowingPracticePageComponent implements OnInit {
       this.focusStage();
       return;
     }
-    if (!this.confirmDiscard()) return;
+    if (!this.needsDiscardConfirm()) {
+      this.applyShowAttempt(attempt);
+      return;
+    }
+    void this.confirmDiscardAsync().then((confirmed) => {
+      if (!confirmed || this.navigationLocked()) return;
+      this.applyShowAttempt(attempt);
+    });
+  }
+  private applyShowAttempt(attempt: ShadowingAttempt): void {
     this.suppressAutoRestore = false;
     this.samplePlayer()?.pause();
     this.clearDraft();
@@ -731,12 +893,19 @@ export class ShadowingPracticePageComponent implements OnInit {
     this.focusStage();
   }
   deleteAttempt(attempt: ShadowingAttempt): void {
-    if (
-      this.navigationLocked() ||
-      attempt.status === 'PENDING' ||
-      !window.confirm(this.transloco.translate('shadowing.flow.deleteConfirm'))
-    )
-      return;
+    if (this.navigationLocked() || attempt.status === 'PENDING') return;
+    void this.askConfirm({
+      titleKey: 'shadowingPractice.confirmDeleteTitle',
+      messageKey: 'shadowing.flow.deleteConfirm',
+      confirmKey: 'shadowingPractice.confirmDeleteAction',
+      cancelKey: 'shadowingPractice.cancel',
+      danger: true,
+    }).then((confirmed) => {
+      if (!confirmed || this.navigationLocked() || attempt.status === 'PENDING') return;
+      this.executeDeleteAttempt(attempt);
+    });
+  }
+  private executeDeleteAttempt(attempt: ShadowingAttempt): void {
     this.deletingId.set(attempt.id);
     this.recordingPlayer()?.pause();
     this.shadowingService
@@ -780,22 +949,57 @@ export class ShadowingPracticePageComponent implements OnInit {
     if (url) URL.revokeObjectURL(url);
     this.recordingPlaybackUrl.set(null);
   }
-  private confirmDiscard(): boolean {
-    return (
-      !((this.recording() && !this.currentAttempt()) || this.submissionUncertain()) ||
-      window.confirm(
-        this.transloco.translate(
-          this.submissionUncertain()
-            ? 'shadowing.flow.discardUncertain'
-            : 'shadowing.flow.discardRecording',
-        ),
-      )
-    );
+  private needsDiscardConfirm(): boolean {
+    return Boolean((this.recording() && !this.currentAttempt()) || this.submissionUncertain());
   }
-  canLeave(): boolean {
-    if (this.navigationLocked())
-      return window.confirm(this.transloco.translate('shadowing.flow.leaveBusy'));
-    return this.confirmDiscard();
+  private askConfirm(dialog: PracticeConfirmDialog): Promise<boolean> {
+    if (this.confirmResolver) return Promise.resolve(false);
+    this.confirmOpener =
+      document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    this.confirmDialog.set(dialog);
+    afterNextRender(() => this.confirmCancelBtn()?.nativeElement.focus({ preventScroll: true }), {
+      injector: this.injector,
+    });
+    return new Promise<boolean>((resolve) => {
+      this.confirmResolver = resolve;
+    });
+  }
+  resolveConfirm(accepted: boolean): void {
+    if (!this.confirmDialog() && !this.confirmResolver) return;
+    this.confirmDialog.set(null);
+    const resolve = this.confirmResolver;
+    this.confirmResolver = null;
+    const opener = this.confirmOpener;
+    this.confirmOpener = null;
+    resolve?.(accepted);
+    if (!accepted && opener?.isConnected) {
+      afterNextRender(() => opener.focus({ preventScroll: true }), { injector: this.injector });
+    }
+  }
+  private confirmDiscardAsync(): Promise<boolean> {
+    if (!this.needsDiscardConfirm()) return Promise.resolve(true);
+    return this.askConfirm({
+      titleKey: 'shadowingPractice.confirmDiscardTitle',
+      messageKey: this.submissionUncertain()
+        ? 'shadowing.flow.discardUncertain'
+        : 'shadowing.flow.discardRecording',
+      confirmKey: 'shadowingPractice.confirmDiscardAction',
+      cancelKey: 'shadowingPractice.keepPracticing',
+      danger: true,
+    });
+  }
+  canLeave(): boolean | Promise<boolean> {
+    if (this.navigationLocked()) {
+      return this.askConfirm({
+        titleKey: 'shadowingPractice.confirmLeaveTitle',
+        messageKey: 'shadowing.flow.leaveBusy',
+        confirmKey: 'shadowingPractice.confirmLeaveAction',
+        cancelKey: 'shadowingPractice.keepPracticing',
+        danger: true,
+      });
+    }
+    if (this.needsDiscardConfirm()) return this.confirmDiscardAsync();
+    return true;
   }
   @HostListener('window:beforeunload', ['$event'])
   beforeUnload(event: BeforeUnloadEvent): void {
@@ -806,6 +1010,13 @@ export class ShadowingPracticePageComponent implements OnInit {
   }
   @HostListener('window:keydown', ['$event'])
   onKeydown(event: KeyboardEvent): void {
+    if (this.confirmDialog()) {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        this.resolveConfirm(false);
+      }
+      return;
+    }
     // Native transcript dialog owns Escape and keyboard scrolling while modal.
     if (this.transcriptReader()?.dialog()?.nativeElement.open) return;
     if (event.key === 'Escape') {
@@ -928,6 +1139,10 @@ export class ShadowingPracticePageComponent implements OnInit {
     );
   }
   goBack(): void {
+    if (this.personal) {
+      void this.router.navigateByUrl('/home/videos');
+      return;
+    }
     this.navigationHistory.parent('/home/shadowing');
   }
   formatTime(seconds: number): string {
@@ -943,10 +1158,28 @@ export class ShadowingPracticePageComponent implements OnInit {
   }
   private readonly apiBase = API_CONFIG.baseUrl;
   private readStoredPlaybackMode(): PlaybackMode {
+    if (this.feedbackPreview) return 'video';
     try {
       return localStorage.getItem(PLAYBACK_MODE_KEY) === 'video' ? 'video' : 'audio';
     } catch {
       return 'audio';
+    }
+  }
+  private readStoredScorer(): ShadowingScorer | null {
+    if (this.feedbackPreview) return null;
+    try {
+      const value = localStorage.getItem(SCORER_PREF_KEY);
+      return value === 'azure' || value === 'whisper' ? value : null;
+    } catch {
+      return null;
+    }
+  }
+  private saveStoredScorer(scorer: ShadowingScorer): void {
+    if (this.feedbackPreview) return;
+    try {
+      localStorage.setItem(SCORER_PREF_KEY, scorer);
+    } catch {
+      /* privacy mode */
     }
   }
 }

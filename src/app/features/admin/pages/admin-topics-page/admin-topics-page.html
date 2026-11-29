@@ -197,6 +197,7 @@
 
   <p-dialog
     (onHide)="restoreEditorFocus()"
+    styleClass="tn-form-dialog"
     [visible]="showEditor()"
     (visibleChange)="!busy() && showEditor.set($event)"
     [modal]="true"
@@ -212,8 +213,9 @@
     <form
       #topicForm="ngForm"
       (ngSubmit)="topicForm.valid && name.trim() && save()"
-      class="grid gap-4"
+      class="tn-dialog-form"
     >
+      <div class="tn-form-body grid gap-4">
       <p class="text-xs text-[var(--color-on-surface-muted)]">
         {{ t('admin.common.requiredHint') }}
       </p>
@@ -270,7 +272,8 @@
       <p class="text-xs leading-6 text-[var(--color-on-surface-muted)]">
         {{ t('adminTopics.retireHint') }}
       </p>
-      <div class="flex justify-end gap-2">
+      </div>
+      <div class="tn-form-actions">
         <button
           pButton
           type="button"

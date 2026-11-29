@@ -5,7 +5,7 @@ import { API_CONFIG } from '../../../core/config/api.config';
 import { ApiResponse } from '../../../core/dto/api-response.dto';
 import { PageResponse } from '../../../core/dto/page-response.dto';
 
-export type ContentModule = 'vocabulary' | 'dictation' | 'shadowing' | 'speaking';
+export type ContentModule = 'vocabulary' | 'dictation' | 'shadowing' | 'speaking' | 'reading' | 'writing';
 
 export interface AdminTopic {
   id: number;
@@ -51,7 +51,11 @@ export class AdminTopicsApi {
             ? '/shadowing/admin/categories'
             : module === 'speaking'
               ? '/admin/speaking/categories'
-              : '/admin/topics';
+              : module === 'reading'
+                ? '/reading/admin/categories'
+                : module === 'writing'
+                  ? '/writing/admin/categories'
+                  : '/admin/topics';
     return `${this.root}${path}`;
   }
   list(keyword = '', page = 0, activeOnly = false, size = 20, module?: ContentModule) {

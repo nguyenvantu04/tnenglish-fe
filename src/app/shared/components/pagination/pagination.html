@@ -5,31 +5,54 @@
     [attr.aria-busy]="loading()"
     class="flex flex-col gap-4 border-t border-[var(--hairline)] pt-4 sm:flex-row sm:items-center sm:justify-between"
   >
-    <p
-      role="status"
-      aria-live="polite"
-      aria-atomic="true"
-      class="text-sm font-medium tabular-nums text-[var(--color-on-surface-muted)]"
-    >
-      @if (hasTotal()) {
-        {{
-          t('common.pagination.summary', {
-            page: currentPage() + 1,
-            pages: totalPages(),
-            total: totalElements(),
-          })
-        }}
-      } @else {
-        {{
-          t('common.pagination.pageSummary', {
-            page: currentPage() + 1,
-            pages: totalPages(),
-          })
-        }}
-      }
-    </p>
+    <!-- Cụm bên trái: Tóm tắt trang + Số mục mỗi trang (giúp không xung đột với nút nổi Tra từ góc phải) -->
+    <div class="flex flex-wrap items-center justify-between gap-3 sm:justify-start sm:gap-4">
+      <p
+        role="status"
+        aria-live="polite"
+        aria-atomic="true"
+        class="text-sm font-medium tabular-nums text-[var(--color-on-surface-muted)]"
+      >
+        @if (hasTotal()) {
+          {{
+            t('common.pagination.summary', {
+              page: currentPage() + 1,
+              pages: totalPages(),
+              total: totalElements(),
+            })
+          }}
+        } @else {
+          {{
+            t('common.pagination.pageSummary', {
+              page: currentPage() + 1,
+              pages: totalPages(),
+            })
+          }}
+        }
+      </p>
 
-    <div class="flex items-center justify-between gap-1.5 sm:justify-end">
+      @if (showPageSize()) {
+        <div class="flex items-center gap-2">
+          <span class="text-xs font-medium text-[var(--color-on-surface-muted)]">{{
+            t('common.pagination.rowsPerPage')
+          }}</span>
+          <ng-select
+            class="w-20 text-xs font-semibold tabular-nums [&_.ng-select-container]:h-9 [&_.ng-select-container]:min-h-9 [&_.ng-select-container]:rounded-lg"
+            dropdownPosition="auto"
+            [items]="pageSizeOptions()"
+            [ngModel]="pageSize()"
+            (ngModelChange)="resize($event)"
+            [clearable]="false"
+            [searchable]="false"
+            [disabled]="loading()"
+            [ariaLabel]="t('common.pagination.rowsPerPage')"
+          />
+        </div>
+      }
+    </div>
+
+    <!-- Cụm điều hướng trang: Căn giữa trên mobile và căn phải có khoảng đệm sm:pr-24 trên desktop để không va chạm FAB -->
+    <div class="flex items-center justify-center gap-1.5 sm:justify-end sm:pr-24">
       <button
         type="button"
         (click)="goTo(currentPage() - 1)"
@@ -80,24 +103,5 @@
         <app-stroke-icon name="chevron-right" iconClass="h-4 w-4" />
       </button>
     </div>
-
-    @if (showPageSize()) {
-      <div class="flex items-center justify-center gap-2 sm:justify-end">
-        <span class="text-xs font-medium text-[var(--color-on-surface-muted)]">{{
-          t('common.pagination.rowsPerPage')
-        }}</span>
-        <ng-select
-          class="w-20 text-xs font-semibold tabular-nums [&_.ng-select-container]:h-9 [&_.ng-select-container]:min-h-9 [&_.ng-select-container]:rounded-lg"
-          dropdownPosition="auto"
-          [items]="pageSizeOptions()"
-          [ngModel]="pageSize()"
-          (ngModelChange)="resize($event)"
-          [clearable]="false"
-          [searchable]="false"
-          [disabled]="loading()"
-          [ariaLabel]="t('common.pagination.rowsPerPage')"
-        />
-      </div>
-    }
   </nav>
 }

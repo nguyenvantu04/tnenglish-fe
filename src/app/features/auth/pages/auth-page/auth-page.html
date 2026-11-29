@@ -1,8 +1,7 @@
 <div *transloco="let t" class="auth-card">
   <aside class="auth-scene" aria-hidden="true">
     <p class="auth-scene-brand">
-      <span class="auth-scene-mark">TN</span>
-      {{ t('landing.brand') }}
+      <app-brand-logo variant="horizontal" size="sm" [label]="t('landing.brand')" />
     </p>
 
     <div class="auth-scene-copy">

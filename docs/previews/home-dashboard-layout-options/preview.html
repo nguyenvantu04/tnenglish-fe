@@ -1,0 +1,1301 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Preview So sánh 5 Phương án Xử lý Khoảng trống Dashboard</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Lexend:wght@500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        --color-brand-50: #fff1f7;
+        --color-brand-100: #ffe9f0;
+        --color-brand-200: #ffcfdf;
+        --color-brand-300: #ffa6c3;
+        --color-brand-500: #d92d7d;
+        --color-brand-600: #b8205f;
+        --color-brand-700: #94174a;
+
+        --color-surface: #faf8f9;
+        --color-surface-bright: #ffffff;
+        --color-surface-muted: #f3eef0;
+        --color-on-surface: #211a1c;
+        --color-on-surface-muted: #6c5b5f;
+        --color-outline: #857377;
+        --hairline: rgba(133, 115, 119, 0.18);
+        --hairline-strong: rgba(133, 115, 119, 0.24);
+
+        --color-success-50: #ecfdf5;
+        --color-success-200: #a7f3d0;
+        --color-success-700: #047857;
+
+        --color-warning-50: #fffbeb;
+        --color-warning-200: #fde68a;
+        --color-warning-700: #b45309;
+
+        --font-sans: 'Inter', ui-sans-serif, system-ui, sans-serif;
+        --font-display: 'Lexend', 'Inter', ui-sans-serif, sans-serif;
+
+        --shadow-card: 0 1px 3px rgba(33, 26, 28, 0.05), 0 1px 2px rgba(33, 26, 28, 0.03);
+      }
+
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+
+      body {
+        font-family: var(--font-sans);
+        background-color: #f1edef;
+        color: var(--color-on-surface);
+        padding: 2.5rem 2rem;
+        line-height: 1.5;
+      }
+
+      .preview-wrapper {
+        max-width: 1400px;
+        margin: 0 auto;
+        display: flex;
+        flex-direction: column;
+        gap: 2.5rem;
+      }
+
+      header.page-header {
+        background: var(--color-surface-bright);
+        padding: 1.75rem 2rem;
+        border-radius: 20px;
+        border: 1px solid var(--hairline);
+        box-shadow: var(--shadow-card);
+      }
+
+      .header-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.375rem;
+        padding: 0.25rem 0.75rem;
+        border-radius: 9999px;
+        font-size: 0.75rem;
+        font-weight: 600;
+        background: var(--color-brand-50);
+        color: var(--color-brand-700);
+        border: 1px solid var(--color-brand-200);
+        margin-bottom: 0.75rem;
+      }
+
+      h1 {
+        font-family: var(--font-display);
+        font-size: 1.625rem;
+        font-weight: 700;
+        color: var(--color-on-surface);
+        margin-bottom: 0.5rem;
+      }
+
+      .page-header p {
+        color: var(--color-on-surface-muted);
+        font-size: 0.9375rem;
+        max-width: 900px;
+      }
+
+      /* Sections for comparison */
+      .comparison-section {
+        background: var(--color-surface);
+        border: 1px solid var(--hairline-strong);
+        border-radius: 24px;
+        padding: 1.75rem;
+        display: flex;
+        flex-direction: column;
+        gap: 1.25rem;
+        box-shadow: var(--shadow-card);
+      }
+
+      .section-badge-bar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 1rem;
+        border-bottom: 1px solid var(--hairline);
+        padding-bottom: 0.875rem;
+      }
+
+      .badge-title {
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+        font-family: var(--font-display);
+        font-weight: 700;
+        font-size: 1.125rem;
+      }
+
+      .pill {
+        font-size: 0.75rem;
+        font-weight: 700;
+        padding: 0.25rem 0.75rem;
+        border-radius: 9999px;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+      }
+      .pill-danger {
+        background: #fef2f2;
+        color: #b91c1c;
+        border: 1px solid #fecaca;
+      }
+      .pill-recommended {
+        background: var(--color-brand-50);
+        color: var(--color-brand-700);
+        border: 1px solid var(--color-brand-300);
+      }
+      .pill-secondary {
+        background: #eff6ff;
+        color: #1d4ed8;
+        border: 1px solid #bfdbfe;
+      }
+      .pill-purple {
+        background: #faf5ff;
+        color: #7e22ce;
+        border: 1px solid #e9d5ff;
+      }
+      .pill-teal {
+        background: #f0fdfa;
+        color: #0f766e;
+        border: 1px solid #99f6e4;
+      }
+
+      /* HOME PANEL COMPONENT REPLICA */
+      .home-panel {
+        background: var(--color-surface-bright);
+        border: 1px solid var(--hairline);
+        border-radius: 16px;
+      }
+
+      /* GRID 2 COLUMNS (DESKTOP) */
+      .home-grid-2col {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 360px;
+        gap: 1.25rem;
+        align-items: stretch;
+      }
+
+      /* LEFT STACK */
+      .left-stack {
+        display: flex;
+        flex-direction: column;
+        gap: 0.875rem;
+        min-width: 0;
+      }
+
+      /* HERO CARD */
+      .hero-card {
+        padding: 1.125rem 1.25rem;
+        display: flex;
+        align-items: center;
+        gap: 1.125rem;
+      }
+
+      .hero-thumb {
+        width: 124px;
+        height: 74px;
+        border-radius: 10px;
+        background: var(--color-surface-muted);
+        border: 1px solid var(--hairline);
+        display: grid;
+        place-items: center;
+        color: var(--color-brand-600);
+        flex-shrink: 0;
+        font-size: 0.75rem;
+        font-weight: 600;
+        text-align: center;
+        padding: 4px;
+      }
+
+      .hero-content {
+        flex: 1;
+        min-width: 0;
+      }
+
+      .hero-badge {
+        font-size: 0.75rem;
+        font-weight: 600;
+        color: var(--color-brand-600);
+      }
+
+      .hero-title {
+        font-family: var(--font-display);
+        font-size: 1rem;
+        font-weight: 600;
+        margin-top: 0.2rem;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+
+      .progress-track {
+        height: 6px;
+        width: 120px;
+        background: var(--color-surface-muted);
+        border-radius: 9999px;
+        overflow: hidden;
+      }
+
+      .progress-fill {
+        height: 100%;
+        background: var(--color-brand-600);
+        border-radius: 9999px;
+      }
+
+      .btn-primary {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.375rem;
+        padding: 0.45rem 0.875rem;
+        border-radius: 9px;
+        background: var(--color-brand-600);
+        color: #ffffff;
+        font-size: 0.8125rem;
+        font-weight: 600;
+        border: none;
+        cursor: pointer;
+        white-space: nowrap;
+      }
+
+      /* METRIC STRIP (3 COLS) */
+      .metric-strip {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        border-radius: 16px;
+        background: var(--color-surface-bright);
+        border: 1px solid var(--hairline);
+      }
+
+      /* METRIC STRIP (4 COLS) */
+      .metric-strip-4 {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        border-radius: 16px;
+        background: var(--color-surface-bright);
+        border: 1px solid var(--hairline);
+      }
+
+      .metric-col {
+        padding: 0.75rem 1rem;
+        min-width: 0;
+      }
+      .metric-col:not(:first-child) {
+        border-left: 1px solid var(--hairline);
+      }
+
+      .metric-label {
+        font-size: 0.75rem;
+        font-weight: 500;
+        color: var(--color-on-surface-muted);
+        display: flex;
+        align-items: center;
+        gap: 0.375rem;
+        white-space: nowrap;
+      }
+
+      .dot-brand {
+        width: 6px;
+        height: 6px;
+        border-radius: 9999px;
+        background: var(--color-brand-600);
+      }
+
+      .metric-val {
+        font-family: var(--font-display);
+        font-size: 1.25rem;
+        font-weight: 600;
+        margin-top: 0.2rem;
+        font-variant-numeric: tabular-nums;
+      }
+
+      .metric-unit {
+        font-family: var(--font-sans);
+        font-size: 0.75rem;
+        font-weight: 400;
+        color: var(--color-on-surface-muted);
+        margin-left: 0.25rem;
+      }
+
+      /* CHART CARD */
+      .chart-card {
+        padding: 1.125rem 1.25rem;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        height: 100%;
+        min-height: 290px;
+      }
+
+      .chart-header {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+      }
+
+      .chart-title {
+        font-family: var(--font-display);
+        font-size: 0.9375rem;
+        font-weight: 600;
+      }
+
+      .chart-sub {
+        font-size: 0.75rem;
+        color: var(--color-on-surface-muted);
+        margin-top: 0.2rem;
+      }
+
+      .fake-bars {
+        display: flex;
+        align-items: flex-end;
+        justify-content: space-between;
+        height: 105px;
+        padding-top: 0.75rem;
+        border-bottom: 1px solid var(--hairline);
+        gap: 6px;
+      }
+
+      .bar-wrap {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 4px;
+        flex: 1;
+      }
+
+      .bar-stick {
+        width: 16px;
+        border-radius: 4px 4px 0 0;
+        background: #a19598;
+      }
+      .bar-stick.today {
+        background: var(--color-brand-600);
+      }
+
+      .bar-day {
+        font-size: 0.6875rem;
+        font-weight: 600;
+        color: var(--color-on-surface-muted);
+      }
+
+      .chart-footer {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding-top: 0.625rem;
+        border-top: 1px solid var(--hairline);
+        font-size: 0.75rem;
+        color: var(--color-on-surface-muted);
+      }
+
+      /* FULL WIDTH REVIEW CARD (CURRENT) */
+      .review-card-full {
+        padding: 0.875rem 1.25rem;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1rem;
+      }
+
+      .review-left {
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+      }
+
+      .review-icon-sq {
+        width: 36px;
+        height: 36px;
+        border-radius: 9px;
+        background: var(--color-brand-50);
+        color: var(--color-brand-600);
+        display: grid;
+        place-items: center;
+      }
+
+      .review-text-title {
+        font-family: var(--font-display);
+        font-size: 0.875rem;
+        font-weight: 600;
+      }
+
+      .review-text-count {
+        color: var(--color-brand-600);
+        font-weight: 600;
+        margin-left: 0.375rem;
+      }
+
+      .review-text-desc {
+        font-size: 0.75rem;
+        color: var(--color-on-surface-muted);
+      }
+
+      .preset-chips {
+        display: flex;
+        align-items: center;
+        gap: 0.25rem;
+        background: var(--color-surface-muted);
+        padding: 3px;
+        border-radius: 8px;
+      }
+
+      .chip {
+        padding: 0.2rem 0.5rem;
+        font-size: 0.6875rem;
+        font-weight: 600;
+        border-radius: 6px;
+        border: none;
+        background: transparent;
+        color: var(--color-on-surface-muted);
+        cursor: pointer;
+      }
+      .chip.selected {
+        background: #ffffff;
+        color: var(--color-on-surface);
+        box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+      }
+
+      /* OPTION 1: COMPACT REVIEW CARD */
+      .review-card-compact {
+        padding: 0.75rem 1rem;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.75rem;
+        border-left: 3px solid var(--color-brand-600);
+      }
+
+      /* OPTION 2: GOAL WIDGET */
+      .goal-widget {
+        padding: 0.75rem 1rem;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.75rem;
+        background: linear-gradient(135deg, #fff7fa 0%, #ffffff 100%);
+      }
+
+      /* OPTION 3: DAILY TIP WIDGET */
+      .tip-widget {
+        padding: 0.75rem 1rem;
+        display: flex;
+        align-items: center;
+        gap: 0.875rem;
+        background: linear-gradient(135deg, #fdfaff 0%, #ffffff 100%);
+        border-left: 3px solid #9333ea;
+      }
+
+      /* OPTION 4: QUICK SKILLS RESUME */
+      .quick-skills-widget {
+        padding: 0.625rem 1rem;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.5rem;
+      }
+      .quick-skill-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.375rem;
+        padding: 0.3rem 0.625rem;
+        border-radius: 8px;
+        background: var(--color-surface-muted);
+        font-size: 0.75rem;
+        font-weight: 600;
+        color: var(--color-on-surface);
+        text-decoration: none;
+      }
+
+      /* HIGHLIGHTS */
+      .highlight-empty-space {
+        flex: 1;
+        border: 2px dashed #f87171;
+        background: rgba(239, 68, 68, 0.05);
+        border-radius: 12px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 70px;
+        color: #dc2626;
+        font-size: 0.8125rem;
+        font-weight: 600;
+        gap: 0.5rem;
+      }
+
+      .highlight-perfect-fit {
+        padding: 0.4rem 0.75rem;
+        border-radius: 8px;
+        font-size: 0.75rem;
+        font-weight: 600;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.375rem;
+      }
+      .fit-green {
+        background: var(--color-success-50);
+        color: var(--color-success-700);
+        border: 1px solid var(--color-success-200);
+      }
+      .fit-purple {
+        background: #faf5ff;
+        color: #7e22ce;
+        border: 1px solid #e9d5ff;
+      }
+      .fit-blue {
+        background: #eff6ff;
+        color: #1d4ed8;
+        border: 1px solid #bfdbfe;
+      }
+      .fit-teal {
+        background: #f0fdfa;
+        color: #0f766e;
+        border: 1px solid #99f6e4;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="preview-wrapper">
+      <header class="page-header">
+        <span class="header-badge">Dashboard UX Optimization Showcase</span>
+        <h1>5 Phương án xử lý khoảng trắng Dashboard Trang chủ</h1>
+        <p>
+          So sánh trực quan giữa <strong>Hiện trạng đang bị hổng chân cột trái</strong> và
+          <strong>4 Giải pháp thiết kế tối ưu</strong>. Mỗi giải pháp giải quyết khoảng trống theo
+          một triết lý UX riêng (Gom gọn hành động, Tạo động lực Gamification, Cung cấp tri thức vi
+          mô, hoặc Lối tắt bài học).
+        </p>
+      </header>
+
+      <!-- ========================================== -->
+      <!-- SECTION 0: HIỆN TRẠNG                      -->
+      <!-- ========================================== -->
+      <section class="comparison-section">
+        <div class="section-badge-bar">
+          <div class="badge-title">
+            <svg
+              width="20"
+              height="20"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="#dc2626"
+              stroke-width="2"
+            >
+              <circle cx="12" cy="12" r="10" />
+              <line x1="12" y1="8" x2="12" y2="12" />
+              <line x1="12" y1="16" x2="12.01" y2="16" />
+            </svg>
+            <span>Hiện trạng: Cột trái bị kéo dãn theo biểu đồ, sinh ra khoảng hở ~90px</span>
+          </div>
+          <span class="pill pill-danger">Bị hổng chân cột trái</span>
+        </div>
+
+        <div class="home-grid-2col">
+          <div class="left-stack" style="height: 100%">
+            <!-- 1. Hero Card -->
+            <div class="home-panel hero-card">
+              <div class="hero-thumb">Thumbnail Bài Nghe</div>
+              <div class="hero-content">
+                <span class="hero-badge">Tiếp tục bài đang học · A1</span>
+                <h3 class="hero-title">Daily Dictation 5 - Easy Learning English</h3>
+                <div style="display: flex; align-items: center; gap: 0.75rem; margin-top: 0.4rem">
+                  <div class="progress-track">
+                    <div class="progress-fill" style="width: 25%"></div>
+                  </div>
+                  <span style="font-size: 0.75rem; color: var(--color-on-surface-muted)"
+                    >1 / 19 câu</span
+                  >
+                </div>
+              </div>
+              <button class="btn-primary">Tiếp tục học ›</button>
+            </div>
+
+            <!-- 2. Metric Strip -->
+            <div class="metric-strip">
+              <div class="metric-col">
+                <span class="metric-label"><span class="dot-brand"></span>Hôm nay</span>
+                <p class="metric-val">16<span class="metric-unit">phút</span></p>
+              </div>
+              <div class="metric-col">
+                <span class="metric-label">Trong tuần này</span>
+                <p class="metric-val">83<span class="metric-unit">phút</span></p>
+              </div>
+              <div class="metric-col">
+                <span class="metric-label">Từ cần ôn hôm nay</span>
+                <p class="metric-val">24<span class="metric-unit">từ</span></p>
+              </div>
+            </div>
+
+            <!-- Khoảng trống thừa -->
+            <div class="highlight-empty-space">
+              ⚠️ Khoảng trắng thừa (~90px) do biểu đồ cột bên phải cao hơn kéo dãn
+            </div>
+          </div>
+
+          <!-- Right Column -->
+          <div class="home-panel chart-card">
+            <div class="chart-header">
+              <div>
+                <h3 class="chart-title">Nhịp học trong tuần</h3>
+                <p class="chart-sub">83 phút · 6/7 ngày</p>
+              </div>
+              <span style="font-size: 0.8125rem; color: var(--color-on-surface-muted)">ⓘ</span>
+            </div>
+            <div class="fake-bars">
+              <div class="bar-wrap">
+                <div class="bar-stick" style="height: 10px"></div>
+                <span class="bar-day">T2</span>
+              </div>
+              <div class="bar-wrap">
+                <div class="bar-stick" style="height: 12px"></div>
+                <span class="bar-day">T3</span>
+              </div>
+              <div class="bar-wrap">
+                <div class="bar-stick" style="height: 0px"></div>
+                <span class="bar-day">T4</span>
+              </div>
+              <div class="bar-wrap">
+                <div class="bar-stick" style="height: 60px"></div>
+                <span class="bar-day">T5</span>
+              </div>
+              <div class="bar-wrap">
+                <div class="bar-stick" style="height: 35px"></div>
+                <span class="bar-day">T6</span>
+              </div>
+              <div class="bar-wrap">
+                <div class="bar-stick" style="height: 90px"></div>
+                <span class="bar-day">T7</span>
+              </div>
+              <div class="bar-wrap">
+                <div class="bar-stick today" style="height: 45px"></div>
+                <span class="bar-day" style="color: var(--color-brand-600)">CN</span>
+              </div>
+            </div>
+            <div class="chart-footer">
+              <span>--- TB 14 phút/ngày học</span>
+              <span style="color: var(--color-brand-600); font-weight: 600">• Hôm nay</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="home-panel review-card-full">
+          <div class="review-left">
+            <div class="review-icon-sq">
+              <svg
+                width="18"
+                height="18"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+              >
+                <path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1-2.5-2.5Z" />
+                <path d="M6 2v20" />
+              </svg>
+            </div>
+            <div>
+              <div style="display: flex; align-items: center">
+                <span class="review-text-title">Ôn từ đến hạn</span>
+                <span class="review-text-count">24 từ</span>
+              </div>
+              <p class="review-text-desc">Từ trong bộ đã học cần ôn hôm nay</p>
+            </div>
+          </div>
+          <div class="preset-chips">
+            <button class="chip">5 từ</button>
+            <button class="chip selected">10 từ</button>
+            <button class="chip">15 từ</button>
+            <button class="chip">20 từ</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ========================================== -->
+      <!-- PHƯƠNG ÁN 1: GHÉP ÔN TỪ VÀO CỘT TRÁI       -->
+      <!-- ========================================== -->
+      <section
+        class="comparison-section"
+        style="border-color: var(--color-brand-300); background: #ffffff"
+      >
+        <div class="section-badge-bar">
+          <div class="badge-title">
+            <svg
+              width="20"
+              height="20"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="#b8205f"
+              stroke-width="2"
+            >
+              <path
+                d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"
+              />
+            </svg>
+            <span>Phương án 1 (Khuyên dùng): Ghép thẻ "Ôn từ đến hạn" vào Cột trái</span>
+          </div>
+          <span class="pill pill-recommended">Cân xứng 100% · Gọn gàng nhất</span>
+        </div>
+
+        <div class="home-grid-2col">
+          <div class="left-stack">
+            <!-- 1. Hero Card -->
+            <div class="home-panel hero-card">
+              <div class="hero-thumb">Thumbnail Bài Nghe</div>
+              <div class="hero-content">
+                <span class="hero-badge">Tiếp tục bài đang học · A1</span>
+                <h3 class="hero-title">Daily Dictation 5 - Easy Learning English</h3>
+                <div style="display: flex; align-items: center; gap: 0.75rem; margin-top: 0.4rem">
+                  <div class="progress-track">
+                    <div class="progress-fill" style="width: 25%"></div>
+                  </div>
+                  <span style="font-size: 0.75rem; color: var(--color-on-surface-muted)"
+                    >1 / 19 câu</span
+                  >
+                </div>
+              </div>
+              <button class="btn-primary">Tiếp tục học ›</button>
+            </div>
+
+            <!-- 2. Metric Strip -->
+            <div class="metric-strip">
+              <div class="metric-col">
+                <span class="metric-label"><span class="dot-brand"></span>Hôm nay</span>
+                <p class="metric-val">16<span class="metric-unit">phút</span></p>
+              </div>
+              <div class="metric-col">
+                <span class="metric-label">Trong tuần này</span>
+                <p class="metric-val">83<span class="metric-unit">phút</span></p>
+              </div>
+              <div class="metric-col">
+                <span class="metric-label">Từ cần ôn hôm nay</span>
+                <p class="metric-val">24<span class="metric-unit">từ</span></p>
+              </div>
+            </div>
+
+            <!-- 3. COMPACT REVIEW CARD -->
+            <div class="home-panel review-card-compact">
+              <div class="review-left">
+                <div class="review-icon-sq" style="width: 32px; height: 32px">
+                  <svg
+                    width="16"
+                    height="16"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                  >
+                    <path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1-2.5-2.5Z" />
+                    <path d="M6 2v20" />
+                  </svg>
+                </div>
+                <div>
+                  <div style="display: flex; align-items: baseline; gap: 0.375rem">
+                    <span class="review-text-title">Ôn từ đến hạn:</span>
+                    <span class="review-text-count" style="font-size: 0.9375rem">24 từ</span>
+                  </div>
+                  <p class="review-text-desc">Từ trong bộ đã học đến lịch ôn hôm nay</p>
+                </div>
+              </div>
+
+              <div style="display: flex; align-items: center; gap: 0.5rem">
+                <div class="preset-chips">
+                  <button class="chip selected">10 từ</button>
+                  <button class="chip">Tất cả</button>
+                </div>
+                <button class="btn-primary" style="padding: 0.35rem 0.75rem; font-size: 0.75rem">
+                  Ôn ngay ›
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Right Column -->
+          <div class="home-panel chart-card">
+            <div class="chart-header">
+              <div>
+                <h3 class="chart-title">Nhịp học trong tuần</h3>
+                <p class="chart-sub">83 phút · 6/7 ngày</p>
+              </div>
+              <span style="font-size: 0.8125rem; color: var(--color-on-surface-muted)">ⓘ</span>
+            </div>
+            <div class="fake-bars">
+              <div class="bar-wrap">
+                <div class="bar-stick" style="height: 10px"></div>
+                <span class="bar-day">T2</span>
+              </div>
+              <div class="bar-wrap">
+                <div class="bar-stick" style="height: 12px"></div>
+                <span class="bar-day">T3</span>
+              </div>
+              <div class="bar-wrap">
+                <div class="bar-stick" style="height: 0px"></div>
+                <span class="bar-day">T4</span>
+              </div>
+              <div class="bar-wrap">
+                <div class="bar-stick" style="height: 60px"></div>
+                <span class="bar-day">T5</span>
+              </div>
+              <div class="bar-wrap">
+                <div class="bar-stick" style="height: 35px"></div>
+                <span class="bar-day">T6</span>
+              </div>
+              <div class="bar-wrap">
+                <div class="bar-stick" style="height: 90px"></div>
+                <span class="bar-day">T7</span>
+              </div>
+              <div class="bar-wrap">
+                <div class="bar-stick today" style="height: 45px"></div>
+                <span class="bar-day" style="color: var(--color-brand-600)">CN</span>
+              </div>
+            </div>
+            <div class="chart-footer">
+              <span>--- TB 14 phút/ngày học</span>
+              <span style="color: var(--color-brand-600); font-weight: 600">• Hôm nay</span>
+            </div>
+          </div>
+        </div>
+
+        <span class="highlight-perfect-fit fit-green">
+          ✓ Cột trái và Cột phải bằng chằn chặn (~330px vs ~340px) · Toàn bộ khối "Luyện tập theo kỹ
+          năng" được kéo lên cao ngay trong tầm mắt
+        </span>
+      </section>
+
+      <!-- ========================================== -->
+      <!-- PHƯƠNG ÁN 2: WIDGET MỤC TIÊU NGÀY & STREAK -->
+      <!-- ========================================== -->
+      <section class="comparison-section">
+        <div class="section-badge-bar">
+          <div class="badge-title">
+            <svg
+              width="20"
+              height="20"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="#2563eb"
+              stroke-width="2"
+            >
+              <path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6" />
+            </svg>
+            <span>Phương án 2: Thêm Widget "Mục tiêu học tập ngày & Streak 🔥"</span>
+          </div>
+          <span class="pill pill-secondary">Gamification · Động lực mỗi ngày</span>
+        </div>
+
+        <div class="home-grid-2col">
+          <div class="left-stack">
+            <!-- 1. Hero Card -->
+            <div class="home-panel hero-card">
+              <div class="hero-thumb">Thumbnail Bài Nghe</div>
+              <div class="hero-content">
+                <span class="hero-badge">Tiếp tục bài đang học · A1</span>
+                <h3 class="hero-title">Daily Dictation 5 - Easy Learning English</h3>
+                <div style="display: flex; align-items: center; gap: 0.75rem; margin-top: 0.4rem">
+                  <div class="progress-track">
+                    <div class="progress-fill" style="width: 25%"></div>
+                  </div>
+                  <span style="font-size: 0.75rem; color: var(--color-on-surface-muted)"
+                    >1 / 19 câu</span
+                  >
+                </div>
+              </div>
+              <button class="btn-primary">Tiếp tục học ›</button>
+            </div>
+
+            <!-- 2. Metric Strip -->
+            <div class="metric-strip">
+              <div class="metric-col">
+                <span class="metric-label"><span class="dot-brand"></span>Hôm nay</span>
+                <p class="metric-val">16<span class="metric-unit">phút</span></p>
+              </div>
+              <div class="metric-col">
+                <span class="metric-label">Trong tuần này</span>
+                <p class="metric-val">83<span class="metric-unit">phút</span></p>
+              </div>
+              <div class="metric-col">
+                <span class="metric-label">Từ cần ôn hôm nay</span>
+                <p class="metric-val">24<span class="metric-unit">từ</span></p>
+              </div>
+            </div>
+
+            <!-- 3. DAILY GOAL WIDGET -->
+            <div class="home-panel goal-widget">
+              <div style="display: flex; align-items: center; gap: 0.75rem">
+                <span style="font-size: 1.375rem">🔥</span>
+                <div>
+                  <div style="display: flex; align-items: baseline; gap: 0.375rem">
+                    <span
+                      style="
+                        font-family: var(--font-display);
+                        font-size: 0.8125rem;
+                        font-weight: 600;
+                      "
+                      >Mục tiêu hôm nay:</span
+                    >
+                    <span
+                      style="color: var(--color-brand-600); font-size: 0.8125rem; font-weight: 700"
+                      >16 / 20 phút (80%)</span
+                    >
+                  </div>
+                  <p style="font-size: 0.75rem; color: var(--color-on-surface-muted)">
+                    Chỉ còn 4 phút nữa là hoàn thành mục tiêu ngày!
+                  </p>
+                </div>
+              </div>
+              <div style="width: 90px; display: flex; flex-direction: column; gap: 3px">
+                <div class="progress-track" style="width: 100%; height: 7px">
+                  <div class="progress-fill" style="width: 80%"></div>
+                </div>
+                <span
+                  style="
+                    font-size: 0.6875rem;
+                    text-align: right;
+                    color: var(--color-on-surface-muted);
+                    font-weight: 600;
+                  "
+                  >Chuỗi 6 ngày</span
+                >
+              </div>
+            </div>
+          </div>
+
+          <!-- Right Column -->
+          <div class="home-panel chart-card">
+            <div class="chart-header">
+              <div>
+                <h3 class="chart-title">Nhịp học trong tuần</h3>
+                <p class="chart-sub">83 phút · 6/7 ngày</p>
+              </div>
+              <span style="font-size: 0.8125rem; color: var(--color-on-surface-muted)">ⓘ</span>
+            </div>
+            <div class="fake-bars">
+              <div class="bar-wrap">
+                <div class="bar-stick" style="height: 10px"></div>
+                <span class="bar-day">T2</span>
+              </div>
+              <div class="bar-wrap">
+                <div class="bar-stick" style="height: 12px"></div>
+                <span class="bar-day">T3</span>
+              </div>
+              <div class="bar-wrap">
+                <div class="bar-stick" style="height: 0px"></div>
+                <span class="bar-day">T4</span>
+              </div>
+              <div class="bar-wrap">
+                <div class="bar-stick" style="height: 60px"></div>
+                <span class="bar-day">T5</span>
+              </div>
+              <div class="bar-wrap">
+                <div class="bar-stick" style="height: 35px"></div>
+                <span class="bar-day">T6</span>
+              </div>
+              <div class="bar-wrap">
+                <div class="bar-stick" style="height: 90px"></div>
+                <span class="bar-day">T7</span>
+              </div>
+              <div class="bar-wrap">
+                <div class="bar-stick today" style="height: 45px"></div>
+                <span class="bar-day" style="color: var(--color-brand-600)">CN</span>
+              </div>
+            </div>
+            <div class="chart-footer">
+              <span>--- TB 14 phút/ngày học</span>
+              <span style="color: var(--color-brand-600); font-weight: 600">• Hôm nay</span>
+            </div>
+          </div>
+        </div>
+
+        <span class="highlight-perfect-fit fit-blue">
+          ✓ Giữ nguyên thẻ Ôn từ full-width bên dưới · Tạo động lực bằng Streak ngày học liên tục
+        </span>
+      </section>
+
+      <!-- ========================================== -->
+      <!-- PHƯƠNG ÁN 3: MẸO HỌC / TỪ VỰNG TRONG NGÀY -->
+      <!-- ========================================== -->
+      <section class="comparison-section">
+        <div class="section-badge-bar">
+          <div class="badge-title">
+            <svg
+              width="20"
+              height="20"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="#9333ea"
+              stroke-width="2"
+            >
+              <path
+                d="M9 18h6M10 22h4M12 2a7 7 0 0 0-7 7c0 2.38 1.19 4.47 3 5.74V17a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1v-2.26c1.81-1.27 3-3.36 3-5.74a7 7 0 0 0-7-7z"
+              />
+            </svg>
+            <span>Phương án 3: Widget "Từ vựng thú vị & Mẹo luyện tập hôm nay"</span>
+          </div>
+          <span class="pill pill-purple">Tri thức nhẹ nhàng · Giá trị mỗi ngày</span>
+        </div>
+
+        <div class="home-grid-2col">
+          <div class="left-stack">
+            <!-- 1. Hero Card -->
+            <div class="home-panel hero-card">
+              <div class="hero-thumb">Thumbnail Bài Nghe</div>
+              <div class="hero-content">
+                <span class="hero-badge">Tiếp tục bài đang học · A1</span>
+                <h3 class="hero-title">Daily Dictation 5 - Easy Learning English</h3>
+                <div style="display: flex; align-items: center; gap: 0.75rem; margin-top: 0.4rem">
+                  <div class="progress-track">
+                    <div class="progress-fill" style="width: 25%"></div>
+                  </div>
+                  <span style="font-size: 0.75rem; color: var(--color-on-surface-muted)"
+                    >1 / 19 câu</span
+                  >
+                </div>
+              </div>
+              <button class="btn-primary">Tiếp tục học ›</button>
+            </div>
+
+            <!-- 2. Metric Strip -->
+            <div class="metric-strip">
+              <div class="metric-col">
+                <span class="metric-label"><span class="dot-brand"></span>Hôm nay</span>
+                <p class="metric-val">16<span class="metric-unit">phút</span></p>
+              </div>
+              <div class="metric-col">
+                <span class="metric-label">Trong tuần này</span>
+                <p class="metric-val">83<span class="metric-unit">phút</span></p>
+              </div>
+              <div class="metric-col">
+                <span class="metric-label">Từ cần ôn hôm nay</span>
+                <p class="metric-val">24<span class="metric-unit">từ</span></p>
+              </div>
+            </div>
+
+            <!-- 3. DAILY TIP WIDGET -->
+            <div class="home-panel tip-widget">
+              <span style="font-size: 1.375rem">💡</span>
+              <div style="flex: 1; min-width: 0">
+                <div style="display: flex; align-items: baseline; gap: 0.375rem">
+                  <span
+                    style="font-family: var(--font-display); font-size: 0.8125rem; font-weight: 600"
+                    >Từ vựng hôm nay:</span
+                  >
+                  <span
+                    style="
+                      font-family: var(--font-display);
+                      font-size: 0.8125rem;
+                      font-weight: 700;
+                      color: #9333ea;
+                    "
+                    >serendipity</span
+                  >
+                  <span style="font-size: 0.75rem; color: var(--color-on-surface-muted)"
+                    >(n) Sự tình cờ may mắn</span
+                  >
+                </div>
+                <p
+                  style="font-size: 0.75rem; color: var(--color-on-surface-muted); margin-top: 2px"
+                >
+                  "Finding this café was pure serendipity."
+                </p>
+              </div>
+              <button
+                style="
+                  border: 1px solid var(--hairline);
+                  background: #ffffff;
+                  border-radius: 8px;
+                  padding: 0.3rem 0.6rem;
+                  font-size: 0.75rem;
+                  font-weight: 600;
+                  cursor: pointer;
+                "
+              >
+                Lưu từ +
+              </button>
+            </div>
+          </div>
+
+          <!-- Right Column -->
+          <div class="home-panel chart-card">
+            <div class="chart-header">
+              <div>
+                <h3 class="chart-title">Nhịp học trong tuần</h3>
+                <p class="chart-sub">83 phút · 6/7 ngày</p>
+              </div>
+              <span style="font-size: 0.8125rem; color: var(--color-on-surface-muted)">ⓘ</span>
+            </div>
+            <div class="fake-bars">
+              <div class="bar-wrap">
+                <div class="bar-stick" style="height: 10px"></div>
+                <span class="bar-day">T2</span>
+              </div>
+              <div class="bar-wrap">
+                <div class="bar-stick" style="height: 12px"></div>
+                <span class="bar-day">T3</span>
+              </div>
+              <div class="bar-wrap">
+                <div class="bar-stick" style="height: 0px"></div>
+                <span class="bar-day">T4</span>
+              </div>
+              <div class="bar-wrap">
+                <div class="bar-stick" style="height: 60px"></div>
+                <span class="bar-day">T5</span>
+              </div>
+              <div class="bar-wrap">
+                <div class="bar-stick" style="height: 35px"></div>
+                <span class="bar-day">T6</span>
+              </div>
+              <div class="bar-wrap">
+                <div class="bar-stick" style="height: 90px"></div>
+                <span class="bar-day">T7</span>
+              </div>
+              <div class="bar-wrap">
+                <div class="bar-stick today" style="height: 45px"></div>
+                <span class="bar-day" style="color: var(--color-brand-600)">CN</span>
+              </div>
+            </div>
+            <div class="chart-footer">
+              <span>--- TB 14 phút/ngày học</span>
+              <span style="color: var(--color-brand-600); font-weight: 600">• Hôm nay</span>
+            </div>
+          </div>
+        </div>
+
+        <span class="highlight-perfect-fit fit-purple">
+          ✓ Cung cấp kiến thức vi mô mỗi ngày · Nhẹ nhàng, hữu ích, không tạo áp lực hoàn thành
+        </span>
+      </section>
+
+      <!-- ========================================== -->
+      <!-- PHƯƠNG ÁN 4: LỐI TẮT BÀI HỌC GẦN ĐÂY     -->
+      <!-- ========================================== -->
+      <section class="comparison-section">
+        <div class="section-badge-bar">
+          <div class="badge-title">
+            <svg
+              width="20"
+              height="20"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="#0f766e"
+              stroke-width="2"
+            >
+              <circle cx="12" cy="12" r="10" />
+              <polyline points="12 6 12 12 16 14" />
+            </svg>
+            <span>Phương án 4: Widget "Lối tắt hoạt động gần nhất (Quick Activity)"</span>
+          </div>
+          <span class="pill pill-teal">Tiện lợi · Truy cập nhanh 1-Click</span>
+        </div>
+
+        <div class="home-grid-2col">
+          <div class="left-stack">
+            <!-- 1. Hero Card -->
+            <div class="home-panel hero-card">
+              <div class="hero-thumb">Thumbnail Bài Nghe</div>
+              <div class="hero-content">
+                <span class="hero-badge">Tiếp tục bài đang học · A1</span>
+                <h3 class="hero-title">Daily Dictation 5 - Easy Learning English</h3>
+                <div style="display: flex; align-items: center; gap: 0.75rem; margin-top: 0.4rem">
+                  <div class="progress-track">
+                    <div class="progress-fill" style="width: 25%"></div>
+                  </div>
+                  <span style="font-size: 0.75rem; color: var(--color-on-surface-muted)"
+                    >1 / 19 câu</span
+                  >
+                </div>
+              </div>
+              <button class="btn-primary">Tiếp tục học ›</button>
+            </div>
+
+            <!-- 2. Metric Strip -->
+            <div class="metric-strip">
+              <div class="metric-col">
+                <span class="metric-label"><span class="dot-brand"></span>Hôm nay</span>
+                <p class="metric-val">16<span class="metric-unit">phút</span></p>
+              </div>
+              <div class="metric-col">
+                <span class="metric-label">Trong tuần này</span>
+                <p class="metric-val">83<span class="metric-unit">phút</span></p>
+              </div>
+              <div class="metric-col">
+                <span class="metric-label">Từ cần ôn hôm nay</span>
+                <p class="metric-val">24<span class="metric-unit">từ</span></p>
+              </div>
+            </div>
+
+            <!-- 3. QUICK SKILLS RESUME WIDGET -->
+            <div class="home-panel quick-skills-widget">
+              <span
+                style="font-size: 0.75rem; font-weight: 600; color: var(--color-on-surface-muted)"
+                >Vừa luyện gần đây:</span
+              >
+              <div style="display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap">
+                <a href="#" class="quick-skill-pill">
+                  <span>💬 Luyện nói: Hotel Check-in</span>
+                  <span style="color: var(--color-brand-600)">›</span>
+                </a>
+                <a href="#" class="quick-skill-pill">
+                  <span>📖 Đọc: National Parks</span>
+                  <span style="color: var(--color-brand-600)">›</span>
+                </a>
+              </div>
+            </div>
+          </div>
+
+          <!-- Right Column -->
+          <div class="home-panel chart-card">
+            <div class="chart-header">
+              <div>
+                <h3 class="chart-title">Nhịp học trong tuần</h3>
+                <p class="chart-sub">83 phút · 6/7 ngày</p>
+              </div>
+              <span style="font-size: 0.8125rem; color: var(--color-on-surface-muted)">ⓘ</span>
+            </div>
+            <div class="fake-bars">
+              <div class="bar-wrap">
+                <div class="bar-stick" style="height: 10px"></div>
+                <span class="bar-day">T2</span>
+              </div>
+              <div class="bar-wrap">
+                <div class="bar-stick" style="height: 12px"></div>
+                <span class="bar-day">T3</span>
+              </div>
+              <div class="bar-wrap">
+                <div class="bar-stick" style="height: 0px"></div>
+                <span class="bar-day">T4</span>
+              </div>
+              <div class="bar-wrap">
+                <div class="bar-stick" style="height: 60px"></div>
+                <span class="bar-day">T5</span>
+              </div>
+              <div class="bar-wrap">
+                <div class="bar-stick" style="height: 35px"></div>
+                <span class="bar-day">T6</span>
+              </div>
+              <div class="bar-wrap">
+                <div class="bar-stick" style="height: 90px"></div>
+                <span class="bar-day">T7</span>
+              </div>
+              <div class="bar-wrap">
+                <div class="bar-stick today" style="height: 45px"></div>
+                <span class="bar-day" style="color: var(--color-brand-600)">CN</span>
+              </div>
+            </div>
+            <div class="chart-footer">
+              <span>--- TB 14 phút/ngày học</span>
+              <span style="color: var(--color-brand-600); font-weight: 600">• Hôm nay</span>
+            </div>
+          </div>
+        </div>
+
+        <span class="highlight-perfect-fit fit-teal">
+          ✓ Giúp người học quay lại các bài vừa làm của kỹ năng khác (Nói, Đọc, Viết) chỉ bằng 1 cú
+          nhấp chuột
+        </span>
+      </section>
+    </div>
+  </body>
+</html>

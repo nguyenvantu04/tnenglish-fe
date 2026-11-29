@@ -33,9 +33,11 @@
       <!-- Tier 1 & 2:
            Mobile (<md): Hero+Metrics → Due Review → Chart
            Tablet/Small Desktop (md..lg): Hero+Metrics (full) → [Due Review | Chart] side-by-side
-           Desktop (xl+): [Hero+Metrics | Chart] matched height → Due Review (full-width bar) -->
+           Desktop (xl+): [Hero+Metrics | Chart] → Due Review (full-width bar).
+           Ready hero cards keep their natural height instead of stretching to the chart. -->
       <div
         class="grid items-stretch gap-4 sm:gap-6 md:grid-cols-2 xl:grid-cols-[minmax(0,1fr)_380px] 2xl:grid-cols-[minmax(0,1fr)_410px]"
+        [class.grid-cols-1]="showFirstLesson()"
       >
         <!-- Left stack: Hero + Metric strip -->
         <div
@@ -44,7 +46,13 @@
           <!-- Hero: Continue learning -->
           <section
             class="home-panel home-hero flex flex-1 flex-col justify-center p-4 sm:p-6"
-            [attr.aria-label]="t('learningHome.continue')"
+            [class.home-hero-first-lesson]="showFirstLesson()"
+            [class.home-hero-resume]="
+              !resume().loading && !vocab().loading && (dictationResume() || vocabResume())
+            "
+            [attr.aria-label]="
+              t(showFirstLesson() ? 'learningHome.firstLesson' : 'learningHome.continue')
+            "
           >
             @if (resume().loading || vocab().loading) {
               <div class="flex items-center gap-4" aria-busy="true">
@@ -204,25 +212,31 @@
                 </button>
               </div>
             } @else {
-              <div class="flex flex-wrap items-center justify-between gap-4">
-                <div class="min-w-0 flex-1 basis-56">
+              <div class="flex items-start gap-3 sm:items-center sm:gap-6">
+                <app-mascot
+                  class="pointer-events-none"
+                  mood="static"
+                  svgClass="h-16 w-16 sm:h-24 sm:w-24"
+                  aria-hidden="true"
+                />
+                <div class="min-w-0 flex-1">
                   <p class="text-xs font-medium text-[var(--color-brand-600)]">
-                    {{ t('learningHome.continue') }}
+                    {{ t('learningHome.firstLesson') }}
                   </p>
-                  <h2 class="mt-1 font-display text-lg font-semibold">
+                  <h2 class="mt-1 font-display text-lg font-semibold leading-snug">
                     {{ t('learningHome.newStart') }}
                   </h2>
-                  <p class="mt-1 text-sm text-[var(--color-on-surface-muted)]">
+                  <p class="mt-1 max-w-md text-sm leading-6 text-[var(--color-on-surface-muted)]">
                     {{ t('learningHome.noResume') }}
                   </p>
+                  <a
+                    class="btn-primary home-primary-cta mt-4 w-full gap-2 sm:w-auto"
+                    routerLink="/home/dictation"
+                  >
+                    {{ t('learningHome.chooseLesson') }}
+                    <app-stroke-icon name="chevron-right" iconClass="h-4 w-4" />
+                  </a>
                 </div>
-                <a
-                  class="btn-primary home-primary-cta w-full gap-2 sm:w-auto"
-                  routerLink="/home/dictation"
-                >
-                  {{ t('learningHome.chooseLesson') }}
-                  <app-stroke-icon name="chevron-right" iconClass="h-4 w-4" />
-                </a>
               </div>
             }
           </section>
@@ -337,6 +351,68 @@
                   </span>
                 </p>
               }
+            </div>
+          </section>
+
+          <!-- Streak & Daily Goal Widget: Lấp khoảng hở và thúc đẩy thói quen học tập -->
+          <section
+            class="home-panel home-streak-widget"
+            [attr.aria-label]="t('learningHome.streakDays', { count: displayStreak() })"
+          >
+            <div class="flex min-w-0 items-center gap-3">
+              <div class="home-streak-icon-wrap" [class.is-achieved]="isDailyGoalAchieved()">
+                <app-stroke-icon name="flame" iconClass="h-5 w-5" />
+              </div>
+              <div class="min-w-0 flex-1">
+                <div class="flex flex-wrap items-center gap-2">
+                  <h3 class="font-display text-sm font-semibold text-[var(--color-on-surface)]">
+                    {{ t('learningHome.streakDays', { count: displayStreak() }) }}
+                  </h3>
+                  @if (isDailyGoalAchieved()) {
+                    <span
+                      class="inline-flex items-center gap-1 rounded-md border border-[var(--color-success-200)] bg-[var(--color-success-50)] px-2 py-0.5 text-2xs font-semibold text-[var(--color-success-700)]"
+                    >
+                      <app-stroke-icon name="check" iconClass="h-3 w-3" />
+                      {{ t('learningHome.streakAchievedToday') }}
+                    </span>
+                  } @else {
+                    <span
+                      class="rounded-md border border-[var(--color-warning-200)] bg-[var(--color-warning-50)] px-2 py-0.5 text-2xs font-semibold text-[var(--color-warning-700)]"
+                    >
+                      {{ t('learningHome.streakKeepToday') }}
+                    </span>
+                  }
+                </div>
+                <p class="mt-0.5 truncate text-xs text-[var(--color-on-surface-muted)]">
+                  @if (isDailyGoalAchieved()) {
+                    {{ t('learningHome.streakPromptDone') }}
+                  } @else if (hasStreak()) {
+                    {{
+                      t('learningHome.streakPromptKeep', {
+                        minutes: dailyGoalRemaining(),
+                        next: nextStreak(),
+                      })
+                    }}
+                  } @else {
+                    {{ t('learningHome.streakStartPrompt', { minutes: dailyGoalMinutes() }) }}
+                  }
+                </p>
+              </div>
+            </div>
+
+            <div class="flex shrink-0 flex-col items-end gap-1 w-28 sm:w-36">
+              <span class="text-xs font-semibold tabular-nums text-[var(--color-brand-700)]">
+                {{
+                  t('learningHome.dailyGoalProgress', {
+                    current: todayMinutes(),
+                    goal: dailyGoalMinutes(),
+                    percent: dailyGoalPercent(),
+                  })
+                }}
+              </span>
+              <div class="home-progress-track w-full">
+                <div class="home-progress-fill" [style.width.%]="dailyGoalPercent()"></div>
+              </div>
             </div>
           </section>
         </div>
@@ -608,11 +684,11 @@
                       role="group"
                       [attr.aria-label]="t('learningHome.timeChoice')"
                     >
-                      @for (size of reviewPresets; track size) {
+                      @for (size of reviewPresets(); track size) {
                         <button
                           type="button"
                           class="home-choice relative min-h-8 rounded-lg px-3 text-xs font-semibold tabular-nums transition before:content-[''] before:absolute before:-inset-1.5"
-                          [attr.aria-pressed]="reviewPreset() === size"
+                          [attr.aria-pressed]="reviewLimit() === size"
                           (click)="reviewPreset.set(size)"
                         >
                           {{ t('learningHome.sessionSize', { count: size }) }}
@@ -640,12 +716,12 @@
         </section>
       </div>
 
-      <!-- Tier 3: Full-width 5 skills (spacious single row on desktop) -->
+      <!-- Tier 3: Skills grid (spacious responsive layout) -->
       <section aria-labelledby="skills-heading">
         <h2 id="skills-heading" class="mb-3 font-display text-lg font-semibold">
           {{ t('learningHome.skills') }}
         </h2>
-        <div class="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5 lg:gap-4">
+        <div class="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 lg:gap-4">
           @for (skill of skills; track skill.route) {
             <a [routerLink]="skill.route" class="home-panel home-card-link group flex flex-col p-4">
               <div class="flex items-center justify-between gap-2">
@@ -727,11 +803,17 @@
           class="mt-4"
         >
           @if ((tab() === 'lessons' ? lessons() : collections()).loading) {
-            <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3" aria-busy="true">
-              @for (i of [1, 2, 3]; track i) {
-                <div class="home-panel p-4">
-                  <div class="skeleton aspect-video rounded-xl"></div>
-                  <div class="skeleton mt-4 h-4 w-3/4"></div>
+            <div class="grid gap-4 lg:grid-cols-2" aria-busy="true">
+              @for (i of [1, 2, 3, 4]; track i) {
+                <div class="home-panel flex items-center gap-3 p-3 sm:gap-4">
+                  <div
+                    class="skeleton aspect-video w-32 shrink-0 self-start rounded-xl sm:w-44 lg:w-48"
+                  ></div>
+                  <div class="min-w-0 flex-1 space-y-2">
+                    <div class="skeleton h-3.5 w-28"></div>
+                    <div class="skeleton h-4 w-5/6"></div>
+                    <div class="skeleton h-3 w-1/2"></div>
+                  </div>
                 </div>
               }
             </div>
@@ -749,115 +831,144 @@
               </button>
             </div>
           } @else if (tab() === 'lessons') {
-            <div class="grid gap-4 sm:grid-cols-2" [class.lg:grid-cols-3]="hasThreeLessons()">
+            <div class="grid gap-4 lg:grid-cols-2">
               @for (lesson of discoveryLessons(); track lesson.id) {
                 <a
-                  class="home-panel home-card-link group flex flex-col overflow-hidden"
+                  class="home-panel home-card-link group flex items-center gap-3 p-3 sm:gap-4"
                   [routerLink]="['/home/dictation', lesson.id]"
                 >
-                  <div class="overflow-hidden">
-                    @if (image(lesson.thumbnailUrl); as url) {
+                  @if (image(lesson.thumbnailUrl); as url) {
+                    <div
+                      class="aspect-video w-32 shrink-0 self-start overflow-hidden rounded-xl border border-[var(--hairline)] bg-[var(--color-surface-muted)] sm:w-44 lg:w-48"
+                    >
                       <img
-                        class="aspect-video w-full object-cover transition duration-200 group-hover:scale-[1.02]"
+                        class="h-full w-full object-cover"
                         [src]="url"
                         alt=""
                         loading="lazy"
                         (error)="imageFailed(lesson.thumbnailUrl)"
                       />
-                    } @else {
-                      <div class="home-cover" aria-hidden="true">
-                        <app-stroke-icon name="headphones" iconClass="h-8 w-8" />
-                      </div>
-                    }
-                  </div>
-                  <div class="flex flex-1 flex-col p-4">
+                    </div>
+                  } @else {
                     <div
-                      class="flex items-center gap-2 text-xs text-[var(--color-on-surface-muted)]"
+                      class="home-cover w-32 shrink-0 self-start rounded-xl border border-[var(--hairline)] sm:w-44 lg:w-48"
+                      aria-hidden="true"
                     >
-                      <span>{{ t('learningHome.dictation') }}</span>
+                      <app-stroke-icon name="headphones" iconClass="h-6 w-6" />
+                    </div>
+                  }
+                  <div class="flex min-w-0 flex-1 flex-col self-stretch py-0.5">
+                    <div
+                      class="flex flex-wrap items-center gap-2 text-xs text-[var(--color-on-surface-muted)]"
+                    >
                       @if (lesson.level) {
                         <span
-                          class="rounded-full bg-[var(--color-surface-muted)] px-2 py-0.5 text-2xs font-semibold text-[var(--color-on-surface)]"
+                          class="rounded-full bg-[var(--color-brand-50)] px-2 py-0.5 text-2xs font-semibold text-[var(--color-brand-700)]"
                         >
-                          {{ lesson.level }}
+                          {{ isCefrLevel(lesson.level) ? 'CEFR ' + lesson.level : lesson.level }}
                         </span>
                       }
+                      <span>{{ t('learningHome.dictation') }}</span>
                     </div>
                     <h3
-                      class="mt-1.5 line-clamp-2 text-sm font-semibold leading-5 text-[var(--color-on-surface)]"
+                      class="mt-2 line-clamp-2 font-display text-sm font-semibold leading-5 text-[var(--color-on-surface)] transition-colors group-hover:text-[var(--color-brand-600)] sm:text-base sm:leading-6"
                     >
                       {{ lesson.title }}
                     </h3>
-                    <p
-                      class="mt-auto pt-2.5 text-xs tabular-nums text-[var(--color-on-surface-muted)]"
+                    <div
+                      class="mt-auto flex items-center justify-between gap-2 pt-3 text-xs tabular-nums text-[var(--color-on-surface-muted)]"
                     >
-                      {{
-                        t('learningHome.mediaDuration', { count: duration(lesson.durationSeconds) })
-                      }}
-                      · {{ t('learningHome.sentences', { count: lesson.sentenceCount }) }}
-                    </p>
+                      <span>
+                        {{
+                          t('learningHome.mediaDuration', {
+                            count: duration(lesson.durationSeconds),
+                          })
+                        }}
+                        · {{ t('learningHome.sentences', { count: lesson.sentenceCount }) }}
+                      </span>
+                      <app-stroke-icon
+                        name="chevron-right"
+                        iconClass="h-4 w-4 shrink-0 text-[var(--color-on-surface-muted)] transition group-hover:translate-x-0.5 group-hover:text-[var(--color-brand-600)]"
+                      />
+                    </div>
                   </div>
                 </a>
               } @empty {
                 <p
-                  class="home-panel p-5 text-sm text-[var(--color-on-surface-muted)] sm:col-span-2 lg:col-span-3"
+                  class="home-panel p-5 text-sm text-[var(--color-on-surface-muted)] lg:col-span-2"
                 >
                   {{ t('learningHome.emptyLessons') }}
                 </p>
               }
             </div>
           } @else {
-            <div class="grid gap-4 sm:grid-cols-2" [class.lg:grid-cols-3]="hasThreeCollections()">
-              @for (collection of collections().value ?? []; track collection.id) {
+            <div class="grid gap-4 lg:grid-cols-2">
+              @for (collection of discoveryCollections(); track collection.id) {
                 <a
-                  class="home-panel home-card-link group flex flex-col overflow-hidden"
+                  class="home-panel home-card-link group flex items-center gap-3 p-3 sm:gap-4"
                   [routerLink]="['/vocab', collection.slug]"
                 >
-                  <div class="overflow-hidden">
-                    @if (image(collection.thumbnailUrl); as url) {
+                  @if (image(collection.thumbnailUrl); as url) {
+                    <div
+                      class="aspect-video w-32 shrink-0 self-start overflow-hidden rounded-xl border border-[var(--hairline)] bg-[var(--color-surface-muted)] sm:w-44 lg:w-48"
+                    >
                       <img
-                        class="aspect-video w-full object-cover transition duration-200 group-hover:scale-[1.02]"
+                        class="h-full w-full object-cover"
                         [src]="url"
                         alt=""
                         loading="lazy"
                         (error)="imageFailed(collection.thumbnailUrl)"
                       />
-                    } @else {
-                      <div class="home-cover" aria-hidden="true">
-                        <app-stroke-icon name="book" iconClass="h-8 w-8" />
-                      </div>
-                    }
-                  </div>
-                  <div class="flex flex-1 flex-col p-4">
-                    <span
-                      class="w-fit rounded-full bg-[var(--color-surface-muted)] px-2 py-0.5 text-2xs font-semibold text-[var(--color-on-surface)]"
+                    </div>
+                  } @else {
+                    <div
+                      class="home-cover w-32 shrink-0 self-start rounded-xl border border-[var(--hairline)] sm:w-44 lg:w-48"
+                      aria-hidden="true"
                     >
-                      {{
-                        isCefrLevel(collection.level)
-                          ? 'CEFR ' + collection.level
-                          : t(contentLevelLabelKey(collection.level))
-                      }}
-                    </span>
+                      <app-stroke-icon name="book" iconClass="h-6 w-6" />
+                    </div>
+                  }
+                  <div class="flex min-w-0 flex-1 flex-col self-stretch py-0.5">
+                    <div
+                      class="flex flex-wrap items-center gap-2 text-xs text-[var(--color-on-surface-muted)]"
+                    >
+                      <span
+                        class="rounded-full bg-[var(--color-brand-50)] px-2 py-0.5 text-2xs font-semibold text-[var(--color-brand-700)]"
+                      >
+                        {{
+                          isCefrLevel(collection.level)
+                            ? 'CEFR ' + collection.level
+                            : t(contentLevelLabelKey(collection.level))
+                        }}
+                      </span>
+                      <span>{{ t('learningHome.collections') }}</span>
+                    </div>
                     <h3
-                      class="mt-1.5 line-clamp-2 text-sm font-semibold leading-5 text-[var(--color-on-surface)]"
+                      class="mt-2 line-clamp-2 font-display text-sm font-semibold leading-5 text-[var(--color-on-surface)] transition-colors group-hover:text-[var(--color-brand-600)] sm:text-base sm:leading-6"
                     >
                       {{ collection.name }}
                     </h3>
-                    <p
-                      class="mt-auto pt-2.5 text-xs tabular-nums text-[var(--color-on-surface-muted)]"
+                    <div
+                      class="mt-auto flex items-center justify-between gap-2 pt-3 text-xs tabular-nums text-[var(--color-on-surface-muted)]"
                     >
-                      {{
-                        t('learningHome.collectionSize', {
-                          count: collection.totalWords,
-                          groups: collection.wordSetCount,
-                        })
-                      }}
-                    </p>
+                      <span>
+                        {{
+                          t('learningHome.collectionSize', {
+                            count: collection.totalWords,
+                            groups: collection.wordSetCount,
+                          })
+                        }}
+                      </span>
+                      <app-stroke-icon
+                        name="chevron-right"
+                        iconClass="h-4 w-4 shrink-0 text-[var(--color-on-surface-muted)] transition group-hover:translate-x-0.5 group-hover:text-[var(--color-brand-600)]"
+                      />
+                    </div>
                   </div>
                 </a>
               } @empty {
                 <p
-                  class="home-panel p-5 text-sm text-[var(--color-on-surface-muted)] sm:col-span-2 lg:col-span-3"
+                  class="home-panel p-5 text-sm text-[var(--color-on-surface-muted)] lg:col-span-2"
                 >
                   {{ t('learningHome.emptyCollections') }}
                 </p>

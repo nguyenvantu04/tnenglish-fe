@@ -13,6 +13,7 @@ import {
 import { StrokeIcon } from '../../../../shared/components/stroke-icon/stroke-icon';
 import { AdminPaginationComponent } from '../../components/admin-pagination/admin-pagination';
 import { AuthService } from '../../../../core/services/auth.service';
+import { ToastService } from '../../../../shared/services/toast.service';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { DOCUMENT } from '@angular/common';
@@ -66,7 +67,12 @@ import { CollectionCreateDialog, CollectionCreationRequest } from './collection-
 import { AdminConfirmDialogComponent } from '../../components/admin-confirm-dialog/admin-confirm-dialog';
 import { AdminTopicAssignment } from '../../components/admin-topic-assignment/admin-topic-assignment';
 import { AdminClassification } from '../../components/admin-classification/admin-classification';
-import { COLLECTION_LEVEL_OPTIONS, contentLevelLabelKey, isCefrLevel, unitLevelEditable } from '../../../../core/models/content-level.model';
+import {
+  COLLECTION_LEVEL_OPTIONS,
+  contentLevelLabelKey,
+  isCefrLevel,
+  unitLevelEditable,
+} from '../../../../core/models/content-level.model';
 import {
   AdminActiveFilterChip,
   AdminSearchFiltersComponent,
@@ -550,6 +556,7 @@ import { FileUploadComponent } from '../../../../shared/components/file-upload/f
       }
       <p-dialog
         (onHide)="restoreEditorFocus()"
+        styleClass="tn-form-dialog"
         [visible]="!!wordSet() && !deleteSetTarget()"
         (visibleChange)="closeWordSet($event)"
         [modal]="true"
@@ -596,59 +603,61 @@ import { FileUploadComponent } from '../../../../shared/components/file-upload/f
             </p-tablist>
             <p-tabpanels
               ><p-tabpanel value="details">
-                <form class="grid gap-4" (ngSubmit)="saveWordSet()">
-                  @if (error()) {
-                    <p-message severity="error" role="alert">{{ t(error()!) }}</p-message>
-                  }
-                  <p class="text-sm text-[var(--color-on-surface-muted)]">
-                    {{ t('adminVocab.wordSetNotice') }} {{ t('admin.common.requiredHint') }}
-                  </p>
-                  <label class="grid gap-2" for="admin-word-set-name"
-                    ><span
-                      >{{ t('adminVocab.wordSetName') }}
-                      <span class="text-[var(--color-danger-600)]" aria-hidden="true">*</span></span
-                    >
-                    <input
-                      pInputText
-                      id="admin-word-set-name"
-                      [placeholder]="t('formExamples.unit')"
-                      name="wordSetName"
-                      [(ngModel)]="current.draft.name"
-                      required
-                      maxlength="200"
-                      [disabled]="saving() || conflict() || mediaBusy()"
-                    />
-                  </label>
-                  <label class="grid gap-2" for="admin-word-set-description"
-                    >{{ t('adminVocab.collectionDescription') }}
-                    <textarea
-                      pTextarea
-                      id="admin-word-set-description"
-                      [placeholder]="t('formExamples.description')"
-                      name="wordSetDescription"
-                      [(ngModel)]="current.draft.description"
-                      rows="2"
-                      maxlength="500"
-                      [disabled]="saving() || conflict() || mediaBusy()"
-                    ></textarea>
-                  </label>
-                  @if (isCefrLevel(current.collectionLevel)) {
-                    <div
-                      class="flex items-center gap-2.5 rounded-xl border border-[var(--hairline)] bg-[var(--color-surface)] px-3.5 py-2.5"
-                    >
-                      <span
-                        class="rounded-full border border-[var(--color-brand-200)] bg-[var(--color-brand-50)] px-2.5 py-0.5 text-xs font-bold text-[var(--color-brand-700)]"
+                <form class="tn-dialog-form" (ngSubmit)="saveWordSet()">
+                  <div class="tn-form-body grid gap-4">
+                    @if (error()) {
+                      <p-message severity="error" role="alert">{{ t(error()!) }}</p-message>
+                    }
+                    <p class="text-sm text-[var(--color-on-surface-muted)]">
+                      {{ t('adminVocab.wordSetNotice') }} {{ t('admin.common.requiredHint') }}
+                    </p>
+                    <label class="grid gap-2" for="admin-word-set-name"
+                      ><span
+                        >{{ t('adminVocab.wordSetName') }}
+                        <span class="text-[var(--color-danger-600)]" aria-hidden="true"
+                          >*</span
+                        ></span
                       >
-                        {{ current.collectionLevel }}
-                      </span>
-                      <span class="text-xs text-[var(--color-on-surface-muted)]">
-                        {{ t('levelPolicy.inherited') }}
-                      </span>
-                    </div>
-                  }
-                  <div
-                    class="flex items-center justify-between border-t border-[var(--hairline)] pt-3 mt-2"
-                  >
+                      <input
+                        pInputText
+                        id="admin-word-set-name"
+                        [placeholder]="t('formExamples.unit')"
+                        name="wordSetName"
+                        [(ngModel)]="current.draft.name"
+                        required
+                        maxlength="200"
+                        [disabled]="saving() || conflict() || mediaBusy()"
+                      />
+                    </label>
+                    <label class="grid gap-2" for="admin-word-set-description"
+                      >{{ t('adminVocab.collectionDescription') }}
+                      <textarea
+                        pTextarea
+                        id="admin-word-set-description"
+                        [placeholder]="t('formExamples.description')"
+                        name="wordSetDescription"
+                        [(ngModel)]="current.draft.description"
+                        rows="2"
+                        maxlength="500"
+                        [disabled]="saving() || conflict() || mediaBusy()"
+                      ></textarea>
+                    </label>
+                    @if (isCefrLevel(current.collectionLevel)) {
+                      <div
+                        class="flex items-center gap-2.5 rounded-xl border border-[var(--hairline)] bg-[var(--color-surface)] px-3.5 py-2.5"
+                      >
+                        <span
+                          class="rounded-full border border-[var(--color-brand-200)] bg-[var(--color-brand-50)] px-2.5 py-0.5 text-xs font-bold text-[var(--color-brand-700)]"
+                        >
+                          {{ current.collectionLevel }}
+                        </span>
+                        <span class="text-xs text-[var(--color-on-surface-muted)]">
+                          {{ t('levelPolicy.inherited') }}
+                        </span>
+                      </div>
+                    }
+                  </div>
+                  <div class="tn-form-actions">
                     <button
                       pButton
                       type="button"
@@ -683,256 +692,273 @@ import { FileUploadComponent } from '../../../../shared/components/file-upload/f
                   </div>
                 </form> </p-tabpanel
               ><p-tabpanel value="import">
-                <section class="mt-4 space-y-3" [attr.aria-label]="t('adminVocab.importWords')">
-                  <p id="admin-import-notice" class="text-sm text-[var(--color-on-surface-muted)]">
-                    {{ t('adminVocab.importNotice') }}
-                  </p>
-                  <p
-                    id="admin-import-file-notice"
-                    class="text-sm text-[var(--color-on-surface-muted)]"
-                  >
-                    {{ t('adminVocab.importFileNotice') }}
-                  </p>
-                  <p-fileupload
-                    #chooser
-                    mode="basic"
-                    accept=".csv"
-                    [customUpload]="true"
-                    [auto]="false"
-                    data-admin-import-file
-                    [chooseLabel]="t('adminVocab.chooseImportFile')"
-                    [chooseButtonProps]="{ ariaLabel: t('adminVocab.chooseImportFile') }"
-                    [disabled]="saving() || conflict() || mediaBusy()"
-                    (onSelect)="readImportFile($event); chooser.clear()"
-                  >
-                    <ng-template #filelabel></ng-template>
-                  </p-fileupload>
-                  <label class="grid gap-2" for="admin-import-csv"
-                    >{{ t('adminVocab.importCsv') }}
-                    <textarea
-                      pTextarea
-                      id="admin-import-csv"
-                      [placeholder]="t('inputHints.vocabulary.csv')"
-                      [ngModel]="importCsv()"
-                      (ngModelChange)="changeImportCsv($event)"
-                      rows="5"
-                      maxlength="65536"
-                      aria-describedby="admin-import-notice"
+                <section class="tn-dialog-form" [attr.aria-label]="t('adminVocab.importWords')">
+                  <div class="tn-form-body space-y-3">
+                    <p
+                      id="admin-import-notice"
+                      class="text-sm text-[var(--color-on-surface-muted)]"
+                    >
+                      {{ t('adminVocab.importNotice') }}
+                    </p>
+                    <p
+                      id="admin-import-file-notice"
+                      class="text-sm text-[var(--color-on-surface-muted)]"
+                    >
+                      {{ t('adminVocab.importFileNotice') }}
+                    </p>
+                    <p-fileupload
+                      #chooser
+                      mode="basic"
+                      accept=".csv"
+                      [customUpload]="true"
+                      [auto]="false"
+                      data-admin-import-file
+                      [chooseLabel]="t('adminVocab.chooseImportFile')"
+                      [chooseButtonProps]="{ ariaLabel: t('adminVocab.chooseImportFile') }"
                       [disabled]="saving() || conflict() || mediaBusy()"
-                    ></textarea>
-                  </label>
-                  @if (importError()) {
-                    <p-message severity="error" role="alert" data-admin-import-error>{{
-                      t(importError()!)
-                    }}</p-message>
-                  }
-                  <button
-                    pButton
-                    type="button"
-                    data-admin-preview-import
-                    [disabled]="saving() || conflict() || mediaBusy()"
-                    (click)="previewWordImport()"
-                  >
-                    {{ t('adminVocab.previewImport') }}
-                  </button>
-                  @if (importPreview(); as preview) {
-                    <ol class="space-y-2" [attr.aria-label]="t('adminVocab.previewImport')">
-                      @for (item of preview.rows; track $index) {
-                        <li
-                          data-admin-import-row
-                          class="break-words rounded-xl border border-[var(--color-outline)] p-3"
-                        >
-                          <span class="tabular-nums">{{ $index + 1 }}.</span>
-                          <strong>{{ item.row.word }}</strong> — {{ item.row.meaning }}
-                          @if (item.existingSpelling || item.repeatedSpelling) {
-                            <p-message severity="warn" data-admin-import-warning>{{
-                              t('adminVocab.importDuplicate')
-                            }}</p-message>
-                          }
-                        </li>
-                      }
-                    </ol>
-                    @if (importHasDuplicates()) {
-                      <label class="flex items-center gap-2" for="admin-import-ack">
-                        <p-checkbox
-                          inputId="admin-import-ack"
-                          [binary]="true"
-                          [ngModel]="importAcknowledged()"
-                          (ngModelChange)="importAcknowledged.set($event)"
-                          [disabled]="saving() || conflict() || mediaBusy()"
-                        />{{ t('adminVocab.importAck') }}
-                      </label>
+                      (onSelect)="readImportFile($event); chooser.clear()"
+                    >
+                      <ng-template #filelabel></ng-template>
+                    </p-fileupload>
+                    <label class="grid gap-2" for="admin-import-csv"
+                      >{{ t('adminVocab.importCsv') }}
+                      <textarea
+                        pTextarea
+                        id="admin-import-csv"
+                        [placeholder]="t('inputHints.vocabulary.csv')"
+                        [ngModel]="importCsv()"
+                        (ngModelChange)="changeImportCsv($event)"
+                        rows="5"
+                        maxlength="65536"
+                        aria-describedby="admin-import-notice"
+                        [disabled]="saving() || conflict() || mediaBusy()"
+                      ></textarea>
+                    </label>
+                    @if (importError()) {
+                      <p-message severity="error" role="alert" data-admin-import-error>{{
+                        t(importError()!)
+                      }}</p-message>
                     }
                     <button
                       pButton
                       type="button"
-                      data-admin-commit-import
-                      [disabled]="
-                        saving() || conflict() || (importHasDuplicates() && !importAcknowledged())
-                      "
-                      (click)="commitWordImport()"
+                      data-admin-preview-import
+                      [disabled]="saving() || conflict() || mediaBusy()"
+                      (click)="previewWordImport()"
                     >
-                      {{ t('adminVocab.commitImport') }}
+                      {{ t('adminVocab.previewImport') }}
                     </button>
+                    @if (importPreview(); as preview) {
+                      <ol class="space-y-2" [attr.aria-label]="t('adminVocab.previewImport')">
+                        @for (item of preview.rows; track $index) {
+                          <li
+                            data-admin-import-row
+                            class="break-words rounded-xl border border-[var(--color-outline)] p-3"
+                          >
+                            <span class="tabular-nums">{{ $index + 1 }}.</span>
+                            <strong>{{ item.row.word }}</strong> — {{ item.row.meaning }}
+                            @if (item.existingSpelling || item.repeatedSpelling) {
+                              <p-message severity="warn" data-admin-import-warning>{{
+                                t('adminVocab.importDuplicate')
+                              }}</p-message>
+                            }
+                          </li>
+                        }
+                      </ol>
+                      @if (importHasDuplicates()) {
+                        <label class="flex items-center gap-2" for="admin-import-ack">
+                          <p-checkbox
+                            inputId="admin-import-ack"
+                            [binary]="true"
+                            [ngModel]="importAcknowledged()"
+                            (ngModelChange)="importAcknowledged.set($event)"
+                            [disabled]="saving() || conflict() || mediaBusy()"
+                          />{{ t('adminVocab.importAck') }}
+                        </label>
+                      }
+                    }
+                  </div>
+                  @if (importPreview()) {
+                    <div class="tn-form-actions">
+                      <button
+                        pButton
+                        type="button"
+                        data-admin-commit-import
+                        [disabled]="
+                          saving() || conflict() || (importHasDuplicates() && !importAcknowledged())
+                        "
+                        (click)="commitWordImport()"
+                      >
+                        {{ t('adminVocab.commitImport') }}
+                      </button>
+                    </div>
                   }
                 </section> </p-tabpanel
               ><p-tabpanel value="words">
                 <form
-                  class="grid gap-4"
+                  class="tn-dialog-form"
                   #createWordForm="ngForm"
                   (ngSubmit)="
                     createWordForm.valid && newWord.trim() && newMeaning.trim() && createWord()
                   "
                   aria-labelledby="admin-create-title"
                 >
-                  <h2 id="admin-create-title" class="sr-only">
-                    {{ t('adminVocab.createWord') }}
-                  </h2>
-                  <p class="text-sm text-[var(--color-on-surface-muted)]">
-                    {{ t('adminVocab.createWordNotice') }} {{ t('admin.common.requiredHint') }}
-                  </p>
-                  <label class="grid gap-2" for="admin-create-word"
-                    ><span
-                      >{{ t('adminVocab.word') }}
-                      <span class="text-[var(--color-danger-600)]" aria-hidden="true">*</span></span
-                    >
-                    <input
-                      pInputText
-                      id="admin-create-word"
-                      [placeholder]="t('formExamples.word')"
-                      #newWordControl="ngModel"
-                      [attr.aria-invalid]="
-                        (newWordControl.touched || createWordForm.submitted) && !newWord.trim()
-                      "
-                      aria-describedby="new-word-error"
-                      name="createWord"
-                      [(ngModel)]="newWord"
-                      required
-                      maxlength="100"
-                      [disabled]="saving() || conflict() || mediaBusy()"
-                    />
-                  </label>
-                  @if ((newWordControl.touched || createWordForm.submitted) && !newWord.trim()) {
-                    <p
-                      id="new-word-error"
-                      class="text-xs text-[var(--color-danger-600)]"
-                      role="alert"
-                    >
-                      {{ t('admin.common.requiredError') }}
+                  <div class="tn-form-body grid gap-4">
+                    <h2 id="admin-create-title" class="sr-only">
+                      {{ t('adminVocab.createWord') }}
+                    </h2>
+                    <p class="text-sm text-[var(--color-on-surface-muted)]">
+                      {{ t('adminVocab.createWordNotice') }} {{ t('admin.common.requiredHint') }}
                     </p>
-                  }
-                  <label class="grid gap-2" for="admin-create-meaning"
-                    ><span
-                      >{{ t('adminVocab.meaning') }}
-                      <span class="text-[var(--color-danger-600)]" aria-hidden="true">*</span></span
-                    >
-                    <input
-                      pInputText
-                      id="admin-create-meaning"
-                      [placeholder]="t('formExamples.meaning')"
-                      #newMeaningControl="ngModel"
-                      [attr.aria-invalid]="
-                        (newMeaningControl.touched || createWordForm.submitted) &&
-                        !newMeaning.trim()
-                      "
-                      aria-describedby="new-meaning-error"
-                      name="createMeaning"
-                      [(ngModel)]="newMeaning"
-                      required
-                      maxlength="255"
-                      [disabled]="saving() || conflict() || mediaBusy()"
-                    />
-                  </label>
-                  @if (
-                    (newMeaningControl.touched || createWordForm.submitted) && !newMeaning.trim()
-                  ) {
-                    <p
-                      id="new-meaning-error"
-                      class="text-xs text-[var(--color-danger-600)]"
-                      role="alert"
-                    >
-                      {{ t('admin.common.requiredError') }}
-                    </p>
-                  }
-                  @for (group of fieldGroups; track group.title) {
-                    <fieldset
-                      class="grid gap-4 border-t border-[var(--hairline)] pt-4 sm:grid-cols-2"
-                    >
-                      <legend class="px-1 font-display text-sm font-semibold">
-                        {{ t('adminVocab.workspace.' + group.title) }}
-                      </legend>
-                      @for (field of group.fields; track field.key) {
-                        @if (field.key !== 'word' && field.key !== 'meaning') {
-                          <div
-                            class="grid min-w-0 content-start gap-2 text-sm"
-                            [class.sm:col-span-2]="
-                              field.max >= 1000 || field.key.toLowerCase().endsWith('url')
-                            "
-                          >
-                            <label [for]="'admin-create-' + field.key">{{
-                              t('adminVocab.' + field.key)
-                            }}</label>
-                            @if (field.max >= 1000) {
-                              <textarea
-                                pTextarea
-                                [id]="'admin-create-' + field.key"
-                                [placeholder]="t('inputHints.vocabulary.' + field.key)"
-                                [name]="field.key"
-                                [(ngModel)]="newWordDetails[field.key]"
-                                rows="3"
-                                [maxlength]="field.max"
-                                [disabled]="saving() || conflict() || mediaBusy()"
-                              ></textarea>
-                            } @else if (field.key.toLowerCase().endsWith('url')) {
-                              <app-file-upload
-                                [label]="t('adminVocab.' + field.key)"
-                                [accept]="
-                                  field.key === 'imageUrl'
-                                    ? 'image/jpeg,image/png,image/gif,image/webp'
-                                    : 'audio/mpeg,audio/wav,audio/ogg'
-                                "
-                                [showLabel]="false"
-                                folder="vocabulary"
-                                [currentUrl]="newWordDetails[field.key] || null"
-                                (urlChange)="newWordDetails[field.key] = $event || ''"
-                                (busyChange)="mediaBusy.set($event)"
-                                [disabled]="saving() || conflict() || mediaBusy()"
-                              />
-                            } @else {
-                              <input
-                                pInputText
-                                [id]="'admin-create-' + field.key"
-                                [placeholder]="t('inputHints.vocabulary.' + field.key)"
-                                [name]="field.key"
-                                [type]="field.key.toLowerCase().endsWith('url') ? 'url' : 'text'"
-                                [(ngModel)]="newWordDetails[field.key]"
-                                [maxlength]="field.max"
-                                [disabled]="saving() || conflict() || mediaBusy()"
-                              />
-                            }
-                          </div>
+                    <label class="grid gap-2" for="admin-create-word"
+                      ><span
+                        >{{ t('adminVocab.word') }}
+                        <span class="text-[var(--color-danger-600)]" aria-hidden="true"
+                          >*</span
+                        ></span
+                      >
+                      <input
+                        pInputText
+                        id="admin-create-word"
+                        [placeholder]="t('formExamples.word')"
+                        #newWordControl="ngModel"
+                        [attr.aria-invalid]="
+                          (newWordControl.touched || createWordForm.submitted) && !newWord.trim()
+                        "
+                        aria-describedby="new-word-error"
+                        name="createWord"
+                        [(ngModel)]="newWord"
+                        required
+                        maxlength="100"
+                        [disabled]="saving() || conflict() || mediaBusy()"
+                      />
+                    </label>
+                    @if ((newWordControl.touched || createWordForm.submitted) && !newWord.trim()) {
+                      <p
+                        id="new-word-error"
+                        class="text-xs text-[var(--color-danger-600)]"
+                        role="alert"
+                      >
+                        {{ t('admin.common.requiredError') }}
+                      </p>
+                    }
+                    <label class="grid gap-2" for="admin-create-meaning"
+                      ><span
+                        >{{ t('adminVocab.meaning') }}
+                        <span class="text-[var(--color-danger-600)]" aria-hidden="true"
+                          >*</span
+                        ></span
+                      >
+                      <input
+                        pInputText
+                        id="admin-create-meaning"
+                        [placeholder]="t('formExamples.meaning')"
+                        #newMeaningControl="ngModel"
+                        [attr.aria-invalid]="
+                          (newMeaningControl.touched || createWordForm.submitted) &&
+                          !newMeaning.trim()
+                        "
+                        aria-describedby="new-meaning-error"
+                        name="createMeaning"
+                        [(ngModel)]="newMeaning"
+                        required
+                        maxlength="255"
+                        [disabled]="saving() || conflict() || mediaBusy()"
+                      />
+                    </label>
+                    @if (
+                      (newMeaningControl.touched || createWordForm.submitted) && !newMeaning.trim()
+                    ) {
+                      <p
+                        id="new-meaning-error"
+                        class="text-xs text-[var(--color-danger-600)]"
+                        role="alert"
+                      >
+                        {{ t('admin.common.requiredError') }}
+                      </p>
+                    }
+                    @for (group of fieldGroups; track group.title) {
+                      <fieldset
+                        class="grid gap-4 border-t border-[var(--hairline)] pt-4 sm:grid-cols-2"
+                      >
+                        <legend class="px-1 font-display text-sm font-semibold">
+                          {{ t('adminVocab.workspace.' + group.title) }}
+                        </legend>
+                        @for (field of group.fields; track field.key) {
+                          @if (field.key !== 'word' && field.key !== 'meaning') {
+                            <div
+                              class="grid min-w-0 content-start gap-2 text-sm"
+                              [class.sm:col-span-2]="
+                                field.max >= 1000 || field.key.toLowerCase().endsWith('url')
+                              "
+                            >
+                              <label [for]="'admin-create-' + field.key">{{
+                                t('adminVocab.' + field.key)
+                              }}</label>
+                              @if (field.max >= 1000) {
+                                <textarea
+                                  pTextarea
+                                  [id]="'admin-create-' + field.key"
+                                  [placeholder]="t('inputHints.vocabulary.' + field.key)"
+                                  [name]="field.key"
+                                  [(ngModel)]="newWordDetails[field.key]"
+                                  rows="3"
+                                  [maxlength]="field.max"
+                                  [disabled]="saving() || conflict() || mediaBusy()"
+                                ></textarea>
+                              } @else if (field.key.toLowerCase().endsWith('url')) {
+                                <app-file-upload
+                                  [label]="t('adminVocab.' + field.key)"
+                                  [accept]="
+                                    field.key === 'imageUrl'
+                                      ? 'image/jpeg,image/png,image/gif,image/webp'
+                                      : 'audio/mpeg,audio/wav,audio/ogg'
+                                  "
+                                  [showLabel]="false"
+                                  folder="vocabulary"
+                                  [currentUrl]="newWordDetails[field.key] || null"
+                                  (urlChange)="newWordDetails[field.key] = $event || ''"
+                                  (busyChange)="mediaBusy.set($event)"
+                                  [disabled]="saving() || conflict() || mediaBusy()"
+                                />
+                              } @else {
+                                <input
+                                  pInputText
+                                  [id]="'admin-create-' + field.key"
+                                  [placeholder]="t('inputHints.vocabulary.' + field.key)"
+                                  [name]="field.key"
+                                  [type]="field.key.toLowerCase().endsWith('url') ? 'url' : 'text'"
+                                  [(ngModel)]="newWordDetails[field.key]"
+                                  [maxlength]="field.max"
+                                  [disabled]="saving() || conflict() || mediaBusy()"
+                                />
+                              }
+                            </div>
+                          }
                         }
-                      }
-                    </fieldset>
-                  }
-                  <button
-                    pButton
-                    type="submit"
-                    data-admin-create-word
-                    [disabled]="saving() || conflict() || mediaBusy()"
-                  >
-                    {{ t('adminVocab.createWord') }}
-                  </button>
-                  <button
-                    pButton
-                    type="button"
-                    severity="secondary"
-                    [outlined]="true"
-                    [disabled]="saving() || mediaBusy()"
-                    (click)="closeWordSet(false)"
-                  >
-                    {{ t('adminVocab.cancel') }}
-                  </button>
+                      </fieldset>
+                    }
+                  </div>
+                  <div class="tn-form-actions">
+                    <button
+                      pButton
+                      type="submit"
+                      data-admin-create-word
+                      [disabled]="saving() || conflict() || mediaBusy()"
+                    >
+                      {{ t('adminVocab.createWord') }}
+                    </button>
+                    <button
+                      pButton
+                      type="button"
+                      severity="secondary"
+                      [outlined]="true"
+                      [disabled]="saving() || mediaBusy()"
+                      (click)="closeWordSet(false)"
+                    >
+                      {{ t('adminVocab.cancel') }}
+                    </button>
+                  </div>
                 </form>
               </p-tabpanel></p-tabpanels
             ></p-tabs
@@ -941,6 +967,7 @@ import { FileUploadComponent } from '../../../../shared/components/file-upload/f
       </p-dialog>
       <p-dialog
         (onHide)="restoreEditorFocus()"
+        styleClass="tn-form-dialog"
         [visible]="!!word()"
         (visibleChange)="closeWord($event)"
         [modal]="true"
@@ -958,77 +985,79 @@ import { FileUploadComponent } from '../../../../shared/components/file-upload/f
           }
           <form
             #editWordForm="ngForm"
-            class="grid gap-6"
+            class="tn-dialog-form"
             (ngSubmit)="editWordForm.valid && saveWord()"
           >
-            @if (error()) {
-              <p-message severity="error" role="alert">{{ t(error()!) }}</p-message>
-            }
-            <p class="text-xs text-[var(--color-on-surface-muted)]">
-              {{ t('admin.common.requiredHint') }}
-            </p>
-            @for (group of fieldGroups; track group.title) {
-              <fieldset class="grid gap-4 sm:grid-cols-2">
-                <legend class="mb-3 font-display font-semibold">
-                  {{ t('adminVocab.workspace.' + group.title) }}
-                </legend>
-                @for (field of group.fields; track field.key) {
-                  <div
-                    class="grid min-w-0 content-start gap-2 text-sm"
-                    [class.sm:col-span-2]="
-                      field.max >= 1000 || field.key.toLowerCase().endsWith('url')
-                    "
-                  >
-                    <label [for]="'admin-word-' + field.key"
-                      >{{ t('adminVocab.' + field.key) }}
-                      @if (field.required) {
-                        <span class="text-[var(--color-danger-600)]" aria-hidden="true">*</span>
+            <div class="tn-form-body grid gap-4">
+              @if (error()) {
+                <p-message severity="error" role="alert">{{ t(error()!) }}</p-message>
+              }
+              <p class="text-xs text-[var(--color-on-surface-muted)]">
+                {{ t('admin.common.requiredHint') }}
+              </p>
+              @for (group of fieldGroups; track group.title) {
+                <fieldset class="grid gap-4 sm:grid-cols-2">
+                  <legend class="mb-3 font-display font-semibold">
+                    {{ t('adminVocab.workspace.' + group.title) }}
+                  </legend>
+                  @for (field of group.fields; track field.key) {
+                    <div
+                      class="grid min-w-0 content-start gap-2 text-sm"
+                      [class.sm:col-span-2]="
+                        field.max >= 1000 || field.key.toLowerCase().endsWith('url')
+                      "
+                    >
+                      <label [for]="'admin-word-' + field.key"
+                        >{{ t('adminVocab.' + field.key) }}
+                        @if (field.required) {
+                          <span class="text-[var(--color-danger-600)]" aria-hidden="true">*</span>
+                        }
+                      </label>
+                      @if (field.max >= 1000) {
+                        <textarea
+                          pTextarea
+                          rows="3"
+                          [id]="'admin-word-' + field.key"
+                          [placeholder]="t('inputHints.vocabulary.' + field.key)"
+                          [name]="field.key"
+                          [(ngModel)]="current.draft[field.key]"
+                          [maxlength]="field.max"
+                          [disabled]="saving() || conflict()"
+                        ></textarea>
+                      } @else if (field.key.toLowerCase().endsWith('url')) {
+                        <app-file-upload
+                          [showLabel]="false"
+                          [label]="t('adminVocab.' + field.key)"
+                          [accept]="
+                            field.key === 'imageUrl'
+                              ? 'image/jpeg,image/png,image/gif,image/webp'
+                              : 'audio/mpeg,audio/wav,audio/ogg'
+                          "
+                          folder="vocabulary"
+                          [currentUrl]="current.draft[field.key] || null"
+                          (urlChange)="current.draft[field.key] = $event || ''"
+                          (busyChange)="mediaBusy.set($event)"
+                          [disabled]="saving() || conflict() || mediaBusy()"
+                        />
+                      } @else {
+                        <input
+                          pInputText
+                          [id]="'admin-word-' + field.key"
+                          [placeholder]="t('inputHints.vocabulary.' + field.key)"
+                          [name]="field.key"
+                          [type]="field.key.toLowerCase().endsWith('url') ? 'url' : 'text'"
+                          [(ngModel)]="current.draft[field.key]"
+                          [required]="field.required"
+                          [maxlength]="field.max"
+                          [disabled]="saving() || conflict()"
+                        />
                       }
-                    </label>
-                    @if (field.max >= 1000) {
-                      <textarea
-                        pTextarea
-                        rows="3"
-                        [id]="'admin-word-' + field.key"
-                        [placeholder]="t('inputHints.vocabulary.' + field.key)"
-                        [name]="field.key"
-                        [(ngModel)]="current.draft[field.key]"
-                        [maxlength]="field.max"
-                        [disabled]="saving() || conflict()"
-                      ></textarea>
-                    } @else if (field.key.toLowerCase().endsWith('url')) {
-                      <app-file-upload
-                        [showLabel]="false"
-                        [label]="t('adminVocab.' + field.key)"
-                        [accept]="
-                          field.key === 'imageUrl'
-                            ? 'image/jpeg,image/png,image/gif,image/webp'
-                            : 'audio/mpeg,audio/wav,audio/ogg'
-                        "
-                        folder="vocabulary"
-                        [currentUrl]="current.draft[field.key] || null"
-                        (urlChange)="current.draft[field.key] = $event || ''"
-                        (busyChange)="mediaBusy.set($event)"
-                        [disabled]="saving() || conflict() || mediaBusy()"
-                      />
-                    } @else {
-                      <input
-                        pInputText
-                        [id]="'admin-word-' + field.key"
-                        [placeholder]="t('inputHints.vocabulary.' + field.key)"
-                        [name]="field.key"
-                        [type]="field.key.toLowerCase().endsWith('url') ? 'url' : 'text'"
-                        [(ngModel)]="current.draft[field.key]"
-                        [required]="field.required"
-                        [maxlength]="field.max"
-                        [disabled]="saving() || conflict()"
-                      />
-                    }
-                  </div>
-                }
-              </fieldset>
-            }
-            <div class="flex flex-wrap gap-2">
+                    </div>
+                  }
+                </fieldset>
+              }
+            </div>
+            <div class="tn-form-actions">
               <button
                 pButton
                 type="submit"
@@ -1076,6 +1105,7 @@ import { FileUploadComponent } from '../../../../shared/components/file-upload/f
       }
       <p-dialog
         (onHide)="restoreEditorFocus()"
+        styleClass="tn-form-dialog"
         [visible]="!!collection() && !deleteCollectionTarget()"
         (visibleChange)="closeCollection($event)"
         [modal]="true"
@@ -1115,81 +1145,101 @@ import { FileUploadComponent } from '../../../../shared/components/file-upload/f
               ></p-tablist
             ><p-tabpanels
               ><p-tabpanel value="details">
-                <form class="grid gap-4" (ngSubmit)="saveCollection()">
-                  @if (error()) {
-                    <p-message severity="error" role="alert">{{ t(error()!) }}</p-message>
-                  }
-                  <p class="text-sm text-[var(--color-on-surface-muted)]">
-                    {{ t('adminVocab.metadataNotice') }} {{ t('admin.common.requiredHint') }}
-                    {{ t('levelPolicy.change') }}
-                  </p>
-                  <label class="grid gap-2" for="admin-collection-name"
-                    ><span
-                      >{{ t('adminVocab.collectionName') }}
-                      <span class="text-[var(--color-danger-600)]" aria-hidden="true">*</span></span
-                    >
-                    <input
-                      pInputText
-                      id="admin-collection-name"
-                      [placeholder]="t('adminVocab.collections.namePlaceholder')"
-                      name="collectionName"
-                      [(ngModel)]="current.draft.name"
-                      required
-                      maxlength="200"
-                      [disabled]="saving() || conflict()"
+                <form class="tn-dialog-form" (ngSubmit)="saveCollection()">
+                  <div class="tn-form-body grid gap-4">
+                    @if (error()) {
+                      <p-message severity="error" role="alert">{{ t(error()!) }}</p-message>
+                    }
+                    <p class="text-sm text-[var(--color-on-surface-muted)]">
+                      {{ t('adminVocab.metadataNotice') }} {{ t('admin.common.requiredHint') }}
+                      {{ t('levelPolicy.change') }}
+                    </p>
+                    <label class="grid gap-2" for="admin-collection-name"
+                      ><span
+                        >{{ t('adminVocab.collectionName') }}
+                        <span class="text-[var(--color-danger-600)]" aria-hidden="true"
+                          >*</span
+                        ></span
+                      >
+                      <input
+                        pInputText
+                        id="admin-collection-name"
+                        [placeholder]="t('adminVocab.collections.namePlaceholder')"
+                        name="collectionName"
+                        [(ngModel)]="current.draft.name"
+                        required
+                        maxlength="200"
+                        [disabled]="saving() || conflict()"
+                      />
+                    </label>
+                    <label class="grid gap-2" for="admin-collection-description"
+                      >{{ t('adminVocab.collectionDescription') }}
+                      <textarea
+                        pTextarea
+                        id="admin-collection-description"
+                        name="collectionDescription"
+                        [(ngModel)]="current.draft.description"
+                        rows="2"
+                        [placeholder]="t('adminVocab.collections.descriptionPlaceholder')"
+                        maxlength="1000"
+                        [disabled]="saving() || conflict()"
+                      ></textarea>
+                    </label>
+                    @if (current.draft.thumbnailUrl) {
+                      <img
+                        class="aspect-video w-full rounded-lg object-contain"
+                        [src]="current.draft.thumbnailUrl"
+                        [alt]="current.draft.name"
+                      />
+                    }
+                    <label class="grid gap-2" for="admin-collection-level"
+                      >{{ t('adminVocab.collections.level') }}
+                      <ng-select
+                        appDropdownDefaults
+                        labelForId="admin-collection-level"
+                        name="collectionLevel"
+                        [items]="collectionLevels"
+                        [(ngModel)]="current.draft.level"
+                        [clearable]="false"
+                        [searchable]="false"
+                        [disabled]="saving() || conflict()"
+                        [placeholder]="t('levelPolicy.multi')"
+                      >
+                        <ng-template ng-label-tmp let-item="item">{{
+                          isCefrLevel(item) ? item : t(contentLevelLabelKey(item))
+                        }}</ng-template>
+                        <ng-template ng-option-tmp let-item="item">{{
+                          isCefrLevel(item) ? item : t(contentLevelLabelKey(item))
+                        }}</ng-template>
+                      </ng-select>
+                    </label>
+                    <app-file-upload
+                      [label]="t('adminVocab.collections.cover')"
+                      folder="vocabulary"
+                      [maxMb]="2"
+                      [currentUrl]="current.draft.thumbnailUrl || null"
+                      (urlChange)="current.draft.thumbnailUrl = $event || ''"
+                      (busyChange)="mediaBusy.set($event)"
+                      [disabled]="saving() || conflict() || mediaBusy()"
                     />
-                  </label>
-                  <label class="grid gap-2" for="admin-collection-description"
-                    >{{ t('adminVocab.collectionDescription') }}
-                    <textarea
-                      pTextarea
-                      id="admin-collection-description"
-                      name="collectionDescription"
-                      [(ngModel)]="current.draft.description"
-                      rows="2"
-                      [placeholder]="t('adminVocab.collections.descriptionPlaceholder')"
-                      maxlength="1000"
-                      [disabled]="saving() || conflict()"
-                    ></textarea>
-                  </label>
-                  @if (current.draft.thumbnailUrl) {
-                    <img
-                      class="aspect-video w-full rounded-lg object-contain"
-                      [src]="current.draft.thumbnailUrl"
-                      [alt]="current.draft.name"
-                    />
-                  }
-                  <label class="grid gap-2" for="admin-collection-level"
-                    >{{ t('adminVocab.collections.level') }}
-                    <ng-select
-                      appDropdownDefaults
-                      labelForId="admin-collection-level"
-                      name="collectionLevel"
-                      [items]="collectionLevels"
-                      [(ngModel)]="current.draft.level"
-                      [clearable]="false"
-                      [searchable]="false"
-                      [disabled]="saving() || conflict()"
-                      [placeholder]="t('levelPolicy.multi')"
-                    >
-                      <ng-template ng-label-tmp let-item="item">{{
-                        isCefrLevel(item) ? item : t(contentLevelLabelKey(item))
-                      }}</ng-template>
-                      <ng-template ng-option-tmp let-item="item">{{
-                        isCefrLevel(item) ? item : t(contentLevelLabelKey(item))
-                      }}</ng-template>
-                    </ng-select>
-                  </label>
-                  <app-file-upload
-                    [label]="t('adminVocab.collections.cover')"
-                    folder="vocabulary"
-                    [maxMb]="2"
-                    [currentUrl]="current.draft.thumbnailUrl || null"
-                    (urlChange)="current.draft.thumbnailUrl = $event || ''"
-                    (busyChange)="mediaBusy.set($event)"
-                    [disabled]="saving() || conflict() || mediaBusy()"
-                  />
-                  <div class="flex flex-wrap gap-2">
+                    <div class="mt-4 space-y-2">
+                      <p class="text-sm text-[var(--color-on-surface-muted)]">
+                        {{ t('adminVocab.deleteEmptyCollectionNotice') }}
+                      </p>
+                      <button
+                        pButton
+                        type="button"
+                        [outlined]="true"
+                        severity="danger"
+                        data-admin-delete-empty-collection
+                        [disabled]="saving() || conflict()"
+                        (click)="requestCollectionDeletion()"
+                      >
+                        {{ t('adminVocab.deleteEmptyCollection') }}
+                      </button>
+                    </div>
+                  </div>
+                  <div class="tn-form-actions">
                     <button
                       pButton
                       type="submit"
@@ -1212,129 +1262,124 @@ import { FileUploadComponent } from '../../../../shared/components/file-upload/f
                       </button>
                     }
                   </div>
-                </form>
-                <div class="mt-4 space-y-2">
-                  <p class="text-sm text-[var(--color-on-surface-muted)]">
-                    {{ t('adminVocab.deleteEmptyCollectionNotice') }}
-                  </p>
-                  <button
-                    pButton
-                    type="button"
-                    [outlined]="true"
-                    severity="danger"
-                    data-admin-delete-empty-collection
-                    [disabled]="saving() || conflict()"
-                    (click)="requestCollectionDeletion()"
-                  >
-                    {{ t('adminVocab.deleteEmptyCollection') }}
-                  </button>
-                </div> </p-tabpanel
+                </form> </p-tabpanel
               ><p-tabpanel value="create">
                 <form
                   #createSetForm="ngForm"
-                  class="grid gap-4"
+                  class="tn-dialog-form"
                   (ngSubmit)="createSetForm.valid && newSetName.trim() && createWordSet()"
                   aria-labelledby="admin-create-set-title"
                 >
-                  <h2 id="admin-create-set-title" class="sr-only">
-                    {{ t('adminVocab.createWordSet') }}
-                  </h2>
-                  <p class="text-sm text-[var(--color-on-surface-muted)]">
-                    {{ t('adminVocab.createWordSetNotice') }} {{ t('admin.common.requiredHint') }}
-                  </p>
-                  <label class="grid gap-2" for="admin-create-set-name"
-                    ><span
-                      >{{ t('adminVocab.wordSetName') }}
-                      <span class="text-[var(--color-danger-600)]" aria-hidden="true">*</span></span
-                    >
-                    <input
-                      pInputText
-                      id="admin-create-set-name"
-                      [placeholder]="t('formExamples.unit')"
-                      #newSetNameControl="ngModel"
-                      [attr.aria-invalid]="
-                        (newSetNameControl.touched || createSetForm.submitted) && !newSetName.trim()
-                      "
-                      aria-describedby="new-set-name-error"
-                      name="createSetName"
-                      [(ngModel)]="newSetName"
-                      required
-                      maxlength="200"
-                      [disabled]="saving() || conflict()"
-                    />
-                  </label>
-                  @if (
-                    (newSetNameControl.touched || createSetForm.submitted) && !newSetName.trim()
-                  ) {
-                    <p
-                      id="new-set-name-error"
-                      class="text-xs text-[var(--color-danger-600)]"
-                      role="alert"
-                    >
-                      {{ t('admin.common.requiredError') }}
+                  <div class="tn-form-body grid gap-4">
+                    <h2 id="admin-create-set-title" class="sr-only">
+                      {{ t('adminVocab.createWordSet') }}
+                    </h2>
+                    <p class="text-sm text-[var(--color-on-surface-muted)]">
+                      {{ t('adminVocab.createWordSetNotice') }} {{ t('admin.common.requiredHint') }}
                     </p>
-                  }
-                  @if (
-                    createSetForm.submitted &&
-                    newSetExplicitGroup &&
-                    (!newSetGroupKey.trim() || !newSetGroupLabel.trim())
-                  ) {
-                    <p class="text-xs text-[var(--color-danger-600)]" role="alert">
-                      {{ t('admin.common.requiredHint') }}
-                    </p>
-                  }
-                  <label class="grid gap-2" for="admin-create-set-description"
-                    >{{ t('adminVocab.collectionDescription') }}
-                    <textarea
-                      pTextarea
-                      id="admin-create-set-description"
-                      name="createSetDescription"
-                      [(ngModel)]="newSetDescription"
-                      [placeholder]="t('formExamples.description')"
-                      rows="2"
-                      maxlength="500"
-                      [disabled]="saving() || conflict()"
-                    ></textarea>
-                  </label>
-                  @if (unitLevelEditable(current.draft.level)) {
-                    <label class="grid gap-2" for="admin-create-set-level"
-                      >{{ t('adminVocab.setLevel') }}
-                      <ng-select
-                        appDropdownDefaults
-                        labelForId="admin-create-set-level"
-                        name="createSetLevel"
-                        [required]="current.draft.level === 'MULTI'"
-                        [items]="cefrLevels"
-                        [(ngModel)]="newSetLevel"
-                        [searchable]="false"
-                        [clearable]="true"
-                        [placeholder]="t('adminVocab.noSetLevel')"
+                    <label class="grid gap-2" for="admin-create-set-name"
+                      ><span
+                        >{{ t('adminVocab.wordSetName') }}
+                        <span class="text-[var(--color-danger-600)]" aria-hidden="true"
+                          >*</span
+                        ></span
+                      >
+                      <input
+                        pInputText
+                        id="admin-create-set-name"
+                        [placeholder]="t('formExamples.unit')"
+                        #newSetNameControl="ngModel"
+                        [attr.aria-invalid]="
+                          (newSetNameControl.touched || createSetForm.submitted) &&
+                          !newSetName.trim()
+                        "
+                        aria-describedby="new-set-name-error"
+                        name="createSetName"
+                        [(ngModel)]="newSetName"
+                        required
+                        maxlength="200"
                         [disabled]="saving() || conflict()"
                       />
                     </label>
-                  } @else {
-                    <p class="text-sm">
-                      {{ isCefrLevel(current.draft.level) ? current.draft.level : t(contentLevelLabelKey(current.draft.level)) }}
-                    </p>
-                  }
-                  <button
-                    pButton
-                    type="submit"
-                    data-admin-create-set
-                    [disabled]="saving() || conflict()"
-                  >
-                    {{ t('adminVocab.createWordSet') }}
-                  </button>
-                  <button
-                    pButton
-                    type="button"
-                    severity="secondary"
-                    [outlined]="true"
-                    [disabled]="saving()"
-                    (click)="closeCollection(false)"
-                  >
-                    {{ t('adminVocab.cancel') }}
-                  </button>
+                    @if (
+                      (newSetNameControl.touched || createSetForm.submitted) && !newSetName.trim()
+                    ) {
+                      <p
+                        id="new-set-name-error"
+                        class="text-xs text-[var(--color-danger-600)]"
+                        role="alert"
+                      >
+                        {{ t('admin.common.requiredError') }}
+                      </p>
+                    }
+                    @if (
+                      createSetForm.submitted &&
+                      newSetExplicitGroup &&
+                      (!newSetGroupKey.trim() || !newSetGroupLabel.trim())
+                    ) {
+                      <p class="text-xs text-[var(--color-danger-600)]" role="alert">
+                        {{ t('admin.common.requiredHint') }}
+                      </p>
+                    }
+                    <label class="grid gap-2" for="admin-create-set-description"
+                      >{{ t('adminVocab.collectionDescription') }}
+                      <textarea
+                        pTextarea
+                        id="admin-create-set-description"
+                        name="createSetDescription"
+                        [(ngModel)]="newSetDescription"
+                        [placeholder]="t('formExamples.description')"
+                        rows="2"
+                        maxlength="500"
+                        [disabled]="saving() || conflict()"
+                      ></textarea>
+                    </label>
+                    @if (unitLevelEditable(current.draft.level)) {
+                      <label class="grid gap-2" for="admin-create-set-level"
+                        >{{ t('adminVocab.setLevel') }}
+                        <ng-select
+                          appDropdownDefaults
+                          labelForId="admin-create-set-level"
+                          name="createSetLevel"
+                          [required]="current.draft.level === 'MULTI'"
+                          [items]="cefrLevels"
+                          [(ngModel)]="newSetLevel"
+                          [searchable]="false"
+                          [clearable]="true"
+                          [placeholder]="t('adminVocab.noSetLevel')"
+                          [disabled]="saving() || conflict()"
+                        />
+                      </label>
+                    } @else {
+                      <p class="text-sm">
+                        {{
+                          isCefrLevel(current.draft.level)
+                            ? current.draft.level
+                            : t(contentLevelLabelKey(current.draft.level))
+                        }}
+                      </p>
+                    }
+                  </div>
+                  <div class="tn-form-actions">
+                    <button
+                      pButton
+                      type="submit"
+                      data-admin-create-set
+                      [disabled]="saving() || conflict()"
+                    >
+                      {{ t('adminVocab.createWordSet') }}
+                    </button>
+                    <button
+                      pButton
+                      type="button"
+                      severity="secondary"
+                      [outlined]="true"
+                      [disabled]="saving()"
+                      (click)="closeCollection(false)"
+                    >
+                      {{ t('adminVocab.cancel') }}
+                    </button>
+                  </div>
                 </form>
               </p-tabpanel></p-tabpanels
             ></p-tabs
@@ -1462,6 +1507,7 @@ export class AdminVocabularyPage {
   private readonly files = inject(FileUploadService);
   private readonly destroyRef = inject(DestroyRef);
   private readonly auth = inject(AuthService);
+  private readonly toast = inject(ToastService);
   private activeRevision = -1;
   private read?: Subscription;
   private detailRead?: Subscription;
@@ -1819,6 +1865,7 @@ export class AdminVocabularyPage {
           this.newMeaning = '';
           this.saving.set(false);
           this.load(0);
+          this.toast.success(this.transloco.translate('admin.common.deletedSuccess'));
         },
         error: (error: HttpErrorResponse) => {
           if (!this.currentSession(true)) return;
@@ -1973,7 +2020,7 @@ export class AdminVocabularyPage {
             id: saved.wordSetId,
             name: source.draft.name,
           });
-          this.success.set('adminVocab.feedback.imported');
+          this.toast.success(this.transloco.translate('adminVocab.feedback.imported'));
         },
         error: (error) => {
           if (!this.currentSession() || this.wordSet() !== source) return;
@@ -2092,6 +2139,7 @@ export class AdminVocabularyPage {
           this.load(0);
           this.browseWordSets(saved.collectionId);
           this.openWordSet(saved.id);
+          this.toast.success(this.transloco.translate('adminVocab.feedback.saved'));
         },
         error: (error: HttpErrorResponse) => {
           if (!this.currentSession() || this.wordSet() !== source) return;
@@ -2183,6 +2231,7 @@ export class AdminVocabularyPage {
           this.load(0);
           this.browseWordSets(saved.collectionId);
           this.openWordSet(saved.id);
+          this.toast.success(this.transloco.translate('adminVocab.feedback.saved'));
         },
         error: (error) => {
           if (!this.currentSession() || this.wordSet() !== source) return;
@@ -2287,6 +2336,7 @@ export class AdminVocabularyPage {
           this.saving.set(false);
           this.load(0);
           this.browseWordSets(deleted.collectionId);
+          this.toast.success(this.transloco.translate('admin.common.deletedSuccess'));
         },
         error: (error: HttpErrorResponse) => {
           if (!this.currentSession(true)) return;
@@ -2399,6 +2449,7 @@ export class AdminVocabularyPage {
           this.collectionCreateUncertain.set(false);
           this.collection.set(null);
           this.load(0);
+          this.toast.success(this.transloco.translate('adminVocab.feedback.collectionCreated'));
           if (publishFailed) this.error.set('adminVocab.collections.createdNotPublished');
         },
         error: (error: HttpErrorResponse) => {
@@ -2989,9 +3040,9 @@ export class AdminVocabularyPage {
       .subscribe({
         next: (saved) => {
           if (!this.currentSession()) return;
-          this.wordSet.set(saved);
+          this.wordSet.set(null);
           this.saving.set(false);
-          this.success.set('adminVocab.feedback.saved');
+          this.toast.success(this.transloco.translate('adminVocab.feedback.saved'));
           if (this.selectedUnit()?.id === saved.id)
             this.selectedUnit.set({ id: saved.id, name: saved.draft.name });
           this.setRows.update((page) =>
@@ -3059,7 +3110,7 @@ export class AdminVocabularyPage {
           this.saving.set(false);
           this.load(this.catalog()?.page ?? 0);
           this.browseUnitWords(current.collectionId, { id: current.id, name: current.draft.name });
-          this.success.set('adminVocab.feedback.wordCreated');
+          this.toast.success(this.transloco.translate('adminVocab.feedback.wordCreated'));
         },
         error: (error) => {
           if (!this.currentSession()) return;
@@ -3096,9 +3147,9 @@ export class AdminVocabularyPage {
       .subscribe({
         next: (saved) => {
           if (!this.currentSession()) return;
-          this.collection.set(saved);
+          this.collection.set(null);
           this.saving.set(false);
-          this.success.set('adminVocab.feedback.saved');
+          this.toast.success(this.transloco.translate('adminVocab.feedback.saved'));
           if (this.workspaceCollection()?.id === saved.id)
             this.workspaceCollection.set({ id: saved.id, name: saved.draft.name });
           this.catalog.update((page) =>
@@ -3162,7 +3213,7 @@ export class AdminVocabularyPage {
           this.saving.set(false);
           this.load(this.catalog()?.page ?? 0);
           this.browseUnitWords(current.id, { id: saved.id, name: saved.draft.name });
-          this.success.set('adminVocab.feedback.lessonCreated');
+          this.toast.success(this.transloco.translate('adminVocab.feedback.lessonCreated'));
         },
         error: (error) => {
           if (!this.currentSession()) return;
@@ -3191,9 +3242,9 @@ export class AdminVocabularyPage {
       .subscribe({
         next: (saved) => {
           if (!this.currentSession()) return;
-          this.word.set(saved);
+          this.word.set(null);
           this.saving.set(false);
-          this.success.set('adminVocab.feedback.saved');
+          this.toast.success(this.transloco.translate('adminVocab.feedback.saved'));
           this.wordRows.update((page) =>
             page
               ? {
@@ -3232,7 +3283,7 @@ export class AdminVocabularyPage {
           if (!this.currentSession()) return;
           this.publication.set(saved);
           this.saving.set(false);
-          this.success.set('adminVocab.feedback.publicationUpdated');
+          this.toast.success(this.transloco.translate('adminVocab.feedback.publicationUpdated'));
           this.catalog.update((page) =>
             page
               ? {

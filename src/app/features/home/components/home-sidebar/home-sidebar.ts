@@ -2,6 +2,7 @@ import {
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
+  ElementRef,
   effect,
   HostListener,
   OnInit,
@@ -13,14 +14,18 @@ import {
   signal,
 } from '@angular/core';
 import { DOCUMENT, NgClass, isPlatformBrowser } from '@angular/common';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CdkTrapFocus } from '@angular/cdk/a11y';
 import { NavigationEnd, Router, RouterLink } from '@angular/router';
 import { filter } from 'rxjs/operators';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { UserService } from '../../../user/services/user-service';
 import { UserResponse } from '../../../user/dto/user.dto';
+import { userDisplayName } from '../../../user/dto/display-name';
 import { AuthService } from '../../../../core/services/auth.service';
 import { WordlistStore } from '../../../wordlist/services/wordlist-store';
+import { QuickDictionaryService } from '../../../wordlist/dictionary/quick-dictionary.service';
+import { BrandLogoComponent } from '../../../../shared/components/brand-logo/brand-logo';
 import { StrokeIcon, StrokeIconName } from '../../../../shared/components/stroke-icon/stroke-icon';
 
 /** Translation key for each nav item label */
@@ -40,20 +45,28 @@ interface NavGroup {
 @Component({
   selector: 'app-home-sidebar',
   standalone: true,
-  imports: [TranslocoDirective, NgClass, RouterLink, CdkTrapFocus, StrokeIcon],
+  imports: [TranslocoDirective, NgClass, RouterLink, CdkTrapFocus, BrandLogoComponent, StrokeIcon],
   templateUrl: './home-sidebar.html',
+  styleUrl: './home-sidebar.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class HomeSidebarComponent implements OnInit {
   private readonly userService = inject(UserService);
   private readonly authService = inject(AuthService);
   private readonly wordlistStore = inject(WordlistStore);
+  private readonly quickDictionary = inject(QuickDictionaryService);
   private readonly transloco = inject(TranslocoService);
   private readonly router = inject(Router);
   private readonly platformId = inject(PLATFORM_ID);
   private readonly destroyRef = inject(DestroyRef);
   private readonly document = inject(DOCUMENT);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private drawerOpener: HTMLElement | null = null;
+  private readonly inertSiblings = new Set<HTMLElement>();
+  readonly userLoading = signal(true);
+  readonly userError = signal(false);
+  readonly avatarFailed = signal(false);
+  readonly tooltip = signal<{ key: string; x: number; y: number } | null>(null);
 
   @HostListener('document:keydown.escape', ['$event'])
   dismissOverlay(event: Event): void {
@@ -62,7 +75,11 @@ export class HomeSidebarComponent implements OnInit {
       this.closeMenu();
       return;
     }
-    if (!this.mobileOpen()) return;
+    if (this.tooltip()) {
+      this.hideTooltip();
+      return;
+    }
+    if (!this.mobileOpen() || this.isDesktop()) return;
     event.preventDefault();
     this.closeMobile.emit();
   }
@@ -96,22 +113,48 @@ export class HomeSidebarComponent implements OnInit {
   readonly isCompactDisplay = computed(() => this.isDesktop() && this.collapsed());
 
   constructor() {
+    this.userService.profileUpdates$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((user) => {
+      if (this.user()?.id === user.id) this.user.set(user);
+    });
     effect(() => {
-      if (this.mobileOpen()) {
+      if (!isPlatformBrowser(this.platformId)) return;
+      const modalOpen = this.mobileOpen() && !this.isDesktop();
+      this.hideTooltip();
+      if (modalOpen) {
         this.drawerOpener =
           this.document.activeElement instanceof HTMLElement ? this.document.activeElement : null;
-      } else if (this.drawerOpener) {
+        // Own only inert attributes added here; parent shells may already manage theirs.
+        for (const sibling of this.host.nativeElement.parentElement?.children ?? []) {
+          if (
+            sibling instanceof HTMLElement &&
+            sibling !== this.host.nativeElement &&
+            !sibling.inert
+          ) {
+            sibling.inert = true;
+            this.inertSiblings.add(sibling);
+          }
+        }
+      } else {
+        this.restoreBackground();
+        this.menuOpen.set(false);
         const opener = this.drawerOpener;
         this.drawerOpener = null;
-        queueMicrotask(() => {
-          if (opener.isConnected) opener.focus();
-        });
+        if (opener)
+          queueMicrotask(() => {
+            if (opener.isConnected) opener.focus();
+          });
       }
     });
+    this.destroyRef.onDestroy(() => this.restoreBackground());
     if (isPlatformBrowser(this.platformId)) {
       const mq = window.matchMedia('(min-width: 1024px)');
       this.isDesktop.set(mq.matches);
-      const listener = (e: MediaQueryListEvent) => this.isDesktop.set(e.matches);
+      const listener = (e: MediaQueryListEvent) => {
+        this.isDesktop.set(e.matches);
+        this.hideTooltip();
+        this.closeMenuWithoutFocus();
+        if (e.matches && this.mobileOpen()) this.closeMobile.emit();
+      };
       mq.addEventListener('change', listener);
       this.destroyRef.onDestroy(() => mq.removeEventListener('change', listener));
     }
@@ -121,13 +164,18 @@ export class HomeSidebarComponent implements OnInit {
 
     const sub = this.router.events
       .pipe(filter((e) => e instanceof NavigationEnd))
-      .subscribe((e) => this.active.set((e as NavigationEnd).urlAfterRedirects));
+      .subscribe((e) => {
+        this.active.set((e as NavigationEnd).urlAfterRedirects);
+        this.closeMenuWithoutFocus();
+        this.hideTooltip();
+      });
     this.destroyRef.onDestroy(() => sub.unsubscribe());
   }
 
   /** Initials hiển thị trên avatar khi không có avatarUrl */
+  readonly displayName = computed(() => userDisplayName(this.user()));
   readonly initials = computed(() => {
-    const name = this.user()?.userName?.trim();
+    const name = this.displayName();
     if (!name) {
       return '';
     }
@@ -138,22 +186,51 @@ export class HomeSidebarComponent implements OnInit {
   });
 
   ngOnInit(): void {
-    this.userService.getMe().subscribe({
-      next: (res) => this.user.set(res.data),
-    });
+    this.loadUser();
+  }
+
+  retryUser(): void {
+    if (this.userLoading()) return;
+    this.loadUser(true);
+    this.closeMenu();
+  }
+
+  private loadUser(forceRefresh = false): void {
+    this.userLoading.set(true);
+    this.userError.set(false);
+    this.userService
+      .getMe(forceRefresh)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (res) => {
+          this.user.set(res.data);
+          this.avatarFailed.set(false);
+          this.userLoading.set(false);
+        },
+        error: () => {
+          this.userError.set(true);
+          this.userLoading.set(false);
+        },
+      });
+  }
+
+  private restoreBackground(): void {
+    for (const element of this.inertSiblings) element.inert = false;
+    this.inertSiblings.clear();
   }
 
   readonly groups: ReadonlyArray<NavGroup> = [
     {
-      titleKey: 'sidebar.overview',
       items: [{ icon: 'home', labelKey: 'home.studyOverview', route: '/home' }],
     },
     {
       titleKey: 'sidebar.practice',
       items: [
-        { icon: 'pen', labelKey: 'sidebar.dictation', route: '/home/dictation' },
+        { icon: 'headphones', labelKey: 'sidebar.dictation', route: '/home/dictation' },
         { icon: 'mic', labelKey: 'sidebar.shadowing', route: '/home/shadowing' },
         { icon: 'message-circle', labelKey: 'sidebar.speakingPractice', route: '/home/speaking' },
+        { icon: 'file-text', labelKey: 'sidebar.readingPractice', route: '/home/reading' },
+        { icon: 'pen', labelKey: 'writing.title', route: '/home/writing' },
         { icon: 'book', labelKey: 'sidebar.practiceVocab', route: '/vocab' },
         { icon: 'gamepad', labelKey: 'sidebar.games', route: '/vocab/games' },
       ],
@@ -162,11 +239,12 @@ export class HomeSidebarComponent implements OnInit {
       titleKey: 'sidebar.myLibrary',
       items: [
         {
-          icon: 'list',
+          icon: 'bookmark',
           labelKey: 'sidebar.myWordlist',
           route: '/home/wordlist',
           badgeSource: 'wordlist',
         },
+        { icon: 'play', labelKey: 'sidebar.myVideos', route: '/home/videos' },
       ],
     },
   ];
@@ -190,17 +268,96 @@ export class HomeSidebarComponent implements OnInit {
     return url.startsWith(route);
   }
 
+  openQuickDictionary(trigger: HTMLElement): void {
+    this.hideTooltip();
+    const returnFocus = this.mobileOpen() ? this.drawerOpener : trigger;
+    this.closeMobile.emit();
+    this.quickDictionary.openSearch(undefined, returnFocus);
+  }
+
   setActive(route: string): void {
     this.router.navigate([route]);
     this.closeMobile.emit();
   }
 
-  /** Mở/đóng menu cài đặt người dùng */
+  showTooltip(event: Event, key: string): void {
+    if (!this.isCompactDisplay() || this.menuOpen()) return;
+    const rect = (event.currentTarget as HTMLElement).getBoundingClientRect();
+    this.tooltip.set({ key, x: rect.right + 12, y: rect.top + rect.height / 2 });
+  }
+
+  hideTooltip(): void {
+    this.tooltip.set(null);
+  }
+
+  @HostListener('window:resize') hideTooltipOnResize(): void {
+    this.hideTooltip();
+  }
+
+  @HostListener('document:pointerdown', ['$event']) dismissMenuOutside(event: Event): void {
+    if (
+      this.menuOpen() &&
+      event.target instanceof Element &&
+      !this.host.nativeElement.querySelector('[data-account-root]')?.contains(event.target)
+    ) {
+      this.closeMenuWithoutFocus();
+    }
+  }
+
+  /** Mở menu bằng chuột/Enter và đặt focus vào mục đầu tiên. */
   toggleMenu(): void {
-    this.menuOpen.update((open) => !open);
+    if (this.menuOpen()) {
+      this.closeMenu();
+      return;
+    }
+    this.menuOpen.set(true);
+    this.hideTooltip();
+    this.focusMenu(0);
+  }
+
+  private focusMenu(index: number): void {
+    requestAnimationFrame(() => {
+      const items = this.host.nativeElement.querySelectorAll<HTMLButtonElement>('[role=menuitem]');
+      items[index < 0 ? items.length - 1 : index]?.focus();
+    });
+  }
+
+  triggerKeys(event: KeyboardEvent): void {
+    if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
+    event.preventDefault();
+    this.menuOpen.set(true);
+    this.hideTooltip();
+    this.focusMenu(event.key === 'ArrowUp' ? -1 : 0);
+  }
+
+  menuKeys(event: KeyboardEvent): void {
+    const items = Array.from(
+      this.host.nativeElement.querySelectorAll<HTMLButtonElement>('[role=menuitem]'),
+    );
+    const index = items.indexOf(this.document.activeElement as HTMLButtonElement);
+    let next: number | null = null;
+    if (event.key === 'ArrowDown') next = (index + 1) % items.length;
+    if (event.key === 'ArrowUp') next = (index - 1 + items.length) % items.length;
+    if (event.key === 'Home') next = 0;
+    if (event.key === 'End') next = items.length - 1;
+    if (next !== null) {
+      event.preventDefault();
+      items[next]?.focus();
+    }
+    if (event.key === 'Tab') {
+      event.preventDefault();
+      this.closeMenu();
+    }
   }
 
   closeMenu(): void {
+    this.menuOpen.set(false);
+    requestAnimationFrame(() =>
+      this.host.nativeElement.querySelector<HTMLButtonElement>('[data-account-trigger]')?.focus(),
+    );
+  }
+
+  private closeMenuWithoutFocus(): void {
     this.menuOpen.set(false);
   }
 
@@ -216,7 +373,8 @@ export class HomeSidebarComponent implements OnInit {
   toggleCollapse(): void {
     const next = !this.collapsed();
     this.collapsed.set(next);
-    this.closeMenu();
+    this.closeMenuWithoutFocus();
+    this.hideTooltip();
     if (isPlatformBrowser(this.platformId)) {
       localStorage.setItem('sidebarCollapsed', String(next));
     }
@@ -224,21 +382,21 @@ export class HomeSidebarComponent implements OnInit {
 
   /** Điều hướng tới trang quản lý nâng cấp rồi đóng menu */
   goToPremium(): void {
-    this.closeMenu();
+    this.closeMenuWithoutFocus();
     this.router.navigate(['/home/premium']);
     this.closeMobile.emit();
   }
 
   /** Điều hướng tới trang hồ sơ rồi đóng menu */
   goToProfile(): void {
-    this.closeMenu();
+    this.closeMenuWithoutFocus();
     this.router.navigate(['/home/profile']);
     this.closeMobile.emit();
   }
 
   /** Điều hướng tới khu vực quản trị rồi đóng menu (chỉ dành cho ADMIN) */
   goToAdmin(): void {
-    this.closeMenu();
+    this.closeMenuWithoutFocus();
     this.router.navigate(['/admin']);
     this.closeMobile.emit();
   }
@@ -251,11 +409,12 @@ export class HomeSidebarComponent implements OnInit {
     if (isPlatformBrowser(this.platformId)) {
       localStorage.setItem('preferredLang', next);
     }
+    this.closeMenu();
   }
 
   /** Đăng xuất rồi điều hướng về trang đăng nhập */
   logout(): void {
-    this.closeMenu();
+    this.closeMenuWithoutFocus();
     this.closeMobile.emit();
     // Must subscribe — HTTP observables are cold and never fire without it.
     this.authService.logout().subscribe();

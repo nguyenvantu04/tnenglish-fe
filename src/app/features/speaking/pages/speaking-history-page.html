@@ -7,39 +7,31 @@
   <main class="min-w-0 flex-1 overflow-y-auto" [attr.aria-busy]="loading()">
     <div class="learner-page space-y-6">
       <!-- Top Header -->
-      <header class="flex flex-wrap items-start justify-between gap-4">
-        <div class="flex min-w-0 items-start gap-3">
-          <button
-            type="button"
-            (click)="drawer.set(true)"
-            class="mt-1 grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-[var(--hairline-strong)] bg-[var(--color-surface-bright)] lg:hidden"
-            [attr.aria-label]="t('sidebar.openMenu')"
-            [attr.aria-expanded]="drawer()"
-          >
-            <app-stroke-icon name="list" iconClass="h-5 w-5" />
-          </button>
-          <div class="min-w-0">
-            <a
-              routerLink="/home/speaking"
-              class="inline-flex items-center gap-1.5 text-sm font-semibold text-[var(--color-brand-600)] hover:text-[var(--color-brand-700)]"
-            >
-              <app-stroke-icon name="arrow-left" iconClass="h-4 w-4" />
-              <span>{{ t('speaking.backToLibrary') }}</span>
-            </a>
-            <h1
-              id="speaking-history-title"
-              tabindex="-1"
-              class="mt-2 font-display text-2xl font-bold tracking-tight sm:text-3xl"
-            >
-              {{ t('speaking.backToHistory') }}
-            </h1>
-            <p class="mt-1 text-sm leading-6 text-[var(--color-on-surface-muted)]">
-              {{ t('speaking.historySubtitle') }}
-            </p>
-          </div>
-        </div>
-        <app-language-switcher />
-      </header>
+      <app-learner-header
+        [menuEnabled]="true"
+        [menuOpen]="drawer()"
+        (menuRequested)="drawer.set(true)"
+      >
+        <a
+          learnerBack
+          routerLink="/home/speaking"
+          class="inline-flex items-center gap-2 text-sm font-semibold text-[var(--color-brand-600)]"
+          ><app-stroke-icon name="arrow-left" iconClass="h-4 w-4" /><span>{{
+            t('speaking.backToLibrary')
+          }}</span></a
+        >
+        <h1
+          learnerTitle
+          id="speaking-history-title"
+          tabindex="-1"
+          class="mt-2 font-display text-2xl font-semibold tracking-tight sm:text-3xl"
+        >
+          {{ t('speaking.backToHistory') }}
+        </h1>
+        <p learnerDescription class="text-sm leading-6 text-[var(--color-on-surface-muted)]">
+          {{ t('speaking.historySubtitle') }}
+        </p>
+      </app-learner-header>
 
       <!-- Compact Summary KPI Strip -->
       <section
@@ -221,11 +213,7 @@
           </div>
         } @else if (!filtered().length && !error()) {
           <div class="flex flex-col items-center px-6 py-14 text-center">
-            <span
-              class="grid h-14 w-14 place-items-center rounded-2xl bg-[var(--color-brand-50)] text-[var(--color-brand-600)]"
-            >
-              <app-stroke-icon name="clock" iconClass="h-7 w-7" />
-            </span>
+            <app-mascot mood="wave" size="lg" [interactive]="true" />
             <p class="mt-4 max-w-md text-sm leading-6 text-[var(--color-on-surface-muted)]">
               {{ t('speaking.emptyHistory') }}
             </p>
@@ -386,9 +374,12 @@
         [currentPage]="page()"
         [totalPages]="totalPages()"
         [totalElements]="total()"
-        [pageSize]="pageSize"
+        [pageSize]="pageSize()"
+        [pageSizeOptions]="pageSizeOptions"
+        [showPageSize]="true"
         [loading]="loading()"
         (pageChange)="load($event)"
+        (pageSizeChange)="setPageSize($event)"
       />
     </div>
   </main>

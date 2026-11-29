@@ -8,6 +8,7 @@ import {
   signal,
   untracked,
 } from '@angular/core';
+import { LearnerHeader } from '../../../shared/components/learner-header/learner-header';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -43,6 +44,7 @@ interface PassageSegment {
   providers: [PageNavigation],
   standalone: true,
   imports: [
+    LearnerHeader,
     RouterLink,
     FormsModule,
     StrokeIcon,
@@ -56,6 +58,7 @@ interface PassageSegment {
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="vocab-page max-w-4xl" *transloco="let t">
+      <app-learner-header class="mb-4" />
       @if (phase() === 'INTRO') {
         <a class="text-sm text-[var(--color-brand-600)]" [routerLink]="backUrl()">{{
           t('vocabNext.common.back')

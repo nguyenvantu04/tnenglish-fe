@@ -1,0 +1,185 @@
+<ng-container *transloco="let t">
+  <main class="preview-page">
+    <header class="page-header">
+      <div>
+        <h1>{{ t('title') }}</h1>
+        <p class="muted mt-2">{{ t('subtitle') }}</p>
+      </div>
+      <div class="header-actions">
+        <button type="button" class="add-secondary" (click)="openAdd()">
+          <app-stroke-icon name="plus" iconClass="h-5 w-5" />{{ t('add') }}
+        </button>
+        <button
+          type="button"
+          class="language"
+          [attr.aria-label]="t('language')"
+          (click)="toggleLanguage()"
+        >
+          <app-stroke-icon name="globe" iconClass="h-4 w-4" />{{
+            lang.getActiveLang() === 'vi' ? 'VI' : 'EN'
+          }}
+        </button>
+      </div>
+    </header>
+
+    <section class="welcome-panel" aria-labelledby="welcome-title">
+      <div class="welcome-main">
+        <div class="welcome-copy">
+          <span class="premium"
+            ><app-stroke-icon name="crown" iconClass="h-4 w-4" />{{ t('premium') }}</span
+          >
+          <h2 id="welcome-title">{{ t('heading') }}</h2>
+          <p class="description">{{ t('description') }}</p>
+          <button type="button" class="primary" (click)="openAdd()">
+            <app-stroke-icon name="plus" iconClass="h-5 w-5" />{{ t('first') }}
+          </button>
+          <p class="file-limits">
+            <app-stroke-icon name="info" iconClass="h-4 w-4" />{{ t('limits') }}
+          </p>
+        </div>
+
+        <section class="example" [attr.aria-label]="t('demo')">
+          <div class="example-header">
+            <span>{{ t('demo') }}</span
+            ><app-stroke-icon name="headphones" iconClass="h-5 w-5" />
+          </div>
+          <div class="mode-tabs" role="group" [attr.aria-label]="t('demo')">
+            <button
+              type="button"
+              [class.selected]="mode() === 'dictation'"
+              [attr.aria-pressed]="mode() === 'dictation'"
+              (click)="mode.set('dictation'); step.set(2)"
+            >
+              <app-stroke-icon name="keyboard" iconClass="h-4 w-4" />{{ t('dictation') }}
+            </button>
+            <button
+              type="button"
+              [class.selected]="mode() === 'shadowing'"
+              [attr.aria-pressed]="mode() === 'shadowing'"
+              (click)="mode.set('shadowing'); step.set(2)"
+            >
+              <app-stroke-icon name="mic" iconClass="h-4 w-4" />{{ t('shadowing') }}
+            </button>
+          </div>
+          <div class="sample-heading">
+            <p>{{ t('sample') }}</p>
+            <span>{{ t('sampleMeta') }}</span>
+          </div>
+          <div class="wave" aria-hidden="true">
+            @for (height of wave; track $index) {
+              <span [style.height.px]="height" [class.faded]="$index > 17"></span>
+            }
+          </div>
+          <p class="example-hint">
+            {{ t(mode() === 'dictation' ? 'dictationHint' : 'shadowingHint') }}
+          </p>
+          <div class="sentence" lang="en">
+            @if (mode() === 'dictation') {
+              <span>{{ t('sentence') }}</span
+              ><span class="blank-word">{{ t('word') }}<span class="word-line"></span></span
+              ><span>{{ t('sentenceEnd') }}</span>
+            } @else {
+              <p>
+                {{ t('sentence') }} <mark>{{ t('word') }}</mark
+                >{{ t('sentenceEnd') }}
+              </p>
+            }
+          </div>
+          <div class="sample-footer">
+            <span
+              ><app-stroke-icon
+                [name]="mode() === 'dictation' ? 'headphones' : 'mic'"
+                iconClass="h-4 w-4"
+              />{{ t('playback') }}</span
+            ><span class="tabular-nums">00:04 / 00:08</span>
+          </div>
+          <div class="sample-track" aria-hidden="true"><span></span></div>
+        </section>
+      </div>
+
+      <ol class="steps">
+        @for (number of [1, 2, 3]; track number) {
+          <li>
+            <div class="step" [class.active]="number === 3">
+              <span class="step-number">{{ number }}</span
+              ><span
+                ><strong>{{ t('step' + number) }}</strong
+                ><small>{{ t('step' + number + 'Hint') }}</small></span
+              ><app-stroke-icon
+                [name]="number === 1 ? 'upload' : number === 2 ? 'file-text' : 'headphones'"
+                iconClass="h-5 w-5"
+              />
+            </div>
+          </li>
+        }
+      </ol>
+    </section>
+
+    <section class="quota-panel" [attr.aria-label]="t('month')">
+      <div class="quota-item">
+        <span class="quota-icon"><app-stroke-icon name="file-text" iconClass="h-5 w-5" /></span>
+        <div class="quota-body">
+          <div class="quota-title">
+            <span>{{ t('ai') }}</span
+            ><strong>{{ t('aiValue') }}</strong>
+          </div>
+          <div
+            class="quota-track"
+            role="progressbar"
+            [attr.aria-label]="t('ai')"
+            aria-valuemin="0"
+            aria-valuemax="120"
+            aria-valuenow="1.6"
+          >
+            <span class="ai-fill"></span>
+          </div>
+          <p>{{ t('month') }}</p>
+        </div>
+      </div>
+      <div class="quota-item">
+        <span class="quota-icon"><app-stroke-icon name="layers" iconClass="h-5 w-5" /></span>
+        <div class="quota-body">
+          <div class="quota-title">
+            <span>{{ t('storage') }}</span
+            ><strong>{{ t('storageValue') }}</strong>
+          </div>
+          <div
+            class="quota-track"
+            role="progressbar"
+            [attr.aria-label]="t('storage')"
+            aria-valuemin="0"
+            aria-valuemax="1024"
+            aria-valuenow="0"
+          ></div>
+          <p>{{ t('storageHint') }}</p>
+        </div>
+      </div>
+    </section>
+    <p class="preview-note">{{ t('note') }}</p>
+  </main>
+  <dialog #dialog class="add-dialog" aria-labelledby="add-title" aria-describedby="add-description">
+    <div class="dialog-heading">
+      <span class="dialog-icon"><app-stroke-icon name="upload" iconClass="h-6 w-6" /></span
+      ><button type="button" class="close-icon" [attr.aria-label]="t('close')" (click)="closeAdd()">
+        <app-stroke-icon name="x" iconClass="h-5 w-5" />
+      </button>
+    </div>
+    <h2 id="add-title">{{ t('modalTitle') }}</h2>
+    <p id="add-description" class="muted">{{ t('modalBody') }}</p>
+    <div class="upload-option">
+      <app-stroke-icon name="upload" iconClass="h-6 w-6" /><strong>{{ t('upload') }}</strong
+      ><span>{{ t('uploadHint') }}</span>
+    </div>
+    <div class="link-option">
+      <app-stroke-icon name="play" iconClass="h-5 w-5" />
+      <div>
+        <strong>{{ t('url') }}</strong>
+        <p>{{ t('urlHint') }}</p>
+      </div>
+    </div>
+    <p class="modal-note">{{ t('modalNote') }}</p>
+    <button type="button" class="add-secondary dialog-close" (click)="closeAdd()">
+      {{ t('close') }}
+    </button>
+  </dialog>
+</ng-container>

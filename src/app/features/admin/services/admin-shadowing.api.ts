@@ -103,6 +103,14 @@ export class AdminShadowingApi {
       .post<ApiResponse<{ url: string }>>(`${this.base}/media`, body)
       .pipe(map(required));
   }
+
+  uploadThumbnail(file: File) {
+    const body = new FormData();
+    body.append('file', file);
+    return this.http
+      .post<ApiResponse<{ url: string }>>(`${this.base}/thumbnail`, body)
+      .pipe(map(required));
+  }
 }
 
 function required<T>(value: ApiResponse<T>): T {

@@ -1,0 +1,271 @@
+<ng-container *transloco="let t; prefix: 'writing'">
+  <button
+    #launchButton
+    type="button"
+    class="btn-secondary inline-flex items-center gap-2"
+    (click)="open()"
+  >
+    <app-stroke-icon name="layers" iconClass="h-4 w-4" />{{ t('typeManager.title') }}
+  </button>
+  <p-dialog
+    [visible]="visible()"
+    (visibleChange)="!$event && close()"
+    (onHide)="restoreFocus()"
+    [header]="t('typeManager.title')"
+    [modal]="true"
+    appendTo="body"
+    [draggable]="false"
+    [resizable]="false"
+    [closable]="false"
+    [closeOnEscape]="false"
+    [blockScroll]="true"
+    [motionOptions]="{ disabled: true }"
+    [maskMotionOptions]="{ disabled: true }"
+    [closeAriaLabel]="t('cancel')"
+    [style]="{ width: '64rem', maxWidth: 'calc(100vw - 2rem)', maxHeight: 'calc(100dvh - 2rem)' }"
+  >
+    <p class="mb-6 max-w-prose text-sm leading-6 text-[var(--color-on-surface-muted)]">
+      {{ t('typeManager.hint') }}
+    </p>
+    @if (error()) {
+      <p #errorPanel class="banner-error mb-4" role="alert" tabindex="-1">
+        {{
+          t(error() === 'WRITING_REVISION_CONFLICT' ? 'typeManager.conflict' : 'errors.' + error())
+        }}
+      </p>
+    }
+    @if (saved()) {
+      <p class="banner-success mb-4" role="status">{{ t('typeManager.saved') }}</p>
+    }
+    @if (catalog.unavailable()) {
+      <div class="banner-warning mb-4" role="status">
+        <p>{{ t('typeManager.unavailable') }}</p>
+        <button
+          type="button"
+          class="btn-secondary mt-3"
+          [disabled]="catalog.loading()"
+          (click)="catalog.load(true)"
+        >
+          {{ t('retry') }}
+        </button>
+      </div>
+    }
+    @if (discard()) {
+      <div
+        class="mb-4 rounded-xl border border-[var(--color-warning-200)] bg-[var(--color-warning-50)] p-4"
+        role="alert"
+      >
+        <p class="text-sm text-[var(--color-warning-700)]">{{ t('typeManager.discardHint') }}</p>
+        <div class="mt-4 flex flex-wrap gap-3">
+          <button type="button" class="btn-secondary" (click)="keepEditing()" #keepButton>
+            {{ t('typeManager.keepEditing') }}
+          </button>
+          <button type="button" class="btn-secondary btn-secondary-danger" (click)="discardEdits()">
+            {{ t('typeManager.discard') }}
+          </button>
+        </div>
+      </div>
+    }
+    @if (!editing()) {
+      <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
+        <h2 class="font-display text-lg font-semibold">{{ t('typeManager.list') }}</h2>
+        <button
+          type="button"
+          class="btn-primary inline-flex items-center gap-2"
+          [disabled]="catalog.unavailable() || catalog.loading()"
+          (click)="edit(null)"
+        >
+          <app-stroke-icon name="plus" iconClass="h-4 w-4" />{{ t('typeManager.add') }}
+        </button>
+      </div>
+      @if (catalog.loading()) {
+        <p class="py-6 text-sm" role="status">{{ t('typeManager.loading') }}</p>
+      }
+      <div
+        class="overflow-x-auto rounded-xl border border-[var(--hairline)]"
+        tabindex="0"
+        role="region"
+        [attr.aria-label]="t('typeManager.list')"
+      >
+        <table class="w-full min-w-[640px] text-left text-sm">
+          <thead
+            class="whitespace-nowrap bg-[var(--color-surface)] text-[var(--color-on-surface-muted)]"
+          >
+            <tr>
+              <th scope="col" class="p-4">{{ t('typeManager.name') }}</th>
+              <th scope="col" class="p-4">{{ t('typeManager.code') }}</th>
+              <th scope="col" class="p-4">{{ t('typeManager.order') }}</th>
+              <th scope="col" class="p-4">{{ t('status') }}</th>
+              <th scope="col" class="p-4">{{ t('adminActions') }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (type of catalog.items(); track type.id) {
+              <tr class="border-t border-[var(--hairline)]">
+                <td class="max-w-xs p-4">
+                  <p class="font-semibold">{{ catalog.copy(type.name) }}</p>
+                  <p class="mt-1 break-words text-xs text-[var(--color-on-surface-muted)]">
+                    {{ catalog.copy(type.description) }}
+                  </p>
+                </td>
+                <td class="p-4 font-mono text-xs">{{ type.code }}</td>
+                <td class="p-4 tabular-nums">{{ type.sortOrder }}</td>
+                <td class="p-4">
+                  <span
+                    class="whitespace-nowrap rounded-full bg-[var(--color-surface-muted)] px-3 py-1 text-xs"
+                    >{{ t(type.active ? 'typeManager.active' : 'typeManager.inactive') }}</span
+                  >
+                </td>
+                <td class="p-4">
+                  <button
+                    type="button"
+                    class="btn-secondary btn-secondary-compact"
+                    [disabled]="catalog.loading() || catalog.unavailable()"
+                    [attr.aria-label]="
+                      t('typeManager.editLabel', { name: catalog.copy(type.name) })
+                    "
+                    (click)="edit(type)"
+                  >
+                    {{ t('adminEdit') }}
+                  </button>
+                </td>
+              </tr>
+            } @empty {
+              <tr>
+                <td colspan="5" class="p-6 text-sm">{{ t('typeManager.empty') }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    } @else {
+      <form [formGroup]="form" (submit)="$event.preventDefault(); save()">
+        <h2 class="mb-4 font-display text-lg font-semibold">
+          {{ t(selected() ? 'typeManager.edit' : 'typeManager.add') }}
+        </h2>
+        <fieldset [disabled]="locked() || discard()" class="grid min-w-0 gap-4 sm:grid-cols-2">
+          <div>
+            <label for="writing-type-code" class="mb-2 block text-sm font-medium">{{
+              t('typeManager.code')
+            }}</label
+            ><input
+              #codeInput
+              id="writing-type-code"
+              class="field-control w-full"
+              formControlName="code"
+              [readOnly]="!!selected()"
+              maxlength="16"
+              [placeholder]="t('typeManager.codePlaceholder')"
+              aria-describedby="writing-type-code-hint"
+              [attr.aria-invalid]="form.controls.code.touched && form.controls.code.invalid"
+            />
+            <p
+              id="writing-type-code-hint"
+              class="mt-2 text-xs leading-6 text-[var(--color-on-surface-muted)]"
+            >
+              {{ t('typeManager.codeHint') }}
+            </p>
+          </div>
+          <div>
+            <label for="writing-type-order" class="mb-2 block text-sm font-medium">{{
+              t('typeManager.order')
+            }}</label
+            ><input
+              id="writing-type-order"
+              type="number"
+              min="0"
+              max="9999"
+              step="1"
+              class="field-control w-full tabular-nums"
+              formControlName="sortOrder"
+            />
+          </div>
+          <div>
+            <label for="writing-type-vi" class="mb-2 block text-sm font-medium">{{
+              t('typeManager.nameVi')
+            }}</label
+            ><input
+              id="writing-type-vi"
+              class="field-control w-full"
+              formControlName="nameVi"
+              maxlength="100"
+              [placeholder]="t('typeManager.nameViPlaceholder')"
+              [attr.aria-invalid]="form.controls.nameVi.touched && form.controls.nameVi.invalid"
+            />
+          </div>
+          <div>
+            <label for="writing-type-en" class="mb-2 block text-sm font-medium">{{
+              t('typeManager.nameEn')
+            }}</label
+            ><input
+              id="writing-type-en"
+              class="field-control w-full"
+              formControlName="nameEn"
+              maxlength="100"
+              [placeholder]="t('typeManager.nameEnPlaceholder')"
+              [attr.aria-invalid]="form.controls.nameEn.touched && form.controls.nameEn.invalid"
+            />
+          </div>
+          <div>
+            <label for="writing-type-desc-vi" class="mb-2 block text-sm font-medium">{{
+              t('typeManager.descriptionVi')
+            }}</label
+            ><textarea
+              id="writing-type-desc-vi"
+              class="field-control min-h-24 w-full"
+              formControlName="descriptionVi"
+              maxlength="600"
+              [placeholder]="t('typeManager.descriptionPlaceholder')"
+            ></textarea>
+          </div>
+          <div>
+            <label for="writing-type-desc-en" class="mb-2 block text-sm font-medium">{{
+              t('typeManager.descriptionEn')
+            }}</label
+            ><textarea
+              id="writing-type-desc-en"
+              class="field-control min-h-24 w-full"
+              formControlName="descriptionEn"
+              maxlength="600"
+              [placeholder]="t('typeManager.descriptionPlaceholder')"
+            ></textarea>
+          </div>
+          <label class="flex items-start gap-3 text-sm sm:col-span-2"
+            ><input
+              type="checkbox"
+              class="mt-1 accent-[var(--color-brand-600)]"
+              formControlName="active"
+            /><span
+              >{{ t('typeManager.active')
+              }}<span class="mt-1 block text-xs leading-6 text-[var(--color-on-surface-muted)]">{{
+                t('typeManager.activeHint')
+              }}</span></span
+            ></label
+          >
+        </fieldset>
+        @if (locked() && !busy()) {
+          <p class="banner-warning mt-4" role="status">{{ t('typeManager.retryHint') }}</p>
+        }
+        <div class="mt-6 flex flex-wrap justify-end gap-3">
+          <button type="button" class="btn-secondary" [disabled]="locked()" (click)="back()">
+            {{ t('typeManager.back') }}
+          </button>
+          <button
+            type="submit"
+            class="btn-primary"
+            [disabled]="
+              busy() || discard() || (!locked() && (catalog.unavailable() || catalog.loading()))
+            "
+          >
+            {{ t(busy() ? 'saving' : locked() ? 'retry' : 'typeManager.save') }}
+          </button>
+        </div>
+      </form>
+    }
+    @if (!editing()) {
+      <div class="mt-6 flex justify-end">
+        <button type="button" class="btn-secondary" (click)="close()">{{ t('cancel') }}</button>
+      </div>
+    }
+  </p-dialog>
+</ng-container>

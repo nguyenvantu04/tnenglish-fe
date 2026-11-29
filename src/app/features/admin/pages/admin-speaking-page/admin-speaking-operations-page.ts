@@ -2,7 +2,7 @@ import {
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
-  computed,
+  HostListener,
   inject,
   signal,
 } from '@angular/core';
@@ -16,6 +16,9 @@ import { DropdownDefaultsDirective } from '../../../../shared/directives/dropdow
 import { StrokeIcon } from '../../../../shared/components/stroke-icon/stroke-icon';
 import { ToastService } from '../../../../shared/services/toast.service';
 import { API_CONFIG } from '../../../../core/config/api.config';
+import { AdminAiSummary } from '../../components/admin-ai-summary/admin-ai-summary';
+import { AdminSettingsDraftGuard } from '../../components/admin-ai-summary/admin-settings-draft-guard';
+import { AdminConfirmDialogComponent } from '../../components/admin-confirm-dialog/admin-confirm-dialog';
 
 interface Count {
   status: string;
@@ -32,30 +35,6 @@ interface Usage {
   inputUnits: number;
   outputUnits: number;
 }
-interface LlmConnectionTestResult {
-  ok: boolean;
-  statusCode: number;
-  latencyMs: number;
-  provider: string;
-  host: string;
-  requestedModel: string;
-  resolvedModel: string;
-  jsonModeSupported: boolean;
-  preview: string;
-  errorCode: string;
-  errorMessage: string;
-}
-
-interface LlmModelListResult {
-  ok: boolean;
-  statusCode: number;
-  latencyMs: number;
-  host: string;
-  models: string[];
-  errorCode: string;
-  errorMessage: string;
-}
-
 interface Statistics {
   windowDays: number;
   sessions: Count[];
@@ -85,7 +64,10 @@ interface Statistics {
     NgOptionComponent,
     DropdownDefaultsDirective,
     StrokeIcon,
+    AdminAiSummary,
+    AdminConfirmDialogComponent,
   ],
+  providers: [AdminSettingsDraftGuard],
   styleUrls: ['../../styles/admin-shells.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -121,69 +103,27 @@ interface Statistics {
       }
 
       @if (view === 'settings') {
-        <!-- Compact Readiness Strip with Realtime + Evaluation Summary Chips -->
-        <section
-          class="admin-surface-card flex flex-wrap items-center justify-between gap-3 px-5 py-3.5 shadow-[var(--shadow-admin-surface)]"
-        >
-          <div class="flex items-center gap-3">
-            <span
-              class="grid h-10 w-10 shrink-0 place-items-center rounded-xl"
-              [class.bg-[var(--color-success-50)]]="serviceReady()"
-              [class.text-[var(--color-success-700)]]="serviceReady()"
-              [class.bg-[var(--color-warning-50)]]="!serviceReady()"
-              [class.text-[var(--color-warning-700)]]="!serviceReady()"
-            >
-              <app-stroke-icon
-                [name]="serviceReady() ? 'check' : 'alert-circle'"
-                iconClass="h-5 w-5"
-              />
-            </span>
-            <div>
-              <h2 class="font-display text-sm font-bold sm:text-base">
-                {{
-                  t(
-                    serviceReady()
-                      ? 'adminSpeaking.serviceReadyBadge'
-                      : 'adminSpeaking.serviceNotReadyBadge'
-                  )
-                }}
-              </h2>
-              <p class="text-xs text-[var(--color-on-surface-muted)] tabular-nums">
-                {{ transportText() }} ·
-                {{ t('adminSpeaking.quotaMinutesShort', { minutes: quotaMinutes() }) }}
-              </p>
-            </div>
-          </div>
-          <div class="flex flex-wrap items-center gap-2">
-            <span
-              class="inline-flex max-w-full items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold"
-              [class.bg-[var(--color-success-50)]]="operations()['realtimeConfigured'] === true"
-              [class.text-[var(--color-success-700)]]="operations()['realtimeConfigured'] === true"
-              [class.bg-[var(--color-warning-50)]]="operations()['realtimeConfigured'] !== true"
-              [class.text-[var(--color-warning-700)]]="operations()['realtimeConfigured'] !== true"
-            >
-              <span class="h-1.5 w-1.5 shrink-0 rounded-full bg-current"></span>
-              <span class="truncate max-w-60">
-                {{ t('adminSpeaking.summaryChipRealtime') }}:
-                {{ realtimeSummaryText() }}
-              </span>
-            </span>
-            <span
-              class="inline-flex max-w-full items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold"
-              [class.bg-[var(--color-success-50)]]="operations()['turnBasedConfigured'] === true"
-              [class.text-[var(--color-success-700)]]="operations()['turnBasedConfigured'] === true"
-              [class.bg-[var(--color-warning-50)]]="operations()['turnBasedConfigured'] !== true"
-              [class.text-[var(--color-warning-700)]]="operations()['turnBasedConfigured'] !== true"
-            >
-              <span class="h-1.5 w-1.5 shrink-0 rounded-full bg-current"></span>
-              <span class="truncate max-w-60">
-                {{ t('adminSpeaking.summaryChipEval') }}:
-                {{ evalSummaryText() }}
-              </span>
-            </span>
-          </div>
-        </section>
-
+        @if (Object.keys(operations()).length) {
+          <app-admin-ai-summary
+            [rows]="[
+              {
+                task: 'speaking.realtime',
+                source: source('realtimeProviderSource'),
+                configured: operations()['realtimeApiKeyConfigured'] === true,
+                model: source('realtimeModel'),
+                connectionId: runtimeVersion('realtimeConnectionId'),
+              },
+              {
+                task: 'speaking.text',
+                source: source('textProviderSource'),
+                configured: operations()['turnBasedConfigured'] === true,
+                model: source('textModel'),
+                connectionId: runtimeVersion('textConnectionId'),
+              },
+            ]"
+            [refreshKey]="operations()"
+          />
+        }
         @if (operations()['configurationEditable']) {
           <div class="space-y-4">
             <!-- Unified Operational Toggles & Limits Card -->
@@ -197,14 +137,6 @@ interface Statistics {
                 <h2 id="ops-general-heading" class="font-display text-base font-bold sm:text-lg">
                   {{ t('adminSpeaking.generalCardTitle') }}
                 </h2>
-                <button
-                  class="btn-primary text-sm"
-                  type="button"
-                  (click)="saveGeneral()"
-                  [disabled]="loading()"
-                >
-                  {{ t('adminSpeaking.saveGeneralSettings') }}
-                </button>
               </div>
 
               <div class="grid gap-4 sm:grid-cols-2">
@@ -337,475 +269,15 @@ interface Statistics {
                   </ng-select>
                 </div>
               </div>
-            </section>
-
-            <!-- Gemini Live Realtime Voice Provider -->
-            <section
-              class="admin-surface-card p-5 shadow-[var(--shadow-admin-surface)]"
-              aria-labelledby="ops-realtime-heading"
-            >
-              <div
-                class="mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-[var(--hairline)] pb-3.5"
-              >
-                <h2 id="ops-realtime-heading" class="font-display text-base font-bold sm:text-lg">
-                  {{ t('adminSpeaking.realtimeProvider.title') }}
-                </h2>
-                <span
-                  class="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold"
-                  [class.bg-[var(--color-success-50)]]="
-                    operations()['realtimeApiKeyConfigured'] === true
-                  "
-                  [class.text-[var(--color-success-700)]]="
-                    operations()['realtimeApiKeyConfigured'] === true
-                  "
-                  [class.bg-[var(--color-warning-50)]]="
-                    operations()['realtimeApiKeyConfigured'] !== true
-                  "
-                  [class.text-[var(--color-warning-700)]]="
-                    operations()['realtimeApiKeyConfigured'] !== true
-                  "
+              <div class="tn-save-actions static z-auto flex justify-end">
+                <button
+                  class="btn-primary text-sm"
+                  type="button"
+                  (click)="saveGeneral()"
+                  [disabled]="loading()"
                 >
-                  <app-stroke-icon
-                    [name]="
-                      operations()['realtimeApiKeyConfigured'] === true ? 'lock' : 'alert-circle'
-                    "
-                    iconClass="h-3.5 w-3.5"
-                  />
-                  <span>{{ realtimeKeyStatusText() }}</span>
-                </span>
-              </div>
-
-              <div class="grid gap-3.5 md:grid-cols-12">
-                <label class="text-sm md:col-span-4" for="ops-realtime-base-url">
-                  <span class="mb-1.5 flex min-h-6 items-center font-semibold">{{
-                    t('adminSpeaking.realtimeProvider.baseUrl')
-                  }}</span>
-                  <input
-                    id="ops-realtime-base-url"
-                    class="field-control w-full text-sm"
-                    type="url"
-                    name="realtimeBaseUrl"
-                    maxlength="300"
-                    autocomplete="off"
-                    spellcheck="false"
-                    placeholder="https://generativelanguage.googleapis.com"
-                    [disabled]="loading()"
-                    [(ngModel)]="realtimeBaseUrl"
-                  />
-                </label>
-
-                <div class="text-sm md:col-span-5">
-                  <div class="mb-1.5 flex min-h-6 items-center justify-between gap-2">
-                    <label for="ops-realtime-model" class="font-semibold">{{
-                      t('adminSpeaking.realtimeProvider.model')
-                    }}</label>
-                    <button
-                      type="button"
-                      (click)="fetchRealtimeModels()"
-                      [disabled]="fetchingRealtimeModels() || loading() || testingRealtime()"
-                      class="inline-flex items-center gap-1 rounded-lg px-2 py-0.5 text-xs font-semibold text-[var(--color-brand-600)] transition-colors hover:bg-[var(--color-brand-50)] hover:text-[var(--color-brand-700)] disabled:opacity-50"
-                    >
-                      <app-stroke-icon name="refresh" iconClass="h-3.5 w-3.5" />
-                      <span>{{
-                        t(
-                          fetchingRealtimeModels()
-                            ? 'adminSpeaking.llmProvider.fetchingModels'
-                            : 'adminSpeaking.llmProvider.fetchModels'
-                        )
-                      }}</span>
-                    </button>
-                  </div>
-                  @if (fetchedRealtimeModels().length) {
-                    <ng-select
-                      labelForId="ops-realtime-model"
-                      appDropdownDefaults
-                      [items]="fetchedRealtimeModels()"
-                      [searchable]="true"
-                      [addTag]="false"
-                      [clearable]="false"
-                      [disabled]="loading()"
-                      [notFoundText]="t('adminDictationSettings.notFound')"
-                      [placeholder]="t('adminSpeaking.llmProvider.selectModelPlaceholder')"
-                      name="realtimeModel"
-                      [(ngModel)]="realtimeModel"
-                      (ngModelChange)="selectRealtimeModel($event)"
-                    />
-                    <span
-                      class="mt-1 block text-xs text-[var(--color-on-surface-muted)] tabular-nums"
-                    >
-                      {{
-                        t('adminSpeaking.realtimeProvider.filteredCount', {
-                          count: fetchedRealtimeModels().length,
-                        })
-                      }}
-                    </span>
-                  } @else {
-                    <input
-                      id="ops-realtime-model"
-                      class="field-control w-full text-sm"
-                      type="text"
-                      name="realtimeModel"
-                      maxlength="120"
-                      autocomplete="off"
-                      spellcheck="false"
-                      placeholder="gemini-2.5-flash-native-audio-preview-12-2025"
-                      [disabled]="loading()"
-                      [(ngModel)]="realtimeModel"
-                    />
-                  }
-                </div>
-
-                <div class="text-sm md:col-span-3">
-                  <label
-                    for="ops-realtime-api-key"
-                    class="mb-1.5 flex min-h-6 items-center font-semibold"
-                    >{{ t('adminSpeaking.llmProvider.apiKey') }}</label
-                  >
-                  <div class="field flex min-h-11 items-center gap-2 px-3">
-                    <input
-                      id="ops-realtime-api-key"
-                      class="w-full min-w-0 border-0 bg-transparent py-2 text-sm text-[var(--color-on-surface)] outline-none"
-                      [type]="showRealtimeApiKey() ? 'text' : 'password'"
-                      name="realtimeApiKey"
-                      maxlength="500"
-                      autocomplete="new-password"
-                      spellcheck="false"
-                      [disabled]="loading()"
-                      [placeholder]="
-                        operations()['realtimeApiKeyConfigured'] === true
-                          ? t('adminSpeaking.llmProvider.apiKeyKeepPlaceholder')
-                          : 'AIza...'
-                      "
-                      [(ngModel)]="realtimeApiKey"
-                    />
-                    <button
-                      type="button"
-                      (click)="showRealtimeApiKey.set(!showRealtimeApiKey())"
-                      [attr.aria-label]="
-                        t(
-                          showRealtimeApiKey()
-                            ? 'adminSpeaking.llmProvider.hideKey'
-                            : 'adminSpeaking.llmProvider.showKey'
-                        )
-                      "
-                      class="grid h-8 w-8 shrink-0 place-items-center rounded-lg text-[var(--color-on-surface-muted)] transition-colors hover:bg-[var(--color-surface-muted)] hover:text-[var(--color-on-surface)]"
-                    >
-                      <app-stroke-icon
-                        [name]="showRealtimeApiKey() ? 'eye-off' : 'eye'"
-                        iconClass="h-4 w-4"
-                      />
-                    </button>
-                  </div>
-                </div>
-              </div>
-
-              <div
-                class="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-[var(--hairline)] pt-3.5"
-              >
-                <div>
-                  @if (operations()['realtimeHasDbOverride'] === true) {
-                    <button
-                      type="button"
-                      (click)="resetProvider('realtime')"
-                      [disabled]="loading() || testingRealtime()"
-                      class="inline-flex min-h-9 items-center gap-1.5 rounded-xl border border-[var(--color-danger-200)] bg-[var(--color-danger-50)] px-3 py-1.5 text-xs font-semibold text-[var(--color-danger-600)] transition-colors hover:bg-[var(--color-danger-100)] disabled:opacity-50"
-                    >
-                      <app-stroke-icon name="refresh" iconClass="h-3.5 w-3.5" />
-                      <span>{{
-                        t(
-                          operations()['realtimeDefaultConfigured'] === true
-                            ? 'adminSpeaking.llmProvider.useSystemDefault'
-                            : 'adminSpeaking.llmProvider.clearDbConfig'
-                        )
-                      }}</span>
-                    </button>
-                  } @else if (operations()['realtimeDefaultConfigured'] === true) {
-                    <span
-                      class="inline-flex items-center gap-1.5 rounded-full bg-[var(--color-surface-muted)] px-3 py-1 text-xs font-medium text-[var(--color-on-surface-muted)]"
-                    >
-                      <app-stroke-icon
-                        name="check"
-                        iconClass="h-3.5 w-3.5 text-[var(--color-success-700)]"
-                      />
-                      <span>{{ t('adminSpeaking.llmProvider.usingSystemDefault') }}</span>
-                    </span>
-                  }
-                </div>
-                <div class="flex flex-wrap items-center gap-2.5">
-                  <button
-                    type="button"
-                    (click)="testRealtimeConnection()"
-                    [disabled]="testingRealtime() || loading()"
-                    class="inline-flex min-h-10 items-center gap-2 rounded-xl border border-[var(--hairline-strong)] bg-[var(--color-surface-bright)] px-3.5 py-2 text-sm font-semibold text-[var(--color-on-surface)] transition-colors hover:border-[var(--color-brand-400)] hover:bg-[var(--color-brand-50)] hover:text-[var(--color-brand-700)] disabled:opacity-50"
-                  >
-                    <app-stroke-icon
-                      name="sparkles"
-                      iconClass="h-4 w-4 text-[var(--color-brand-600)]"
-                    />
-                    <span>{{
-                      t(
-                        testingRealtime()
-                          ? 'adminSpeaking.llmProvider.testing'
-                          : 'adminSpeaking.llmProvider.testButton'
-                      )
-                    }}</span>
-                  </button>
-                  <button
-                    class="btn-primary text-sm"
-                    type="button"
-                    (click)="saveRealtimeProvider()"
-                    [disabled]="loading() || testingRealtime()"
-                  >
-                    {{ t('adminSpeaking.realtimeProvider.saveButton') }}
-                  </button>
-                </div>
-              </div>
-            </section>
-
-            <!-- OpenAI-Compatible Evaluation & AI Teacher Provider -->
-            <section
-              class="admin-surface-card p-5 shadow-[var(--shadow-admin-surface)]"
-              aria-labelledby="ops-eval-heading"
-            >
-              <div
-                class="mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-[var(--hairline)] pb-3.5"
-              >
-                <h2 id="ops-eval-heading" class="font-display text-base font-bold sm:text-lg">
-                  {{ t('adminSpeaking.llmProvider.title') }}
-                </h2>
-                <span
-                  class="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold"
-                  [class.bg-[var(--color-success-50)]]="
-                    operations()['textApiKeyConfigured'] === true
-                  "
-                  [class.text-[var(--color-success-700)]]="
-                    operations()['textApiKeyConfigured'] === true
-                  "
-                  [class.bg-[var(--color-warning-50)]]="
-                    operations()['textApiKeyConfigured'] !== true
-                  "
-                  [class.text-[var(--color-warning-700)]]="
-                    operations()['textApiKeyConfigured'] !== true
-                  "
-                >
-                  <app-stroke-icon
-                    [name]="operations()['textApiKeyConfigured'] === true ? 'lock' : 'alert-circle'"
-                    iconClass="h-3.5 w-3.5"
-                  />
-                  <span>{{ keyStatusText() }}</span>
-                </span>
-              </div>
-
-              <!-- Quick Presets -->
-              <div class="mb-3.5 flex flex-wrap items-center gap-1.5">
-                <span class="mr-1 text-xs font-medium text-[var(--color-on-surface-muted)]"
-                  >{{ t('adminSpeaking.llmProvider.presets') }}:</span
-                >
-                @for (preset of providerPresets; track preset.id) {
-                  <button
-                    type="button"
-                    (click)="applyPreset(preset)"
-                    [disabled]="loading()"
-                    class="inline-flex items-center rounded-full border border-[var(--hairline-strong)] bg-[var(--color-surface)] px-3 py-1 text-xs font-semibold text-[var(--color-on-surface)] transition-colors hover:border-[var(--color-brand-400)] hover:bg-[var(--color-brand-50)] hover:text-[var(--color-brand-700)] disabled:opacity-50"
-                  >
-                    {{ preset.label }}
-                  </button>
-                }
-              </div>
-
-              <div class="grid gap-3.5 md:grid-cols-12">
-                <label class="text-sm md:col-span-4" for="ops-text-base-url">
-                  <span class="mb-1.5 flex min-h-6 items-center font-semibold">{{
-                    t('adminSpeaking.llmProvider.baseUrl')
-                  }}</span>
-                  <input
-                    id="ops-text-base-url"
-                    class="field-control w-full text-sm"
-                    type="url"
-                    name="textBaseUrl"
-                    maxlength="300"
-                    autocomplete="off"
-                    spellcheck="false"
-                    [disabled]="loading()"
-                    [placeholder]="t('adminSpeaking.llmProvider.baseUrlPlaceholder')"
-                    [(ngModel)]="textBaseUrl"
-                  />
-                </label>
-
-                <div class="text-sm md:col-span-5">
-                  <div class="mb-1.5 flex min-h-6 items-center justify-between gap-2">
-                    <label for="ops-text-model" class="font-semibold">{{
-                      t('adminSpeaking.llmProvider.model')
-                    }}</label>
-                    <button
-                      type="button"
-                      (click)="fetchModels()"
-                      [disabled]="fetchingModels() || loading() || testing()"
-                      class="inline-flex items-center gap-1 rounded-lg px-2 py-0.5 text-xs font-semibold text-[var(--color-brand-600)] transition-colors hover:bg-[var(--color-brand-50)] hover:text-[var(--color-brand-700)] disabled:opacity-50"
-                    >
-                      <app-stroke-icon name="refresh" iconClass="h-3.5 w-3.5" />
-                      <span>{{
-                        t(
-                          fetchingModels()
-                            ? 'adminSpeaking.llmProvider.fetchingModels'
-                            : 'adminSpeaking.llmProvider.fetchModels'
-                        )
-                      }}</span>
-                    </button>
-                  </div>
-                  @if (fetchedModels().length) {
-                    <ng-select
-                      labelForId="ops-text-model"
-                      appDropdownDefaults
-                      [items]="fetchedModels()"
-                      [searchable]="true"
-                      [addTag]="false"
-                      [clearable]="false"
-                      [disabled]="loading()"
-                      [notFoundText]="t('adminDictationSettings.notFound')"
-                      [placeholder]="t('adminSpeaking.llmProvider.selectModelPlaceholder')"
-                      name="textModel"
-                      [(ngModel)]="textModel"
-                      (ngModelChange)="selectFetchedModel($event)"
-                    />
-                    <span
-                      class="mt-1 block text-xs text-[var(--color-on-surface-muted)] tabular-nums"
-                    >
-                      {{
-                        t('adminSpeaking.llmProvider.selectFetchedModel', {
-                          count: fetchedModels().length,
-                        })
-                      }}
-                      @if (fetchedModelsHost()) {
-                        · {{ fetchedModelsHost() }} ({{ fetchedModelsLatencyMs() }} ms)
-                      }
-                    </span>
-                  } @else {
-                    <input
-                      id="ops-text-model"
-                      class="field-control w-full text-sm"
-                      type="text"
-                      name="textModel"
-                      maxlength="120"
-                      autocomplete="off"
-                      spellcheck="false"
-                      [disabled]="loading()"
-                      [placeholder]="t('adminSpeaking.llmProvider.modelPlaceholder')"
-                      [(ngModel)]="textModel"
-                    />
-                  }
-                </div>
-
-                <div class="text-sm md:col-span-3">
-                  <label
-                    for="ops-text-api-key"
-                    class="mb-1.5 flex min-h-6 items-center font-semibold"
-                    >{{ t('adminSpeaking.llmProvider.apiKey') }}</label
-                  >
-                  <div class="field flex min-h-11 items-center gap-2 px-3">
-                    <input
-                      id="ops-text-api-key"
-                      class="w-full min-w-0 border-0 bg-transparent py-2 text-sm text-[var(--color-on-surface)] outline-none"
-                      [type]="showApiKey() ? 'text' : 'password'"
-                      name="textApiKey"
-                      maxlength="500"
-                      autocomplete="new-password"
-                      spellcheck="false"
-                      [disabled]="loading()"
-                      [placeholder]="
-                        operations()['textApiKeyConfigured'] === true
-                          ? t('adminSpeaking.llmProvider.apiKeyKeepPlaceholder')
-                          : t('adminSpeaking.llmProvider.apiKeyPlaceholder')
-                      "
-                      [(ngModel)]="textApiKey"
-                    />
-                    <button
-                      type="button"
-                      (click)="showApiKey.set(!showApiKey())"
-                      [attr.aria-label]="
-                        t(
-                          showApiKey()
-                            ? 'adminSpeaking.llmProvider.hideKey'
-                            : 'adminSpeaking.llmProvider.showKey'
-                        )
-                      "
-                      class="grid h-8 w-8 shrink-0 place-items-center rounded-lg text-[var(--color-on-surface-muted)] transition-colors hover:bg-[var(--color-surface-muted)] hover:text-[var(--color-on-surface)]"
-                    >
-                      <app-stroke-icon
-                        [name]="showApiKey() ? 'eye-off' : 'eye'"
-                        iconClass="h-4 w-4"
-                      />
-                    </button>
-                  </div>
-                </div>
-              </div>
-
-              <div
-                class="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-[var(--hairline)] pt-3.5"
-              >
-                <div>
-                  @if (operations()['textHasDbOverride'] === true) {
-                    <button
-                      type="button"
-                      (click)="resetProvider('text')"
-                      [disabled]="loading() || testing()"
-                      class="inline-flex min-h-9 items-center gap-1.5 rounded-xl border border-[var(--color-danger-200)] bg-[var(--color-danger-50)] px-3 py-1.5 text-xs font-semibold text-[var(--color-danger-600)] transition-colors hover:bg-[var(--color-danger-100)] disabled:opacity-50"
-                    >
-                      <app-stroke-icon name="refresh" iconClass="h-3.5 w-3.5" />
-                      <span>{{
-                        t(
-                          operations()['textDefaultConfigured'] === true
-                            ? 'adminSpeaking.llmProvider.useSystemDefault'
-                            : 'adminSpeaking.llmProvider.clearDbConfig'
-                        )
-                      }}</span>
-                    </button>
-                  } @else if (operations()['textDefaultConfigured'] === true) {
-                    <span
-                      class="inline-flex items-center gap-1.5 rounded-full bg-[var(--color-surface-muted)] px-3 py-1 text-xs font-medium text-[var(--color-on-surface-muted)]"
-                    >
-                      <app-stroke-icon
-                        name="check"
-                        iconClass="h-3.5 w-3.5 text-[var(--color-success-700)]"
-                      />
-                      <span>{{ t('adminSpeaking.llmProvider.usingSystemDefault') }}</span>
-                    </span>
-                  } @else {
-                    <span
-                      class="inline-flex items-center gap-1.5 rounded-full bg-[var(--color-surface-muted)] px-3 py-1 text-xs font-medium text-[var(--color-on-surface-muted)]"
-                    >
-                      <span>{{ t('adminSpeaking.llmProvider.noSystemDefault') }}</span>
-                    </span>
-                  }
-                </div>
-                <div class="flex flex-wrap items-center gap-2.5">
-                  <button
-                    type="button"
-                    (click)="testConnection()"
-                    [disabled]="testing() || loading()"
-                    class="inline-flex min-h-10 items-center gap-2 rounded-xl border border-[var(--hairline-strong)] bg-[var(--color-surface-bright)] px-3.5 py-2 text-sm font-semibold text-[var(--color-on-surface)] transition-colors hover:border-[var(--color-brand-400)] hover:bg-[var(--color-brand-50)] hover:text-[var(--color-brand-700)] disabled:opacity-50"
-                  >
-                    <app-stroke-icon
-                      name="sparkles"
-                      iconClass="h-4 w-4 text-[var(--color-brand-600)]"
-                    />
-                    <span>{{
-                      t(
-                        testing()
-                          ? 'adminSpeaking.llmProvider.testing'
-                          : 'adminSpeaking.llmProvider.testButton'
-                      )
-                    }}</span>
-                  </button>
-                  <button
-                    class="btn-primary text-sm"
-                    type="button"
-                    (click)="saveTextProvider()"
-                    [disabled]="loading() || testing()"
-                  >
-                    {{ t('adminSpeaking.llmProvider.saveButton') }}
-                  </button>
-                </div>
+                  {{ t('adminSpeaking.saveGeneralSettings') }}
+                </button>
               </div>
             </section>
           </div>
@@ -1169,10 +641,47 @@ interface Statistics {
           {{ t('adminSpeaking.usageLimit') }}
         </p>
       }
+      @if (leaveGuard.pending()) {
+        <app-admin-confirm-dialog
+          [title]="t('adminAi.leaveTitle')"
+          [message]="t('adminAi.leaveConfirm')"
+          [confirmLabel]="t('adminAi.discard')"
+          (confirmed)="leaveGuard.finish(true)"
+          (cancelled)="leaveGuard.finish(false)"
+        />
+      }
     </section>
   `,
 })
 export class AdminSpeakingOperationsPage {
+  readonly Object = Object;
+  readonly leaveGuard = inject(AdminSettingsDraftGuard);
+  source(key: string): string {
+    return String(this.operations()[key] ?? '');
+  }
+  runtimeVersion(key: string): string | undefined {
+    const value = this.operations()[key];
+    return typeof value === 'string' ? value : undefined;
+  }
+  private hasDraft(): boolean {
+    const ops = this.operations();
+    if (this.view !== 'settings' || !Object.keys(ops).length) return false;
+    return (
+      this.toggles.some((key) => this.draft[key] !== (ops[key] === true)) ||
+      this.quota !== Number(ops['dailyQuotaSeconds']) ||
+      this.retention !== Number(ops['retentionDays']) ||
+      this.voice !== String(ops['defaultVoice'] ?? '')
+    );
+  }
+  canLeave(): boolean | Promise<boolean> {
+    return !this.loading() && (!this.hasDraft() || this.leaveGuard.confirm());
+  }
+  @HostListener('window:beforeunload', ['$event']) beforeUnload(event: BeforeUnloadEvent): void {
+    if (this.hasDraft()) {
+      event.preventDefault();
+      event.returnValue = '';
+    }
+  }
   private readonly http = inject(HttpClient);
   private readonly destroy = inject(DestroyRef);
   private readonly i18n = inject(TranslocoService);
@@ -1187,45 +696,6 @@ export class AdminSpeakingOperationsPage {
   readonly loading = signal(false);
   readonly error = signal(false);
   readonly saved = signal(false);
-  readonly testing = signal(false);
-  readonly fetchingModels = signal(false);
-  readonly showApiKey = signal(false);
-  readonly fetchedModels = signal<string[]>([]);
-  readonly fetchedModelsHost = signal('');
-  readonly fetchedModelsLatencyMs = signal(0);
-  readonly testingRealtime = signal(false);
-  readonly fetchingRealtimeModels = signal(false);
-  readonly showRealtimeApiKey = signal(false);
-  readonly fetchedRealtimeModels = signal<string[]>([]);
-  readonly fetchedRealtimeHost = signal('');
-
-  readonly providerPresets = [
-    { id: 'openai', label: 'OpenAI', baseUrl: 'https://api.openai.com/v1', model: 'gpt-4o-mini' },
-    {
-      id: 'openrouter',
-      label: 'OpenRouter',
-      baseUrl: 'https://openrouter.ai/api/v1',
-      model: 'openai/gpt-4o-mini',
-    },
-    {
-      id: 'groq',
-      label: 'Groq',
-      baseUrl: 'https://api.groq.com/openai/v1',
-      model: 'llama-3.3-70b-versatile',
-    },
-    {
-      id: 'deepseek',
-      label: 'DeepSeek',
-      baseUrl: 'https://api.deepseek.com/v1',
-      model: 'deepseek-chat',
-    },
-    {
-      id: 'local',
-      label: 'Local Proxy',
-      baseUrl: 'http://localhost:8317/v1',
-      model: 'gpt-4o-mini',
-    },
-  ] as const;
   readonly operations = signal<Record<string, unknown>>({});
   readonly statistics = signal<Statistics | null>(null);
   readonly voices = signal<string[]>([]);
@@ -1265,24 +735,10 @@ export class AdminSpeakingOperationsPage {
     'grantedPermissions',
   ];
 
-  readonly serviceReady = computed(() => {
-    const ops = this.operations();
-    return (
-      ops['newSessionsEnabled'] === true &&
-      (ops['realtimeConfigured'] === true || ops['turnBasedConfigured'] === true)
-    );
-  });
-
   draft: Record<string, boolean> = {};
   quota = 1800;
   retention = 30;
   voice = '';
-  textBaseUrl = '';
-  textModel = '';
-  textApiKey = '';
-  realtimeBaseUrl = '';
-  realtimeModel = '';
-  realtimeApiKey = '';
   from = '';
   to = '';
   scenarioId: string | null = null;
@@ -1330,26 +786,6 @@ export class AdminSpeakingOperationsPage {
     const key = `adminSpeaking.transportLabel.${String(raw)}`;
     const tr = this.i18n.translate(key);
     return tr !== key ? tr : String(raw);
-  }
-
-  realtimeSummaryText(): string {
-    this.activeLang();
-    const ops = this.operations();
-    if (ops['realtimeConfigured'] === true) {
-      const model = String(ops['realtimeActiveModel'] ?? '').trim();
-      return model || this.i18n.translate('adminSpeaking.enabled');
-    }
-    return this.i18n.translate('adminSpeaking.providerSource.NONE');
-  }
-
-  evalSummaryText(): string {
-    this.activeLang();
-    const ops = this.operations();
-    if (ops['turnBasedConfigured'] === true) {
-      const model = String(ops['textActiveModel'] ?? '').trim();
-      return model || this.i18n.translate('adminSpeaking.enabled');
-    }
-    return this.i18n.translate('adminSpeaking.providerSource.NONE');
   }
 
   statusText(status: string): string {
@@ -1401,289 +837,11 @@ export class AdminSpeakingOperationsPage {
     return String(value);
   }
 
-  applyPreset(preset: { baseUrl: string; model: string }) {
-    this.textBaseUrl = preset.baseUrl;
-    if (!this.textModel.trim()) {
-      this.textModel = preset.model;
-    }
-    this.fetchedModels.set([]);
-    this.fetchedModelsHost.set('');
-  }
-
-  selectFetchedModel(model: string) {
-    if (typeof model === 'string' && model.trim()) {
-      this.textModel = model.trim();
-    }
-  }
-
-  fetchModels() {
-    if (
-      this.fetchingModels() ||
-      this.loading() ||
-      this.testing() ||
-      !this.operations()['configurationEditable']
-    )
-      return;
-    this.fetchingModels.set(true);
-    const payload: Record<string, string> = {};
-    if (this.textBaseUrl.trim()) payload['textBaseUrl'] = this.textBaseUrl.trim();
-    if (this.textApiKey.trim()) payload['textApiKey'] = this.textApiKey.trim();
-    this.http
-      .post<{ data: LlmModelListResult }>(`${this.root}/settings/fetch-models`, payload)
-      .pipe(takeUntilDestroyed(this.destroy))
-      .subscribe({
-        next: (result) => {
-          const data = result.data;
-          this.fetchingModels.set(false);
-          if (data.ok && data.models?.length) {
-            this.fetchedModels.set(data.models);
-            this.fetchedModelsHost.set(data.host || '');
-            this.fetchedModelsLatencyMs.set(data.latencyMs || 0);
-            if (!this.textModel.trim()) {
-              this.textModel = data.models[0];
-            }
-            this.toast.success(
-              this.i18n.translate('adminSpeaking.llmProvider.fetchModelsToastOk', {
-                count: data.models.length,
-                host: data.host || 'provider',
-                ms: data.latencyMs,
-              }),
-              this.i18n.translate('adminSpeaking.llmProvider.fetchModelsOkTitle'),
-              4500,
-            );
-          } else {
-            const title = this.i18n.translate('adminSpeaking.llmProvider.fetchModelsFailed');
-            const detail =
-              data.errorMessage ||
-              this.i18n.translate('adminSpeaking.llmProvider.fetchRequestError');
-            this.toast.error(
-              data.errorCode ? `[${data.errorCode}] ${detail}` : detail,
-              title,
-              6000,
-            );
-          }
-        },
-        error: () => {
-          this.fetchingModels.set(false);
-          this.toast.error(
-            this.i18n.translate('adminSpeaking.llmProvider.fetchRequestError'),
-            this.i18n.translate('adminSpeaking.llmProvider.fetchModelsFailed'),
-            6000,
-          );
-        },
-      });
-  }
-
   private sourceLabel(source: string): string {
+    if (source === 'SHARED') return this.i18n.translate('adminAi.sharedSource');
     if (source === 'DB') return this.i18n.translate('adminSpeaking.providerSource.DB');
     if (source === 'CONFIG') return this.i18n.translate('adminSpeaking.providerSource.CONFIG');
     return this.i18n.translate('adminSpeaking.providerSource.NONE');
-  }
-
-  keyStatusText(): string {
-    this.activeLang();
-    return this.keySourceText(String(this.operations()['textApiKeySource'] ?? 'NONE'));
-  }
-
-  realtimeKeyStatusText(): string {
-    this.activeLang();
-    return this.keySourceText(String(this.operations()['realtimeApiKeySource'] ?? 'NONE'));
-  }
-
-  private keySourceText(source: string): string {
-    if (source === 'DB') return this.i18n.translate('adminSpeaking.llmProvider.keySourceDb');
-    if (source === 'CONFIG')
-      return this.i18n.translate('adminSpeaking.llmProvider.keySourceConfig');
-    return this.i18n.translate('adminSpeaking.llmProvider.keySourceNone');
-  }
-
-  selectRealtimeModel(model: string) {
-    if (typeof model === 'string' && model.trim()) {
-      this.realtimeModel = model.trim();
-    }
-  }
-
-  fetchRealtimeModels() {
-    if (
-      this.fetchingRealtimeModels() ||
-      this.loading() ||
-      this.testingRealtime() ||
-      !this.operations()['configurationEditable']
-    )
-      return;
-    this.fetchingRealtimeModels.set(true);
-    const payload: Record<string, string> = {};
-    if (this.realtimeBaseUrl.trim()) payload['realtimeBaseUrl'] = this.realtimeBaseUrl.trim();
-    if (this.realtimeApiKey.trim()) payload['realtimeApiKey'] = this.realtimeApiKey.trim();
-    this.http
-      .post<{ data: LlmModelListResult }>(`${this.root}/settings/fetch-realtime-models`, payload)
-      .pipe(takeUntilDestroyed(this.destroy))
-      .subscribe({
-        next: (result) => {
-          const data = result.data;
-          this.fetchingRealtimeModels.set(false);
-          if (data.ok && data.models?.length) {
-            this.fetchedRealtimeModels.set(data.models);
-            this.fetchedRealtimeHost.set(data.host || '');
-            if (!this.realtimeModel.trim()) this.realtimeModel = data.models[0];
-            this.toast.success(
-              this.i18n.translate('adminSpeaking.llmProvider.fetchModelsToastOk', {
-                count: data.models.length,
-                host: data.host || 'Gemini',
-                ms: data.latencyMs,
-              }),
-              this.i18n.translate('adminSpeaking.realtimeProvider.fetchOkTitle'),
-              4500,
-            );
-          } else {
-            const title = this.i18n.translate('adminSpeaking.llmProvider.fetchModelsFailed');
-            const detail =
-              data.errorMessage ||
-              this.i18n.translate('adminSpeaking.llmProvider.fetchRequestError');
-            this.toast.error(
-              data.errorCode ? `[${data.errorCode}] ${detail}` : detail,
-              title,
-              6000,
-            );
-          }
-        },
-        error: () => {
-          this.fetchingRealtimeModels.set(false);
-          this.toast.error(
-            this.i18n.translate('adminSpeaking.llmProvider.fetchRequestError'),
-            this.i18n.translate('adminSpeaking.llmProvider.fetchModelsFailed'),
-            6000,
-          );
-        },
-      });
-  }
-
-  testRealtimeConnection() {
-    if (this.testingRealtime() || this.loading() || !this.operations()['configurationEditable'])
-      return;
-    this.testingRealtime.set(true);
-    const payload: Record<string, string> = {};
-    if (this.realtimeBaseUrl.trim()) payload['realtimeBaseUrl'] = this.realtimeBaseUrl.trim();
-    if (this.realtimeModel.trim()) payload['realtimeModel'] = this.realtimeModel.trim();
-    if (this.realtimeApiKey.trim()) payload['realtimeApiKey'] = this.realtimeApiKey.trim();
-    this.http
-      .post<{ data: LlmConnectionTestResult }>(`${this.root}/settings/test-realtime`, payload)
-      .pipe(takeUntilDestroyed(this.destroy))
-      .subscribe({
-        next: (result) => {
-          const data = result.data;
-          this.testingRealtime.set(false);
-          if (data.ok) {
-            this.toast.success(
-              `${data.resolvedModel || data.requestedModel} · ${data.latencyMs} ms (${data.host || 'Gemini Live'}) · bidiGenerateContent`,
-              this.i18n.translate('adminSpeaking.realtimeProvider.testOk'),
-              5500,
-            );
-          } else {
-            const title = this.i18n.translate('adminSpeaking.realtimeProvider.testFailed');
-            const detail =
-              data.errorMessage ||
-              this.i18n.translate('adminSpeaking.llmProvider.testRequestError');
-            this.toast.error(
-              data.errorCode ? `[${data.errorCode}] ${detail}` : detail,
-              title,
-              6500,
-            );
-          }
-        },
-        error: () => {
-          this.testingRealtime.set(false);
-          this.toast.error(
-            this.i18n.translate('adminSpeaking.llmProvider.testRequestError'),
-            this.i18n.translate('adminSpeaking.realtimeProvider.testFailed'),
-            6000,
-          );
-        },
-      });
-  }
-
-  resetProvider(target: 'text' | 'realtime') {
-    if (this.loading() || !this.operations()['configurationEditable']) return;
-    this.loading.set(true);
-    this.error.set(false);
-    const body: Record<string, unknown> = {
-      expectedRevision: this.operations()['revision'],
-      ...(target === 'text' ? { resetTextProvider: true } : { resetRealtimeProvider: true }),
-    };
-    this.http
-      .patch<{ data: Record<string, unknown> }>(`${this.root}/settings`, body)
-      .pipe(takeUntilDestroyed(this.destroy))
-      .subscribe({
-        next: (result) => {
-          this.acceptSettings(result.data);
-          if (target === 'text') this.fetchedModels.set([]);
-          else this.fetchedRealtimeModels.set([]);
-          this.loading.set(false);
-          this.toast.success(
-            this.i18n.translate('adminSpeaking.llmProvider.resetDone'),
-            undefined,
-            4000,
-          );
-        },
-        error: (err) => {
-          this.loading.set(false);
-          const msg = err?.error?.message || this.i18n.translate('adminSpeaking.errors.save');
-          this.toast.error(msg, undefined, 6000);
-        },
-      });
-  }
-
-  testConnection() {
-    if (this.testing() || this.loading() || !this.operations()['configurationEditable']) return;
-    this.testing.set(true);
-    const payload: Record<string, string> = {};
-    if (this.textBaseUrl.trim()) payload['textBaseUrl'] = this.textBaseUrl.trim();
-    if (this.textModel.trim()) payload['textModel'] = this.textModel.trim();
-    if (this.textApiKey.trim()) payload['textApiKey'] = this.textApiKey.trim();
-    this.http
-      .post<{ data: LlmConnectionTestResult }>(`${this.root}/settings/test-llm`, payload)
-      .pipe(takeUntilDestroyed(this.destroy))
-      .subscribe({
-        next: (result) => {
-          const data = result.data;
-          this.testing.set(false);
-          if (data.ok) {
-            const jsonLabel = this.i18n.translate(
-              data.jsonModeSupported
-                ? 'adminSpeaking.llmProvider.jsonSupported'
-                : 'adminSpeaking.llmProvider.jsonFallback',
-            );
-            this.toast.success(
-              this.i18n.translate('adminSpeaking.llmProvider.testToastOk', {
-                model: data.resolvedModel || data.requestedModel,
-                ms: data.latencyMs,
-                host: data.host || data.provider,
-                json: jsonLabel,
-              }),
-              this.i18n.translate('adminSpeaking.llmProvider.testOk'),
-              5500,
-            );
-          } else {
-            const title = this.i18n.translate('adminSpeaking.llmProvider.testFailed');
-            const detail =
-              data.errorMessage ||
-              this.i18n.translate('adminSpeaking.llmProvider.testRequestError');
-            this.toast.error(
-              data.errorCode ? `[${data.errorCode}] ${detail}` : detail,
-              title,
-              6000,
-            );
-          }
-        },
-        error: () => {
-          this.testing.set(false);
-          this.toast.error(
-            this.i18n.translate('adminSpeaking.llmProvider.testRequestError'),
-            this.i18n.translate('adminSpeaking.llmProvider.testFailed'),
-            6000,
-          );
-        },
-      });
   }
 
   save() {
@@ -1700,24 +858,6 @@ export class AdminSpeakingOperationsPage {
       },
       'adminSpeaking.settingsSaved',
     );
-  }
-
-  saveRealtimeProvider() {
-    const body: Record<string, unknown> = {
-      realtimeBaseUrl: this.realtimeBaseUrl.trim(),
-      realtimeModel: this.realtimeModel.trim(),
-    };
-    if (this.realtimeApiKey.trim()) body['realtimeApiKey'] = this.realtimeApiKey.trim();
-    this.patchSettings(body, 'adminSpeaking.realtimeProvider.saved');
-  }
-
-  saveTextProvider() {
-    const body: Record<string, unknown> = {
-      textBaseUrl: this.textBaseUrl.trim(),
-      textModel: this.textModel.trim(),
-    };
-    if (this.textApiKey.trim()) body['textApiKey'] = this.textApiKey.trim();
-    this.patchSettings(body, 'adminSpeaking.llmProvider.saved');
   }
 
   private patchSettings(fields: Record<string, unknown>, successKey: string) {
@@ -1752,19 +892,11 @@ export class AdminSpeakingOperationsPage {
     this.quota = Number(value['dailyQuotaSeconds']);
     this.retention = Number(value['retentionDays']);
     this.voice = String(value['defaultVoice'] ?? '');
-    this.textBaseUrl = String(value['textBaseUrl'] ?? '');
-    this.textModel = String(value['textModel'] ?? '');
-    this.textApiKey = '';
-    this.showApiKey.set(false);
-    this.realtimeBaseUrl = String(value['realtimeBaseUrl'] ?? '');
-    this.realtimeModel = String(value['realtimeModel'] ?? '');
-    this.realtimeApiKey = '';
-    this.showRealtimeApiKey.set(false);
     this.voices.set(Array.isArray(value['voices']) ? (value['voices'] as string[]) : []);
   }
 
-  load() {
-    if (this.loading()) return;
+  async load(): Promise<void> {
+    if (this.loading() || !(await this.canLeave()) || this.destroy.destroyed) return;
     this.loading.set(true);
     this.error.set(false);
     const query = new URLSearchParams();

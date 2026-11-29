@@ -6,6 +6,7 @@ import {
   inject,
   signal,
 } from '@angular/core';
+import { LearnerHeader } from '../../../shared/components/learner-header/learner-header';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
@@ -13,7 +14,7 @@ import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { NgOptionComponent, NgSelectComponent } from '@ng-select/ng-select';
 import { DropdownDefaultsDirective } from '../../../shared/directives/dropdown-defaults';
 import { HomeSidebarComponent } from '../../home/components/home-sidebar/home-sidebar';
-import { LanguageSwitcherComponent } from '../../../shared/components/language-switcher/language-switcher';
+import { MascotComponent } from '../../../shared/components/mascot/mascot';
 import { StrokeIcon } from '../../../shared/components/stroke-icon/stroke-icon';
 import { PaginationComponent } from '../../../shared/components/pagination/pagination';
 import { SpeakingApi } from '../speaking.api';
@@ -23,6 +24,7 @@ import { SpeakingSession } from '../speaking.models';
   selector: 'app-speaking-history-page',
   standalone: true,
   imports: [
+    LearnerHeader,
     FormsModule,
     RouterLink,
     TranslocoDirective,
@@ -31,7 +33,7 @@ import { SpeakingSession } from '../speaking.models';
     DropdownDefaultsDirective,
     PaginationComponent,
     HomeSidebarComponent,
-    LanguageSwitcherComponent,
+    MascotComponent,
     StrokeIcon,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -48,7 +50,8 @@ export class SpeakingHistoryPage {
   readonly drawer = signal(false);
   readonly items = signal<SpeakingSession[]>([]);
   readonly page = signal(0);
-  readonly pageSize = 20;
+  readonly pageSize = signal(20);
+  readonly pageSizeOptions = [10, 20, 50] as const;
   readonly total = signal(0);
   readonly loading = signal(true);
   readonly deleting = signal(false);
@@ -73,7 +76,7 @@ export class SpeakingHistoryPage {
     'SCORING_FAILED',
     'CANCELLED',
   ] as const;
-  readonly totalPages = computed(() => Math.max(1, Math.ceil(this.total() / this.pageSize)));
+  readonly totalPages = computed(() => Math.max(1, Math.ceil(this.total() / this.pageSize())));
   readonly filtered = this.items;
   readonly completedCount = computed(
     () => this.items().filter((s) => s.status === 'COMPLETED').length,
@@ -120,12 +123,12 @@ export class SpeakingHistoryPage {
 
   requestRemove(id: string) {
     this.confirmingId.set(id);
-    window.requestAnimationFrame(() => document.getElementById('confirm-delete-' + id)?.focus());
+    window.requestAnimationFrame(() => document.getElementById(`confirm-delete-${id}`)?.focus());
   }
 
   cancelRemove(id: string) {
     this.confirmingId.set(null);
-    window.requestAnimationFrame(() => document.getElementById('delete-session-' + id)?.focus());
+    window.requestAnimationFrame(() => document.getElementById(`delete-session-${id}`)?.focus());
   }
 
   clearFilters() {
@@ -137,18 +140,22 @@ export class SpeakingHistoryPage {
     this.load(0);
   }
 
-  load(page: number) {
+  load(page: number, size = this.pageSize()) {
     this.loading.set(true);
     this.confirmingId.set(null);
     const generation = ++this.generation;
     this.api
-      .history(page, {
-        mode: this.modeFilter() ?? '',
-        lessonMode: this.lessonModeFilter() ?? '',
-        status: this.statusFilter() ?? '',
-        from: this.from(),
-        to: this.to(),
-      })
+      .history(
+        page,
+        {
+          mode: this.modeFilter() ?? '',
+          lessonMode: this.lessonModeFilter() ?? '',
+          status: this.statusFilter() ?? '',
+          from: this.from(),
+          to: this.to(),
+        },
+        size,
+      )
       .pipe(takeUntilDestroyed(this.destroy))
       .subscribe({
         next: (value) => {
@@ -165,6 +172,12 @@ export class SpeakingHistoryPage {
           this.loading.set(false);
         },
       });
+  }
+
+  setPageSize(size: number) {
+    if (!(this.pageSizeOptions as readonly number[]).includes(size)) return;
+    this.pageSize.set(size);
+    this.load(0, size);
   }
 
   confirmRemove(id: string) {

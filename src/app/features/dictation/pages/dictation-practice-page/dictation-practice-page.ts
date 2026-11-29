@@ -12,13 +12,20 @@ import {
   signal,
   ViewChild,
 } from '@angular/core';
+import {
+  PersonalPracticeData,
+  PersonalDictationAdapter,
+} from '../../../personal-media/personal-practice-data';
+import { PersonalVideoPlayer } from '../../../personal-media/personal-video-player';
+import { LanguageSwitcherComponent } from '../../../../shared/components/language-switcher/language-switcher';
 import { CdkTrapFocus } from '@angular/cdk/a11y';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { NavigationHistory } from '../../../../shared/navigation/navigation-history';
 import { PageNavigation } from '../../../../shared/navigation/page-navigation';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CommonModule } from '@angular/common';
-import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
+import { PERSONAL_EN, PERSONAL_VI } from '../../../personal-media/personal-media.i18n';
+import { TranslocoDirective, TranslocoService, provideTranslocoScope } from '@jsverse/transloco';
 import { Title } from '@angular/platform-browser';
 import { DictationService } from '../../services/dictation.service';
 import { DictationLessonResponse, DictationSentenceResponse } from '../../dto/dictation-lesson.dto';
@@ -35,6 +42,11 @@ import { WordCaptureDirective } from '../../../wordlist/capture/word-capture.dir
 import { WordCaptureService } from '../../../wordlist/capture/word-capture.service';
 import { WordlistStore } from '../../../wordlist/services/wordlist-store';
 import { ActiveStudyTracker } from '../../../home/services/active-study-tracker';
+
+import {
+  ConfirmDialog,
+  ConfirmationService,
+} from '../../../../shared/components/confirm-dialog/confirm-dialog';
 
 export type WordSlotState = 'correct' | 'partial' | 'wrong' | 'pending';
 export type SidebarTab = 'transcript' | 'tips';
@@ -80,9 +92,28 @@ export interface FeedbackDiffToken {
 
 @Component({
   selector: 'app-dictation-practice-page',
-  providers: [ActiveStudyTracker, PageNavigation],
+  providers: [
+    ActiveStudyTracker,
+    ConfirmationService,
+    PageNavigation,
+    PersonalPracticeData,
+    PersonalDictationAdapter,
+    provideTranslocoScope({
+      scope: 'personal',
+      loader: { vi: () => Promise.resolve(PERSONAL_VI), en: () => Promise.resolve(PERSONAL_EN) },
+    }),
+    {
+      provide: DictationService,
+      useFactory: () =>
+        inject(ActivatedRoute).snapshot.data['personalMode']
+          ? inject(PersonalDictationAdapter)
+          : new DictationService(),
+    },
+  ],
   standalone: true,
   imports: [
+    LanguageSwitcherComponent,
+    ConfirmDialog,
     StrokeIcon,
     HomeSidebarComponent,
     CommonModule,
@@ -90,6 +121,7 @@ export interface FeedbackDiffToken {
     TranslocoDirective,
     CdkTrapFocus,
     YoutubePlayerComponent,
+    PersonalVideoPlayer,
     DictationAudioPlayerComponent,
     WordCaptureDirective,
   ],
@@ -98,10 +130,16 @@ export interface FeedbackDiffToken {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class DictationPracticePageComponent {
+  private readonly confirmation = inject(ConfirmationService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly navigationHistory = inject(NavigationHistory);
   private readonly dictationService = inject(DictationService);
+  readonly personal = this.route.snapshot.data['personalMode']
+    ? inject(PersonalPracticeData)
+    : null;
+  readonly backPath = this.personal ? '/home/videos' : '/home/dictation';
+  @ViewChild(PersonalVideoPlayer) personalVideo?: PersonalVideoPlayer;
   private readonly title = inject(Title);
   private readonly transloco = inject(TranslocoService);
   private readonly destroyRef = inject(DestroyRef);
@@ -249,8 +287,7 @@ export class DictationPracticePageComponent {
 
   readonly speedOptions: readonly number[] = [0.5, 0.75, 1.0, 1.25, 1.5];
 
-  // Lần mở bài đầu tiên: phát video từ 0s để nghe trọn intro, chỉ bám mốc segment
-  // của câu khi câu đầu thực sự bắt đầu hoặc khi người dùng replay/chuyển câu.
+  // Chỉ phát từ 0s để giữ intro khi mở ở câu đầu; khôi phục câu sau thì bám mốc câu đó.
   private initialPlaybackStarted = false;
 
   // Theo dõi phím Control: nhấn Control đơn thuần (không ghép tổ hợp) để replay câu
@@ -259,6 +296,7 @@ export class DictationPracticePageComponent {
 
   // For YouTube
   readonly videoId = computed(() => {
+    if (this.personal?.videoUrl()) return 'personal-video';
     const url = this.lesson()?.youtubeUrl;
     if (!url) return '';
     if (/^[a-zA-Z0-9_-]{11}$/.test(url)) return url;
@@ -277,7 +315,12 @@ export class DictationPracticePageComponent {
   );
 
   /** Player đang hoạt động theo chế độ phát hiện tại (nếu chưa có mp3 riêng thì ẩn hình YouTube và giữ âm thanh). */
-  private get activePlayer(): YoutubePlayerComponent | DictationAudioPlayerComponent | undefined {
+  private get activePlayer():
+    | YoutubePlayerComponent
+    | DictationAudioPlayerComponent
+    | PersonalVideoPlayer
+    | undefined {
+    if (this.personal?.videoUrl() && this.playbackMode() === 'video') return this.personalVideo;
     return this.playbackMode() === 'audio' && this.hasAudio()
       ? this.audioPlayer
       : this.youtubePlayer;
@@ -288,7 +331,7 @@ export class DictationPracticePageComponent {
   );
 
   readonly waveformFallbackBars: readonly number[] = Array.from(
-    { length: 56 },
+    { length: 72 },
     (_, i) => 16 + ((i * 19 + Math.floor(i / 4) * 13) % 39),
   );
 
@@ -307,7 +350,10 @@ export class DictationPracticePageComponent {
   // immediately so the user can review feedback without reloading/resetting the page.
   readonly effectiveTranscript = computed(() => {
     const transcript = this.currentTranscript().trim();
-    const raw = transcript || this.submitResult()?.correctTranscript?.trim() || '';
+    const raw =
+      transcript ||
+      this.submitResult()?.correctTranscript?.trim() ||
+      (this.personal?.reference(this.currentSentence()?.id ?? 0) ?? '');
     return this.stripSpeakerMarkers(raw);
   });
 
@@ -324,6 +370,7 @@ export class DictationPracticePageComponent {
   }
 
   readonly completedCount = computed(() => {
+    if (this.personal) return this.personal.completed().length;
     return this.sentences().filter((s) => Boolean(s.transcript?.trim())).length;
   });
 
@@ -399,7 +446,7 @@ export class DictationPracticePageComponent {
 
   readonly sentenceWaveformBars = computed<readonly number[]>(() => {
     const s = this.currentSentence();
-    const count = 48;
+    const count = 72;
     const seedBase = (s?.id ?? 1) * 31 + this.currentIndex() * 17 + (s?.wordCount ?? 6) * 7;
     const syllables = Math.max(3, Math.min(8, s?.wordCount ?? 5));
     return Array.from({ length: count }, (_, i) => {
@@ -693,21 +740,36 @@ export class DictationPracticePageComponent {
     this.destroyRef.onDestroy(() => this.clearPulse());
     effect(() => {
       const lesson = this.lesson();
-      if (lesson)
+      if (lesson && !this.personal)
         this.studyTracker.bind('DICTATION', lesson.id, !this.isLoading() && !this.error());
     });
     this.watchKeyboardInset();
+    effect(() => {
+      if (this.personal?.invalidated()) {
+        this.lesson.set(null);
+        this.sentences.set([]);
+        this.userTyped.set('');
+        this.submitResult.set(null);
+        this.isLoading.set(false);
+        this.error.set('personal.errors.auth');
+      }
+    });
 
     // Nghe paramMap thay vì snapshot: bấm card gợi ý / đổi bài khác id thì
     // Angular TÁI DÙNG component (không chạy lại khởi tạo) ⇒ phải nạp lại theo param.
     this.route.paramMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((params) => {
-      const changedId = Number(params.get('id'));
-      if (changedId && changedId !== this.lesson()?.id) {
+      const changedId = this.personal ? 1 : Number(params.get('id'));
+      if (
+        changedId &&
+        (this.personal
+          ? params.get('id') !== this.personal.detail()?.id
+          : changedId !== this.lesson()?.id)
+      ) {
         this.loadLesson(changedId);
       }
     });
     const idParam = this.route.snapshot.paramMap.get('id');
-    const lessonId = idParam ? Number(idParam) : null;
+    const lessonId = this.personal ? 1 : idParam ? Number(idParam) : null;
 
     if (!lessonId) {
       this.error.set('dictation.invalidLesson');
@@ -715,11 +777,10 @@ export class DictationPracticePageComponent {
       return;
     }
 
-    this.loadLesson(lessonId);
+    // paramMap emits the initial route as well; do not issue a duplicate private load.
 
-    // Chỉ tự động phát cho LẦN MỞ BÀI ĐẦU TIÊN, và phát từ 0s (không nhảy vào
-    // mốc câu đầu). Việc bám mốc segment khi replay/chuyển câu do các thao tác
-    // của người dùng (goToSentence / replayCurrent / replaySentence) đảm nhiệm.
+    // Tự động phát một lần sau khi khôi phục câu: câu đầu giữ intro từ 0s,
+    // câu tiếp theo phát đúng segment như khi replay/chuyển câu.
     // Effect theo dõi cả playbackMode để khi đổi chế độ sẽ phát lại câu hiện tại
     // bằng player vừa được kích hoạt.
     effect(() => {
@@ -758,12 +819,14 @@ export class DictationPracticePageComponent {
     if (!sentence || !player?.isReady() || this.initialPlaybackStarted) return;
 
     this.initialPlaybackStarted = true;
-    const start = this.computeSegmentStart(this.currentIndex());
-    player.playFromBeginning(
-      start,
-      this.computeSegmentEnd(this.currentIndex()),
-      this.currentIndex(),
-    );
+    const index = this.currentIndex();
+    const start = this.computeSegmentStart(index);
+    const end = this.computeSegmentEnd(index);
+    if (index === 0) {
+      player.playFromBeginning(start, end, index);
+    } else {
+      player.playSegment(start, end, index);
+    }
   }
 
   // ==========================================================================
@@ -821,6 +884,7 @@ export class DictationPracticePageComponent {
 
     // Dừng player đang chạy trước khi đổi để tránh hai nguồn phát chồng tiếng.
     this.youtubePlayer?.pause();
+    this.personalVideo?.pause();
     this.audioPlayer?.pause();
 
     this.playbackMode.set(mode);
@@ -931,6 +995,10 @@ export class DictationPracticePageComponent {
     }
   }
 
+  loadPersonalMedia(): void {
+    if (this.personal) this.loadLesson(1);
+  }
+
   fullUrl(path: string | null): string {
     if (!path) return '';
     if (path.startsWith('http')) return path;
@@ -1036,56 +1104,65 @@ export class DictationPracticePageComponent {
     this.isLoading.set(true);
     this.error.set(null);
 
-    this.dictationService.getById(id).subscribe({
-      next: (res) => {
-        const data = res.data!;
-        this.lesson.set(data);
-        this.sentences.set(this.sanitizeSentenceTimestamps(data.sentences ?? []));
-        const hasAudioSource = Boolean(
-          data.audioUrl || (data.sentences ?? []).some((s) => Boolean(s.audioUrl)),
-        );
-        if (!data.youtubeUrl && hasAudioSource) {
-          this.playbackMode.set('audio');
-        } else if (data.youtubeUrl && !hasAudioSource) {
-          this.playbackMode.set('video');
-        }
-        this.loadRelatedLessons(data.id);
-        const resumeSentence = Number(this.route.snapshot.queryParamMap.get('sentence'));
-        const resumeIndex = this.sentences().findIndex(
-          (sentence) => sentence.id === resumeSentence,
-        );
-        this.currentIndex.set(resumeIndex >= 0 ? resumeIndex : 0);
-        this.userTyped.set('');
-        this.submitResult.set(null);
-        this.draftsBySentenceId.set(new Map());
-        this.resultsBySentenceId.set(new Map());
-        this.triedSentenceIds.set(new Set());
-        this.hintsOpen.set(false);
-        this.listOpen.set(false);
-        this.inlineResetConfirm.set(false);
-        this.initialPlaybackStarted = false;
-
-        // Nạp mốc thời gian theo từ của các câu đã mở khoá (backend chỉ trả cho câu đã học).
-        const timings = new Map<number, readonly WordTiming[]>();
-        for (const sentence of data.sentences ?? []) {
-          if (sentence.wordTimings?.length) {
-            timings.set(sentence.id, sentence.wordTimings);
+    this.dictationService
+      .getById(id)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (res) => {
+          const data = res.data!;
+          this.lesson.set(data);
+          this.sentences.set(this.sanitizeSentenceTimestamps(data.sentences ?? []));
+          const hasAudioSource = Boolean(
+            data.audioUrl || (data.sentences ?? []).some((s) => Boolean(s.audioUrl)),
+          );
+          if (!data.youtubeUrl && !this.personal?.videoUrl() && hasAudioSource) {
+            this.playbackMode.set('audio');
+          } else if (data.youtubeUrl && !hasAudioSource) {
+            this.playbackMode.set('video');
           }
-        }
-        this.wordTimings.set(timings);
+          this.loadRelatedLessons(data.id);
+          const resumeSentence = Number(this.route.snapshot.queryParamMap.get('sentence'));
+          const resumeIndex = this.sentences().findIndex(
+            (sentence) => sentence.id === resumeSentence,
+          );
+          this.currentIndex.set(
+            this.personal
+              ? Math.min(this.personal.resumeIndex(), Math.max(0, this.sentences().length - 1))
+              : resumeIndex >= 0
+                ? resumeIndex
+                : 0,
+          );
+          this.userTyped.set('');
+          this.submitResult.set(null);
+          this.draftsBySentenceId.set(new Map());
+          this.resultsBySentenceId.set(new Map());
+          this.triedSentenceIds.set(new Set());
+          this.hintsOpen.set(false);
+          this.listOpen.set(false);
+          this.inlineResetConfirm.set(false);
+          this.initialPlaybackStarted = false;
 
-        const lessonTitle = this.transloco.translate('dictation.practiceTitle', {
-          title: data.title,
-        });
-        this.title.setTitle(lessonTitle);
-        this.isLoading.set(false);
-      },
-      error: (err: unknown) => {
-        console.error('Failed to load dictation lesson', err);
-        this.error.set('dictation.loadError');
-        this.isLoading.set(false);
-      },
-    });
+          // Nạp mốc thời gian theo từ của các câu đã mở khoá (backend chỉ trả cho câu đã học).
+          const timings = new Map<number, readonly WordTiming[]>();
+          for (const sentence of data.sentences ?? []) {
+            if (sentence.wordTimings?.length) {
+              timings.set(sentence.id, sentence.wordTimings);
+            }
+          }
+          this.wordTimings.set(timings);
+
+          const lessonTitle = this.transloco.translate('dictation.practiceTitle', {
+            title: data.title,
+          });
+          this.title.setTitle(lessonTitle);
+          this.isLoading.set(false);
+        },
+        error: (err: unknown) => {
+          console.error('Failed to load dictation lesson', err);
+          this.error.set('dictation.loadError');
+          this.isLoading.set(false);
+        },
+      });
   }
 
   private sanitizeSentenceTimestamps(
@@ -1112,7 +1189,8 @@ export class DictationPracticePageComponent {
   // ==========================================================================
 
   goToSentence(index: number): void {
-    if (index < 0 || index >= this.sentences().length) return;
+    if (index < 0 || index >= this.sentences().length || (this.personal && this.isSubmitting()))
+      return;
 
     const prevAudio = this.audioSrc();
     const targetSentence = this.sentences()[index];
@@ -1120,6 +1198,7 @@ export class DictationPracticePageComponent {
     this.cancelCountdown();
     this.clearPulse();
     this.currentIndex.set(index);
+    this.personal?.progress(index);
     this.userTyped.set(
       targetSentence ? (this.draftsBySentenceId().get(targetSentence.id) ?? '') : '',
     );
@@ -1180,6 +1259,7 @@ export class DictationPracticePageComponent {
   setPlaybackRate(speed: number): void {
     this.playbackRate.set(speed);
     this.youtubePlayer?.setPlaybackRate(speed);
+    this.personalVideo?.setPlaybackRate(speed);
     this.audioPlayer?.setPlaybackRate(speed);
     try {
       localStorage.setItem('dictation_playback_rate', String(speed));
@@ -1338,6 +1418,7 @@ export class DictationPracticePageComponent {
 
   @HostListener('window:keydown', ['$event'])
   handleGlobalKeydown(event: KeyboardEvent): void {
+    if (this.confirmation.pending || event.defaultPrevented) return;
     // Khi modal đang mở, chỉ nhận Escape để đóng modal, không kích hoạt shortcut học bài
     if (this.listOpen() || this.isShortcutsModalOpen() || this.isResetConfirmOpen()) {
       if (event.key === 'Escape') {
@@ -1452,6 +1533,10 @@ export class DictationPracticePageComponent {
 
   @HostListener('window:keyup', ['$event'])
   handleGlobalKeyup(event: KeyboardEvent): void {
+    if (this.confirmation.pending) {
+      this.controlComboPressed = false;
+      return;
+    }
     if (event.key === 'Control') {
       // Chỉ replay khi Control được nhấn đơn thuần (không ghép Ctrl + phím khác),
       // tránh phá vỡ các tổ hợp Ctrl+Arrow/Ctrl+Space.
@@ -1495,6 +1580,7 @@ export class DictationPracticePageComponent {
     // Gõ thêm là hành động chủ động → huỷ đếm ngược tự động.
     this.cancelCountdown();
     this.youtubePlayer?.clearLoopTimer();
+    this.personalVideo?.clearLoopTimer();
     this.audioPlayer?.clearLoopTimer();
     this.autoGrowTextarea();
     if (
@@ -1722,6 +1808,7 @@ export class DictationPracticePageComponent {
         userAnswer: answer,
         assisted: this.isCurrentAssisted(),
       })
+      .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (res) => {
           const result = res.data!;
@@ -1807,6 +1894,7 @@ export class DictationPracticePageComponent {
   onPlayerReady(): void {
     this.playerReadyTick.update((n) => n + 1);
     this.youtubePlayer?.setPlaybackRate(this.playbackRate());
+    this.personalVideo?.setPlaybackRate(this.playbackRate());
     this.audioPlayer?.setPlaybackRate(this.playbackRate());
     this.startInitialPlayback();
     this.syncDuration();
@@ -2001,7 +2089,11 @@ export class DictationPracticePageComponent {
       word,
       context: this.effectiveTranscript() || null,
       source: 'DICTATION',
-      sourceRef: lessonId ? String(lessonId) : null,
+      sourceRef: this.personal
+        ? `personal:${this.personal.id}`
+        : lessonId
+          ? String(lessonId)
+          : null,
       anchor,
       mode: 'card',
       returnFocus: target,
@@ -2256,7 +2348,25 @@ export class DictationPracticePageComponent {
   }
 
   goBackToList(): void {
+    if (this.personal) {
+      void this.router.navigateByUrl('/home/videos');
+      return;
+    }
     this.navigationHistory.parent('/home/dictation');
+  }
+
+  canLeave(): boolean | Promise<boolean> {
+    if (!this.personal) return true;
+    if (this.isSubmitting() || this.isResettingProgress() || this.confirmation.pending)
+      return false;
+    if (!this.userTyped().trim() || this.submitResult()) return true;
+    return this.confirmation.ask({
+      title: this.transloco.translate('dictation.leaveAnswerTitle'),
+      message: this.transloco.translate('dictation.leaveAnswerMessage'),
+      confirmLabel: this.transloco.translate('dictation.leaveAnswerConfirm'),
+      cancelLabel: this.transloco.translate('dictation.leaveAnswerCancel'),
+      danger: true,
+    });
   }
 
   formatTime(seconds: number): string {
@@ -2267,6 +2377,7 @@ export class DictationPracticePageComponent {
   }
 
   isSentenceUnlocked(sentence: DictationSentenceResponse): boolean {
+    if (this.personal) return this.personal.completed().includes(sentence.id - 1);
     return Boolean(sentence.transcript?.trim());
   }
 

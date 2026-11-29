@@ -4,6 +4,7 @@ import { Observable } from 'rxjs';
 import { ApiResponse } from '../../../core/dto/api-response.dto';
 import { API_CONFIG } from '../../../core/config/api.config';
 import { PageResponse } from '../../../core/dto/page-response.dto';
+import { extensionForMime } from '../utils/recorder-mime';
 import { DictationLessonResponse } from '../../dictation/dto/dictation-lesson.dto';
 import {
   ShadowingAttempt,
@@ -51,11 +52,7 @@ export class ShadowingService {
     scorer: ShadowingScorer;
   }): Observable<ApiResponse<ShadowingAttempt>> {
     const mimeType = params.blob.type || 'audio/webm';
-    const ext = mimeType.startsWith('audio/mp4')
-      ? 'm4a'
-      : mimeType.startsWith('audio/webm')
-        ? 'webm'
-        : 'bin';
+    const ext = extensionForMime(mimeType);
     const form = new FormData();
     form.append('sentenceId', String(params.sentenceId));
     form.append('lessonId', String(params.lessonId));

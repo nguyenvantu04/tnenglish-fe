@@ -9,6 +9,7 @@ import {
   signal,
   untracked,
 } from '@angular/core';
+import { LearnerHeader } from '../../../shared/components/learner-header/learner-header';
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { combineLatest, firstValueFrom, of } from 'rxjs';
@@ -32,6 +33,7 @@ import { ActiveStudyTracker } from '../../home/services/active-study-tracker';
   standalone: true,
   providers: [ActiveStudyTracker],
   imports: [
+    LearnerHeader,
     RouterLink,
     TranslocoDirective,
     ButtonModule,
@@ -52,8 +54,9 @@ import { ActiveStudyTracker } from '../../home/services/active-study-tracker';
       <p class="sr-only" aria-live="polite">
         {{ t('vocabNext.player.phase.' + store.state().phase) }}
       </p>
-      <header class="flex items-center justify-between gap-3">
+      <app-learner-header>
         <button
+          learnerBack
           pButton
           [text]="true"
           type="button"
@@ -64,11 +67,11 @@ import { ActiveStudyTracker } from '../../home/services/active-study-tracker';
           <app-stroke-icon name="arrow-left" />{{ t('vocabNext.common.back') }}
         </button>
         @if (view(); as current) {
-          <span class="text-sm text-[var(--color-on-surface-muted)]">{{
+          <span learnerMeta class="text-sm text-[var(--color-on-surface-muted)]">{{
             t(current.intent === 'SRS' ? 'vocabNext.setup.srs' : 'vocabNext.setup.cram')
           }}</span>
         }
-      </header>
+      </app-learner-header>
       @if (store.state().phase === 'MAINTENANCE') {
         <p class="banner-error mt-4" role="alert">{{ t('vocabNext.errors.writesDisabled') }}</p>
       }

@@ -6,6 +6,7 @@ export type ShadowingWordStatus = 'correct' | 'partial' | 'substituted' | 'missi
 export interface ShadowingWordPhoneme {
   phoneme: string;
   accuracyScore: number | null;
+  heardAs?: string | null;
 }
 
 export interface ShadowingWordDetail {
@@ -28,6 +29,8 @@ export interface ShadowingWordDetails {
   words: ShadowingWordDetail[];
   requestedScorer?: ShadowingScorer | null;
   fallbackReason?: 'ENGINE_ERROR' | 'ENGINE_UNAVAILABLE' | null;
+  pronScore?: number | null;
+  phonemeAlphabet?: string | null;
 }
 
 export interface ShadowingAttempt {

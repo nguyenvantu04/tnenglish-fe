@@ -16,6 +16,7 @@ import { DialogModule } from 'primeng/dialog';
 import { combineLatest, map } from 'rxjs';
 import { AuthService } from '../../../../core/services/auth.service';
 import { AuthMode, AuthPageComponent } from '../../../auth/pages/auth-page/auth-page';
+import { BrandLogoComponent } from '../../../../shared/components/brand-logo/brand-logo';
 import { LanguageSwitcherComponent } from '../../../../shared/components/language-switcher/language-switcher';
 import { StrokeIcon } from '../../../../shared/components/stroke-icon/stroke-icon';
 import { LandingMotionHandle, createLandingMotion } from './landing-motion';
@@ -112,6 +113,7 @@ function segmentDots(total: number, filled: number): readonly number[] {
     TranslocoDirective,
     DialogModule,
     AuthPageComponent,
+    BrandLogoComponent,
     LanguageSwitcherComponent,
     StrokeIcon,
   ],

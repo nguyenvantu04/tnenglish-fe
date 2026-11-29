@@ -1,0 +1,46 @@
+{
+  "version": 1,
+  "cli": {
+    "analytics": false
+  },
+  "projects": {
+    "welcome-preview": {
+      "projectType": "application",
+      "root": ".",
+      "sourceRoot": ".",
+      "architect": {
+        "build": {
+          "builder": "@angular/build:application",
+          "options": {
+            "browser": "main.ts",
+            "index": "index.html",
+            "tsConfig": "tsconfig.json",
+            "styles": ["styles.css"],
+            "assets": [
+              {
+                "glob": "**/*",
+                "input": "../../public/brand",
+                "output": "/brand"
+              }
+            ],
+            "polyfills": ["@angular/localize/init"],
+            "optimization": false,
+            "sourceMap": true,
+            "extractLicenses": false,
+            "outputPath": "dist"
+          }
+        },
+        "serve": {
+          "builder": "@angular/build:dev-server",
+          "options": {
+            "buildTarget": "welcome-preview:build",
+            "host": "127.0.0.1",
+            "port": 4219,
+            "poll": 1000,
+            "allowedHosts": ["localhost", "127.0.0.1"]
+          }
+        }
+      }
+    }
+  }
+}

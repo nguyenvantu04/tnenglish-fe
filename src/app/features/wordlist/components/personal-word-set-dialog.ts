@@ -15,11 +15,12 @@ import {
 import { FormsModule } from '@angular/forms';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NgSelectComponent, NgOptionComponent } from '@ng-select/ng-select';
-import { TranslocoDirective } from '@jsverse/transloco';
+import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { DialogModule } from 'primeng/dialog';
 import { ButtonModule } from 'primeng/button';
 import { Subscription } from 'rxjs';
 import { AuthService } from '../../../core/services/auth.service';
+import { ToastService } from '../../../shared/services/toast.service';
 import { DropdownDefaultsDirective } from '../../../shared/directives/dropdown-defaults';
 import { PersonalWordSetsApi } from '../api/personal-word-sets.api';
 import { PersonalWordSet, SavedWordDto } from '../api/wordlist.models';
@@ -52,6 +53,8 @@ export class PersonalWordSetDialog {
   private readonly api = inject(PersonalWordSetsApi);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly auth = inject(AuthService);
+  private readonly toast = inject(ToastService);
+  private readonly transloco = inject(TranslocoService);
   private readonly destroy = inject(DestroyRef);
   readonly nameInput = viewChild<ElementRef<HTMLInputElement>>('nameInput');
   readonly name = signal('');
@@ -143,9 +146,15 @@ export class PersonalWordSetDialog {
           : this.api.update(set!.id, this.name().trim(), this.description().trim()),
         (value) => {
           if (mode === 'create') {
+            this.toast.success(
+              this.transloco.translate('wordlist.toast.setCreated', { name: value.name }),
+            );
             this.closed.emit();
             this.created.emit({ id: value.id, next: this.nextAction() });
           } else {
+            this.toast.success(
+              this.transloco.translate('wordlist.toast.setUpdated', { name: value.name }),
+            );
             this.changed.emit(value.id);
             this.close();
           }
@@ -153,11 +162,15 @@ export class PersonalWordSetDialog {
       );
     } else if (mode === 'delete' && set) {
       this.run(this.api.remove(set.id), () => {
+        this.toast.success(
+          this.transloco.translate('wordlist.toast.setDeleted', { name: set.name }),
+        );
         this.changed.emit(null);
         this.close();
       });
     } else if (mode === 'addWord' && this.targetId() && this.word()) {
       this.run(this.api.members(this.targetId()!, [this.word()!.id], true), () => {
+        this.toast.success(this.transloco.translate('wordlist.toast.wordAdded'));
         this.changed.emit(this.set()?.id ?? null);
         this.close();
       });
@@ -186,6 +199,7 @@ export class PersonalWordSetDialog {
       error: () => {
         this.busy.set(false);
         this.error.set('wordlist.sets.operationError');
+        this.toast.error(this.transloco.translate('wordlist.sets.operationError'));
       },
     });
   }

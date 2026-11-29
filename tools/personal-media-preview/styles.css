@@ -1,0 +1,11 @@
+@import '../../src/styles.css';
+@source '.';
+@source '../../src/app/shared/components/stroke-icon';
+@layer base {
+  body {
+    margin: 0;
+  }
+  html {
+    color-scheme: light;
+  }
+}

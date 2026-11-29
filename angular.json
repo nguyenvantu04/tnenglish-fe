@@ -47,6 +47,14 @@
               ],
               "outputHashing": "all"
             },
+            "docker": {
+              "fileReplacements": [
+                {
+                  "replace": "src/app/core/config/api.config.ts",
+                  "with": "src/app/core/config/api.docker.config.ts"
+                }
+              ]
+            },
             "home-preview": {
               "optimization": false,
               "extractLicenses": false,

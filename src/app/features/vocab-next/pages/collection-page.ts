@@ -1,3 +1,4 @@
+import { LearnerHeader } from '../../../shared/components/learner-header/learner-header';
 import { NgTemplateOutlet } from '@angular/common';
 import { StudySessionDialog } from '../components/study-session-dialog';
 import { StrokeIcon } from '../../../shared/components/stroke-icon/stroke-icon';
@@ -30,6 +31,7 @@ import {
   selector: 'app-vocab-collection',
   standalone: true,
   imports: [
+    LearnerHeader,
     NgTemplateOutlet,
     StudySessionDialog,
     RouterLink,

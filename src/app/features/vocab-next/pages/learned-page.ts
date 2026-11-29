@@ -8,6 +8,7 @@ import {
   signal,
   untracked,
 } from '@angular/core';
+import { LearnerHeader } from '../../../shared/components/learner-header/learner-header';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -33,6 +34,7 @@ export type LearnedSort = 'RECENT' | 'ALPHABETICAL';
   selector: 'app-vocab-learned',
   standalone: true,
   imports: [
+    LearnerHeader,
     RouterLink,
     FormsModule,
     SelectModule,

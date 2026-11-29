@@ -7,7 +7,7 @@
   />
 
   <!-- Main scroll area -->
-  <main class="min-w-0 flex-1 overflow-y-auto">
+  <main class="min-w-0 flex-1 overflow-y-auto scroll-pb-32">
     <div class="learner-page">
       <button
         type="button"
@@ -83,7 +83,7 @@
           @if (user()?.avatarUrl) {
             <img
               [src]="user()!.avatarUrl"
-              [alt]="user()!.userName"
+              [alt]="displayName() || t('sidebar.account')"
               class="h-16 w-16 rounded-full object-cover"
             />
           } @else {
@@ -95,7 +95,7 @@
           }
           <div>
             <p class="text-lg font-semibold text-[var(--color-on-surface)]">
-              {{ user()?.userName }}
+              {{ displayName() || t('sidebar.account') }}
             </p>
             <p class="text-sm font-semibold text-[var(--color-on-surface-muted)]">
               {{ user()?.email }}
@@ -154,11 +154,12 @@
                 id="profile-name"
                 [placeholder]="t('inputHints.displayName')"
                 type="text"
-                autocomplete="name"
+                autocomplete="nickname"
+                maxlength="120"
                 required
-                [ngModel]="draft().userName"
-                (ngModelChange)="patchDraft({ userName: $event })"
-                name="userName"
+                [ngModel]="draft().displayName"
+                (ngModelChange)="patchDraft({ displayName: $event })"
+                name="displayName"
                 class="field-control mt-1.5 text-sm font-semibold"
               />
             </div>
@@ -224,12 +225,14 @@
             }
 
             <!-- Actions -->
-            <div class="sm:col-span-2 flex flex-wrap items-center gap-3 pt-2">
+            <div
+              class="tn-save-actions sm:col-span-2 flex flex-wrap items-center justify-end gap-3"
+            >
               <button
                 type="button"
                 (click)="cancelEdit()"
                 [disabled]="saving()"
-                class="min-h-11 rounded-xl px-5 py-2.5 text-sm font-semibold text-[var(--color-on-surface-muted)] transition hover:bg-[var(--color-surface-container)] disabled:opacity-50"
+                class="btn-secondary"
               >
                 {{ t('profile.cancel') }}
               </button>

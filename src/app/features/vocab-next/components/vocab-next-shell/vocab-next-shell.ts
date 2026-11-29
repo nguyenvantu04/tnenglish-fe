@@ -3,13 +3,14 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router, RouterOutlet, NavigationEnd } from '@angular/router';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { filter } from 'rxjs';
-import { StrokeIcon } from '../../../../shared/components/stroke-icon/stroke-icon';
+import { LearnerNavigation } from '../../../../shared/components/learner-header/learner-header';
 import { HomeSidebarComponent } from '../../../home/components/home-sidebar/home-sidebar';
 
 @Component({
   selector: 'app-vocab-next-shell',
   standalone: true,
-  imports: [HomeSidebarComponent, StrokeIcon, RouterOutlet, TranslocoDirective],
+  providers: [LearnerNavigation],
+  imports: [HomeSidebarComponent, RouterOutlet, TranslocoDirective],
   templateUrl: './vocab-next-shell.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -17,7 +18,7 @@ export class VocabNextShellComponent {
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
 
-  readonly drawerOpen = signal(false);
+  readonly drawerOpen = inject(LearnerNavigation).drawerOpen;
   readonly compactHeader = signal(isVocabDetail(this.router.url));
 
   constructor() {

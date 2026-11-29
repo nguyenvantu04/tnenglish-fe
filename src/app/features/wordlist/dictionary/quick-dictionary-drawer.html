@@ -1,0 +1,840 @@
+<ng-container *transloco="let t">
+  <!-- Nút nổi Từ điển nhanh (kiểu trợ lý): hiện trên vùng học, tự thu gọn thành nút tròn ở mobile / màn làm bài tập trung -->
+  @if (showLauncher()) {
+    <button
+      #fabTrigger
+      type="button"
+      class="dict-fab"
+      [hidden]="dict.open()"
+      [class.dict-fab-compact]="compactLauncher()"
+      [attr.aria-label]="t('wordlist.dictionary.launcherAria')"
+      [attr.aria-expanded]="dict.open()"
+      (click)="openFromLauncher(fabTrigger)"
+    >
+      <span class="dict-fab-icon">
+        <app-stroke-icon name="book" iconClass="h-5 w-5" />
+      </span>
+      @if (!compactLauncher()) {
+        <span class="dict-fab-label">{{ t('wordlist.dictionary.launcher') }}</span>
+      }
+    </button>
+  }
+
+  <!-- Ngăn kéo Từ điển nhanh trượt bên phải -->
+  <dialog
+    #drawerDialog
+    class="dict-drawer"
+    role="dialog"
+    aria-modal="true"
+    [attr.aria-labelledby]="dict.view() === 'search' ? 'dict-search-title' : 'dict-detail-title'"
+    (close)="onNativeClose()"
+    (click)="onBackdropClick($event)"
+  >
+    <div class="drawer-shell">
+      @if (dict.view() === 'search') {
+        <header class="drawer-header">
+          <div class="min-w-0 flex-1">
+            <h2 id="dict-search-title" class="font-display text-xl font-semibold">
+              {{ t('wordlist.dictionary.title') }}
+            </h2>
+          </div>
+          <button
+            type="button"
+            class="drawer-icon-btn"
+            (click)="close()"
+            [attr.aria-label]="t('wordlist.dictionary.close')"
+          >
+            <app-stroke-icon name="x" iconClass="h-5 w-5" />
+          </button>
+        </header>
+
+        <div class="drawer-search-bar">
+          <label for="quick-dict-search" class="sr-only">
+            {{ t('wordlist.dictionary.searchLabel') }}
+          </label>
+          <div class="field flex min-h-11 items-center gap-2 px-3">
+            <app-stroke-icon
+              name="search"
+              iconClass="h-4 w-4 shrink-0 text-[var(--color-on-surface-muted)]"
+            />
+            <input
+              #searchInput
+              id="quick-dict-search"
+              type="text"
+              autocomplete="off"
+              aria-describedby="dict-search-scope"
+              maxlength="100"
+              class="w-full border-none bg-transparent text-sm shadow-none outline-none"
+              [placeholder]="t('wordlist.dictionary.searchPlaceholder')"
+              [ngModel]="dict.query()"
+              (ngModelChange)="onQueryInput($event)"
+            />
+            @if (dict.query()) {
+              <button
+                type="button"
+                class="drawer-icon-btn"
+                [attr.aria-label]="t('wordlist.dictionary.clearSearch')"
+                (click)="clearSearch()"
+              >
+                <app-stroke-icon name="x" iconClass="h-4 w-4" />
+              </button>
+            }
+          </div>
+
+          <p
+            id="dict-search-scope"
+            class="mt-2 text-xs leading-relaxed text-[var(--color-on-surface-muted)]"
+          >
+            {{ t('wordlist.dictionary.subtitle') }}
+          </p>
+
+          <div class="scope-pills" role="group" [attr.aria-label]="t('wordlist.dictionary.title')">
+            <button
+              type="button"
+              class="scope-pill"
+              [attr.aria-pressed]="scope() === 'all'"
+              (click)="scope.set('all')"
+            >
+              {{ t('wordlist.dictionary.scopeAll') }}
+            </button>
+            @if (isAuthenticated()) {
+              <button
+                type="button"
+                class="scope-pill"
+                [attr.aria-pressed]="scope() === 'personal'"
+                (click)="scope.set('personal')"
+              >
+                {{ t('wordlist.dictionary.scopePersonal') }}
+              </button>
+            }
+            <button
+              type="button"
+              class="scope-pill"
+              [attr.aria-pressed]="scope() === 'system'"
+              (click)="scope.set('system')"
+            >
+              {{ t('wordlist.dictionary.scopeSystem') }}
+            </button>
+          </div>
+        </div>
+
+        <div class="drawer-body">
+          @if (searchError()) {
+            <div class="banner-error" role="alert">
+              <p>{{ t('wordlist.dictionary.error') }}</p>
+              <button type="button" class="btn-secondary mt-3" (click)="retrySearch()">
+                {{ t('wordlist.dictionary.retry') }}
+              </button>
+            </div>
+          } @else if (searchLoading() && !hasAnyResult()) {
+            <div class="space-y-3" aria-busy="true">
+              <p class="text-xs text-[var(--color-on-surface-muted)]">
+                {{ t('wordlist.dictionary.loading') }}
+              </p>
+              <div class="skeleton h-20 rounded-xl"></div>
+              <div class="skeleton h-20 rounded-xl"></div>
+              <div class="skeleton h-20 rounded-xl"></div>
+            </div>
+          } @else if (!hasAnyResult() && dict.query().trim()) {
+            <div class="empty-search-card">
+              <div class="empty-icon-tile">
+                <app-stroke-icon name="search" iconClass="h-6 w-6" />
+              </div>
+              <h3 class="mt-4 text-base font-semibold">
+                {{
+                  t(
+                    scope() === 'personal'
+                      ? 'wordlist.dictionary.noPersonalMatch'
+                      : scope() === 'system'
+                        ? 'wordlist.dictionary.noSystemMatch'
+                        : 'wordlist.dictionary.noMatchTitle',
+                    { word: dict.query().trim() }
+                  )
+                }}
+              </h3>
+              <p class="mt-2 text-sm leading-relaxed text-[var(--color-on-surface-muted)]">
+                {{ t('wordlist.dictionary.noMatchHint') }}
+              </p>
+              <button
+                type="button"
+                class="btn-primary mt-4 inline-flex items-center gap-2"
+                (click)="addCustomWordFromSearch()"
+              >
+                <app-stroke-icon name="plus" iconClass="h-4 w-4" />
+                {{ t('wordlist.dictionary.addCustom') }} “{{ dict.query().trim() }}”
+              </button>
+              <button
+                type="button"
+                class="btn-secondary mt-3 w-full"
+                (click)="openAiWordFromSearch()"
+              >
+                {{ t('wordlist.ai.open') }}
+              </button>
+            </div>
+          } @else {
+            @if (!isAuthenticated()) {
+              <div
+                class="mb-4 flex items-center justify-between gap-3 rounded-xl border border-[var(--hairline)] bg-[var(--color-surface)] px-3 py-2.5 text-xs text-[var(--color-on-surface-muted)]"
+              >
+                <span>{{ t('wordlist.dictionary.guestPersonalHint') }}</span>
+                <button
+                  type="button"
+                  class="btn-secondary btn-secondary-compact shrink-0"
+                  (click)="goLogin()"
+                >
+                  {{ t('wordlist.capture.login') }}
+                </button>
+              </div>
+            }
+
+            @if (isAuthenticated() && scope() !== 'system' && personalResults().length) {
+              <section aria-labelledby="dict-group-personal">
+                <div class="group-heading">
+                  <h3
+                    id="dict-group-personal"
+                    class="text-xs font-semibold text-[var(--color-success-700)]"
+                  >
+                    {{ t('wordlist.dictionary.personalGroup') }}
+                  </h3>
+                  <span class="text-xs text-[var(--color-on-surface-muted)] tabular-nums">
+                    {{ t('wordlist.dictionary.shownCount', { count: personalResults().length }) }}
+                  </span>
+                </div>
+                <ul class="mt-2 space-y-2">
+                  @for (item of personalResults(); track item.id) {
+                    <li>
+                      <button type="button" class="result-card" (click)="openPersonalWord(item)">
+                        <div class="flex items-start justify-between gap-2">
+                          <div class="min-w-0">
+                            <p class="flex items-center gap-2 text-base font-semibold" lang="en">
+                              <app-stroke-icon
+                                name="bookmark-check"
+                                iconClass="h-4 w-4 shrink-0 text-[var(--color-success-700)]"
+                              />
+                              <span class="truncate">{{ item.word }}</span>
+                            </p>
+                            @if (item.pronunciation || item.partOfSpeech) {
+                              <p
+                                class="mt-1 flex flex-wrap items-center gap-2 text-xs text-[var(--color-on-surface-muted)]"
+                              >
+                                @if (item.pronunciation) {
+                                  <span class="font-ipa" lang="en">{{ item.pronunciation }}</span>
+                                }
+                                @if (item.partOfSpeech) {
+                                  <span>{{ item.partOfSpeech }}</span>
+                                }
+                              </p>
+                            }
+                          </div>
+                          <span
+                            class="status-pill"
+                            [class.status-pill-saved]="item.mastered"
+                            [class.status-pill-learning]="!item.mastered"
+                          >
+                            {{
+                              t(
+                                item.mastered
+                                  ? 'wordlist.dictionary.mastered'
+                                  : 'wordlist.dictionary.learning'
+                              )
+                            }}
+                          </span>
+                        </div>
+                        @if (item.meaning) {
+                          <p class="mt-2 text-sm text-[var(--color-on-surface)]">
+                            {{ item.meaning }}
+                          </p>
+                        }
+                        @if (item.note) {
+                          <p class="mt-1 line-clamp-2 text-xs text-[var(--color-brand-600)]">
+                            {{ item.note }}
+                          </p>
+                        }
+                      </button>
+                    </li>
+                  }
+                </ul>
+              </section>
+            }
+
+            @if (scope() !== 'personal' && systemResults().length) {
+              <section class="mt-6 first:mt-0" aria-labelledby="dict-group-system">
+                <div class="group-heading">
+                  <h3
+                    id="dict-group-system"
+                    class="text-xs font-semibold text-[var(--color-brand-600)]"
+                  >
+                    {{
+                      dict.query().trim()
+                        ? t('wordlist.dictionary.systemGroup')
+                        : t('wordlist.dictionary.systemSuggest')
+                    }}
+                  </h3>
+                  <span class="text-xs text-[var(--color-on-surface-muted)] tabular-nums">
+                    {{ t('wordlist.dictionary.shownCount', { count: systemResults().length }) }}
+                  </span>
+                </div>
+                <ul class="mt-2 space-y-2">
+                  @for (item of systemResults(); track item.vocabularyId) {
+                    <li>
+                      <button type="button" class="result-card" (click)="openSystemEntry(item)">
+                        <div class="flex items-start justify-between gap-2">
+                          <div class="min-w-0">
+                            <p class="text-base font-semibold" lang="en">{{ item.word }}</p>
+                            <p
+                              class="mt-1 flex flex-wrap items-center gap-2 text-xs text-[var(--color-on-surface-muted)]"
+                            >
+                              @if (item.pronunciation) {
+                                <span class="font-ipa" lang="en">{{ item.pronunciation }}</span>
+                              }
+                              @if (item.partOfSpeech) {
+                                <span>{{ item.partOfSpeech }}</span>
+                              }
+                              @if (item.collectionName) {
+                                <span>· {{ item.collectionName }}</span>
+                              }
+                            </p>
+                          </div>
+                          <div class="flex shrink-0 items-center gap-1.5">
+                            @if (item.level) {
+                              <span class="meta-pill">{{ item.level }}</span>
+                            }
+                            @if (isAuthenticated() && isSystemWordSaved(item.word)) {
+                              <span class="status-pill status-pill-saved">
+                                {{ t('wordlist.dictionary.inPersonal') }}
+                              </span>
+                            }
+                          </div>
+                        </div>
+                        @if (item.meaning) {
+                          <p class="mt-2 text-sm text-[var(--color-on-surface)]">
+                            {{ item.meaning }}
+                          </p>
+                        }
+                      </button>
+                    </li>
+                  }
+                </ul>
+              </section>
+            }
+
+            @if (reachedResultLimit() || (searchLoading() && hasAnyResult())) {
+              <div
+                class="mt-4 space-y-3 rounded-xl border border-[var(--hairline)] bg-[var(--color-surface)] p-4"
+              >
+                <p
+                  class="text-xs leading-relaxed text-[var(--color-on-surface-muted)]"
+                  role="status"
+                >
+                  {{
+                    t(
+                      canShowMore()
+                        ? 'wordlist.dictionary.moreHint'
+                        : 'wordlist.dictionary.refineHint'
+                    )
+                  }}
+                </p>
+                <button
+                  type="button"
+                  class="btn-secondary"
+                  [disabled]="searchLoading()"
+                  (click)="canShowMore() ? showMoreResults() : searchInput.focus()"
+                >
+                  {{
+                    t(
+                      searchLoading()
+                        ? 'wordlist.dictionary.loading'
+                        : canShowMore()
+                          ? 'wordlist.dictionary.showMore'
+                          : 'wordlist.dictionary.refineSearch'
+                    )
+                  }}
+                </button>
+              </div>
+            }
+          }
+        </div>
+
+        <footer class="drawer-footer">
+          <div class="flex items-center justify-between gap-3">
+            <span class="text-xs text-[var(--color-on-surface-muted)]">
+              {{ t('wordlist.dictionary.sourceNote') }}
+            </span>
+            @if (isAuthenticated()) {
+              <a
+                routerLink="/home/wordlist"
+                class="shrink-0 text-xs font-semibold text-[var(--color-brand-600)] hover:underline"
+                (click)="close()"
+              >
+                {{ t('wordlist.dictionary.openWordlist') }}
+              </a>
+            }
+          </div>
+        </footer>
+      } @else {
+        <!-- Chi tiết từ & Chỉnh thông tin lưu -->
+        <header class="drawer-detail-top">
+          <button
+            type="button"
+            class="btn-secondary btn-secondary-compact inline-flex items-center gap-2"
+            (click)="backToSearch()"
+          >
+            <app-stroke-icon name="arrow-left" iconClass="h-4 w-4" />
+            {{ t('wordlist.dictionary.back') }}
+          </button>
+          <button
+            type="button"
+            class="drawer-icon-btn"
+            (click)="close()"
+            [attr.aria-label]="t('wordlist.dictionary.close')"
+          >
+            <app-stroke-icon name="x" iconClass="h-5 w-5" />
+          </button>
+        </header>
+
+        <div class="drawer-word-head">
+          <div class="flex items-start justify-between gap-3">
+            <div class="min-w-0 flex-1">
+              <div class="flex flex-wrap items-center gap-2">
+                @if (activeSaved()) {
+                  <span class="status-pill status-pill-saved">
+                    <app-stroke-icon name="bookmark-check" iconClass="h-3.5 w-3.5" />
+                    {{ t('wordlist.dictionary.inPersonal') }}
+                  </span>
+                }
+                @if (activeEntry(); as entry) {
+                  <span class="status-pill status-pill-system">
+                    {{ t('wordlist.dictionary.inSystem') }}
+                    @if (entry.level) {
+                      · {{ entry.level }}
+                    }
+                  </span>
+                }
+              </div>
+              <h2
+                id="dict-detail-title"
+                class="mt-2 break-words font-display text-2xl font-bold"
+                lang="en"
+              >
+                {{ activeWord() }}
+              </h2>
+              @if (pronunciation() || partOfSpeech()) {
+                <p
+                  class="mt-1 flex flex-wrap items-center gap-3 text-sm text-[var(--color-on-surface-muted)]"
+                >
+                  @if (pronunciation()) {
+                    <span class="font-ipa" lang="en">{{ pronunciation() }}</span>
+                  }
+                  @if (partOfSpeech()) {
+                    <span>{{ partOfSpeech() }}</span>
+                  }
+                </p>
+              }
+            </div>
+
+            <div class="flex shrink-0 items-center gap-1">
+              @if (activeEntry()?.audioUsUrl && activeEntry()?.audioUkUrl) {
+                <button
+                  type="button"
+                  class="btn-secondary btn-secondary-compact"
+                  (click)="playAudio(activeEntry()?.audioUsUrl)"
+                  [attr.aria-label]="t('wordlist.dictionary.listenUs')"
+                >
+                  US
+                </button>
+                <button
+                  type="button"
+                  class="btn-secondary btn-secondary-compact"
+                  (click)="playAudio(activeEntry()?.audioUkUrl)"
+                  [attr.aria-label]="t('wordlist.dictionary.listenUk')"
+                >
+                  UK
+                </button>
+              } @else {
+                <button
+                  type="button"
+                  class="drawer-icon-btn"
+                  (click)="playAudio()"
+                  [attr.aria-label]="t('wordlist.dictionary.listen')"
+                >
+                  <app-stroke-icon name="volume" iconClass="h-5 w-5" />
+                </button>
+              }
+            </div>
+          </div>
+
+          <div class="mode-switch mt-4" role="group" [attr.aria-label]="activeWord()">
+            <button
+              type="button"
+              [attr.aria-pressed]="dict.detailMode() === 'lookup'"
+              (click)="dict.setDetailMode('lookup')"
+            >
+              {{ t('wordlist.dictionary.modeLookup') }}
+            </button>
+            <button
+              type="button"
+              [attr.aria-pressed]="dict.detailMode() === 'edit'"
+              (click)="dict.setDetailMode('edit')"
+            >
+              {{ t('wordlist.dictionary.modeEdit') }}
+            </button>
+          </div>
+        </div>
+
+        <div class="drawer-body">
+          @if (detailError()) {
+            <div class="banner-error" role="alert">
+              <p>{{ t('wordlist.dictionary.detailError') }}</p>
+              <button type="button" class="btn-secondary mt-3" (click)="retryDetail()">
+                {{ t('wordlist.dictionary.retry') }}
+              </button>
+            </div>
+          } @else if (detailLoading()) {
+            <div class="space-y-3" aria-busy="true">
+              <div class="skeleton h-6 w-2/3 rounded-lg"></div>
+              <div class="skeleton h-16 rounded-xl"></div>
+              <div class="skeleton h-16 rounded-xl"></div>
+            </div>
+          } @else if (dict.detailMode() === 'lookup') {
+            @if (activeSaved(); as saved) {
+              <section class="saved-summary-card mb-5">
+                <div class="flex items-center justify-between gap-2">
+                  <p class="text-xs font-semibold text-[var(--color-success-700)]">
+                    {{ t('wordlist.dictionary.yourSavedCard') }}
+                  </p>
+                  <span
+                    class="status-pill"
+                    [class.status-pill-saved]="saved.mastered"
+                    [class.status-pill-learning]="!saved.mastered"
+                  >
+                    {{
+                      t(
+                        saved.mastered
+                          ? 'wordlist.dictionary.mastered'
+                          : 'wordlist.dictionary.learning'
+                      )
+                    }}
+                  </span>
+                </div>
+                @if (saved.meaning) {
+                  <p class="mt-2 text-base font-semibold text-[var(--color-on-surface)]">
+                    {{ saved.meaning }}
+                  </p>
+                }
+                @if (saved.note) {
+                  <p class="mt-1.5 text-sm text-[var(--color-on-surface-muted)]">
+                    {{ saved.note }}
+                  </p>
+                }
+                @if (saved.contextSentence) {
+                  <blockquote class="context-quote" lang="en">
+                    {{ saved.contextSentence }}
+                  </blockquote>
+                }
+              </section>
+            }
+
+            @if (activeEntry(); as entry) {
+              <section>
+                @if (entry.collectionName || entry.wordSetName) {
+                  <p class="text-xs text-[var(--color-on-surface-muted)]">
+                    {{ entry.collectionName }}
+                    @if (entry.wordSetName) {
+                      · {{ entry.wordSetName }}
+                    }
+                  </p>
+                }
+
+                @if (entry.pronunciationUs || entry.pronunciationUk) {
+                  <div
+                    class="mt-2 flex flex-wrap gap-3 text-xs text-[var(--color-on-surface-muted)]"
+                  >
+                    @if (entry.pronunciationUs) {
+                      <span class="font-ipa" lang="en">US {{ entry.pronunciationUs }}</span>
+                    }
+                    @if (entry.pronunciationUk) {
+                      <span class="font-ipa" lang="en">UK {{ entry.pronunciationUk }}</span>
+                    }
+                  </div>
+                }
+
+                @if (entry.meaning) {
+                  <h3 class="mt-3 text-lg font-semibold text-[var(--color-on-surface)]">
+                    {{ entry.meaning }}
+                  </h3>
+                }
+
+                @if (entry.definitionEn) {
+                  <h4 class="section-label">{{ t('wordlist.dictionary.definitionEn') }}</h4>
+                  <p class="text-sm leading-relaxed text-[var(--color-on-surface)]" lang="en">
+                    {{ entry.definitionEn }}
+                  </p>
+                }
+
+                @if (entry.exampleSentence) {
+                  <h4 class="section-label">{{ t('wordlist.dictionary.example') }}</h4>
+                  <div class="example-sentence">
+                    <p lang="en">{{ entry.exampleSentence }}</p>
+                    @if (entry.exampleTranslation) {
+                      <p class="mt-1.5 text-sm text-[var(--color-on-surface-muted)]">
+                        {{ entry.exampleTranslation }}
+                      </p>
+                    }
+                  </div>
+                }
+              </section>
+            } @else if (!activeSaved()) {
+              <div class="empty-search-card">
+                <p class="text-sm leading-relaxed text-[var(--color-on-surface-muted)]">
+                  {{ t('wordlist.dictionary.noCatalogData') }}
+                </p>
+                <button
+                  type="button"
+                  class="btn-secondary mt-4"
+                  (click)="dict.setDetailMode('edit')"
+                >
+                  {{ t('wordlist.dictionary.editInfo') }}
+                </button>
+              </div>
+            }
+
+            @if (
+              lessonContext() &&
+              lessonContext() !== activeSaved()?.contextSentence &&
+              lessonContext() !== activeEntry()?.exampleSentence
+            ) {
+              <section class="mt-5">
+                <h4 class="section-label">{{ t('wordlist.dictionary.contextInLesson') }}</h4>
+                <blockquote class="context-quote" lang="en">{{ lessonContext() }}</blockquote>
+              </section>
+            }
+          } @else {
+            <!-- Form đầy đủ khớp Sổ từ thật -->
+            @if (!isAuthenticated()) {
+              <div class="empty-search-card">
+                <p class="text-sm leading-relaxed text-[var(--color-on-surface-muted)]">
+                  {{ t('wordlist.capture.loginHint') }}
+                </p>
+                <button type="button" class="btn-primary mt-4" (click)="goLogin()">
+                  {{ t('wordlist.capture.login') }}
+                </button>
+              </div>
+            } @else {
+              <form id="quick-dict-edit-form" class="space-y-4" (ngSubmit)="saveOrUpdate()">
+                <div>
+                  <label for="dict-meaning" class="mb-1.5 block text-sm font-medium">
+                    {{ t('wordlist.fields.meaning') }}
+                  </label>
+                  <input
+                    id="dict-meaning"
+                    name="meaning"
+                    type="text"
+                    maxlength="500"
+                    class="field-control w-full rounded-xl px-3 py-2.5 text-sm"
+                    [placeholder]="t('wordlist.add.meaningPlaceholder')"
+                    [ngModel]="meaning()"
+                    (ngModelChange)="meaning.set($event)"
+                  />
+                </div>
+
+                <div>
+                  <label for="dict-pronunciation" class="mb-1.5 block text-sm font-medium">
+                    {{ t('wordlist.fields.pronunciation') }}
+                  </label>
+                  <input
+                    id="dict-pronunciation"
+                    name="pronunciation"
+                    type="text"
+                    maxlength="255"
+                    lang="en"
+                    class="field-control font-ipa w-full rounded-xl px-3 py-2.5 text-sm"
+                    [placeholder]="t('wordlist.add.ipaPlaceholder')"
+                    [ngModel]="pronunciation()"
+                    (ngModelChange)="pronunciation.set($event)"
+                  />
+                </div>
+
+                <fieldset>
+                  <legend class="mb-2 block text-sm font-medium">
+                    {{ t('wordlist.fields.partOfSpeech') }}
+                  </legend>
+                  <div class="flex flex-wrap gap-2">
+                    @for (pos of posOptions; track pos) {
+                      <button
+                        type="button"
+                        class="scope-pill"
+                        [attr.aria-pressed]="partOfSpeech() === pos"
+                        (click)="partOfSpeech.set(partOfSpeech() === pos ? '' : pos)"
+                      >
+                        {{ t('wordlist.partOfSpeech.' + pos) }}
+                      </button>
+                    }
+                    @if (customPartOfSpeech(); as customPos) {
+                      <button
+                        type="button"
+                        class="scope-pill"
+                        aria-pressed="true"
+                        (click)="partOfSpeech.set('')"
+                      >
+                        {{ customPos }}
+                      </button>
+                    }
+                  </div>
+                </fieldset>
+
+                <div>
+                  <label for="dict-context" class="mb-1.5 block text-sm font-medium">
+                    {{ t('wordlist.fields.context') }}
+                  </label>
+                  <textarea
+                    id="dict-context"
+                    name="contextSentence"
+                    rows="2"
+                    maxlength="1000"
+                    lang="en"
+                    class="field-control w-full resize-y rounded-xl px-3 py-2.5 text-sm"
+                    [placeholder]="t('wordlist.add.contextPlaceholder')"
+                    [ngModel]="contextSentence()"
+                    (ngModelChange)="contextSentence.set($event)"
+                  ></textarea>
+                </div>
+
+                <div>
+                  <label for="dict-note" class="mb-1.5 block text-sm font-medium">
+                    {{ t('wordlist.fields.note') }}
+                  </label>
+                  <textarea
+                    id="dict-note"
+                    name="note"
+                    rows="2"
+                    maxlength="1000"
+                    class="field-control w-full resize-y rounded-xl px-3 py-2.5 text-sm"
+                    [placeholder]="t('wordlist.add.notePlaceholder')"
+                    [ngModel]="note()"
+                    (ngModelChange)="note.set($event)"
+                  ></textarea>
+                </div>
+
+                @if (!activeSaved() && sets().length) {
+                  <div>
+                    <label for="dict-target-set" class="mb-1.5 block text-sm font-medium">
+                      {{ t('wordlist.dictionary.targetSet') }}
+                    </label>
+                    <ng-select
+                      appDropdownDefaults
+                      labelForId="dict-target-set"
+                      name="targetSetId"
+                      [searchable]="false"
+                      [clearable]="true"
+                      [placeholder]="t('wordlist.dictionary.targetSetPlaceholder')"
+                      [ngModel]="targetSetId()"
+                      (ngModelChange)="targetSetId.set($event ?? null)"
+                    >
+                      @for (set of sets(); track set.id) {
+                        <ng-option [value]="set.id">{{ set.name }}</ng-option>
+                      }
+                    </ng-select>
+                  </div>
+                }
+
+                @if (activeSaved() && activeImageUrl(); as img) {
+                  <div
+                    class="flex items-center gap-3 rounded-xl border border-[var(--hairline)] bg-[var(--color-surface)] p-2.5"
+                  >
+                    <img
+                      [src]="img"
+                      [alt]="activeWord()"
+                      class="h-12 w-12 shrink-0 rounded-lg object-cover"
+                    />
+                    <p class="text-xs leading-relaxed text-[var(--color-on-surface-muted)]">
+                      {{ t('wordlist.dictionary.imagePreserved') }}
+                    </p>
+                  </div>
+                }
+
+                <div
+                  class="flex items-center justify-between gap-3 rounded-xl bg-[var(--color-surface)] px-3 py-2.5 text-xs"
+                >
+                  <span class="text-[var(--color-on-surface-muted)]">
+                    {{ t('wordlist.filters.source') }}
+                  </span>
+                  <span class="font-medium text-[var(--color-on-surface)]">
+                    {{ t('wordlist.source.' + source()) }}
+                  </span>
+                </div>
+              </form>
+            }
+          }
+          @if (dict.open() && !detailLoading() && !detailError()) {
+            <app-word-ai-panel
+              [word]="activeWord()"
+              [context]="
+                lessonContext() ||
+                activeSaved()?.contextSentence ||
+                activeEntry()?.exampleSentence ||
+                ''
+              "
+              (login)="goLogin()"
+              (useSuggestion)="applyAiSuggestion($event)"
+            />
+          }
+        </div>
+
+        <footer class="drawer-footer">
+          <div class="dict-feedback" role="status" aria-live="polite">{{ feedback() }}</div>
+          <div class="flex items-center justify-between gap-3">
+            @if (isAuthenticated()) {
+              <a
+                routerLink="/home/wordlist"
+                class="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--color-brand-600)] hover:underline"
+                (click)="close()"
+              >
+                <app-stroke-icon name="bookmark" iconClass="h-4 w-4" />
+                {{ t('wordlist.dictionary.openWordlist') }}
+              </a>
+            } @else {
+              <span></span>
+            }
+
+            @if (!isAuthenticated()) {
+              <button type="button" class="btn-primary" (click)="goLogin()">
+                {{ t('wordlist.capture.login') }}
+              </button>
+            } @else if (!activeSaved()) {
+              <button
+                type="button"
+                class="btn-primary inline-flex items-center justify-center gap-2"
+                [disabled]="saving() || detailLoading() || detailError()"
+                (click)="saveOrUpdate()"
+              >
+                <app-stroke-icon name="bookmark" iconClass="h-4 w-4" />
+                {{ saving() ? t('wordlist.dictionary.saving') : t('wordlist.dictionary.saveWord') }}
+              </button>
+            } @else if (dict.detailMode() === 'lookup') {
+              <button
+                type="button"
+                class="btn-secondary inline-flex items-center justify-center gap-2"
+                (click)="dict.setDetailMode('edit')"
+              >
+                <app-stroke-icon name="pen" iconClass="h-4 w-4" />
+                {{ t('wordlist.dictionary.editInfo') }}
+              </button>
+            } @else {
+              <button
+                type="submit"
+                form="quick-dict-edit-form"
+                class="btn-primary inline-flex items-center justify-center gap-2"
+                [disabled]="saving() || detailLoading() || detailError()"
+              >
+                <app-stroke-icon name="check" iconClass="h-4 w-4" />
+                {{
+                  saving() ? t('wordlist.dictionary.saving') : t('wordlist.dictionary.updateWord')
+                }}
+              </button>
+            }
+          </div>
+        </footer>
+      }
+    </div>
+  </dialog>
+</ng-container>

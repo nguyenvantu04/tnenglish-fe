@@ -1,0 +1,28 @@
+:host {
+  display: block;
+  min-width: 0;
+}
+.reading-workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 2rem;
+}
+.reading-workspace > * {
+  min-width: 0;
+}
+@media (min-width: 80rem) {
+  .reading-workspace {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 27rem), 1fr));
+    gap: 3rem;
+    align-items: start;
+  }
+  .reading-workspace > :first-child {
+    position: sticky;
+    top: 6rem;
+    max-height: calc(100dvh - 8rem);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-gutter: stable;
+    padding-right: 1rem;
+  }
+}

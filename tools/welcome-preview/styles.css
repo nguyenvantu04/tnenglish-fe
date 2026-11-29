@@ -1,0 +1,128 @@
+@import '../../src/styles.css';
+@source '.';
+@source '../../src/app/shared/components/brand-logo';
+@source '../../src/app/shared/components/mascot';
+@source '../../src/app/shared/components/stroke-icon';
+/* Preview-only choreography; shared mascot moods remain unchanged. */
+@layer components {
+  @media (prefers-reduced-motion: no-preference) {
+    .welcome-dialog[open] [data-motion='wave'] .m-arm-right {
+      animation: welcomeArmHello 1.6s ease-in-out 1;
+    }
+    .welcome-dialog[open] [data-motion='wave'] .m-head-group {
+      animation: welcomeHeadHello 1.6s ease-in-out 1;
+    }
+    .welcome-dialog[open] [data-motion='idle'] .m-eye-left,
+    .welcome-dialog[open] [data-motion='idle'] .m-eye-right {
+      animation: welcomeQuietBlink 6.4s linear infinite;
+    }
+    .welcome-dialog[open] [data-motion='celebrate'] .m-mascot {
+      animation: welcomeHappyHop 1s ease-in-out 1;
+    }
+    .welcome-dialog[open] [data-motion='celebrate'] .m-arm-left {
+      animation: welcomeCheerLeft 1s ease-in-out 1;
+    }
+    .welcome-dialog[open] [data-motion='celebrate'] .m-arm-right {
+      animation: welcomeCheerRight 1s ease-in-out 1;
+    }
+    .welcome-dialog[open] [data-motion='celebrate'] .m-mouth {
+      animation: welcomeHappySmile 1s ease-in-out 1;
+    }
+  }
+  @keyframes welcomeArmHello {
+    0%,
+    100% {
+      transform: none;
+    }
+    20%,
+    55% {
+      transform: translate(5px, -4px) rotate(-56deg);
+    }
+    36%,
+    72% {
+      transform: translate(7px, -7px) rotate(-82deg);
+    }
+  }
+  @keyframes welcomeHeadHello {
+    0%,
+    100% {
+      transform: none;
+    }
+    30%,
+    70% {
+      transform: rotate(-3deg);
+    }
+  }
+  @keyframes welcomeQuietBlink {
+    0%,
+    93%,
+    97%,
+    100% {
+      transform: scaleY(1);
+    }
+    95% {
+      transform: scaleY(0.08);
+    }
+  }
+  @keyframes welcomeHappyHop {
+    0%,
+    100% {
+      transform: none;
+    }
+    20% {
+      transform: scale(1.02, 0.98);
+    }
+    48% {
+      transform: translateY(-8px);
+    }
+    76% {
+      transform: scale(1.02, 0.98);
+    }
+  }
+  @keyframes welcomeCheerLeft {
+    0%,
+    100% {
+      transform: none;
+    }
+    35%,
+    60% {
+      transform: translate(-5px, -6px) rotate(66deg);
+    }
+  }
+  @keyframes welcomeCheerRight {
+    0%,
+    100% {
+      transform: none;
+    }
+    35%,
+    60% {
+      transform: translate(5px, -6px) rotate(-66deg);
+    }
+  }
+  @keyframes welcomeHappySmile {
+    0%,
+    100% {
+      transform: none;
+    }
+    35%,
+    60% {
+      transform: scale(1.08);
+    }
+  }
+}
+@layer base {
+  body {
+    margin: 0;
+  }
+  html {
+    color-scheme: light;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .welcome-dialog,
+    .welcome-dialog * {
+      animation: none !important;
+      transition: none !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}

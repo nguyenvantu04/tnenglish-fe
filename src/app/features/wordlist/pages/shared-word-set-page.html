@@ -4,9 +4,13 @@
 >
   <div class="mx-auto max-w-4xl space-y-6">
     <header class="flex flex-wrap items-center justify-between gap-4">
-      <a routerLink="/" class="font-display text-lg font-bold text-[var(--color-brand-600)]"
-        >TN English</a
+      <a
+        routerLink="/"
+        class="inline-flex items-center rounded-xl"
+        [attr.aria-label]="t('landing.brand')"
       >
+        <app-brand-logo variant="horizontal" size="sm" />
+      </a>
       <a routerLink="/home/wordlist" class="text-sm font-medium text-[var(--color-brand-600)]">{{
         t('wordlist.shared.back')
       }}</a>

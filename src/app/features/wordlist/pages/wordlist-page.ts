@@ -21,6 +21,7 @@ import { ButtonModule } from 'primeng/button';
 import { Subject, Subscription, debounceTime, filter } from 'rxjs';
 import { AuthService } from '../../../core/services/auth.service';
 import { AuthNavigationService } from '../../../core/services/auth-navigation.service';
+import { MascotComponent } from '../../../shared/components/mascot/mascot';
 import { StrokeIcon } from '../../../shared/components/stroke-icon/stroke-icon';
 import { ToastService } from '../../../shared/services/toast.service';
 import { HomeSidebarComponent } from '../../home/components/home-sidebar/home-sidebar';
@@ -61,6 +62,7 @@ export const MASTERY_STREAK = 3;
     TranslocoDirective,
     DialogModule,
     ButtonModule,
+    MascotComponent,
     StrokeIcon,
     HomeSidebarComponent,
     WordCaptureDirective,
@@ -206,6 +208,7 @@ export class WordlistPage {
         setId: this.setId(),
       };
       this.auth.authRevision();
+      this.store.revision?.();
       const authed = this.auth.isAuthenticated();
       untracked(() => {
         if (!authed) {

@@ -1,0 +1,900 @@
+<main *transloco="let t" class="learner-page personal-library">
+  <app-learner-header class="mb-8">
+    <h1
+      learnerTitle
+      #libraryHeading
+      tabindex="-1"
+      class="font-display text-2xl font-semibold tracking-tight sm:text-3xl"
+    >
+      {{ t('personal.title') }}
+    </h1>
+    <p learnerDescription class="text-sm leading-6 text-[var(--color-on-surface-muted)]">
+      {{ t('personal.subtitle') }}
+    </p>
+    <div learnerActions class="flex items-center gap-2 sm:gap-3">
+      @if (data()?.items?.length) {
+        <button
+          type="button"
+          class="personal-header-guide btn-secondary inline-flex items-center gap-2"
+          [attr.aria-label]="t('personal.demo')"
+          (click)="openDemo($event)"
+        >
+          <app-stroke-icon name="info" iconClass="h-4 w-4" />
+          <span class="hidden sm:inline">{{ t('personal.demoGuide') }}</span>
+          <span class="sm:hidden">{{ t('personal.demoShort') }}</span>
+        </button>
+      }
+      @if (data()?.premium) {
+        <button
+          type="button"
+          class="personal-header-add inline-flex items-center gap-2"
+          [class.btn-primary]="!!data()?.items?.length"
+          [class.btn-secondary]="!data()?.items?.length"
+          [attr.aria-label]="t('personal.add')"
+          (click)="openImport($event)"
+        >
+          <app-stroke-icon name="plus" iconClass="h-5 w-5" /><span>{{ t('personal.add') }}</span>
+        </button>
+      }
+    </div>
+  </app-learner-header>
+  @if (error()) {
+    <section class="banner-error" role="alert">
+      <p>{{ message(error()) }}</p>
+      <button type="button" class="btn-secondary mt-3" (click)="load()">
+        {{ t('personal.retry') }}
+      </button>
+    </section>
+  }
+  @if (loading() && !data()) {
+    <div class="personal-loading" role="status" aria-busy="true">{{ t('personal.loading') }}</div>
+  }
+  @if (data(); as overview) {
+    @if (!overview.items.length) {
+      <section class="personal-intro" aria-labelledby="personal-intro-title">
+        <div class="personal-intro-main">
+          <div class="personal-intro-copy">
+            <span class="personal-premium"
+              ><app-stroke-icon name="crown" iconClass="h-4 w-4" />{{
+                t('personal.premiumAccess')
+              }}</span
+            >
+            <h2 id="personal-intro-title">{{ t('personal.introTitle') }}</h2>
+            <p>{{ t('personal.introBody') }}</p>
+            @if (overview.premium) {
+              <button class="btn-primary" type="button" (click)="openImport($event)">
+                <app-stroke-icon name="plus" iconClass="h-5 w-5" />{{ t('personal.addFirst') }}
+              </button>
+            } @else {
+              <a routerLink="/home/premium" class="btn-primary">{{ t('personal.upgrade') }}</a>
+            }
+            <small class="personal-intro-limits"
+              ><app-stroke-icon name="info" iconClass="h-4 w-4" />{{
+                t('personal.limits', {
+                  minutes: overview.maxDurationSeconds / 60,
+                  mb: mb(overview.maxFileBytes),
+                })
+              }}</small
+            >
+          </div>
+          <app-personal-media-demo />
+        </div>
+        <ol class="personal-intro-steps">
+          @for (index of [0, 1, 2]; track index) {
+            <li>
+              <span class="personal-step-number">{{ index + 1 }}</span>
+              <div>
+                <strong>{{ t('personal.demoSteps.' + index) }}</strong>
+                <p>{{ t('personal.guideHints.' + index) }}</p>
+              </div>
+              <app-stroke-icon
+                [name]="index === 0 ? 'upload' : index === 1 ? 'file-text' : 'headphones'"
+                iconClass="h-5 w-5"
+              />
+            </li>
+          }
+        </ol>
+      </section>
+    }
+    <section class="personal-quota" [attr.aria-label]="t('personal.quota')">
+      <div class="personal-quota-item">
+        <span class="personal-quota-icon"
+          ><app-stroke-icon name="file-text" iconClass="h-5 w-5"
+        /></span>
+        <div class="personal-quota-body">
+          <div class="personal-quota-title">
+            <span>{{ t('personal.ai') }}</span
+            ><strong
+              >{{ quotaNumber(overview.usedAiSeconds / 60, 1) }} /
+              {{ quotaNumber(overview.monthlyAiSeconds / 60) }} {{ t('personal.minutes') }}</strong
+            >
+          </div>
+          <div
+            class="personal-quota-track"
+            role="progressbar"
+            [attr.aria-label]="t('personal.ai')"
+            aria-valuemin="0"
+            [attr.aria-valuemax]="overview.monthlyAiSeconds"
+            [attr.aria-valuenow]="overview.usedAiSeconds"
+            [attr.aria-valuetext]="
+              quotaNumber(overview.usedAiSeconds / 60, 1) +
+              ' / ' +
+              quotaNumber(overview.monthlyAiSeconds / 60) +
+              ' ' +
+              t('personal.minutes')
+            "
+          >
+            <span
+              [style.width.%]="quotaPercent(overview.usedAiSeconds, overview.monthlyAiSeconds)"
+            ></span>
+          </div>
+          <small [title]="t('personal.month', { month: overview.monthUtc })">{{
+            t('personal.allowanceMonth', { month: quotaMonth(overview.monthUtc) })
+          }}</small>
+        </div>
+      </div>
+      <div class="personal-quota-item">
+        <span class="personal-quota-icon"
+          ><app-stroke-icon name="layers" iconClass="h-5 w-5"
+        /></span>
+        <div class="personal-quota-body">
+          <div class="personal-quota-title">
+            <span>{{ t('personal.storage') }}</span
+            ><strong
+              >{{ quotaNumber(+mb(overview.storageUsed)) }} /
+              {{ quotaNumber(+mb(overview.storageLimit)) }} MB</strong
+            >
+          </div>
+          <div
+            class="personal-quota-track"
+            role="progressbar"
+            [attr.aria-label]="t('personal.storage')"
+            aria-valuemin="0"
+            [attr.aria-valuemax]="overview.storageLimit"
+            [attr.aria-valuenow]="overview.storageUsed"
+          >
+            <span
+              [style.width.%]="quotaPercent(overview.storageUsed, overview.storageLimit)"
+            ></span>
+          </div>
+          <small>{{ t('personal.storageHint') }}</small>
+        </div>
+      </div>
+    </section>
+    @if (!overview.premium && overview.items.length) {
+      <p class="banner-info">{{ t('personal.expired') }}</p>
+    }
+    @if (actionError() && !importOpen() && !deleteItem()) {
+      <p class="banner-error" role="alert">{{ message(actionError()) }}</p>
+    }
+    @if (overview.items.length) {
+      <section class="personal-toolbar">
+        <div>
+          <label for="personal-search">{{ t('personal.search') }}</label>
+          <div class="field">
+            <app-stroke-icon name="search" iconClass="h-4 w-4" /><input
+              id="personal-search"
+              [ngModel]="search()"
+              (ngModelChange)="setSearch($event)"
+              [placeholder]="t('personal.searchHint')"
+            />
+          </div>
+        </div>
+        <div class="personal-filter" role="group" [attr.aria-label]="t('personal.filterLabel')">
+          @for (option of ['ALL', 'READY', 'PROCESSING']; track option) {
+            <button
+              type="button"
+              [class.active]="filter() === option"
+              [attr.aria-pressed]="filter() === option"
+              (click)="setFilter(option)"
+            >
+              {{
+                t(
+                  option === 'ALL'
+                    ? 'personal.all'
+                    : option === 'READY'
+                      ? 'personal.ready'
+                      : 'personal.processing'
+                )
+              }}
+            </button>
+          }
+        </div>
+      </section>
+      <section class="personal-library-grid" [attr.aria-label]="t('personal.title')">
+        @for (item of pageItems(); track item.id) {
+          <article class="personal-card" [attr.aria-labelledby]="'personal-title-' + item.id">
+            <div class="personal-cover" [class.is-audio]="item.sourceKind === 'AUDIO'">
+              @if (coverUrls()[item.id]; as cover) {
+                <img
+                  [src]="cover"
+                  alt=""
+                  class="absolute inset-0 h-full w-full object-cover"
+                  loading="lazy"
+                />
+              } @else {
+                <app-stroke-icon
+                  [name]="item.sourceKind === 'AUDIO' ? 'headphones' : 'play'"
+                  iconClass="h-7 w-7"
+                />
+              }
+              <span class="personal-source">{{
+                t(
+                  item.sourceKind === 'YOUTUBE'
+                    ? 'personal.youtube'
+                    : item.sourceKind === 'VIDEO'
+                      ? 'personal.video'
+                      : 'personal.audio'
+                )
+              }}</span>
+              <span class="personal-duration">{{ duration(item.duration) }}</span>
+              <button
+                type="button"
+                class="personal-card-menu"
+                [id]="'personal-actions-' + item.id"
+                [attr.aria-label]="t('personal.more', { title: item.title })"
+                aria-haspopup="menu"
+                [attr.aria-expanded]="menuFor() === item.id"
+                [attr.aria-controls]="menuFor() === item.id ? 'personal-content-actions' : null"
+                [disabled]="busy()"
+                (click)="openActions(item, $event)"
+              >
+                <app-stroke-icon name="more-horizontal" iconClass="h-5 w-5" />
+              </button>
+            </div>
+            <div class="personal-card-body">
+              <h2 [id]="'personal-title-' + item.id" [title]="item.title">{{ item.title }}</h2>
+              <span class="personal-state" [class.is-failed]="item.state === 'FAILED'">{{
+                t('personal.states.' + item.state)
+              }}</span>
+              @if (item.state === 'READY') {
+                <div class="personal-card-actions">
+                  <a class="btn-primary" [routerLink]="['/home/shadowing/personal', item.id]">{{
+                    t('personal.shadowing')
+                  }}</a
+                  ><a class="btn-secondary" [routerLink]="['/home/dictation/personal', item.id]">{{
+                    t('personal.dictation')
+                  }}</a>
+                </div>
+              } @else if (item.state === 'REVIEW') {
+                <button
+                  type="button"
+                  class="btn-primary mt-4 w-full"
+                  (click)="review(item, $event)"
+                  [disabled]="!overview.premium"
+                >
+                  {{ t('personal.review') }}
+                </button>
+              } @else if (item.state === 'FAILED') {
+                <p class="personal-error-copy">{{ message(item.errorCode ?? 'generic') }}</p>
+                <button
+                  type="button"
+                  class="btn-secondary mt-auto"
+                  [disabled]="busy() || !overview.premium"
+                  (click)="retry(item)"
+                >
+                  {{ t('personal.retry') }}
+                </button>
+              }
+            </div>
+          </article>
+        } @empty {
+          <p class="personal-empty">{{ t('personal.noResults') }}</p>
+        }
+      </section>
+      <app-pagination
+        class="mt-6 block"
+        [currentPage]="page()"
+        [totalPages]="totalPages()"
+        [totalElements]="items().length"
+        [pageSize]="pageSize()"
+        [pageSizeOptions]="pageSizeOptions"
+        [showPageSize]="true"
+        [loading]="loading()"
+        (pageChange)="setPage($event)"
+        (pageSizeChange)="setPageSize($event)"
+      />
+    }
+  }
+  <p-menu
+    #actionsMenu
+    id="personal-content-actions"
+    [model]="menuItems()"
+    [popup]="true"
+    appendTo="body"
+    [ariaLabel]="t('personal.contentActions')"
+    (onHide)="menuFor.set(null)"
+  />
+
+  <p-dialog
+    styleClass="tn-form-dialog personal-demo-dialog"
+    [visible]="demoOpen()"
+    (visibleChange)="!$event && closeDemo()"
+    (onHide)="restoreFocus()"
+    [modal]="true"
+    [blockScroll]="true"
+    [closeOnEscape]="true"
+    [closeAriaLabel]="t('personal.close')"
+    [closable]="true"
+    [draggable]="false"
+    [resizable]="false"
+    [header]="t('personal.demo')"
+    [style]="{ width: '42rem', maxWidth: 'calc(100vw - 2rem)' }"
+  >
+    <div class="tn-dialog-form">
+      <div class="tn-form-body py-4 flex flex-col items-center">
+        @if (demoOpen()) {
+          <app-personal-media-demo class="w-full max-w-[560px]" />
+        }
+      </div>
+      <div class="tn-form-actions">
+        <button pButton type="button" [outlined]="true" (click)="closeDemo()">
+          {{ t('personal.close') }}
+        </button>
+      </div>
+    </div>
+  </p-dialog>
+
+  <p-dialog
+    styleClass="tn-form-dialog"
+    [visible]="importOpen()"
+    (visibleChange)="!$event && closeImport()"
+    (onHide)="restoreFocus()"
+    [modal]="true"
+    [blockScroll]="true"
+    [closeOnEscape]="!busy()"
+    [closeAriaLabel]="t('personal.close')"
+    [closable]="!busy()"
+    [draggable]="false"
+    [resizable]="false"
+    [header]="t('personal.importTitle')"
+    [style]="{ width: '34rem', maxWidth: 'calc(100vw - 2rem)' }"
+  >
+    <form (ngSubmit)="create()" class="tn-dialog-form">
+      <div #importBody class="tn-form-body space-y-4">
+        <p class="text-xs leading-5 text-[var(--color-on-surface-muted)]">
+          {{ t(source() === 'youtube' ? 'personal.importYoutubeHelp' : 'personal.importFileHelp') }}
+        </p>
+        @if (actionError()) {
+          <p-message severity="error" role="alert">{{ message(actionError()) }}</p-message>
+        }
+        <div
+          class="flex rounded-xl bg-[var(--color-surface-muted)] p-1"
+          role="group"
+          [attr.aria-label]="t('personal.sourceLabel')"
+        >
+          <button
+            type="button"
+            class="media-source-option"
+            [disabled]="busy()"
+            [attr.aria-pressed]="source() === 'youtube'"
+            (click)="changeSource('youtube')"
+          >
+            {{ t('personal.youtubeTab') }}
+          </button>
+          <button
+            type="button"
+            class="media-source-option"
+            [disabled]="busy()"
+            [attr.aria-pressed]="source() === 'file'"
+            (click)="changeSource('file')"
+          >
+            {{ t('personal.fileTab') }}
+          </button>
+        </div>
+        @if (source() === 'youtube') {
+          <label for="personal-youtube" class="grid gap-1.5 text-sm font-medium"
+            ><span>{{ t('personal.youtubeLabel') }} *</span
+            ><input
+              class="field-control w-full"
+              id="personal-youtube"
+              name="youtube"
+              type="url"
+              required
+              maxlength="500"
+              [disabled]="busy()"
+              [(ngModel)]="youtubeUrl"
+              [placeholder]="t('personal.youtubeHint')"
+          /></label>
+        } @else {
+          <div class="grid gap-1.5 text-sm font-medium">
+            <span>{{ t('personal.fileLabel') }} *</span
+            ><input
+              #mediaFile
+              class="sr-only"
+              tabindex="-1"
+              type="file"
+              accept=".mp4,.m4a,.mp3,.wav"
+              [disabled]="busy()"
+              (change)="choose($event)"
+            />
+            <button
+              type="button"
+              class="min-h-10 rounded-xl border border-dashed border-[var(--color-outline)] bg-[var(--color-surface)] px-4 py-2.5 text-sm font-medium text-[var(--color-brand-700)] hover:bg-[var(--color-brand-50)]"
+              [disabled]="busy()"
+              (click)="mediaFile.click()"
+            >
+              {{ t(file ? 'personal.changeFile' : 'personal.chooseFile') }}
+            </button>
+            @if (file) {
+              <p class="break-all text-xs text-[var(--color-on-surface-muted)]">
+                {{ file.name }} · {{ mb(file.size) }} MB
+              </p>
+            }
+          </div>
+        }
+        <label for="personal-title" class="grid gap-1.5 text-sm font-medium"
+          ><span
+            >{{ t('personal.titleLabel') }}
+            {{ source() === 'youtube' ? t('personal.optional') : '*' }}</span
+          ><input
+            class="field-control w-full"
+            id="personal-title"
+            name="title"
+            [(ngModel)]="title"
+            maxlength="255"
+            [required]="source() === 'file'"
+            [disabled]="busy()"
+            [placeholder]="t('personal.titleHint')"
+        /></label>
+        <label class="flex items-start gap-3 text-sm leading-6"
+          ><input
+            class="mt-1 h-4 w-4 shrink-0 accent-[var(--color-brand-600)]"
+            type="checkbox"
+            name="rights"
+            [(ngModel)]="rights"
+            required
+            [disabled]="busy()"
+          /><span>{{ t('personal.rightsShort') }}</span></label
+        >
+        @if (busy()) {
+          <div role="status" class="banner-info flex items-center gap-2">
+            <app-stroke-icon
+              name="refresh"
+              iconClass="h-4 w-4 animate-spin text-[var(--color-brand-600)]"
+            />
+            <span>
+              {{
+                source() === 'youtube'
+                  ? t('personal.fetchingYoutube')
+                  : uploading() !== null && uploading()! < 100
+                    ? t('personal.uploading', { percent: uploading() })
+                    : t('personal.sending')
+              }}
+            </span>
+          </div>
+        }
+      </div>
+      <div class="tn-form-actions">
+        <button pButton type="button" [outlined]="true" [disabled]="busy()" (click)="closeImport()">
+          {{ t('personal.cancel') }}</button
+        ><button pButton type="submit" [disabled]="!canCreate()">{{ t('personal.create') }}</button>
+      </div>
+    </form>
+  </p-dialog>
+  <p-dialog
+    styleClass="tn-form-dialog"
+    [visible]="editorOpen()"
+    (visibleChange)="!$event && closeEditor()"
+    (onHide)="restoreFocus()"
+    [modal]="true"
+    [blockScroll]="true"
+    [closeOnEscape]="false"
+    [closable]="!editorBusy()"
+    [closeAriaLabel]="t('personal.close')"
+    [draggable]="false"
+    [resizable]="false"
+    [header]="t('personal.editorTitle')"
+    [style]="{ width: '64rem', maxWidth: 'calc(100vw - 2rem)' }"
+  >
+    <form class="tn-dialog-form" (ngSubmit)="saveEditor()">
+      <div #editorBody class="tn-form-body space-y-6">
+        @if (editorLoading()) {
+          <p role="status">{{ t('personal.loadingEditor') }}</p>
+        }
+        @if (editorError()) {
+          <div class="space-y-3">
+            <p-message severity="error" role="alert">{{
+              editorError() === 'playbackError'
+                ? t('personal.playbackError')
+                : message(editorError())
+            }}</p-message>
+            @if (editorDirty()) {
+              <button
+                type="button"
+                class="btn-secondary btn-secondary-compact"
+                (click)="downloadEditorDraft()"
+              >
+                {{ t('personal.copyDraft') }}
+              </button>
+            }
+          </div>
+        }
+        @if (editing(); as content) {
+          <p class="text-sm leading-6 text-[var(--color-on-surface-muted)]">
+            {{ t('personal.versionNotice') }}
+          </p>
+          <section class="space-y-3" [attr.aria-label]="t('personal.coverTitle')">
+            <h3 class="text-sm font-semibold">{{ t('personal.coverTitle') }}</h3>
+            <div class="flex flex-col gap-4 sm:flex-row sm:items-center">
+              <div
+                class="grid aspect-video w-full max-w-64 shrink-0 place-items-center overflow-hidden rounded-xl border border-[var(--hairline)] bg-[var(--color-surface-muted)] text-[var(--color-on-surface-muted)]"
+              >
+                @if (coverPreview() || coverUrls()[content.id]; as cover) {
+                  <img
+                    [src]="cover"
+                    [alt]="t('personal.coverPreview')"
+                    class="aspect-video w-full object-cover"
+                  />
+                } @else {
+                  <app-stroke-icon name="headphones" iconClass="h-7 w-7" />
+                }
+              </div>
+              <div class="min-w-0 space-y-3">
+                <p class="text-xs leading-5 text-[var(--color-on-surface-muted)]">
+                  {{ t('personal.coverHelp') }}
+                </p>
+                <input
+                  #coverFile
+                  class="sr-only"
+                  tabindex="-1"
+                  type="file"
+                  accept="image/jpeg,image/png"
+                  [disabled]="editorBusy()"
+                  (change)="chooseCover($event)"
+                />
+                <button
+                  pButton
+                  type="button"
+                  [outlined]="true"
+                  size="small"
+                  [disabled]="editorBusy()"
+                  (click)="coverFile.click()"
+                >
+                  {{ t('personal.changeCover') }}
+                </button>
+                @if (coverName()) {
+                  <p class="break-all text-xs" role="status">
+                    {{ coverName() }} · {{ t('personal.coverUnsaved') }}
+                  </p>
+                }
+                @if (coverError()) {
+                  <p class="text-sm text-[var(--color-danger-600)]" role="alert">
+                    {{ message(coverError()) }}
+                  </p>
+                }
+              </div>
+            </div>
+          </section>
+          <section
+            class="space-y-3 rounded-xl border border-[var(--hairline)] bg-[var(--color-surface)] p-4"
+            [attr.aria-busy]="editorBusy()"
+          >
+            <h3 class="text-sm font-semibold">{{ t('personal.alignmentTitle') }}</h3>
+            <p class="text-xs leading-5 text-[var(--color-on-surface-muted)]">
+              {{ t(editorDirty() ? 'personal.alignmentSaveFirst' : 'personal.alignmentHelp') }}
+            </p>
+            <button
+              pButton
+              type="button"
+              [outlined]="true"
+              size="small"
+              [disabled]="editorBusy() || editorDirty()"
+              (click)="suggestAlignment()"
+            >
+              {{ t(editorBusy() ? 'personal.alignmentRunning' : 'personal.alignmentAction') }}
+            </button>
+            @if (proposal(); as suggestion) {
+              <p class="text-sm" role="status">{{ t('personal.alignmentReview') }}</p>
+              @if (suggestion.quality.issues.length) {
+                <ul class="space-y-1 text-xs leading-5 text-[var(--color-on-surface-muted)]">
+                  @for (issue of suggestion.quality.issues; track $index) {
+                    <li>
+                      {{
+                        issue.sentence
+                          ? t('personal.sentence', { index: issue.sentence }) + ': '
+                          : ''
+                      }}{{ alignmentIssue(issue) }}
+                    </li>
+                  }
+                </ul>
+              }
+              <ol class="max-h-72 space-y-3 overflow-auto">
+                @for (row of suggestion.sentences; track $index) {
+                  <li class="space-y-2 text-sm">
+                    <p>
+                      <span class="tabular-nums"
+                        >{{ $index + 1 }}. [{{ row.startTime }}–{{ row.endTime }}s]</span
+                      >
+                      {{ row.transcript }}
+                    </p>
+                    <button
+                      type="button"
+                      class="btn-secondary btn-secondary-compact"
+                      (click)="listenEditor(row)"
+                    >
+                      {{ t('personal.listen', { index: $index + 1 }) }}
+                    </button>
+                  </li>
+                }
+              </ol>
+              <button
+                pButton
+                type="button"
+                [outlined]="true"
+                size="small"
+                [disabled]="!canApplyProposal()"
+                (click)="applyProposal()"
+              >
+                {{ t('personal.applyAlignment') }}
+              </button>
+            }
+            @if (sentenceProposal(); as suggestion) {
+              <div
+                class="space-y-3 rounded-xl border border-[var(--hairline)] bg-[var(--color-surface-bright)] p-4"
+              >
+                <h4 class="text-sm font-semibold">
+                  {{ t('personal.sentence', { index: suggestion.sentence }) }}
+                </h4>
+                <p class="text-sm tabular-nums">
+                  {{ suggestion.original.startTime }}–{{ suggestion.original.endTime }}s →
+                  {{ suggestion.proposed.startTime }}–{{ suggestion.proposed.endTime }}s
+                </p>
+                <p class="text-xs leading-5">{{ t('personal.alignmentReview') }}</p>
+                @if (suggestion.issues.length) {
+                  <ul class="space-y-1 text-xs leading-5 text-[var(--color-on-surface-muted)]">
+                    @for (issue of suggestion.issues; track $index) {
+                      <li>{{ alignmentIssue(issue) }}</li>
+                    }
+                  </ul>
+                }
+                <div class="flex flex-wrap gap-3">
+                  <button
+                    type="button"
+                    class="btn-secondary btn-secondary-compact"
+                    (click)="listenEditor(suggestion.original)"
+                  >
+                    {{ t('personal.listenSaved') }}</button
+                  ><button
+                    type="button"
+                    class="btn-secondary btn-secondary-compact"
+                    (click)="listenEditor(suggestion.proposed)"
+                  >
+                    {{ t('personal.listenProposed') }}</button
+                  ><button
+                    type="button"
+                    class="btn-secondary btn-secondary-compact"
+                    [disabled]="!suggestion.applicable"
+                    (click)="applySentenceProposal()"
+                  >
+                    {{ t('personal.applyAlignment') }}
+                  </button>
+                </div>
+                @if (!suggestion.applicable) {
+                  <p role="status" class="text-sm text-[var(--color-danger-600)]">
+                    {{ t('personal.alignmentUnsafe') }}
+                  </p>
+                }
+              </div>
+            }
+          </section>
+          <fieldset [disabled]="editorBusy()" class="space-y-4">
+            <legend class="sr-only">{{ t('personal.editorTitle') }}</legend>
+            <label for="personal-edit-title" class="grid gap-2 text-sm font-medium"
+              >{{ t('personal.titleLabel')
+              }}<input
+                id="personal-edit-title"
+                name="editTitle"
+                class="field-control w-full"
+                [(ngModel)]="editTitle"
+                (ngModelChange)="markEditorDirty()"
+                maxlength="255"
+                required
+                [placeholder]="t('personal.titleHint')"
+            /></label>
+            @if (editorAudioUrl()) {
+              <audio
+                #editorAudio
+                [src]="editorAudioUrl()"
+                controls
+                preload="metadata"
+                class="w-full"
+                [attr.aria-label]="t('personal.audio')"
+                (timeupdate)="editorTime()"
+                (error)="editorError.set('playbackError')"
+              ></audio>
+            }
+            <button
+              type="button"
+              class="btn-secondary btn-secondary-compact"
+              (click)="refreshEditorAudio()"
+            >
+              {{ t('personal.refreshPlayback') }}
+            </button>
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <h2 class="text-lg font-semibold">{{ t('personal.sentenceList') }}</h2>
+              <button
+                pButton
+                type="button"
+                [outlined]="true"
+                size="small"
+                [disabled]="editRows.length >= 1000"
+                (click)="addEditorSentence()"
+              >
+                {{ t('personal.addSentence') }}
+              </button>
+            </div>
+            <ol class="space-y-4">
+              @for (row of editRows; track row; let i = $index) {
+                <li class="space-y-3 rounded-xl border border-[var(--hairline)] p-4">
+                  <div class="flex flex-wrap items-center justify-between gap-3">
+                    <h3 class="text-sm font-semibold tabular-nums">
+                      {{ t('personal.sentence', { index: i + 1 }) }}
+                    </h3>
+                    <div class="flex flex-wrap gap-3">
+                      <button
+                        type="button"
+                        class="btn-table"
+                        [disabled]="!editorAudioUrl()"
+                        (click)="listenEditor(row)"
+                      >
+                        {{ t('personal.listen', { index: i + 1 }) }}
+                      </button>
+                      <button
+                        type="button"
+                        class="btn-table"
+                        [disabled]="!editorAudioUrl()"
+                        (click)="markEditorTime(i, 'startTime')"
+                      >
+                        {{ t('personal.markStart') }}</button
+                      ><button
+                        type="button"
+                        class="btn-table"
+                        [disabled]="!editorAudioUrl()"
+                        (click)="markEditorTime(i, 'endTime')"
+                      >
+                        {{ t('personal.markEnd') }}
+                      </button>
+                      <button
+                        type="button"
+                        class="btn-table"
+                        [disabled]="editorDirty()"
+                        (click)="suggestAlignment(i + 1)"
+                      >
+                        {{ t('personal.suggestSentence') }}
+                      </button>
+                      <button
+                        type="button"
+                        class="btn-table"
+                        [attr.aria-label]="t('personal.removeSentence', { index: i + 1 })"
+                        (click)="removeEditorSentence(i)"
+                      >
+                        <app-stroke-icon name="x" iconClass="h-4 w-4" />
+                      </button>
+                    </div>
+                  </div>
+                  <div class="grid grid-cols-2 gap-4">
+                    <label [for]="'personal-edit-start-' + i" class="grid gap-2 text-sm"
+                      >{{ t('personal.start')
+                      }}<input
+                        [id]="'personal-edit-start-' + i"
+                        [name]="'start-' + i"
+                        type="number"
+                        class="field-control w-full min-w-0 tabular-nums"
+                        [(ngModel)]="row.startTime"
+                        (ngModelChange)="markEditorDirty()"
+                        min="0"
+                        [max]="content.duration"
+                        step="any"
+                        required
+                        placeholder="0.00" /></label
+                    ><label [for]="'personal-edit-end-' + i" class="grid gap-2 text-sm"
+                      >{{ t('personal.end')
+                      }}<input
+                        [id]="'personal-edit-end-' + i"
+                        [name]="'end-' + i"
+                        type="number"
+                        class="field-control w-full min-w-0 tabular-nums"
+                        [(ngModel)]="row.endTime"
+                        (ngModelChange)="markEditorDirty()"
+                        min="0"
+                        [max]="content.duration"
+                        step="any"
+                        required
+                        placeholder="0.00"
+                    /></label>
+                  </div>
+                  <label [for]="'personal-edit-text-' + i" class="grid gap-2 text-sm"
+                    >{{ t('personal.transcript')
+                    }}<textarea
+                      [id]="'personal-edit-text-' + i"
+                      [name]="'text-' + i"
+                      class="field-control w-full"
+                      [(ngModel)]="row.transcript"
+                      (ngModelChange)="markEditorDirty()"
+                      rows="2"
+                      maxlength="1500"
+                      required
+                      [placeholder]="t('personal.transcriptHint')"
+                    ></textarea>
+                  </label>
+                  @if (!validRow(row, i)) {
+                    <p class="text-xs text-[var(--color-danger-600)]">
+                      {{ t('personal.editInvalid') }}
+                    </p>
+                  }
+                </li>
+              }
+            </ol>
+          </fieldset>
+        }
+      </div>
+      <div class="tn-form-actions">
+        <button
+          pButton
+          type="button"
+          [outlined]="true"
+          [disabled]="editorBusy()"
+          (click)="closeEditor()"
+        >
+          {{ t('personal.cancel') }}</button
+        ><button
+          pButton
+          type="submit"
+          [disabled]="editorLoading() || editorBusy() || !editing() || !validEditor()"
+        >
+          {{ t(editorBusy() ? 'personal.editorProcessing' : 'personal.saveChanges') }}
+        </button>
+      </div>
+    </form>
+  </p-dialog>
+  <p-dialog
+    [visible]="discardOpen()"
+    (visibleChange)="!$event && discardOpen.set(false)"
+    [modal]="true"
+    [blockScroll]="true"
+    [closable]="false"
+    [closeOnEscape]="false"
+    [draggable]="false"
+    [resizable]="false"
+    [header]="t('personal.dirtyTitle')"
+    [style]="{ width: '28rem', maxWidth: 'calc(100vw - 2rem)' }"
+    ><p class="text-sm leading-6">{{ t('personal.dirtyBody') }}</p>
+    <ng-template #footer
+      ><button pButton type="button" [outlined]="true" (click)="discardOpen.set(false)">
+        {{ t('personal.keepEditing') }}</button
+      ><button pButton type="button" severity="danger" (click)="discardEditor()">
+        {{ t('personal.discard') }}
+      </button></ng-template
+    ></p-dialog
+  >
+  <dialog
+    #deleteDialog
+    class="personal-dialog personal-confirm"
+    [attr.aria-label]="t('personal.deleteTitle')"
+    (cancel)="$event.preventDefault(); closeDelete()"
+  >
+    <div class="personal-dialog-header">
+      <h2>{{ t('personal.deleteTitle') }}</h2>
+    </div>
+    <div class="personal-dialog-content">
+      <p>{{ deleteItem()?.title }}</p>
+      <p class="personal-help">{{ t('personal.deleteBody') }}</p>
+      @if (actionError()) {
+        <p class="banner-error" role="alert">{{ message(actionError()) }}</p>
+      }
+      <div class="personal-dialog-footer">
+        <button type="button" class="btn-secondary" [disabled]="busy()" (click)="closeDelete()">
+          {{ t('personal.cancel') }}</button
+        ><button
+          type="button"
+          class="personal-danger-button"
+          [disabled]="busy()"
+          (click)="remove()"
+        >
+          {{ t('personal.confirmDelete') }}
+        </button>
+      </div>
+    </div>
+  </dialog>
+</main>

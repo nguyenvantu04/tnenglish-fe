@@ -1,0 +1,124 @@
+<div *transloco="let t" class="preview-shell">
+  <header class="topbar">
+    <app-brand-logo size="sm" label="TN English" />
+    <div class="topbar-right">
+      <span class="topbar-context">{{ t('p.reading') }} <span aria-hidden="true">/</span> {{ t('p.result') }}</span>
+      <div class="languages" aria-label="Language">
+        <button type="button" [attr.aria-pressed]="lang.getActiveLang() === 'vi'" (click)="setLanguage('vi')">VI</button>
+        <button type="button" [attr.aria-pressed]="lang.getActiveLang() === 'en'" (click)="setLanguage('en')">EN</button>
+      </div>
+    </div>
+  </header>
+  <main>
+    <p class="preview-note">{{ t('p.preview') }}</p>
+    <button type="button" class="breadcrumb" (click)="navigationNote.set(!navigationNote())">
+      <app-stroke-icon name="arrow-left" iconClass="h-4 w-4" /> {{ t('p.library') }}
+    </button>
+    @if (navigationNote()) { <p class="nav-note" role="status">{{ t('p.demoNav') }}</p> }
+    <header class="result-header">
+      <div>
+        <p class="eyebrow">{{ t('p.result') }}</p>
+        <h1>{{ t('p.headline') }}</h1>
+        <p class="summary">{{ t('p.summary') }}</p>
+      </div>
+      <div class="score" [attr.aria-label]="t('p.score')">
+        <strong>1<span>/3</span></strong>
+        <span>{{ t('p.correct') }}</span>
+      </div>
+    </header>
+    <div class="result-meta">
+      <span class="status-success"><app-stroke-icon name="check" iconClass="h-4 w-4" /> 1 {{ t('p.correct') }}</span>
+      <span><app-stroke-icon name="refresh" iconClass="h-4 w-4" /> 2 {{ t('p.incorrect') }}</span>
+      <span><app-stroke-icon name="clock" iconClass="h-4 w-4" /> <span class="tabular-nums">04:32</span></span>
+      <span class="level">A2</span>
+    </div>
+    <div class="workspace">
+      <section class="passage-card" [class.mobile-open]="passageOpen()" [attr.aria-label]="t('p.passage')">
+        <div class="section-top">
+          <span class="section-label"><app-stroke-icon name="book" iconClass="h-4 w-4" /> {{ t('p.passage') }}</span>
+          <span class="muted text-xs">{{ t('p.level') }} A2</span>
+        </div>
+        <h2 lang="en">A library for everyone</h2>
+        <p class="passage-subtitle" lang="en">Small changes. A stronger community.</p>
+        <button type="button" class="btn-secondary passage-toggle" [attr.aria-expanded]="passageOpen()" aria-controls="passage-content" (click)="passageOpen.set(!passageOpen())">
+          {{ t(passageOpen() ? 'p.hidePassage' : 'p.showPassage') }}
+          <app-stroke-icon name="chevron-down" [class.rotate-180]="passageOpen()" iconClass="h-4 w-4" />
+        </button>
+        <div id="passage-content" class="passage-content">
+          <div id="paragraph-A" class="paragraph" tabindex="-1" [class.highlighted]="highlight() === 'A'">
+            <span class="paragraph-letter" aria-hidden="true">A</span>
+            <p lang="en">The small library on Green Street has been part of the town for over fifty years. People come to read, study and meet their neighbours. <mark [class.active]="highlight() === 'A'">Borrowing books is free for members, and joining the library costs nothing.</mark></p>
+          </div>
+          <div id="paragraph-B" class="paragraph" tabindex="-1" [class.highlighted]="highlight() === 'B'">
+            <span class="paragraph-letter" aria-hidden="true">B</span>
+            <p lang="en">Last month, the library changed its weekday opening hours. <mark [class.active]="highlight() === 'B'">From Monday to Friday, the library now stays open until eight in the evening instead of closing at five.</mark> This gives students and people who work during the day more time to visit. The quiet study room has also become more popular.</p>
+          </div>
+          <div id="paragraph-C" class="paragraph" tabindex="-1" [class.highlighted]="highlight() === 'C'">
+            <span class="paragraph-letter" aria-hidden="true">C</span>
+            <p lang="en">There are new activities, too: a weekly book club and a Saturday gardening group. <mark [class.active]="highlight() === 'C'">Before choosing the activities, the library team asked local residents what they wanted.</mark> Many asked for a place to share interests and learn practical skills. Volunteers now help run both groups, and anyone in the town is welcome to take part.</p>
+          </div>
+          @if (highlight()) {
+            <button type="button" class="btn-secondary back-to-answer" (click)="back()"><app-stroke-icon name="arrow-right" iconClass="h-4 w-4" />{{ t('p.back') }}</button>
+          }
+        </div>
+      </section>
+      <section class="review-column" [attr.aria-label]="t('p.questions')">
+        <div class="review-nav">
+          <h2>{{ t('p.questions') }}</h2>
+          <div class="question-numbers" [attr.aria-label]="t('p.navigation')">
+            @for (q of questions; track $index; let i = $index) {
+              <button type="button" [class.selected]="selected() === i" [attr.aria-current]="selected() === i ? 'step' : null" [attr.aria-label]="t('p.question') + ' ' + (i + 1) + ': ' + t(q.correct ? 'p.right' : 'p.wrong')" (click)="choose(i)">
+                {{ i + 1 }}<span [class.correct-dot]="q.correct" class="question-dot"></span>
+              </button>
+            }
+          </div>
+        </div>
+        <article class="question-card">
+          <div class="question-meta"><span>{{ t('p.question') }} {{ selected() + 1 }} <span class="muted">/ 3</span></span><span class="result-badge" [class.correct]="question.correct"><app-stroke-icon [name]="question.correct ? 'check' : 'x'" iconClass="h-4 w-4" />{{ t(question.correct ? 'p.right' : 'p.wrong') }}</span></div>
+          <p class="question-type">{{ t('p.' + question.type) }}</p>
+          <h3 lang="en">{{ question.text }}</h3>
+          @if (question.options.length) {
+            <div class="options" lang="en">
+              @for (option of question.options; track option.id) {
+                <p [class.chosen-option]="option.id === question.chosen" [class.right-option]="option.id === question.answer"><strong>{{ option.id }}</strong><span>{{ option.text }}</span>@if (option.id === question.answer || option.id === question.chosen) { <app-stroke-icon [name]="option.id === question.answer ? 'check' : 'x'" iconClass="h-4 w-4" /> }</p>
+              }
+            </div>
+          }
+          <div class="answer-comparison">
+            <div><span>{{ t('p.yourAnswer') }}</span><strong [class.status-success]="question.correct" [class.status-danger]="!question.correct" lang="en">{{ question.chosen }}</strong></div>
+            <app-stroke-icon name="arrow-right" iconClass="h-4 w-4" />
+            <div><span>{{ t('p.answer') }}</span><strong lang="en">{{ question.answer }}</strong></div>
+          </div>
+          <div class="standard-explanation"><h4>{{ t('p.standard') }}</h4><p>{{ t('p.standard' + (selected() + 1)) }}</p></div>
+          <div class="ai-section">
+            <button id="ai-trigger" type="button" class="ai-trigger" [attr.aria-expanded]="isOpen" aria-controls="ai-explanation" (click)="toggle()">
+              <span class="ai-icon"><app-stroke-icon name="message-circle" iconClass="h-5 w-5" /></span>
+              <span>{{ t(isOpen ? 'p.aiTitle' : 'p.aiButton') }}<small>{{ t('p.aiLabel') }}</small></span>
+              <app-stroke-icon name="chevron-down" [class.rotate-180]="isOpen" iconClass="h-4 w-4" />
+            </button>
+            @if (isOpen) {
+              <div id="ai-explanation" class="ai-content" [attr.aria-busy]="state === 'loading'">
+                @if (state === 'loading') {
+                  <div role="status" class="loading-block"><p>{{ t('p.loading') }}</p><span>{{ t('p.loadingHint') }}</span><div class="loading-lines" aria-hidden="true"><i></i><i></i><i></i></div></div>
+                }
+                @if (state === 'error') {
+                  <div class="error-block" role="alert"><app-stroke-icon name="alert-circle" iconClass="h-5 w-5" /><h4>{{ t('p.errorTitle') }}</h4><p>{{ t('p.errorBody') }}</p><button type="button" class="btn-secondary" (click)="request()">{{ t('p.retry') }}</button></div>
+                }
+                @if (state === 'ready') {
+                  <div class="explanation-step"><span class="step-number">1</span><div><h4>{{ t('p.why') }}</h4><p>{{ t('p.why' + (selected() + 1)) }}</p></div></div>
+                  <div class="evidence-block"><div class="evidence-top"><h4>{{ t('p.evidence') }}</h4><span>{{ t('p.evidence' + (selected() + 1)) }}</span></div><blockquote lang="en">“{{ question.quote }}”</blockquote>@if (selected() === 0) { <p class="evidence-boundary">{{ t('p.boundary') }}</p> }<button type="button" class="btn-secondary btn-secondary-compact" (click)="jump()">{{ t('p.jump') }}<app-stroke-icon name="arrow-right" iconClass="h-4 w-4" /></button></div>
+                  <div class="explanation-step"><span class="step-number">2</span><div><h4>{{ t('p.reasoning') }}</h4><p>{{ t('p.reasoning' + (selected() + 1)) }}</p></div></div>
+                  <div class="tip-block"><app-stroke-icon name="lightbulb" iconClass="h-5 w-5" /><div><h4>{{ t('p.tip') }}</h4><p>{{ t('p.tip' + (selected() + 1)) }}</p></div></div>
+                  <div class="feedback"><p>{{ t('p.feedback') }}</p><div><button type="button" class="btn-secondary btn-secondary-compact" [attr.aria-pressed]="feedback()[selected()] === 'yes'" (click)="giveFeedback('yes')"><app-stroke-icon name="check" iconClass="h-4 w-4" />{{ t('p.helpful') }}</button><button type="button" class="btn-secondary btn-secondary-compact" [attr.aria-pressed]="feedback()[selected()] === 'no'" (click)="giveFeedback('no')">{{ t('p.unclear') }}</button></div>@if (feedback()[selected()]) { <p role="status">{{ t('p.thanks') }}</p> }</div>
+                  <p class="ai-note">{{ t('p.note') }}</p>
+                }
+              </div>
+            }
+          </div>
+        </article>
+        <footer class="question-footer"><span>{{ t('p.reviewed') }}</span><div>@if (selected() > 0) { <button type="button" class="btn-secondary" (click)="choose(selected() - 1)">{{ t('p.previous') }}</button> }@if (selected() < 2) { <button type="button" class="btn-secondary" (click)="choose(selected() + 1)">{{ t('p.next') }}<app-stroke-icon name="arrow-right" iconClass="h-4 w-4" /></button> }</div></footer>
+      </section>
+    </div>
+    <details class="preview-options"><summary>{{ t('p.controls') }}</summary><div><button type="button" class="btn-secondary" (click)="showError()">{{ t('p.simulate') }}</button><button type="button" class="btn-secondary" (click)="reset()">{{ t('p.reset') }}</button></div></details>
+  </main>
+</div>

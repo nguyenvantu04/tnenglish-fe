@@ -1,0 +1,37 @@
+<section class="editor-card" *transloco="let t; prefix: 'writing'">
+  <div class="editor-label">
+    <label for="writing-editor">{{ t('yourWriting') }}</label>
+    <span>{{ t('wordRange', { min: min(), max: max() }) }}</span>
+  </div>
+  <textarea
+    id="writing-editor"
+    class="field-control writing-editor"
+    lang="en"
+    spellcheck="true"
+    [formControl]="control()"
+    [readOnly]="readonly()"
+    [placeholder]="t('editorPlaceholder')"
+    aria-describedby="writing-count"
+    (blur)="blurEditor.emit()"
+  ></textarea>
+  <div class="editor-footer">
+    <p id="writing-count" class="tabular-nums">
+      <strong>{{ count() }}</strong> {{ t('words') }}
+    </p>
+    @if (showCopy()) {
+      <div class="copy-action">
+        <button
+          type="button"
+          class="icon-button"
+          [attr.aria-label]="t('copy')"
+          [title]="t('copy')"
+          (click)="copyWriting.emit()"
+        >
+          <app-stroke-icon name="layers" iconClass="h-4 w-4" /></button
+        ><span class="copy-feedback" role="status" aria-atomic="true">{{
+          copyFeedback() ? t(copyFeedback()) : ''
+        }}</span>
+      </div>
+    }
+  </div>
+</section>

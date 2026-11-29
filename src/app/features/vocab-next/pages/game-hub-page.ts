@@ -1,3 +1,4 @@
+import { LearnerHeader } from '../../../shared/components/learner-header/learner-header';
 import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
@@ -11,7 +12,6 @@ import { DropdownDefaultsDirective } from '../../../shared/directives/dropdown-d
 import { InputTextModule } from 'primeng/inputtext';
 import { FormsModule } from '@angular/forms';
 import { StrokeIcon } from '../../../shared/components/stroke-icon/stroke-icon';
-import { LanguageSwitcherComponent } from '../../../shared/components/language-switcher/language-switcher';
 import {
   Subject,
   catchError,
@@ -42,9 +42,9 @@ import {
   selector: 'app-game-hub',
   standalone: true,
   imports: [
+    LearnerHeader,
     RouterLink,
     ReactiveFormsModule,
-    LanguageSwitcherComponent,
     StrokeIcon,
     TranslocoDirective,
     ButtonModule,

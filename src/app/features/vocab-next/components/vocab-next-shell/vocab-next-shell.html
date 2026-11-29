@@ -9,20 +9,8 @@
   />
 
   <main class="min-w-0 flex-1 overflow-y-auto [scrollbar-gutter:stable]">
-    <div class="learner-page flex items-start gap-3">
-      <button
-        type="button"
-        (click)="openDrawer()"
-        class="mt-1 grid h-10 w-10 shrink-0 place-items-center rounded-lg border border-[var(--hairline)] bg-[var(--color-surface-bright)] text-[var(--color-on-surface)] lg:hidden"
-        [attr.aria-label]="t('sidebar.openMenu')"
-        [attr.aria-expanded]="drawerOpen()"
-        aria-controls="vocab-next-sidebar"
-      >
-        <app-stroke-icon name="list" iconClass="h-5 w-5" />
-      </button>
-      <div class="min-w-0 flex-1">
-        <router-outlet />
-      </div>
+    <div class="learner-page">
+      <router-outlet />
     </div>
   </main>
 </div>

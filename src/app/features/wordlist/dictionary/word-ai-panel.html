@@ -1,0 +1,120 @@
+<section
+  *transloco="let t"
+  class="mt-6 space-y-4 rounded-xl border border-[var(--hairline-strong)] bg-[var(--color-surface)] p-4"
+  aria-labelledby="word-ai-title"
+>
+  <div>
+    <h3 id="word-ai-title" class="flex items-center gap-2 text-sm font-semibold">
+      <app-stroke-icon name="book" iconClass="h-4 w-4" />
+      {{ t('wordlist.ai.title') }}
+    </h3>
+    <p class="mt-2 text-xs leading-relaxed text-[var(--color-on-surface-muted)]">
+      {{ t('wordlist.ai.disclaimer') }}
+    </p>
+  </div>
+  <div>
+    <label for="word-ai-context" class="mb-2 block text-sm font-medium">{{
+      t('wordlist.ai.contextLabel')
+    }}</label>
+    <textarea
+      id="word-ai-context"
+      rows="3"
+      maxlength="1000"
+      class="field-control w-full rounded-xl px-3 py-2 text-sm"
+      [placeholder]="t('wordlist.ai.contextPlaceholder')"
+      [ngModel]="sentence()"
+      (ngModelChange)="changeContext($event)"
+      aria-describedby="word-ai-privacy"
+    ></textarea>
+    <p
+      id="word-ai-privacy"
+      class="mt-2 text-xs leading-relaxed text-[var(--color-on-surface-muted)]"
+    >
+      {{ t('wordlist.ai.privacy') }}
+    </p>
+  </div>
+  @if (invalidWord()) {
+    <p class="text-xs text-[var(--color-on-surface-muted)]">{{ t('wordlist.ai.inputError') }}</p>
+  }
+  <div class="flex flex-wrap gap-2">
+    <button
+      type="button"
+      class="btn-secondary"
+      [disabled]="busy() || invalidWord()"
+      (click)="ask()"
+    >
+      {{
+        t(
+          busy()
+            ? 'wordlist.ai.loading'
+            : !authenticated()
+              ? 'wordlist.ai.login'
+              : sentence().trim()
+                ? 'wordlist.ai.explainContext'
+                : 'wordlist.ai.ask'
+        )
+      }}
+    </button>
+  </div>
+  @if (busy()) {
+    <p role="status" class="text-sm text-[var(--color-on-surface-muted)]">
+      {{ t('wordlist.ai.loadingHint') }}
+    </p>
+  }
+  @if (errorKey()) {
+    <div class="banner-error" role="alert">
+      <p>{{ t(errorKey()) }}</p>
+      <button type="button" class="btn-secondary mt-3" (click)="ask()" [disabled]="busy()">
+        {{ t('wordlist.dictionary.retry') }}
+      </button>
+    </div>
+  }
+  @if (result(); as suggestion) {
+    <div class="space-y-3 border-t border-[var(--hairline)] pt-4" role="status">
+      <p class="text-xs font-semibold text-[var(--color-brand-600)]">
+        {{ t('wordlist.ai.resultLabel') }}
+      </p>
+      @if (!suggestion.recognized) {
+        <p class="text-sm font-semibold">{{ t('wordlist.ai.uncertain') }}</p>
+      }
+      @if (suggestion.meaning) {
+        <p class="text-base font-semibold">{{ suggestion.meaning }}</p>
+      }
+      @if (suggestion.pronunciation || suggestion.partOfSpeech) {
+        <p class="text-sm text-[var(--color-on-surface-muted)]">
+          <span class="font-ipa">{{ suggestion.pronunciation }}</span> ·
+          {{ suggestion.partOfSpeech }}
+        </p>
+      }
+      <p class="whitespace-pre-line text-sm leading-relaxed">{{ suggestion.explanation }}</p>
+      @if (suggestion.exampleSentence) {
+        <div class="rounded-lg bg-[var(--color-surface-bright)] p-3">
+          <p lang="en" class="text-sm leading-relaxed">{{ suggestion.exampleSentence }}</p>
+          <p class="mt-2 text-sm text-[var(--color-on-surface-muted)]">
+            {{ suggestion.exampleTranslation }}
+          </p>
+        </div>
+      }
+      @if (suggestion.synonyms.length) {
+        <p class="text-sm">
+          <span class="font-medium">{{ t('wordlist.ai.synonyms') }}:</span>
+          {{ suggestion.synonyms.join(', ') }}
+        </p>
+      }
+      @if (suggestion.antonyms.length) {
+        <p class="text-sm">
+          <span class="font-medium">{{ t('wordlist.ai.antonyms') }}:</span>
+          {{ suggestion.antonyms.join(', ') }}
+        </p>
+      }
+      @if (suggestion.recognized) {
+        <p class="text-xs leading-relaxed text-[var(--color-on-surface-muted)]">
+          {{ t('wordlist.ai.applyHint') }}
+        </p>
+        <button type="button" class="btn-secondary w-full" (click)="apply()">
+          {{ t('wordlist.ai.useSuggestion') }}
+        </button>
+      }
+    </div>
+  }
+</section>

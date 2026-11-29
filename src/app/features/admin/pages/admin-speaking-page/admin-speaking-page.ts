@@ -12,6 +12,7 @@ import { FormsModule } from '@angular/forms';
 import { HttpClient, HttpErrorResponse, HttpHeaders } from '@angular/common/http';
 import { Router } from '@angular/router';
 import { toSignal } from '@angular/core/rxjs-interop';
+import { ToastService } from '../../../../shared/services/toast.service';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { NgSelectComponent, NgOptionComponent } from '@ng-select/ng-select';
 import { MenuItem } from 'primeng/api';
@@ -22,6 +23,7 @@ import { StrokeIcon } from '../../../../shared/components/stroke-icon/stroke-ico
 import { API_CONFIG } from '../../../../core/config/api.config';
 import { AdminTopic, AdminTopicsApi } from '../../services/admin-topics.api';
 import { AdminClassification } from '../../components/admin-classification/admin-classification';
+import { AdminConfirmDialogComponent } from '../../components/admin-confirm-dialog/admin-confirm-dialog';
 
 interface Objective {
   id: string;
@@ -81,6 +83,7 @@ type EditorTab = 'general' | 'content' | 'goals' | 'assessment' | 'publish';
     DropdownDefaultsDirective,
     AdminPaginationComponent,
     AdminClassification,
+    AdminConfirmDialogComponent,
     VocabularyRowActions,
     StrokeIcon,
   ],
@@ -93,6 +96,7 @@ export class AdminSpeakingPage {
   private readonly destroy = inject(DestroyRef);
   private readonly topicsApi = inject(AdminTopicsApi);
   private readonly i18n = inject(TranslocoService);
+  private readonly toast = inject(ToastService);
   private readonly root = `${API_CONFIG.baseUrl}/admin/speaking`;
 
   readonly viewMode = signal<'list' | 'editor'>('list');
@@ -151,17 +155,29 @@ export class AdminSpeakingPage {
   constraintsText = '';
   pendingAction: { item: Scenario; action: 'publish' | 'unpublish' | 'archive' } | null = null;
   readonly discardPromptTarget = signal<'list' | 'new' | null>(null);
+  readonly routeLeaveOpen = signal(false);
+  private routeLeaveResolver: ((allow: boolean) => void) | null = null;
   private savedFingerprint = this.fingerprint();
 
   isDirty() {
     return this.fingerprint() !== this.savedFingerprint;
   }
 
-  canLeave() {
-    return (
-      !this.saving() &&
-      (!this.isDirty() || window.confirm(this.i18n.translate('adminSpeaking.unsavedConfirm')))
-    );
+  canLeave(): boolean | Promise<boolean> {
+    if (this.saving()) return false;
+    if (!this.isDirty()) return true;
+    if (this.routeLeaveOpen()) return false;
+    this.routeLeaveOpen.set(true);
+    return new Promise<boolean>((resolve) => {
+      this.routeLeaveResolver = resolve;
+    });
+  }
+
+  finishRouteLeave(allow: boolean) {
+    this.routeLeaveOpen.set(false);
+    const resolve = this.routeLeaveResolver;
+    this.routeLeaveResolver = null;
+    resolve?.(allow);
   }
 
   @HostListener('window:beforeunload', ['$event'])
@@ -182,6 +198,7 @@ export class AdminSpeakingPage {
   }
 
   constructor() {
+    this.destroy.onDestroy(() => this.finishRouteLeave(false));
     this.reload();
     this.topicsApi
       .all('speaking')
@@ -486,6 +503,7 @@ export class AdminSpeakingPage {
           this.saving.set(false);
           this.applyDraft(value.data, false);
           this.savedMessage.set(true);
+          if (!afterSave) this.toast.success(this.i18n.translate('actionFeedback.speakingSaved'));
           this.reload();
           afterSave?.();
         },
@@ -518,6 +536,7 @@ export class AdminSpeakingPage {
         next: (value) => {
           this.saving.set(false);
           this.applyDraft(value.data, false);
+          this.toast.success(this.i18n.translate('actionFeedback.publish'));
           this.reload();
           this.viewMode.set('list');
         },
@@ -713,6 +732,7 @@ export class AdminSpeakingPage {
         next: (value) => {
           this.saving.set(false);
           this.pendingAction = null;
+          this.toast.success(this.i18n.translate(`actionFeedback.${pending.action}`));
           if (this.editing === value.data.id) {
             this.clearDraft();
             this.viewMode.set('list');
@@ -738,6 +758,7 @@ export class AdminSpeakingPage {
           this.saving.set(false);
           this.applyDraft(value.data, true);
           this.viewMode.set('editor');
+          this.toast.success(this.i18n.translate('actionFeedback.cloned'));
           this.reload();
         },
         error: (error) => {

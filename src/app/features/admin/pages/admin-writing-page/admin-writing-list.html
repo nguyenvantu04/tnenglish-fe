@@ -1,0 +1,269 @@
+<section class="w-full min-w-0 space-y-6" *transloco="let t; prefix: 'writing'">
+  <header class="flex flex-wrap items-start justify-between gap-4">
+    <div class="max-w-3xl">
+      <h1 class="font-display text-3xl font-semibold text-[var(--color-on-surface)]">
+        {{ t('adminTitle') }}
+      </h1>
+      <p class="mt-2 text-sm leading-6 text-[var(--color-on-surface-muted)]">
+        {{ t('adminSubtitle') }}
+      </p>
+    </div>
+    <div class="flex flex-wrap gap-3">
+      <app-admin-writing-types />
+      <a routerLink="new" class="btn-primary inline-flex items-center gap-2"
+        ><app-stroke-icon name="plus" iconClass="h-4 w-4" />{{ t('newTask') }}</a
+      >
+    </div>
+  </header>
+  @if (taskTypes.unavailable()) {
+    <p class="banner-warning" role="status">{{ t('typeManager.unavailable') }}</p>
+  }
+  <form
+    class="admin-toolbar-card grid items-end gap-4 sm:grid-cols-2 xl:grid-cols-[minmax(0,1fr)_9rem_12rem_12rem_auto]"
+    (submit)="$event.preventDefault(); load()"
+  >
+    <div class="min-w-0 sm:col-span-2 xl:col-span-1">
+      <label for="admin-writing-search" class="mb-2 block text-sm font-medium">{{
+        t('search')
+      }}</label>
+      <div class="field flex h-10 items-center gap-2 px-3">
+        <app-stroke-icon
+          name="search"
+          iconClass="h-4 w-4 shrink-0 text-[var(--color-on-surface-muted)]"
+        />
+        <input
+          id="admin-writing-search"
+          type="search"
+          class="w-full min-w-0 border-none bg-transparent text-sm shadow-none outline-none"
+          [formControl]="search"
+          [placeholder]="t('searchPlaceholder')"
+        />
+      </div>
+    </div>
+    <div class="min-w-0">
+      <label for="admin-writing-level" class="mb-2 block text-sm font-medium">{{
+        t('level')
+      }}</label
+      ><ng-select
+        appDropdownDefaults
+        labelForId="admin-writing-level"
+        [formControl]="level"
+        [searchable]="false"
+        [placeholder]="t('allLevels')"
+      >
+        @for (value of levels; track value) {
+          <ng-option [value]="value">{{ value }}</ng-option>
+        }
+      </ng-select>
+    </div>
+    <div class="min-w-0">
+      <label for="admin-writing-type" class="mb-2 block text-sm font-medium">{{ t('type') }}</label
+      ><ng-select
+        appDropdownDefaults
+        labelForId="admin-writing-type"
+        [formControl]="type"
+        [searchable]="false"
+        [placeholder]="t('allTypes')"
+      >
+        @for (value of taskTypes.items(); track value.id) {
+          <ng-option [value]="value.code">{{ taskTypes.copy(value.name) }}</ng-option>
+        }
+      </ng-select>
+    </div>
+    <div class="min-w-0">
+      <label for="admin-writing-state" class="mb-2 block text-sm font-medium">{{
+        t('stateFilter')
+      }}</label
+      ><ng-select
+        appDropdownDefaults
+        labelForId="admin-writing-state"
+        [formControl]="state"
+        [searchable]="false"
+        [placeholder]="t('allStates')"
+      >
+        @for (value of states; track value) {
+          <ng-option [value]="value">{{ t('states.' + value) }}</ng-option>
+        }
+      </ng-select>
+    </div>
+    <button type="submit" class="btn-secondary inline-flex items-center justify-center gap-2">
+      <app-stroke-icon name="search" iconClass="h-4 w-4" />{{ t('search') }}
+    </button>
+  </form>
+  @if (error()) {
+    <div class="banner-error" role="alert">
+      <p>{{ t('errors.' + error()) }}</p>
+      <button type="button" class="btn-secondary mt-3" (click)="load()">{{ t('retry') }}</button>
+    </div>
+  }
+  @if (loading()) {
+    <div
+      class="admin-surface-card space-y-4 p-6"
+      role="status"
+      [attr.aria-label]="t('adminLoading')"
+      aria-busy="true"
+    >
+      @for (row of [1, 2, 3, 4]; track row) {
+        <div class="skeleton h-16 rounded-xl"></div>
+      }
+    </div>
+  } @else if (page(); as p) {
+    @if (!p.items.length) {
+      <div class="admin-surface-card flex flex-col items-center gap-4 px-6 py-12 text-center">
+        <div
+          class="flex h-14 w-14 items-center justify-center rounded-2xl bg-[var(--color-brand-50)] text-[var(--color-brand-600)]"
+        >
+          <app-stroke-icon name="pen" iconClass="h-7 w-7" />
+        </div>
+        <h2 class="text-lg font-semibold">{{ t('emptyTasks') }}</h2>
+        <p class="max-w-md text-sm text-[var(--color-on-surface-muted)]">
+          {{ t('adminEmptyHint') }}
+        </p>
+      </div>
+    } @else {
+      <div class="admin-table-shell overflow-hidden">
+        <div class="overflow-x-auto" tabindex="0" role="region" [attr.aria-label]="t('adminTitle')">
+          <table class="w-full min-w-[760px] text-left text-sm">
+            <caption class="sr-only">
+              {{
+                t('adminTitle')
+              }}
+            </caption>
+            <thead
+              class="whitespace-nowrap bg-[var(--color-surface)] text-[var(--color-on-surface-muted)]"
+            >
+              <tr>
+                <th scope="col" class="px-4 py-4 font-medium">{{ t('tasks') }}</th>
+                <th scope="col" class="px-4 py-4 font-medium">{{ t('level') }}</th>
+                <th scope="col" class="px-4 py-4 font-medium">{{ t('type') }}</th>
+                <th scope="col" class="px-4 py-4 font-medium">{{ t('status') }}</th>
+                <th scope="col" class="px-4 py-4 text-right font-medium">
+                  {{ t('adminActions') }}
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (task of p.items; track task.id) {
+                <tr class="border-t border-[var(--hairline)] align-middle">
+                  <td class="px-4 py-4">
+                    <div class="flex items-start gap-3">
+                      <div
+                        class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[var(--color-brand-200)] bg-[var(--color-brand-50)] text-[var(--color-brand-600)]"
+                      >
+                        <app-stroke-icon name="pen" iconClass="h-5 w-5" />
+                      </div>
+                      <div class="min-w-0 max-w-md">
+                        <a
+                          [routerLink]="[task.id, 'edit']"
+                          class="font-semibold text-[var(--color-on-surface)] hover:underline"
+                          lang="en"
+                          >{{ task.document.title }}</a
+                        >
+                        <p class="mt-1 text-xs text-[var(--color-on-surface-muted)] tabular-nums">
+                          {{ t('wordRange', { min: task.document.min, max: task.document.max }) }} ·
+                          {{ t('minutes', { count: task.document.minutes }) }}
+                        </p>
+                      </div>
+                    </div>
+                  </td>
+                  <td class="px-4 py-4">
+                    <span
+                      class="inline-flex rounded-lg border border-[var(--color-brand-200)] bg-[var(--color-brand-50)] px-2 py-1 text-xs font-semibold text-[var(--color-brand-600)]"
+                      >{{ task.document.level }}</span
+                    >
+                  </td>
+                  <td class="px-4 py-4 text-[var(--color-on-surface-muted)]">
+                    {{ taskTypes.label(task.document.type) }}
+                  </td>
+                  <td class="px-4 py-4">
+                    <div class="flex flex-col items-start gap-2">
+                      <span
+                        class="inline-flex items-center gap-2 whitespace-nowrap rounded-full px-3 py-1 text-xs font-medium"
+                        [class]="
+                          task.blocked
+                            ? 'bg-[var(--color-danger-50)] text-[var(--color-danger-700)]'
+                            : task.lifecycle === 'PUBLISHED'
+                              ? 'bg-[var(--color-success-50)] text-[var(--color-success-700)]'
+                              : 'bg-[var(--color-surface-muted)] text-[var(--color-on-surface-muted)]'
+                        "
+                        ><app-stroke-icon
+                          [name]="
+                            task.blocked
+                              ? 'lock'
+                              : task.lifecycle === 'PUBLISHED'
+                                ? 'eye'
+                                : task.lifecycle === 'ARCHIVED'
+                                  ? 'eye-off'
+                                  : 'pen'
+                          "
+                          iconClass="h-3 w-3"
+                        />{{ t('states.' + (task.blocked ? 'blocked' : task.lifecycle)) }}</span
+                      >
+                      @if (task.hasDraft && task.lifecycle !== 'DRAFT') {
+                        <span class="text-xs text-[var(--color-brand-600)]">{{
+                          t('adminHasDraft')
+                        }}</span>
+                      }
+                    </div>
+                  </td>
+                  <td class="px-4 py-4 text-right">
+                    <a
+                      [routerLink]="[task.id, 'edit']"
+                      class="btn-secondary btn-secondary-compact inline-flex items-center gap-2"
+                      [attr.aria-label]="t('adminEditLabel', { title: task.document.title })"
+                      ><app-stroke-icon name="pen" iconClass="h-4 w-4" />{{ t('adminEdit') }}</a
+                    >
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+        <nav
+          class="flex flex-wrap items-center justify-between gap-4 border-t border-[var(--hairline)] px-4 py-4"
+          [attr.aria-label]="t('pagination')"
+        >
+          <p class="text-sm text-[var(--color-on-surface-muted)] tabular-nums">
+            {{ t('taskCount', { count: p.totalElements }) }}
+          </p>
+          @if (p.totalPages !== 0 && p.totalPages !== 1) {
+            <div class="flex items-center gap-3">
+              <button
+                class="btn-secondary btn-secondary-compact"
+                type="button"
+                [disabled]="p.page === 0"
+                (click)="load(p.page - 1)"
+              >
+                {{ t('previous') }}</button
+              ><span class="text-sm tabular-nums">{{ p.page + 1 }} / {{ p.totalPages }}</span
+              ><button
+                class="btn-secondary btn-secondary-compact"
+                type="button"
+                [disabled]="p.page + 1 >= p.totalPages"
+                (click)="load(p.page + 1)"
+              >
+                {{ t('next') }}
+              </button>
+            </div>
+          }
+        </nav>
+      </div>
+    }
+  }
+  <details class="admin-surface-card p-4" (toggle)="loadOperations($event)">
+    <summary class="cursor-pointer text-sm font-semibold text-[var(--color-on-surface-muted)]">
+      {{ t('operations') }}
+    </summary>
+    <div class="mt-4 grid gap-3">
+      @for (row of operations(); track $index) {
+        <p class="text-sm tabular-nums">
+          {{ t('evaluationStates.' + row.state) }} ·
+          {{ t('assessmentCount', { count: row.count }) }} ·
+          {{ t(row.usage_state === 'REPORTED' ? 'usageReported' : 'usageUnknown') }}
+        </p>
+      } @empty {
+        <p class="text-sm">{{ t('noOperations') }}</p>
+      }
+    </div>
+  </details>
+</section>

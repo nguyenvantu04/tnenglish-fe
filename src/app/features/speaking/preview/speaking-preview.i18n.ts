@@ -91,8 +91,7 @@ export const SPEAKING_PREVIEW_VI = {
   typedPlaceholder: 'Nhập câu trả lời bằng tiếng Anh…',
   typedHint: 'Enter để gửi · Shift+Enter để xuống dòng',
   send: 'Gửi',
-  customAnswerNote:
-    'Đã hiển thị câu bạn nhập. Bấm micro để tiếp tục hội thoại mẫu; bản xem trước không chấm câu tự do.',
+  customAnswerNote: 'Đã nhận câu trả lời. Bấm micro để tiếp tục hội thoại.',
   goalsAndFeedback: 'Mục tiêu và góp ý',
   progress: 'Đã đạt {{done}}/{{total}} mục tiêu',
   achieved: 'Đã đạt',
@@ -353,8 +352,7 @@ export const SPEAKING_PREVIEW_EN = {
   typedPlaceholder: 'Type your answer in English…',
   typedHint: 'Enter to send · Shift+Enter for a new line',
   send: 'Send',
-  customAnswerNote:
-    'Your text is shown below. Tap the microphone to continue the sample conversation; this preview does not assess free-form answers.',
+  customAnswerNote: 'Your answer is displayed. Tap the microphone to continue the conversation.',
   goalsAndFeedback: 'Goals and feedback',
   progress: '{{done}}/{{total}} goals achieved',
   achieved: 'Achieved',

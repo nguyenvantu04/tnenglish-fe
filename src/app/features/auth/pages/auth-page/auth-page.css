@@ -27,23 +27,7 @@
 .auth-scene-brand {
   display: flex;
   align-items: center;
-  gap: 0.75rem;
   margin: 0;
-  font-family: var(--font-display);
-  font-size: 1rem;
-  font-weight: 500;
-}
-
-.auth-scene-mark {
-  display: grid;
-  width: 2rem;
-  height: 2rem;
-  place-items: center;
-  border-radius: 0.5rem;
-  background: var(--color-brand-600);
-  color: var(--color-surface-bright);
-  font-size: 0.75rem;
-  font-weight: 600;
 }
 
 /* Khối chữ đứng ở tâm quang học giữa brand và thẻ nghe chép — không còn khoảng trống chết
@@ -144,13 +128,15 @@
   height: 2rem;
   align-items: center;
   justify-content: space-between;
+  gap: 3px;
   margin-top: 0.75rem;
 }
 
 .auth-dictation-wave span {
-  width: 0.25rem;
+  width: 2.5px;
   border-radius: 9999px;
-  background: color-mix(in srgb, var(--color-outline) 28%, transparent);
+  background: color-mix(in srgb, var(--color-outline) 22%, var(--color-surface-bright));
+  transition: background-color var(--duration-micro) ease;
 }
 
 .auth-dictation-wave span.is-played {

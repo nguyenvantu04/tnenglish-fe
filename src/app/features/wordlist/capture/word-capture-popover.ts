@@ -26,6 +26,7 @@ import { VocabularyApiError } from '../../vocab-next/api/vocabulary-next.models'
 import { WordlistApi } from '../api/wordlist.api';
 import { WordLookupDto } from '../api/wordlist.models';
 import { WordlistStore } from '../services/wordlist-store';
+import { QuickDictionaryService } from '../dictionary/quick-dictionary.service';
 import { WordCaptureService, WordMenuAction } from './word-capture.service';
 
 const CARD_WIDTH = 320;
@@ -45,6 +46,7 @@ const MARGIN = 12;
 })
 export class WordCapturePopover {
   private readonly capture = inject(WordCaptureService);
+  private readonly dictionary = inject(QuickDictionaryService);
   private readonly api = inject(WordlistApi);
   private readonly store = inject(WordlistStore);
   private readonly auth = inject(AuthService);
@@ -75,55 +77,101 @@ export class WordCapturePopover {
     return this.savedNow() || this.lookup()?.saved === true || this.store.isSavedLocally(s.word);
   });
 
-  /** Vị trí fixed: ưu tiên phía trên vùng chọn, tràn thì lật xuống dưới; giữa màn hình nếu không có anchor. */
+  private readonly viewport = signal(this.visibleViewport());
+  private readonly panelHeight = signal(0);
+
+  private visibleViewport() {
+    const viewport = this.isBrowser ? window.visualViewport : null;
+    return {
+      left: viewport?.offsetLeft ?? 0,
+      top: viewport?.offsetTop ?? 0,
+      width: viewport?.width ?? (this.isBrowser ? window.innerWidth : 0),
+      height: viewport?.height ?? (this.isBrowser ? window.innerHeight : 0),
+    };
+  }
+
+  /** Đo chiều cao thật, kẹp cả hai mép trong vùng nhìn thấy (kể cả khi mở bàn phím). */
   readonly position = computed(() => {
     const s = this.state();
     if (!s || !this.isBrowser) return null;
-    const vw = window.innerWidth;
-    const vh = window.innerHeight;
-    if (!s.anchor) {
-      return {
-        left: Math.round(Math.max(MARGIN, (vw - CARD_WIDTH) / 2)),
-        top: Math.round(Math.max(MARGIN, vh * 0.2)),
-        placeBelow: true,
-      };
-    }
-    const width = s.mode === 'menu' ? MENU_WIDTH : Math.min(CARD_WIDTH, vw - MARGIN * 2);
-    const left = Math.round(Math.min(Math.max(MARGIN, s.anchor.x - width / 2), vw - width - MARGIN));
-    const estimatedHeight = s.mode === 'menu' ? 56 + this.actions().length * 40 : 340;
-    const placeBelow = s.anchor.y - estimatedHeight - 8 < MARGIN;
-    const rawTop = placeBelow
-      ? Math.min(s.anchor.bottom + 8, vh - estimatedHeight - MARGIN)
-      : s.anchor.y - 8;
-    const top = Math.round(Math.max(MARGIN, rawTop));
-    return { left, top, placeBelow };
+    const viewport = this.viewport();
+    const minLeft = viewport.left + MARGIN;
+    const minTop = viewport.top + MARGIN;
+    const maxHeight = Math.max(1, viewport.height - MARGIN * 2);
+    const width = Math.min(
+      s.mode === 'menu' ? MENU_WIDTH : CARD_WIDTH,
+      Math.max(1, viewport.width - MARGIN * 2),
+    );
+    const estimatedHeight = s.mode === 'menu' ? 56 + this.actions().length * 40 : 420;
+    const height = Math.min(this.panelHeight() || estimatedHeight, maxHeight);
+    const maxTop = viewport.top + viewport.height - MARGIN - height;
+    const preferredLeft = s.anchor
+      ? s.anchor.x - width / 2
+      : viewport.left + (viewport.width - width) / 2;
+    const left = Math.max(
+      minLeft,
+      Math.min(preferredLeft, viewport.left + viewport.width - width - MARGIN),
+    );
+    const above = s.anchor ? s.anchor.y - 8 - height : minTop;
+    const below = s.anchor ? s.anchor.bottom + 8 : viewport.top + (viewport.height - height) / 2;
+    const preferredTop = s.anchor && above >= minTop ? above : below;
+    const top = Math.max(minTop, Math.min(preferredTop, maxTop));
+    return { left, top, width, maxHeight };
   });
 
   private lookupSub?: Subscription;
+  private saveSub?: Subscription;
+  private generation = 0;
 
   constructor() {
     const destroyRef = inject(DestroyRef);
 
-    // Mỗi lần mở từ mới: reset form + tra từ (đã lưu chưa, nghĩa gợi ý từ catalog).
+    // Mỗi lần mở từ mới: reset form + tra từ (đã lưu chưa, bản ghi đã lưu, nghĩa gợi ý từ catalog).
     effect(() => {
       const s = this.state();
+      this.auth.authRevision();
       untracked(() => {
+        const gen = ++this.generation;
+        if (s && this.isBrowser) this.viewport.set(this.visibleViewport());
         this.lookupSub?.unsubscribe();
+        this.saveSub?.unsubscribe();
+        this.saving.set(false);
         this.savedNow.set(false);
         this.lookup.set(null);
+        this.lookupLoading.set(false);
         this.meaning.set(s?.meaning ?? '');
         this.note.set('');
         if (!s || !this.auth.isAuthenticated()) return;
         this.lookupLoading.set(true);
         this.lookupSub = this.api.lookup(s.word).subscribe({
           next: (result) => {
+            if (gen !== this.generation) return;
             this.lookup.set(result);
-            if (!this.meaning() && result.catalog?.meaning) this.meaning.set(result.catalog.meaning);
+            if (!this.meaning()) {
+              const suggested = result.savedWord?.meaning ?? result.catalog?.meaning;
+              if (suggested) this.meaning.set(suggested);
+            }
+            if (!this.note() && result.savedWord?.note) {
+              this.note.set(result.savedWord.note);
+            }
             this.lookupLoading.set(false);
           },
-          error: () => this.lookupLoading.set(false),
+          error: () => {
+            if (gen === this.generation) this.lookupLoading.set(false);
+          },
         });
       });
+    });
+
+    // Theo dõi chiều cao thực khi đổi menu/card, tải nghĩa hoặc đổi ngôn ngữ.
+    effect((onCleanup) => {
+      const panel = this.panel()?.nativeElement;
+      if (!this.isBrowser || !panel) return;
+      const measure = () => this.panelHeight.set(Math.ceil(panel.getBoundingClientRect().height));
+      measure();
+      const observer = new ResizeObserver(measure);
+      observer.observe(panel);
+      onCleanup(() => observer.disconnect());
     });
 
     // Card mở → focus ô nghĩa; menu mở → focus mục đầu tiên để bàn phím dùng được ngay.
@@ -160,17 +208,26 @@ export class WordCapturePopover {
         this.capture.close();
       }
     };
-    const onScrollOrResize = () => {
+    const onScrollOrResize = (event: Event) => {
+      this.viewport.set(this.visibleViewport());
+      const panel = this.panel()?.nativeElement;
+      if (event.target instanceof Node && panel?.contains(event.target)) return;
       if (this.state()?.mode === 'menu') this.capture.close();
     };
+    window.visualViewport?.addEventListener('resize', onScrollOrResize);
+    window.visualViewport?.addEventListener('scroll', onScrollOrResize);
     document.addEventListener('pointerdown', onPointerDown, true);
     document.addEventListener('keydown', onKeyDown, true);
     window.addEventListener('resize', onScrollOrResize);
     document.addEventListener('scroll', onScrollOrResize, true);
     destroyRef.onDestroy(() => {
+      this.generation++;
       this.lookupSub?.unsubscribe();
+      this.saveSub?.unsubscribe();
       document.removeEventListener('pointerdown', onPointerDown, true);
       document.removeEventListener('keydown', onKeyDown, true);
+      window.visualViewport?.removeEventListener('resize', onScrollOrResize);
+      window.visualViewport?.removeEventListener('scroll', onScrollOrResize);
       window.removeEventListener('resize', onScrollOrResize);
       document.removeEventListener('scroll', onScrollOrResize, true);
     });
@@ -183,7 +240,13 @@ export class WordCapturePopover {
 
   /** Điều hướng mũi tên lên/xuống giữa các mục menu (WAI-ARIA menu pattern). */
   onMenuKeydown(event: KeyboardEvent): void {
-    if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp' && event.key !== 'Home' && event.key !== 'End') return;
+    if (
+      event.key !== 'ArrowDown' &&
+      event.key !== 'ArrowUp' &&
+      event.key !== 'Home' &&
+      event.key !== 'End'
+    )
+      return;
     const items = Array.from(
       this.panel()?.nativeElement.querySelectorAll<HTMLButtonElement>('[role="menuitem"]') ?? [],
     );
@@ -213,32 +276,66 @@ export class WordCapturePopover {
     void this.authNavigation.redirectToLogin(returnUrl);
   }
 
+  openInDictionary(mode: 'lookup' | 'edit' = 'lookup'): void {
+    const s = this.state();
+    if (!s) return;
+    const info = this.lookup();
+    const request = {
+      word: s.word,
+      context: s.context,
+      source: s.source,
+      sourceRef: s.sourceRef,
+      meaning:
+        this.meaning().trim() || info?.savedWord?.meaning || info?.catalog?.meaning || s.meaning,
+      pronunciation:
+        info?.savedWord?.pronunciation || info?.catalog?.pronunciation || s.pronunciation,
+      partOfSpeech: info?.savedWord?.partOfSpeech || info?.catalog?.partOfSpeech || null,
+      savedWord: info?.savedWord ?? null,
+      dictionaryEntry: info?.dictionaryEntry ?? null,
+      note: this.note(),
+      mode,
+      returnFocus: s.returnFocus,
+    };
+    this.capture.close();
+    this.dictionary.openWord(request);
+  }
+
   save(): void {
     const s = this.state();
-    if (!s || this.saving()) return;
+    if (!s || this.saving() || this.lookupLoading()) return;
+    const gen = this.generation;
+    const info = this.lookup();
     this.saving.set(true);
-    this.store
+    this.saveSub?.unsubscribe();
+    this.saveSub = this.store
       .save({
         word: s.word,
         meaning: this.meaning().trim() || null,
         note: this.note().trim() || null,
-        pronunciation: s.pronunciation,
-        contextSentence: s.context,
+        pronunciation:
+          info?.catalog?.pronunciation ?? info?.dictionaryEntry?.pronunciation ?? s.pronunciation,
+        partOfSpeech: info?.catalog?.partOfSpeech ?? info?.dictionaryEntry?.partOfSpeech ?? null,
+        contextSentence: s.context ?? info?.catalog?.contextSentence ?? null,
         source: s.source,
         sourceRef: s.sourceRef,
       })
       .subscribe({
         next: (result) => {
+          if (gen !== this.generation) return;
           this.saving.set(false);
           this.savedNow.set(true);
           this.toast.success(
-            this.transloco.translate(result.created ? 'wordlist.capture.saved' : 'wordlist.capture.alreadySaved', {
-              word: result.word.word,
-            }),
+            this.transloco.translate(
+              result.created ? 'wordlist.capture.saved' : 'wordlist.capture.alreadySaved',
+              {
+                word: result.word.word,
+              },
+            ),
           );
           this.capture.close();
         },
         error: (error: VocabularyApiError) => {
+          if (gen !== this.generation) return;
           this.saving.set(false);
           const key =
             error.domainCode === 'WORDLIST_FULL'

@@ -1,0 +1,403 @@
+<section class="w-full min-w-0 space-y-6" *transloco="let t; prefix: 'writing'">
+  <header class="tn-editor-toolbar flex flex-wrap items-start justify-between gap-4">
+    <div class="min-w-0 max-w-3xl">
+      <a
+        routerLink="/admin/writing/lessons"
+        class="inline-flex items-center gap-2 text-sm text-[var(--color-brand-600)]"
+        ><app-stroke-icon name="arrow-left" iconClass="h-4 w-4" />{{ t('adminTitle') }}</a
+      >
+      <h1 class="mt-3 break-words font-display text-2xl font-semibold">
+        {{ t(task() ? 'editTask' : 'newTask') }}
+      </h1>
+      <p class="mt-2 text-sm leading-6 text-[var(--color-on-surface-muted)]">
+        {{ t('adminHint') }}
+      </p>
+    </div>
+    <div class="flex flex-wrap gap-3">
+      <a routerLink="/admin/writing/lessons" class="btn-secondary">{{ t('cancel') }}</a>
+      <button
+        type="submit"
+        form="admin-writing-form"
+        class="btn-primary"
+        [disabled]="busy() || loading()"
+      >
+        {{ t(busy() ? 'saving' : 'editorSaveDraft') }}
+      </button>
+    </div>
+  </header>
+  @if (error()) {
+    <div id="writing-admin-error" class="banner-error mb-6" role="alert" tabindex="-1">
+      {{ t('errors.' + error()) }}
+    </div>
+  }
+  @if (loading()) {
+    <div class="skeleton h-96 rounded-2xl" aria-busy="true"></div>
+  } @else {
+    <div
+      role="tablist"
+      [attr.aria-label]="t('editorSections')"
+      class="flex gap-2 overflow-x-auto rounded-2xl border border-[var(--hairline)] bg-[var(--color-surface-bright)] p-2"
+    >
+      @for (value of tabs; track value) {
+        <button
+          type="button"
+          role="tab"
+          [id]="'writing-tab-' + value"
+          [attr.aria-controls]="'writing-panel-' + value"
+          [attr.aria-selected]="tab() === value"
+          [attr.tabindex]="tab() === value ? 0 : -1"
+          class="shrink-0 rounded-lg px-4 py-3 text-sm font-semibold hover:bg-[var(--color-surface-muted)]"
+          [class.bg-[var(--color-brand-50)]]="tab() === value"
+          [class.text-[var(--color-brand-700)]]="tab() === value"
+          [class.text-[var(--color-on-surface-muted)]]="tab() !== value"
+          (click)="selectTab(value)"
+          (keydown)="tabKey($event, value)"
+        >
+          {{ t('editorTabs.' + value) }}
+        </button>
+      }
+    </div>
+    <form
+      id="admin-writing-form"
+      [formGroup]="form"
+      (submit)="$event.preventDefault(); save()"
+      class="grid min-w-0 gap-6"
+    >
+      <div
+        id="writing-panel-general"
+        role="tabpanel"
+        aria-labelledby="writing-tab-general"
+        [hidden]="tab() !== 'general'"
+        tabindex="0"
+      >
+        <section
+          class="admin-surface-card grid min-w-0 gap-4 p-4 sm:grid-cols-2 sm:p-6"
+          aria-labelledby="writing-information-title"
+        >
+          <div class="flex flex-wrap items-center justify-between gap-3 sm:col-span-2">
+            <h2 id="writing-information-title" class="font-display text-lg font-semibold">
+              {{ t('editorTabs.general') }}
+            </h2>
+            <app-admin-writing-types />
+          </div>
+          <div class="sm:col-span-2">
+            <label for="writing-title" class="mb-2 block text-sm font-medium">{{
+              t('titleLabel')
+            }}</label
+            ><input
+              id="writing-title"
+              class="field-control w-full"
+              formControlName="title"
+              maxlength="200"
+              [placeholder]="t('formHint')"
+              [attr.aria-invalid]="form.controls.title.touched && form.controls.title.invalid"
+            />
+          </div>
+          <div>
+            <label for="writing-admin-level" class="mb-2 block text-sm font-medium">{{
+              t('level')
+            }}</label
+            ><ng-select
+              appDropdownDefaults
+              labelForId="writing-admin-level"
+              [items]="levels"
+              formControlName="level"
+              [clearable]="false"
+              [searchable]="false"
+            />
+          </div>
+          <div>
+            <label for="writing-admin-type" class="mb-2 block text-sm font-medium">{{
+              t('type')
+            }}</label
+            ><ng-select
+              appDropdownDefaults
+              labelForId="writing-admin-type"
+              formControlName="type"
+              aria-describedby="writing-type-hint"
+              [clearable]="false"
+              [searchable]="false"
+            >
+              @for (type of taskTypes.items(); track type.id) {
+                <ng-option
+                  [value]="type.code"
+                  [disabled]="!type.active && type.code !== task()?.document?.type"
+                  >{{ taskTypes.copy(type.name)
+                  }}{{ type.active ? '' : ' — ' + t('typeManager.inactive') }}</ng-option
+                >
+              }
+            </ng-select>
+            <p
+              id="writing-type-hint"
+              class="mt-2 text-xs leading-6 text-[var(--color-on-surface-muted)]"
+            >
+              {{ t('adminTypeHint') }}
+              @if (taskTypes.unavailable()) {
+                <span class="block text-[var(--color-warning-700)]">{{
+                  t('typeManager.unavailable')
+                }}</span>
+              }
+            </p>
+          </div>
+          <div>
+            <label for="writing-summary-vi" class="mb-2 block text-sm font-medium">{{
+              t('summaryVi')
+            }}</label
+            ><textarea
+              id="writing-summary-vi"
+              class="field-control min-h-24 w-full"
+              formControlName="summaryVi"
+              maxlength="600"
+              [placeholder]="t('formHint')"
+            ></textarea>
+          </div>
+          <div>
+            <label for="writing-summary-en" class="mb-2 block text-sm font-medium">{{
+              t('summaryEn')
+            }}</label
+            ><textarea
+              id="writing-summary-en"
+              class="field-control min-h-24 w-full"
+              formControlName="summaryEn"
+              maxlength="600"
+              [placeholder]="t('formHint')"
+            ></textarea>
+          </div>
+          <div>
+            <label for="writing-category" class="mb-2 block text-sm font-medium">{{
+              t('categories')
+            }}</label
+            ><ng-select
+              appDropdownDefaults
+              labelForId="writing-category"
+              [items]="topics()"
+              bindLabel="name"
+              bindValue="id"
+              formControlName="categoryId"
+              [placeholder]="t('adminCategoryPlaceholder')"
+            />
+          </div>
+        </section>
+      </div>
+      <div
+        id="writing-panel-requirements"
+        role="tabpanel"
+        aria-labelledby="writing-tab-requirements"
+        [hidden]="tab() !== 'requirements'"
+        tabindex="0"
+      >
+        <section
+          class="admin-surface-card grid min-w-0 gap-4 p-4 sm:grid-cols-2 sm:p-6"
+          aria-labelledby="writing-requirements-title"
+        >
+          <h2
+            id="writing-requirements-title"
+            class="font-display text-lg font-semibold sm:col-span-2"
+          >
+            {{ t('adminRequirements') }}
+          </h2>
+          <div class="sm:col-span-2">
+            <label for="writing-prompt" class="mb-2 block text-sm font-medium">{{
+              t('promptLabel')
+            }}</label
+            ><textarea
+              id="writing-prompt"
+              class="field-control min-h-40 w-full"
+              lang="en"
+              formControlName="prompt"
+              maxlength="4000"
+              [placeholder]="t('formHint')"
+            ></textarea>
+          </div>
+          <div>
+            <label for="writing-reader" class="mb-2 block text-sm font-medium">{{
+              t('reader')
+            }}</label
+            ><input
+              id="writing-reader"
+              class="field-control w-full"
+              formControlName="recipient"
+              maxlength="200"
+              [placeholder]="t('formHint')"
+            />
+          </div>
+          <div>
+            <label for="writing-purpose" class="mb-2 block text-sm font-medium">{{
+              t('purpose')
+            }}</label
+            ><input
+              id="writing-purpose"
+              class="field-control w-full"
+              formControlName="purpose"
+              maxlength="300"
+              [placeholder]="t('formHint')"
+            />
+          </div>
+          <div class="sm:col-span-2">
+            <label for="writing-points" class="mb-2 block text-sm font-medium">{{
+              t('pointsLabel')
+            }}</label
+            ><textarea
+              id="writing-points"
+              class="field-control min-h-32 w-full"
+              lang="en"
+              formControlName="points"
+              [placeholder]="t('formHint')"
+            ></textarea>
+          </div>
+          <div class="grid min-w-0 gap-4 sm:col-span-2 sm:grid-cols-3">
+            <div>
+              <label for="writing-min" class="mb-2 block text-sm font-medium">{{
+                t('minWords')
+              }}</label
+              ><input
+                id="writing-min"
+                type="number"
+                class="field-control w-full"
+                formControlName="min"
+                min="20"
+                max="1000"
+              />
+            </div>
+            <div>
+              <label for="writing-max" class="mb-2 block text-sm font-medium">{{
+                t('maxWords')
+              }}</label
+              ><input
+                id="writing-max"
+                type="number"
+                class="field-control w-full"
+                formControlName="max"
+                min="20"
+                max="1000"
+              />
+            </div>
+            <div>
+              <label for="writing-minutes" class="mb-2 block text-sm font-medium">{{
+                t('timeLabel')
+              }}</label
+              ><input
+                id="writing-minutes"
+                type="number"
+                class="field-control w-full"
+                formControlName="minutes"
+                min="1"
+                max="120"
+              />
+            </div>
+          </div>
+          <p class="text-sm leading-6 text-[var(--color-on-surface-muted)] sm:col-span-2">
+            {{ t('rubricInfo') }}
+          </p>
+        </section>
+      </div>
+      <div
+        id="writing-panel-publication"
+        role="tabpanel"
+        aria-labelledby="writing-tab-publication"
+        [hidden]="tab() !== 'publication'"
+        tabindex="0"
+        class="space-y-6"
+      >
+        <section class="admin-surface-card grid min-w-0 gap-4 p-4 sm:p-6">
+          <h2 class="font-display text-lg font-semibold">{{ t('rights') }}</h2>
+          <div>
+            <label for="writing-rights" class="mb-2 block text-sm font-medium">{{
+              t('rights')
+            }}</label
+            ><textarea
+              id="writing-rights"
+              class="field-control min-h-24 w-full"
+              formControlName="rights"
+              maxlength="1000"
+              [placeholder]="t('formHint')"
+            ></textarea>
+          </div>
+          <div>
+            <label for="writing-notes" class="mb-2 block text-sm font-medium">{{
+              t('notes')
+            }}</label
+            ><textarea
+              id="writing-notes"
+              class="field-control min-h-24 w-full"
+              formControlName="editorialNotes"
+              [placeholder]="t('formHint')"
+            ></textarea>
+          </div>
+        </section>
+        @if (task(); as task) {
+          <section class="admin-surface-card p-4 sm:p-6">
+            <h2 class="mb-4 font-display text-lg font-semibold">{{ t('adminPublication') }}</h2>
+            <p class="mb-4 text-sm">{{ t('status') }}: {{ t('states.' + task.lifecycle) }}</p>
+            <div class="flex flex-wrap gap-3">
+              <button
+                type="button"
+                class="btn-secondary"
+                [disabled]="busy() || form.dirty || !task.hasDraft"
+                (click)="action('publish')"
+              >
+                {{ t('publish') }}</button
+              ><button
+                type="button"
+                class="btn-secondary"
+                [disabled]="busy() || form.dirty"
+                (click)="action(task.lifecycle === 'ARCHIVED' ? 'restore' : 'archive')"
+              >
+                {{ t(task.lifecycle === 'ARCHIVED' ? 'restore' : 'archive') }}
+              </button>
+            </div>
+            <label for="writing-access-reason" class="mb-2 mt-6 block text-sm font-medium">{{
+              t('reason')
+            }}</label
+            ><input
+              id="writing-access-reason"
+              class="field-control w-full"
+              [formControl]="reason"
+              [placeholder]="t('formHint')"
+            /><button
+              type="button"
+              class="btn-secondary btn-secondary-danger mt-3"
+              [disabled]="busy() || form.dirty"
+              (click)="action(task.blocked ? 'unblock-access' : 'block-access')"
+            >
+              {{ t(task.blocked ? 'unblock' : 'block') }}
+            </button>
+          </section>
+        }
+        @if (versions().length) {
+          <section class="admin-surface-card p-4 sm:p-6">
+            <h2 class="mb-4 font-display text-lg">{{ t('versionHistory') }}</h2>
+            <ul class="space-y-3 text-sm">
+              @for (version of versions(); track version.id) {
+                <li class="flex flex-wrap gap-3">
+                  <strong class="tabular-nums">{{
+                    t('versionNumber', { count: version.version_number })
+                  }}</strong
+                  ><span>{{ t('states.' + version.state) }}</span
+                  ><span class="text-[var(--color-on-surface-muted)]">{{
+                    version.published_at
+                  }}</span>
+                </li>
+              }
+            </ul>
+          </section>
+        }
+        @if (!task()) {
+          <p class="banner-info" role="status">{{ t('editorPublishAfterSave') }}</p>
+        }
+      </div>
+      <div
+        id="writing-panel-preview"
+        role="tabpanel"
+        aria-labelledby="writing-tab-preview"
+        [hidden]="tab() !== 'preview'"
+        tabindex="0"
+      >
+        @if (preview()) {
+          <app-writing-admin-preview id="writing-admin-preview" [document]="document()" />
+        }
+      </div>
+    </form>
+  }
+  <app-confirm-dialog />
+</section>

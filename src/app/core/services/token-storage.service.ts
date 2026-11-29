@@ -34,7 +34,9 @@ export class TokenStorageService {
       const [, payload] = token.split('.');
       if (!payload) return true;
 
-      const parsed = JSON.parse(atob(payload.replace(/-/g, '+').replace(/_/g, '/'))) as { exp?: number };
+      const parsed = JSON.parse(atob(payload.replace(/-/g, '+').replace(/_/g, '/'))) as {
+        exp?: number;
+      };
       if (!parsed.exp) return false;
 
       return parsed.exp * 1000 <= Date.now();
@@ -51,5 +53,22 @@ export class TokenStorageService {
   clear(): void {
     if (!this.isBrowser) return;
     localStorage.removeItem(ACCESS_TOKEN_KEY);
+  }
+
+  getDecodedPayload(): Record<string, unknown> | null {
+    const token = this.getAccessToken();
+    if (!token) return null;
+
+    try {
+      const [, payload] = token.split('.');
+      if (!payload) return null;
+
+      return JSON.parse(atob(payload.replace(/-/g, '+').replace(/_/g, '/'))) as Record<
+        string,
+        unknown
+      >;
+    } catch {
+      return null;
+    }
   }
 }

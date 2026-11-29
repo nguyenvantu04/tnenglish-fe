@@ -12,6 +12,7 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { ButtonModule } from 'primeng/button';
 import { Subscription } from 'rxjs';
+import { BrandLogoComponent } from '../../../shared/components/brand-logo/brand-logo';
 import { AuthService } from '../../../core/services/auth.service';
 import { AuthNavigationService } from '../../../core/services/auth-navigation.service';
 import { PersonalWordSetsApi } from '../api/personal-word-sets.api';
@@ -21,7 +22,7 @@ import { wordImageUrl } from '../services/word-image-url';
 @Component({
   selector: 'app-shared-word-set-page',
   standalone: true,
-  imports: [TranslocoDirective, RouterLink, ButtonModule],
+  imports: [TranslocoDirective, RouterLink, ButtonModule, BrandLogoComponent],
   templateUrl: './shared-word-set-page.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

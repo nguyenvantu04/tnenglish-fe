@@ -1,6 +1,5 @@
 <ng-container *transloco="let t">
-  <!-- Backdrop chỉ hiện khi drawer mobile mở -->
-  @if (mobileOpen()) {
+  @if (mobileOpen() && !isDesktop()) {
     <div
       class="fixed inset-0 z-30 bg-[var(--color-scrim)] lg:hidden"
       (click)="closeMobile.emit()"
@@ -8,110 +7,116 @@
     ></div>
   }
 
+  <!-- Keep the existing 200ms drawer/width transitions, including reduced-motion support. -->
   <aside
-    [cdkTrapFocus]="mobileOpen()"
-    [cdkTrapFocusAutoCapture]="mobileOpen()"
-    class="flex flex-col border-r border-[var(--hairline)] bg-[var(--color-surface-bright)] transition-transform duration-200 lg:transition-[width] fixed inset-y-0 left-0 z-40 w-[280px] lg:sticky lg:top-0 lg:z-auto lg:h-[100dvh] lg:shrink-0"
+    [cdkTrapFocus]="mobileOpen() && !isDesktop()"
+    [cdkTrapFocusAutoCapture]="mobileOpen() && !isDesktop()"
+    [attr.role]="mobileOpen() && !isDesktop() ? 'dialog' : null"
+    [attr.aria-modal]="mobileOpen() && !isDesktop() ? 'true' : null"
+    [attr.aria-label]="t('sidebar.drawerTitle')"
     [attr.inert]="!isDesktop() && !mobileOpen() ? '' : null"
+    class="home-sidebar fixed inset-y-0 left-0 z-40 flex h-[100dvh] w-[280px] flex-col border-r border-[var(--hairline)] bg-[var(--color-surface-bright)] transition-transform duration-200 lg:sticky lg:top-0 lg:z-auto lg:shrink-0 lg:transition-[width]"
     [ngClass]="{
       'translate-x-0': mobileOpen(),
       '-translate-x-full lg:translate-x-0': !mobileOpen(),
-      'lg:w-[72px]': isCompactDisplay(),
-      'lg:w-[260px]': !isCompactDisplay(),
+      'lg:w-[80px]': isCompactDisplay(),
+      'lg:w-[256px]': !isCompactDisplay(),
     }"
   >
-    <!-- Brand -->
-    <div
-      class="flex items-center px-3 pt-5 pb-4"
+    <header
+      class="flex h-20 shrink-0 items-center px-5 py-4"
       [class.justify-between]="!isCompactDisplay()"
       [class.justify-center]="isCompactDisplay()"
     >
-      @if (!isCompactDisplay()) {
-        <a
-          routerLink="/home"
-          (click)="closeMobile.emit()"
-          class="flex items-center gap-2.5 rounded-xl px-2 py-1"
-        >
-          <span
-            class="grid h-9 w-9 place-items-center rounded-xl bg-[var(--color-brand-600)] text-[var(--color-surface-bright)] text-sm font-semibold"
-          >
-            TN
-          </span>
-          <span class="font-display text-lg font-semibold text-[var(--color-on-surface)]">
-            TN English
-          </span>
-        </a>
-      }
-      <!-- Nút collapse chỉ có ý nghĩa ở desktop -->
-      <button
-        type="button"
-        (click)="toggleCollapse()"
-        class="relative hidden lg:grid h-8 w-8 place-items-center rounded-lg text-[var(--color-on-surface-muted)] hover:bg-[var(--color-surface-container)] hover:text-[var(--color-brand-600)] transition before:content-[''] before:absolute before:-inset-2"
-        [attr.aria-label]="collapsed() ? t('sidebar.expand') : t('sidebar.collapse')"
-        [attr.title]="collapsed() ? t('sidebar.expand') : t('sidebar.collapse')"
+      <a
+        routerLink="/home"
+        (click)="closeMobile.emit()"
+        [attr.aria-label]="t('sidebar.brand')"
+        class="flex items-center rounded-xl"
       >
-        <app-stroke-icon name="panel-left" iconClass="h-5 w-5" />
-      </button>
-      <!-- Nút đóng drawer mobile -->
+        <app-brand-logo [variant]="isCompactDisplay() ? 'mascot' : 'horizontal'" size="md" />
+      </a>
       <button
         type="button"
         (click)="closeMobile.emit()"
-        class="relative grid lg:hidden h-8 w-8 place-items-center rounded-lg text-[var(--color-on-surface-muted)] hover:bg-[var(--color-surface-container)] hover:text-[var(--color-brand-600)] transition before:content-[''] before:absolute before:-inset-2"
+        class="relative grid h-8 w-8 shrink-0 place-items-center rounded-lg text-[var(--color-on-surface-muted)] transition hover:bg-[var(--color-surface-muted)] hover:text-[var(--color-brand-600)] before:absolute before:-inset-1.5 before:content-[''] lg:hidden"
         [attr.aria-label]="t('sidebar.closeMenu')"
       >
         <app-stroke-icon name="x" iconClass="h-5 w-5" />
       </button>
-    </div>
+    </header>
 
-    <!-- Navigation -->
-    <nav class="flex-1 overflow-y-auto px-3 pb-4" [attr.aria-label]="t('sidebar.navigation')">
-      @for (group of groups; track group.titleKey) {
-        <div class="mt-3">
-          @if (group.titleKey && !isCompactDisplay()) {
-            <p class="px-3 pt-3 pb-1.5 text-xs font-medium text-[var(--color-on-surface-muted)]">
+    <nav
+      class="min-h-0 flex-1 overflow-x-hidden overflow-y-auto px-3 pb-4"
+      [attr.aria-label]="t('sidebar.navigation')"
+      (scroll)="hideTooltip()"
+    >
+      @for (group of groups; track group.items[0].route; let first = $first) {
+        <div [class.mt-4]="!first">
+          @if (group.titleKey) {
+            <p
+              class="px-3 pb-2 text-xs font-medium leading-5 text-[var(--color-on-surface-muted)]"
+              [class.sr-only]="isCompactDisplay()"
+            >
               {{ t(group.titleKey) }}
             </p>
+            @if (isCompactDisplay()) {
+              <div
+                class="mx-auto mb-4 w-6 border-t border-[var(--hairline)]"
+                aria-hidden="true"
+              ></div>
+            }
           }
-          <ul class="space-y-0.5">
-            @for (item of group.items; track item.labelKey) {
+          <ul>
+            @for (item of group.items; track item.route) {
               <li>
                 <a
                   [routerLink]="item.route"
-                  (click)="closeMobile.emit()"
-                  class="group flex w-full items-center gap-3 rounded-lg py-2.5 text-sm font-medium transition-colors"
+                  (click)="closeMobile.emit(); hideTooltip()"
+                  class="home-sidebar-nav-item group relative flex min-h-11 w-full items-center gap-3 rounded-lg py-2 text-sm font-medium transition-colors"
                   [class.px-3]="!isCompactDisplay()"
                   [class.justify-center]="isCompactDisplay()"
                   [class.px-0]="isCompactDisplay()"
-                  [attr.title]="isCompactDisplay() ? t(item.labelKey) : null"
-                  [attr.aria-label]="isCompactDisplay() ? t(item.labelKey) : null"
+                  [class.is-active]="isActive(item.route)"
                   [attr.aria-current]="isActive(item.route) ? 'page' : null"
-                  [class]="
+                  [attr.aria-label]="
+                    isCompactDisplay()
+                      ? t(item.labelKey) +
+                        (badgeFor(item)
+                          ? ', ' + t('wordlist.badgeAria', { count: badgeFor(item) })
+                          : '')
+                      : null
+                  "
+                  [ngClass]="
                     isActive(item.route)
-                      ? 'bg-[var(--color-brand-50)] text-[var(--color-brand-600)]'
+                      ? 'bg-[var(--color-brand-50)] text-[var(--color-brand-600)] font-semibold'
                       : 'text-[var(--color-on-surface)] hover:bg-[var(--color-brand-50)] hover:text-[var(--color-brand-600)]'
                   "
+                  (mouseenter)="showTooltip($event, item.labelKey)"
+                  (mouseleave)="hideTooltip()"
+                  (focus)="showTooltip($event, item.labelKey)"
+                  (blur)="hideTooltip()"
                 >
                   <span
-                    class="grid h-5 w-5 place-items-center"
-                    [class]="
+                    class="grid h-5 w-5 shrink-0 place-items-center transition-colors"
+                    [ngClass]="
                       isActive(item.route)
                         ? 'text-[var(--color-brand-500)]'
                         : 'text-[var(--color-on-surface-muted)] group-hover:text-[var(--color-brand-500)]'
                     "
                   >
-                    <app-stroke-icon [name]="item.icon" iconClass="h-[18px] w-[18px]" />
+                    <app-stroke-icon [name]="item.icon" iconClass="h-5 w-5" />
                   </span>
-                  <span class="flex-1 text-left" [class.hidden]="isCompactDisplay()">{{
-                    t(item.labelKey)
-                  }}</span>
+                  @if (!isCompactDisplay()) {
+                    <span class="flex-1 whitespace-nowrap text-left">{{ t(item.labelKey) }}</span>
+                  }
                   @if (badgeFor(item); as badge) {
                     @if (!isCompactDisplay()) {
                       <span
                         class="rounded-full bg-[var(--color-brand-100)] px-2 py-0.5 text-2xs font-bold tabular-nums text-[var(--color-brand-600)]"
                         [attr.aria-label]="t('wordlist.badgeAria', { count: badge })"
+                        >{{ badge &gt; 99 ? '99+' : badge }}</span
                       >
-                        {{ badge &gt; 99 ? '99+' : badge }}
-                      </span>
                     }
                   }
                 </a>
@@ -120,134 +125,256 @@
           </ul>
         </div>
       }
+
+      <div class="mt-4 border-t border-[var(--hairline)] pt-3">
+        <button
+          #dictSidebarBtn
+          type="button"
+          (click)="openQuickDictionary(dictSidebarBtn)"
+          class="home-sidebar-nav-item group relative flex min-h-11 w-full items-center gap-3 rounded-lg py-2 text-sm font-medium text-[var(--color-on-surface)] transition-colors hover:bg-[var(--color-brand-50)] hover:text-[var(--color-brand-600)]"
+          [class.px-3]="!isCompactDisplay()"
+          [class.justify-center]="isCompactDisplay()"
+          [class.px-0]="isCompactDisplay()"
+          [attr.aria-label]="isCompactDisplay() ? t('sidebar.quickDictionary') : null"
+          (mouseenter)="showTooltip($event, 'sidebar.quickDictionary')"
+          (mouseleave)="hideTooltip()"
+          (focus)="showTooltip($event, 'sidebar.quickDictionary')"
+          (blur)="hideTooltip()"
+        >
+          <span
+            class="grid h-5 w-5 shrink-0 place-items-center text-[var(--color-on-surface-muted)] transition-colors group-hover:text-[var(--color-brand-500)]"
+          >
+            <app-stroke-icon name="search" iconClass="h-5 w-5" />
+          </span>
+          @if (!isCompactDisplay()) {
+            <span class="flex-1 whitespace-nowrap text-left">{{
+              t('sidebar.quickDictionary')
+            }}</span>
+            <kbd
+              class="rounded border border-[var(--hairline-strong)] bg-[var(--color-surface)] px-1.5 py-0.5 font-sans text-2xs text-[var(--color-on-surface-muted)]"
+              >Ctrl K</kbd
+            >
+          }
+        </button>
+      </div>
     </nav>
 
-    <!-- User profile -->
-    <div class="relative border-t border-[var(--hairline)] px-3 py-3">
-      <!-- Settings menu (mở khi bấm vào hồ sơ) -->
-      @if (menuOpen()) {
-        <!-- Lớp phủ trong suốt để bấm ra ngoài đóng menu -->
-        <div class="fixed inset-0 z-10" (click)="closeMenu()" aria-hidden="true"></div>
-        <div
-          id="home-sidebar-profile-menu"
-          role="menu"
-          class="absolute z-20 overflow-hidden rounded-xl border border-[var(--hairline)] bg-[var(--color-surface-bright)] py-1.5 shadow-[var(--shadow-card-hover)]"
-          [class]="
-            isCompactDisplay()
-              ? 'bottom-2 left-full ml-2 w-56'
-              : 'bottom-[calc(100%-0.25rem)] left-3 right-3'
-          "
-        >
-          <!-- Upgrade management -->
-          <button
-            type="button"
-            role="menuitem"
-            (click)="goToPremium()"
-            class="flex w-full items-center gap-3 px-4 py-2.5 text-sm font-semibold text-[var(--color-brand-600)] hover:bg-[var(--color-brand-50)] transition"
-          >
-            <app-stroke-icon name="crown" iconClass="h-[18px] w-[18px]" />
-            {{ t('userMenu.manageUpgrade') }}
-          </button>
-          <div class="my-1 border-t border-[var(--hairline)]" role="separator"></div>
-
-          <!-- Admin panel (chỉ hiện với role ADMIN) -->
-          @if (isAdmin()) {
-            <button
-              type="button"
-              role="menuitem"
-              (click)="goToAdmin()"
-              class="flex w-full items-center gap-3 px-4 py-2.5 text-sm font-semibold text-[var(--color-brand-600)] hover:bg-[var(--color-brand-50)] transition"
-            >
-              <app-stroke-icon name="shield" iconClass="h-[18px] w-[18px]" />
-              {{ t('userMenu.admin') }}
-            </button>
-            <div class="my-1 border-t border-[var(--hairline)]" role="separator"></div>
-          }
-          <!-- Profile -->
-          <button
-            type="button"
-            role="menuitem"
-            (click)="goToProfile()"
-            class="flex w-full items-center gap-3 px-4 py-2.5 text-sm font-semibold text-[var(--color-on-surface)] hover:bg-[var(--color-surface-container)] transition"
-          >
-            <app-stroke-icon
-              name="user"
-              iconClass="h-[18px] w-[18px] text-[var(--color-on-surface-muted)]"
-            />
-            {{ t('userMenu.profile') }}
-          </button>
-          <!-- Language -->
-          <button
-            type="button"
-            role="menuitem"
-            (click)="toggleLanguage()"
-            class="flex w-full items-center gap-3 px-4 py-2.5 text-sm font-semibold text-[var(--color-on-surface)] hover:bg-[var(--color-surface-container)] transition"
-          >
-            <app-stroke-icon
-              name="globe"
-              iconClass="h-[18px] w-[18px] text-[var(--color-on-surface-muted)]"
-            />
-            <span class="flex-1 text-left">{{ t('userMenu.language') }}</span>
-            <span class="text-2xs font-bold uppercase text-[var(--color-on-surface-muted)]">{{
-              currentLang()
-            }}</span>
-          </button>
-          <div class="my-1 border-t border-[var(--hairline)]" role="separator"></div>
-          <!-- Log Out -->
-          <button
-            type="button"
-            role="menuitem"
-            (click)="logout()"
-            class="flex w-full items-center gap-3 px-4 py-2.5 text-sm font-semibold text-[var(--color-danger-600)] hover:bg-[var(--color-danger-50)] transition"
-          >
-            <app-stroke-icon name="log-out" iconClass="h-[18px] w-[18px]" />
-            {{ t('userMenu.logout') }}
-          </button>
-        </div>
-      }
-
+    <div class="hidden shrink-0 px-3 pt-2 pb-3 lg:block">
       <button
         type="button"
-        (click)="toggleMenu()"
-        class="relative z-20 flex w-full items-center gap-3 rounded-lg px-2 py-2 hover:bg-[var(--color-surface-container)] transition"
+        data-sidebar-collapse
+        (click)="toggleCollapse()"
+        class="flex min-h-9 w-full items-center gap-3 rounded-lg py-2 text-xs text-[var(--color-on-surface-muted)] transition hover:bg-[var(--color-surface-muted)] hover:text-[var(--color-on-surface)]"
+        [class.px-3]="!isCompactDisplay()"
         [class.justify-center]="isCompactDisplay()"
-        [attr.title]="isCompactDisplay() ? (user()?.userName ?? '') : null"
+        [class.px-0]="isCompactDisplay()"
+        [attr.aria-label]="t(isCompactDisplay() ? 'sidebar.expand' : 'sidebar.collapse')"
+        [attr.aria-expanded]="!isCompactDisplay()"
+        (mouseenter)="showTooltip($event, 'sidebar.expand')"
+        (mouseleave)="hideTooltip()"
+        (focus)="showTooltip($event, 'sidebar.expand')"
+        (blur)="hideTooltip()"
+      >
+        <app-stroke-icon
+          [name]="isCompactDisplay() ? 'chevron-right' : 'panel-left'"
+          iconClass="h-5 w-5"
+        />
+        @if (!isCompactDisplay()) {
+          <span class="whitespace-nowrap">{{ t('sidebar.collapse') }}</span>
+        }
+      </button>
+    </div>
+
+    <div
+      class="home-sidebar-account relative shrink-0 border-t border-[var(--hairline)] p-3"
+      data-account-root
+    >
+      <button
+        type="button"
+        data-account-trigger
+        (click)="toggleMenu()"
+        (keydown)="triggerKeys($event)"
+        class="flex min-h-14 w-full items-center gap-3 rounded-xl p-2 text-left transition-colors hover:bg-[var(--color-surface-muted)] cursor-pointer"
+        [class.justify-center]="isCompactDisplay()"
+        [class.px-0]="isCompactDisplay()"
         [attr.aria-expanded]="menuOpen()"
         aria-controls="home-sidebar-profile-menu"
         aria-haspopup="menu"
-        [attr.aria-label]="t('userMenu.profile')"
+        [attr.aria-label]="t('sidebar.accountMenu')"
+        (mouseenter)="showTooltip($event, 'sidebar.accountMenu')"
+        (mouseleave)="hideTooltip()"
+        (focus)="showTooltip($event, 'sidebar.accountMenu')"
+        (blur)="hideTooltip()"
       >
-        @if (user()?.avatarUrl) {
+        @if (user()?.avatarUrl && !avatarFailed()) {
           <img
             [src]="user()!.avatarUrl"
-            [alt]="user()!.userName"
-            class="h-9 w-9 rounded-full object-cover"
+            alt=""
+            (error)="avatarFailed.set(true)"
+            class="h-9 w-9 shrink-0 rounded-full object-cover ring-1 ring-[var(--color-outline)]/20"
           />
         } @else {
           <span
-            class="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-[var(--color-brand-600)] text-sm font-bold text-[var(--color-surface-bright)]"
+            aria-hidden="true"
+            class="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-gradient-to-br from-[var(--color-brand-500)] to-[var(--color-brand-700)] text-sm font-bold text-white shadow-sm"
           >
-            {{ initials() }}
+            @if (initials()) {
+              {{ initials() }}
+            } @else {
+              <app-stroke-icon name="user" iconClass="h-5 w-5 text-white" />
+            }
           </span>
         }
         @if (!isCompactDisplay()) {
-          <div class="min-w-0 flex-1 text-left">
-            <p class="truncate text-sm font-bold text-[var(--color-on-surface)]">
-              {{ user()?.userName ?? t('home.free') }}
-            </p>
-            <p class="truncate text-xs font-medium text-[var(--color-on-surface-muted)]">
-              {{ user()?.email ?? t('home.free') }}
+          <div class="min-w-0 flex-1">
+            <div class="flex items-center gap-1.5">
+              <span class="truncate text-sm font-semibold text-[var(--color-on-surface)]">
+                {{ displayName() || t('sidebar.account') }}
+              </span>
+              @if (isAdmin()) {
+                <span
+                  class="rounded bg-[var(--color-brand-50)] px-1.5 py-0.5 text-2xs font-bold uppercase tracking-wider text-[var(--color-brand-600)]"
+                >
+                  Admin
+                </span>
+              } @else if (isPremiumActive()) {
+                <span
+                  class="rounded bg-[var(--color-warning-50)] px-1.5 py-0.5 text-2xs font-bold uppercase tracking-wider text-[var(--color-warning-700)]"
+                >
+                  PRO
+                </span>
+              }
+            </div>
+            <p class="truncate text-xs text-[var(--color-on-surface-muted)]">
+              {{
+                userLoading()
+                  ? t('sidebar.accountLoading')
+                  : userError()
+                    ? t('sidebar.accountError')
+                    : user()?.email || t('sidebar.personalAccount')
+              }}
             </p>
           </div>
           <app-stroke-icon
             name="chevron-down"
             [iconClass]="
-              'h-4 w-4 shrink-0 text-[var(--color-on-surface-muted)] transition ' +
+              'h-4 w-4 shrink-0 text-[var(--color-on-surface-muted)] transition-transform duration-200 ' +
               (menuOpen() ? 'rotate-180' : '')
             "
           />
         }
       </button>
+      @if (menuOpen()) {
+        <div
+          id="home-sidebar-profile-menu"
+          role="menu"
+          [attr.aria-label]="t('sidebar.account')"
+          (keydown)="menuKeys($event)"
+          class="home-sidebar-menu absolute z-30 overflow-hidden rounded-xl border border-[var(--hairline)] bg-[var(--color-surface-bright)] py-1.5 shadow-lg"
+          [ngClass]="
+            isCompactDisplay()
+              ? 'bottom-3 left-full ml-2 w-56'
+              : 'bottom-[calc(100%+0.5rem)] left-3 right-3'
+          "
+        >
+          @if (userError()) {
+            <button
+              type="button"
+              role="menuitem"
+              tabindex="-1"
+              (click)="retryUser()"
+              class="flex w-full items-center gap-3 px-3.5 py-2.5 text-sm font-medium text-[var(--color-on-surface)] transition-colors hover:bg-[var(--color-surface-muted)] cursor-pointer"
+            >
+              <app-stroke-icon
+                name="refresh"
+                iconClass="h-[18px] w-[18px] shrink-0 text-[var(--color-on-surface-muted)]"
+              />
+              <span class="flex-1 text-left">{{ t('sidebar.retryAccount') }}</span>
+            </button>
+            <div class="my-1 border-t border-[var(--hairline)]" role="separator"></div>
+          }
+          <button
+            type="button"
+            role="menuitem"
+            tabindex="-1"
+            (click)="goToProfile()"
+            class="flex w-full items-center gap-3 px-3.5 py-2.5 text-sm font-medium text-[var(--color-on-surface)] transition-colors hover:bg-[var(--color-surface-muted)] cursor-pointer"
+          >
+            <app-stroke-icon
+              name="user"
+              iconClass="h-[18px] w-[18px] shrink-0 text-[var(--color-on-surface-muted)]"
+            />
+            <span class="flex-1 text-left">{{ t('userMenu.profile') }}</span>
+          </button>
+          <button
+            type="button"
+            role="menuitem"
+            tabindex="-1"
+            (click)="goToPremium()"
+            class="flex w-full items-center gap-3 px-3.5 py-2.5 text-sm font-medium text-[var(--color-on-surface)] transition-colors hover:bg-[var(--color-surface-muted)] cursor-pointer"
+          >
+            <app-stroke-icon
+              name="crown"
+              iconClass="h-[18px] w-[18px] shrink-0 text-[var(--color-on-surface-muted)]"
+            />
+            <span class="flex-1 text-left">{{ t('userMenu.manageUpgrade') }}</span>
+          </button>
+          @if (isAdmin()) {
+            <button
+              type="button"
+              role="menuitem"
+              tabindex="-1"
+              (click)="goToAdmin()"
+              class="flex w-full items-center gap-3 px-3.5 py-2.5 text-sm font-medium text-[var(--color-on-surface)] transition-colors hover:bg-[var(--color-surface-muted)] cursor-pointer"
+            >
+              <app-stroke-icon
+                name="shield"
+                iconClass="h-[18px] w-[18px] shrink-0 text-[var(--color-on-surface-muted)]"
+              />
+              <span class="flex-1 text-left">{{ t('userMenu.admin') }}</span>
+            </button>
+          }
+          <button
+            type="button"
+            role="menuitem"
+            tabindex="-1"
+            (click)="toggleLanguage()"
+            class="flex w-full items-center gap-3 px-3.5 py-2.5 text-sm font-medium text-[var(--color-on-surface)] transition-colors hover:bg-[var(--color-surface-muted)] cursor-pointer"
+          >
+            <app-stroke-icon
+              name="globe"
+              iconClass="h-[18px] w-[18px] shrink-0 text-[var(--color-on-surface-muted)]"
+            />
+            <span class="flex-1 text-left">{{ t('userMenu.language') }}</span>
+            <span
+              class="rounded bg-[var(--color-surface-muted)] px-1.5 py-0.5 text-2xs font-bold uppercase text-[var(--color-on-surface-muted)]"
+            >
+              {{ currentLang() }}
+            </span>
+          </button>
+          <div class="my-1 border-t border-[var(--hairline)]" role="separator"></div>
+          <button
+            type="button"
+            role="menuitem"
+            tabindex="-1"
+            (click)="logout()"
+            class="flex w-full items-center gap-3 px-3.5 py-2.5 text-sm font-medium text-[var(--color-danger-600)] transition-colors hover:bg-[var(--color-danger-50)] cursor-pointer"
+          >
+            <app-stroke-icon name="log-out" iconClass="h-[18px] w-[18px] shrink-0" />
+            <span class="flex-1 text-left">{{ t('userMenu.logout') }}</span>
+          </button>
+        </div>
+      }
     </div>
   </aside>
+  @if (tooltip(); as tip) {
+    <div
+      class="home-sidebar-tooltip pointer-events-none fixed z-[60] rounded-lg border border-[var(--hairline-strong)] bg-[var(--color-surface-bright)] px-3 py-2 text-xs leading-5 whitespace-nowrap text-[var(--color-on-surface)] shadow-[var(--shadow-card-hover)]"
+      aria-hidden="true"
+      [style.left.px]="tip.x"
+      [style.top.px]="tip.y"
+    >
+      {{ t(tip.key) }}
+    </div>
+  }
 </ng-container>

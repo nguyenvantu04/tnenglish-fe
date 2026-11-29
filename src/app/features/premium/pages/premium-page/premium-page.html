@@ -59,14 +59,14 @@
             <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
               <div class="flex items-center gap-3">
                 <div
-                  class="flex h-9 w-9 items-center justify-center rounded-xl text-xl"
+                  class="flex h-9 w-9 items-center justify-center rounded-xl"
                   [ngClass]="
                     isPremium()
                       ? 'bg-[var(--color-gold-400)] text-[var(--color-on-surface)]'
-                      : 'bg-[var(--color-surface-container)]'
+                      : 'bg-[var(--color-surface-container)] text-[var(--color-on-surface-muted)]'
                   "
                 >
-                  {{ isPremium() ? '★' : '○' }}
+                  <app-stroke-icon [name]="isPremium() ? 'crown' : 'user'" iconClass="h-5 w-5" />
                 </div>
                 <div>
                   <div class="text-xs font-medium text-[var(--color-on-surface-muted)]">
@@ -305,12 +305,20 @@
 
         <!-- Trust -->
         <div
-          class="mt-8 flex flex-wrap items-center justify-center gap-x-8 gap-y-2 border-t border-[var(--hairline)] pt-5 text-xs font-semibold text-[var(--color-on-surface-muted)]"
+          class="mt-8 flex flex-wrap items-center justify-center gap-x-8 gap-y-3 border-t border-[var(--hairline)] pt-5 text-xs font-semibold text-[var(--color-on-surface-muted)]"
         >
-          <div>PayOS</div>
-          <div>SSL</div>
-          <div>SECURE PAYMENT</div>
-          <div>INSTANT ACTIVATION</div>
+          <div class="inline-flex items-center gap-1.5">
+            <app-stroke-icon name="shield" iconClass="h-4 w-4 text-[var(--color-brand-600)]" />
+            <span>PayOS</span>
+          </div>
+          <div class="inline-flex items-center gap-1.5">
+            <app-stroke-icon name="lock" iconClass="h-4 w-4 text-[var(--color-success-600)]" />
+            <span>256-bit SSL</span>
+          </div>
+          <div class="inline-flex items-center gap-1.5">
+            <app-stroke-icon name="sparkles" iconClass="h-4 w-4 text-[var(--color-brand-600)]" />
+            <span>{{ t('premium.instantActivation') }}</span>
+          </div>
         </div>
       </ng-container>
     </div>

@@ -5,6 +5,90 @@
 @import './app/features/vocab-next/vocabulary-workspace.css';
 
 @layer components {
+  /* Opt-in editors: only fields scroll; actions occupy their own row (never cover a field). */
+  .tn-form-dialog.p-dialog {
+    max-height: calc(100dvh - 2rem);
+  }
+  .tn-form-dialog .p-dialog-content {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    overflow: hidden;
+    padding: 0;
+  }
+  .tn-form-dialog .tn-dialog-form {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-height: 0;
+    overflow: hidden;
+    gap: 0;
+  }
+  .tn-form-dialog .tn-form-body {
+    min-height: 0;
+    overflow: auto;
+    overscroll-behavior: contain;
+    padding: 0 1.5rem 1.5rem;
+    scroll-padding-block: 1rem;
+  }
+  .tn-form-dialog .tn-form-actions {
+    flex-shrink: 0;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 0.75rem;
+    margin: 0;
+    border-top: 1px solid var(--hairline);
+    background: var(--color-surface-bright);
+    padding: 1rem 1.5rem max(1rem, env(safe-area-inset-bottom));
+  }
+  .tn-form-dialog .tn-form-actions button {
+    scroll-margin-block: 0.5rem;
+  }
+  /* Tabbed vocabulary editors retain PrimeNG tab/focus ownership. */
+  .tn-form-dialog .p-dialog-content > p-tabs,
+  .tn-form-dialog .p-tabpanels,
+  .tn-form-dialog .p-tabpanel:not([hidden]) {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    overflow: hidden;
+    flex: 1;
+  }
+  .tn-form-dialog .p-tabpanels {
+    padding: 0;
+  }
+  .tn-form-dialog .p-dialog-content > p-tabs > p {
+    padding-inline: 1.5rem;
+  }
+  .tn-form-dialog .p-tabpanel > section:not(.tn-dialog-form) {
+    overflow: auto;
+    padding: 1rem 1.5rem;
+  }
+  /* Page/section editors: in-flow sticky actions, not a viewport-wide overlay. */
+  .tn-save-actions {
+    position: sticky;
+    bottom: 0;
+    z-index: 20;
+    background: var(--color-surface-bright);
+    border-top: 1px solid var(--hairline);
+    padding-block: 1rem max(1rem, env(safe-area-inset-bottom));
+  }
+  /* Page editors share the page scroll: never float a toolbar over form fields. */
+  .tn-editor-toolbar {
+    position: static;
+    padding-block: 0 1.5rem;
+    background: var(--color-surface-bright);
+    border-bottom: 1px solid var(--hairline);
+  }
+  @media (max-width: 639px) {
+    .tn-form-dialog .tn-form-body {
+      padding-inline: 1rem;
+    }
+    .tn-form-dialog .tn-form-actions {
+      padding-inline: 1rem;
+    }
+  }
   /* Modal controls remain visible on white dialog surfaces, with one focus owner. */
   .p-dialog:not(.tn-auth-dialog) :is(input.p-inputtext, textarea.p-textarea) {
     width: 100%;
@@ -305,6 +389,17 @@
   --color-google-yellow: #fbbc05;
   --color-google-red: #ea4335;
 
+  /* Bảng màu linh vật TN English (mascot SVG). Chỉ dùng cho minh họa linh vật, không dùng làm màu UI. */
+  --color-mascot-fur: #fb5579;
+  --color-mascot-face: #fcddd8;
+  --color-mascot-ear-inner: #ffc2b8;
+  --color-mascot-cheek: #ffb5aa;
+  --color-mascot-belly: #ffc8c1;
+  --color-mascot-foot: #feb8b0;
+  --color-mascot-pupil: #3e3e3e;
+  --color-mascot-mouth: #a33540;
+  --color-mascot-tongue: #f26a7e;
+
   /* ===== Semantic feedback (R7) — CHỈ cho trạng thái: toast, banner, validation, đúng/sai =====
      Quy ước mỗi thang: 50 = nền, 200 = viền, 500 = icon/fill/progress (≥ 3:1 non-text khi cần),
      700 = chữ (≥ 4.5:1 trên nền 50 và trắng). Không dùng rose-* / palette Tailwind trực tiếp. */
@@ -596,11 +691,12 @@
 }
 
 @layer components {
-  /* Learner frame stays anchored to the sidebar; only individual tasks have a measure. */
+  /* Learner frame stays anchored to the sidebar; only individual tasks have a measure.
+     Đệm đáy 88px để nội dung chân trang & thanh phân trang không bị che khuất bởi nút nổi Tra từ (FAB). */
   .learner-page {
     width: 100%;
     min-width: 0;
-    padding: 24px 16px 48px;
+    padding: 24px 16px 88px;
   }
 
   .learner-grid {
@@ -654,7 +750,7 @@
 
   @media (min-width: 1024px) {
     .learner-page {
-      padding: 32px 32px 48px;
+      padding: 32px 32px 88px;
     }
   }
 
@@ -2107,5 +2203,518 @@
   /* Prevent leaving overlay masks from intercepting/swallowing clicks during exit transition */
   .p-overlay-mask-leave-active {
     pointer-events: none !important;
+  }
+
+  /* ===== Mascot SVG layer animations (DESIGN.md R5/R8) ===== */
+  .tn-mascot-svg g,
+  .tn-mascot-svg path,
+  .tn-mascot-svg rect,
+  .tn-mascot-svg ellipse,
+  .tn-mascot-svg circle {
+    transform-box: view-box;
+  }
+
+  .tn-mascot-svg .m-mascot {
+    transform-origin: 120px 218px;
+  }
+  .tn-mascot-svg .m-head-group {
+    transform-origin: 120px 148px;
+  }
+  .tn-mascot-svg .m-hair-tuft {
+    transform-origin: 124px 40px;
+  }
+  .tn-mascot-svg .m-ear-left {
+    transform-origin: 58px 105px;
+  }
+  .tn-mascot-svg .m-ear-right {
+    transform-origin: 182px 105px;
+  }
+  .tn-mascot-svg .m-eye-left {
+    transform-origin: 90.2px 96.1px;
+  }
+  .tn-mascot-svg .m-eye-right {
+    transform-origin: 150.8px 96.1px;
+  }
+  .tn-mascot-svg .m-mouth {
+    transform-origin: 120.2px 118px;
+  }
+  .tn-mascot-svg .m-arm-left {
+    transform-origin: 82px 165px;
+  }
+  .tn-mascot-svg .m-arm-right {
+    transform-origin: 158px 165px;
+  }
+  .tn-mascot-svg .m-tail {
+    transform-origin: 156px 204px;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    /* Hover micro-interaction (triggered when hovering parent link/button or mascot itself) */
+    :is(a:hover, button:hover, .tn-mascot--hover:hover) .tn-mascot--hover .m-tail,
+    .tn-mascot--hover:hover .m-tail {
+      animation: tnMascotTailWag 0.52s ease-in-out 2;
+    }
+    :is(a:hover, button:hover, .tn-mascot--hover:hover) .tn-mascot--hover .m-eye-left,
+    :is(a:hover, button:hover, .tn-mascot--hover:hover) .tn-mascot--hover .m-eye-right,
+    .tn-mascot--hover:hover .m-eye-left,
+    .tn-mascot--hover:hover .m-eye-right {
+      animation: tnMascotQuickBlink 0.3s ease-in-out 1;
+    }
+    :is(a:hover, button:hover, .tn-mascot--hover:hover) .tn-mascot--hover .m-head-group,
+    .tn-mascot--hover:hover .m-head-group {
+      animation: tnMascotHeadPerk 0.42s ease-out 1;
+    }
+
+    /* Idle: gentle breath + occasional blink + slow tail sway */
+    .tn-mascot--idle .m-mascot {
+      animation: tnMascotBreathe 3.4s ease-in-out infinite;
+    }
+    .tn-mascot--idle .m-eye-left,
+    .tn-mascot--idle .m-eye-right {
+      animation: tnMascotNaturalBlink 4.2s ease-in-out infinite;
+    }
+    .tn-mascot--idle .m-tail {
+      animation: tnMascotTailGentle 3.4s ease-in-out infinite;
+    }
+
+    /* Wave: friendly greeting for empty states & coming-soon */
+    .tn-mascot--wave .m-arm-right {
+      animation: tnMascotArmWaveRight 1.15s ease-in-out infinite;
+    }
+    .tn-mascot--wave .m-head-group {
+      animation: tnMascotHeadFriendlyTilt 2.3s ease-in-out infinite;
+    }
+    .tn-mascot--wave .m-eye-left,
+    .tn-mascot--wave .m-eye-right {
+      animation: tnMascotNaturalBlink 3.8s ease-in-out infinite;
+    }
+    .tn-mascot--wave .m-tail {
+      animation: tnMascotTailWag 1.15s ease-in-out infinite;
+    }
+
+    /* Thinking: AI loading / speech analysis */
+    .tn-mascot--thinking .m-head-group {
+      animation: tnMascotHeadThink 2.4s ease-in-out infinite;
+    }
+    .tn-mascot--thinking .m-ear-left {
+      animation: tnMascotEarWiggleL 2.4s ease-in-out infinite;
+    }
+    .tn-mascot--thinking .m-ear-right {
+      animation: tnMascotEarWiggleR 2.4s ease-in-out infinite;
+    }
+    .tn-mascot--thinking .m-hair-tuft {
+      animation: tnMascotHairBounce 1.2s ease-in-out infinite;
+    }
+    .tn-mascot--thinking .m-tail {
+      animation: tnMascotTailThink 1.8s ease-in-out infinite;
+    }
+    .tn-mascot--thinking .m-eye-left,
+    .tn-mascot--thinking .m-eye-right {
+      animation: tnMascotEyeLook 2.4s ease-in-out infinite;
+    }
+
+    /* Celebrate: lesson/game completion & streak */
+    .tn-mascot--celebrate .m-mascot {
+      animation: tnMascotJumpCelebrate 0.85s cubic-bezier(0.33, 1, 0.68, 1) infinite;
+    }
+    .tn-mascot--celebrate .m-arm-left {
+      animation: tnMascotArmCheerLeft 0.85s ease-in-out infinite;
+    }
+    .tn-mascot--celebrate .m-arm-right {
+      animation: tnMascotArmCheerRight 0.85s ease-in-out infinite;
+    }
+    .tn-mascot--celebrate .m-tail {
+      animation: tnMascotTailWagFast 0.42s ease-in-out infinite;
+    }
+    .tn-mascot--celebrate .m-ear-left {
+      animation: tnMascotEarBounceL 0.85s ease-in-out infinite;
+    }
+    .tn-mascot--celebrate .m-ear-right {
+      animation: tnMascotEarBounceR 0.85s ease-in-out infinite;
+    }
+    .tn-mascot--celebrate .m-mouth {
+      animation: tnMascotMouthHappy 0.85s ease-in-out infinite;
+    }
+
+    /* Encourage: gentle nod for lower scores / retry */
+    .tn-mascot--encourage .m-head-group {
+      animation: tnMascotHeadNod 1.8s ease-in-out infinite;
+    }
+    .tn-mascot--encourage .m-eye-left,
+    .tn-mascot--encourage .m-eye-right {
+      animation: tnMascotNaturalBlink 3.2s ease-in-out infinite;
+    }
+    .tn-mascot--encourage .m-arm-left {
+      animation: tnMascotArmGentleL 1.8s ease-in-out infinite;
+    }
+
+    /* Click-to-poke feedback */
+    .tn-mascot-svg.tn-mascot--poked .m-mascot {
+      animation: tnMascotPokeSquash 0.46s cubic-bezier(0.22, 1, 0.36, 1) 1;
+    }
+    .tn-mascot-svg.tn-mascot--poked .m-eye-left,
+    .tn-mascot-svg.tn-mascot--poked .m-eye-right {
+      animation: tnMascotQuickBlink 0.28s ease-in-out 1;
+    }
+  }
+
+  @keyframes tnMascotBreathe {
+    0%,
+    100% {
+      transform: translateY(0) scaleY(1);
+    }
+    50% {
+      transform: translateY(-2.5px) scaleY(1.015);
+    }
+  }
+  @keyframes tnMascotNaturalBlink {
+    0%,
+    44%,
+    49%,
+    100% {
+      transform: scaleY(1);
+    }
+    46.5% {
+      transform: scaleY(0.08);
+    }
+  }
+  @keyframes tnMascotQuickBlink {
+    0%,
+    100% {
+      transform: scaleY(1);
+    }
+    50% {
+      transform: scaleY(0.08);
+    }
+  }
+  @keyframes tnMascotTailGentle {
+    0%,
+    100% {
+      transform: rotate(0deg);
+    }
+    50% {
+      transform: rotate(7deg);
+    }
+  }
+  @keyframes tnMascotTailWag {
+    0%,
+    100% {
+      transform: rotate(-4deg);
+    }
+    50% {
+      transform: rotate(14deg);
+    }
+  }
+  @keyframes tnMascotTailWagFast {
+    0%,
+    100% {
+      transform: rotate(-8deg);
+    }
+    50% {
+      transform: rotate(18deg);
+    }
+  }
+  @keyframes tnMascotTailThink {
+    0%,
+    100% {
+      transform: rotate(-5deg);
+    }
+    50% {
+      transform: rotate(9deg);
+    }
+  }
+  @keyframes tnMascotHeadPerk {
+    0% {
+      transform: translateY(0) rotate(0deg);
+    }
+    45% {
+      transform: translateY(-4px) rotate(-3deg);
+    }
+    100% {
+      transform: translateY(0) rotate(0deg);
+    }
+  }
+  @keyframes tnMascotArmWaveRight {
+    0%,
+    100% {
+      transform: translate(5px, -3px) rotate(-52deg);
+    }
+    25% {
+      transform: translate(7px, -7px) rotate(-82deg);
+    }
+    50% {
+      transform: translate(5px, -3px) rotate(-48deg);
+    }
+    75% {
+      transform: translate(7px, -7px) rotate(-82deg);
+    }
+  }
+  @keyframes tnMascotHeadFriendlyTilt {
+    0%,
+    100% {
+      transform: rotate(-4deg);
+    }
+    50% {
+      transform: rotate(3deg);
+    }
+  }
+  @keyframes tnMascotHeadThink {
+    0%,
+    100% {
+      transform: rotate(-7deg) translateY(0);
+    }
+    50% {
+      transform: rotate(7deg) translateY(-2px);
+    }
+  }
+  @keyframes tnMascotEarWiggleL {
+    0%,
+    100% {
+      transform: rotate(0deg);
+    }
+    50% {
+      transform: rotate(-8deg);
+    }
+  }
+  @keyframes tnMascotEarWiggleR {
+    0%,
+    100% {
+      transform: rotate(0deg);
+    }
+    50% {
+      transform: rotate(8deg);
+    }
+  }
+  @keyframes tnMascotHairBounce {
+    0%,
+    100% {
+      transform: rotate(0deg);
+    }
+    50% {
+      transform: rotate(6deg);
+    }
+  }
+  @keyframes tnMascotEyeLook {
+    0%,
+    100% {
+      transform: translate(-2px, -2px);
+    }
+    50% {
+      transform: translate(2.5px, -2px);
+    }
+  }
+  @keyframes tnMascotJumpCelebrate {
+    0%,
+    100% {
+      transform: translateY(0) scale(1.03, 0.96);
+    }
+    45% {
+      transform: translateY(-16px) scale(0.97, 1.04);
+    }
+    75% {
+      transform: translateY(-2px) scale(1.02, 0.98);
+    }
+  }
+  @keyframes tnMascotArmCheerLeft {
+    0%,
+    100% {
+      transform: translate(-2px, 0) rotate(24deg);
+    }
+    45% {
+      transform: translate(-7px, -8px) rotate(82deg);
+    }
+  }
+  @keyframes tnMascotArmCheerRight {
+    0%,
+    100% {
+      transform: translate(2px, 0) rotate(-24deg);
+    }
+    45% {
+      transform: translate(7px, -8px) rotate(-82deg);
+    }
+  }
+  @keyframes tnMascotEarBounceL {
+    0%,
+    100% {
+      transform: rotate(0deg);
+    }
+    45% {
+      transform: rotate(-10deg);
+    }
+  }
+  @keyframes tnMascotEarBounceR {
+    0%,
+    100% {
+      transform: rotate(0deg);
+    }
+    45% {
+      transform: rotate(10deg);
+    }
+  }
+  @keyframes tnMascotMouthHappy {
+    0%,
+    100% {
+      transform: scale(1);
+    }
+    45% {
+      transform: scale(1.12, 1.18);
+    }
+  }
+  @keyframes tnMascotHeadNod {
+    0%,
+    100% {
+      transform: translateY(0) rotate(-3deg);
+    }
+    50% {
+      transform: translateY(3px) rotate(4deg);
+    }
+  }
+  @keyframes tnMascotArmGentleL {
+    0%,
+    100% {
+      transform: rotate(4deg);
+    }
+    50% {
+      transform: rotate(24deg);
+    }
+  }
+  @keyframes tnMascotPokeSquash {
+    0% {
+      transform: scale(1, 1);
+    }
+    30% {
+      transform: scale(1.12, 0.88);
+    }
+    65% {
+      transform: scale(0.95, 1.06);
+    }
+    100% {
+      transform: scale(1, 1);
+    }
+  }
+}
+
+@layer components {
+  @media (prefers-reduced-motion: no-preference) {
+    app-welcome-dialog .welcome-dialog[open] [data-motion='wave'] .m-arm-right {
+      animation: welcomeArmHello 1.6s ease-in-out 1;
+    }
+    app-welcome-dialog .welcome-dialog[open] [data-motion='wave'] .m-head-group {
+      animation: welcomeHeadHello 1.6s ease-in-out 1;
+    }
+    app-welcome-dialog .welcome-dialog[open] [data-motion='idle'] .m-eye-left,
+    app-welcome-dialog .welcome-dialog[open] [data-motion='idle'] .m-eye-right {
+      animation: welcomeQuietBlink 6.4s linear infinite;
+    }
+    app-welcome-dialog .welcome-dialog[open] [data-motion='celebrate'] .m-mascot {
+      animation: welcomeHappyHop 1s ease-in-out 1;
+    }
+    app-welcome-dialog .welcome-dialog[open] [data-motion='celebrate'] .m-arm-left {
+      animation: welcomeCheerLeft 1s ease-in-out 1;
+    }
+    app-welcome-dialog .welcome-dialog[open] [data-motion='celebrate'] .m-arm-right {
+      animation: welcomeCheerRight 1s ease-in-out 1;
+    }
+    app-welcome-dialog .welcome-dialog[open] [data-motion='celebrate'] .m-mouth {
+      animation: welcomeHappySmile 1s ease-in-out 1;
+    }
+  }
+  @keyframes welcomeArmHello {
+    0%,
+    100% {
+      transform: none;
+    }
+    20%,
+    55% {
+      transform: translate(5px, -4px) rotate(-56deg);
+    }
+    36%,
+    72% {
+      transform: translate(7px, -7px) rotate(-82deg);
+    }
+  }
+  @keyframes welcomeHeadHello {
+    0%,
+    100% {
+      transform: none;
+    }
+    30%,
+    70% {
+      transform: rotate(-3deg);
+    }
+  }
+  @keyframes welcomeQuietBlink {
+    0%,
+    93%,
+    97%,
+    100% {
+      transform: scaleY(1);
+    }
+    95% {
+      transform: scaleY(0.08);
+    }
+  }
+  @keyframes welcomeHappyHop {
+    0%,
+    100% {
+      transform: none;
+    }
+    20% {
+      transform: scale(1.02, 0.98);
+    }
+    48% {
+      transform: translateY(-8px);
+    }
+    76% {
+      transform: scale(1.02, 0.98);
+    }
+  }
+  @keyframes welcomeCheerLeft {
+    0%,
+    100% {
+      transform: none;
+    }
+    35%,
+    60% {
+      transform: translate(-5px, -6px) rotate(66deg);
+    }
+  }
+  @keyframes welcomeCheerRight {
+    0%,
+    100% {
+      transform: none;
+    }
+    35%,
+    60% {
+      transform: translate(5px, -6px) rotate(-66deg);
+    }
+  }
+  @keyframes welcomeHappySmile {
+    0%,
+    100% {
+      transform: none;
+    }
+    35%,
+    60% {
+      transform: scale(1.08);
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  @layer components {
+    .tn-mascot-svg,
+    .tn-mascot-svg *,
+    app-personal-media-demo *,
+    app-personal-media-demo *::before,
+    app-personal-media-demo *::after,
+    app-personal-media-library *,
+    app-personal-media-workspace *,
+    app-quick-dictionary-drawer *,
+    app-welcome-dialog,
+    app-welcome-dialog * {
+      animation: none;
+      transition: none;
+    }
   }
 }

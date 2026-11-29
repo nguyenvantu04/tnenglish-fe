@@ -1,0 +1,267 @@
+<section
+  *transloco="let t"
+  class="demo"
+  [class.demo-paused]="!playing() || !visible() || hidden()"
+  [class.demo-reduced]="reduced()"
+  [attr.aria-label]="t('personal.demo')"
+>
+  <div class="demo-top">
+    <div class="demo-top-badge">
+      <app-stroke-icon name="sparkles" iconClass="h-4 w-4" />
+      <span>{{ t('personal.demoTopBadge') }}</span>
+    </div>
+    <div class="demo-controls">
+      @if (!reduced()) {
+        <button
+          type="button"
+          (click)="toggle()"
+          [attr.aria-label]="
+            t(
+              ended()
+                ? 'personal.demoReplay'
+                : playing()
+                  ? 'personal.demoPause'
+                  : 'personal.demoPlay'
+            )
+          "
+        >
+          <app-stroke-icon [name]="playing() ? 'pause' : 'play'" iconClass="h-4 w-4" />
+        </button>
+        <button type="button" (click)="replay()" [attr.aria-label]="t('personal.demoReplay')">
+          <app-stroke-icon name="refresh" iconClass="h-4 w-4" />
+        </button>
+      }
+    </div>
+  </div>
+
+  <div class="demo-stage">
+    @if (step() === 2) {
+      <div class="demo-mode-controls" role="group" [attr.aria-label]="t('personal.practiceTitle')">
+        <button
+          type="button"
+          [class.selected]="!speaking()"
+          [attr.aria-pressed]="!speaking()"
+          (click)="selectMode(false)"
+        >
+          <app-stroke-icon name="pen" iconClass="h-3.5 w-3.5" />
+          <span>{{ t('personal.dictation') }}</span>
+        </button>
+        <button
+          type="button"
+          [class.selected]="speaking()"
+          [attr.aria-pressed]="speaking()"
+          (click)="selectMode(true)"
+        >
+          <app-stroke-icon name="speech" iconClass="h-3.5 w-3.5" />
+          <span>{{ t('personal.shadowing') }}</span>
+        </button>
+      </div>
+    }
+
+    @switch (step()) {
+      @case (0) {
+        <div class="demo-scene demo-import" aria-hidden="true">
+          @if (!processing()) {
+            <strong class="demo-scene-title">{{ t('personal.importTitle') }}</strong>
+            <div class="demo-tabs">
+              <span>{{ t('personal.youtubeTab') }}</span
+              ><span class="selected">{{ t('personal.fileTab') }}</span>
+            </div>
+            <span class="demo-label">{{ t('personal.fileLabel') }} *</span>
+            <div class="demo-file" [class.chosen]="fileChosen()">
+              <app-stroke-icon [name]="fileChosen() ? 'file-text' : 'upload'" iconClass="h-5 w-5" />
+              <div class="demo-file-info">
+                <span>{{ t(fileChosen() ? 'personal.demoFile' : 'personal.chooseFile') }}</span>
+                @if (fileChosen()) {
+                  <small>MP4 · 14.2 MB · 01:24</small>
+                }
+              </div>
+            </div>
+            <span class="demo-label">{{ t('personal.titleLabel') }} *</span>
+            <div class="demo-field" [class.filled]="fileChosen()">
+              {{ fileChosen() ? t('personal.demoTitle') : t('personal.titleHint') }}
+            </div>
+            <div class="demo-consent">
+              <span class="demo-checkbox" [class.checked]="consent()">
+                @if (consent()) {
+                  <app-stroke-icon name="check" iconClass="h-3.5 w-3.5" />
+                }</span
+              ><span>{{ t('personal.rightsShort') }}</span>
+            </div>
+            <div class="demo-bottom">
+              <span class="demo-action" [class.inactive]="!consent()">{{
+                t('personal.create')
+              }}</span>
+            </div>
+          } @else {
+            <div class="demo-processing">
+              <div class="demo-processing-icon" [class.done]="awaitingReview()">
+                <app-stroke-icon
+                  [name]="
+                    awaitingReview() ? 'check' : preparingAudio() ? 'audio-lines' : 'sparkles'
+                  "
+                  iconClass="h-6 w-6"
+                />
+              </div>
+              <strong class="demo-scene-title">{{ t('personal.demoTitle') }}</strong>
+              <div class="demo-processing-badge" [class.done]="awaitingReview()">
+                {{
+                  t(
+                    awaitingReview()
+                      ? 'personal.states.REVIEW'
+                      : preparingAudio()
+                        ? 'personal.states.PROCESSING'
+                        : 'personal.states.TRANSCRIBING'
+                  )
+                }}
+              </div>
+              <p class="demo-processing-note">{{ t('personal.demoProcessingNote') }}</p>
+              @if (awaitingReview()) {
+                <span class="demo-action emphasized">{{ t('personal.review') }}</span>
+              }
+            </div>
+          }
+        </div>
+      }
+      @case (1) {
+        <div class="demo-scene demo-review" aria-hidden="true">
+          @if (!saved()) {
+            <div class="demo-scene-header">
+              <strong class="demo-scene-title">{{ t('personal.editorTitle') }}</strong>
+              <span class="demo-scene-badge">AI Auto-Align</span>
+            </div>
+            <div class="demo-mini-player">
+              <span class="demo-player-icon" [class.playing]="playingSample()">
+                <app-stroke-icon [name]="playingSample() ? 'volume' : 'play'" iconClass="h-4 w-4" />
+              </span>
+              <div class="demo-soundbars" [class.active]="playingSample()">
+                <span></span><span></span><span></span><span></span><span></span><span></span
+                ><span></span><span></span>
+              </div>
+              <time>00:02 / 00:06</time>
+            </div>
+            <div class="demo-review-row">
+              <div class="demo-review-top">
+                <strong>{{ t('personal.sentence', { index: 1 }) }}</strong>
+                <div class="demo-times">
+                  <span>{{ t('personal.start') }} <b>00:02.00</b></span
+                  ><span>{{ t('personal.end') }} <b>00:06.00</b></span>
+                </div>
+              </div>
+              <span class="demo-label">{{ t('personal.transcript') }}</span>
+              <div class="demo-field demo-transcript" lang="en">
+                {{ t('personal.demoBefore')
+                }}<mark class="demo-mark" [class.corrected]="reviewed()">
+                  @if (reviewed()) {
+                    <app-stroke-icon name="check" iconClass="h-3 w-3" />
+                  }
+                  {{ t(reviewed() ? 'personal.demoWord' : 'personal.demoMisheard') }}</mark
+                >{{ t('personal.demoAfter') }}
+              </div>
+            </div>
+            <div class="demo-bottom">
+              <span class="demo-action" [class.emphasized]="reviewed()">{{
+                t('personal.saveChanges')
+              }}</span>
+            </div>
+          } @else {
+            <div class="demo-ready">
+              <div class="demo-ready-badge">
+                <app-stroke-icon name="check" iconClass="h-6 w-6" />
+              </div>
+              <strong class="demo-scene-title">{{ t('personal.demoTitle') }}</strong>
+              <span class="demo-ready-status">{{ t('personal.states.READY') }}</span>
+              <div class="demo-ready-actions">
+                <span class="demo-action">{{ t('personal.shadowing') }}</span
+                ><span class="demo-action secondary">{{ t('personal.dictation') }}</span>
+              </div>
+            </div>
+          }
+        </div>
+      }
+      @default {
+        <div class="demo-scene demo-practice" aria-hidden="true">
+          <div class="demo-mode-spacer"></div>
+          <div class="demo-mini-player">
+            <span class="demo-player-icon" [class.playing]="playingSample()">
+              <app-stroke-icon [name]="playingSample() ? 'volume' : 'play'" iconClass="h-4 w-4" />
+            </span>
+            <div class="demo-soundbars" [class.active]="playingSample()">
+              <span></span><span></span><span></span><span></span><span></span><span></span
+              ><span></span><span></span>
+            </div>
+            <time>{{ playingSample() ? '00:03' : '00:02' }} / 00:06</time>
+          </div>
+          @if (!speaking()) {
+            <div class="demo-dictation">
+              <span class="demo-label">{{ t('personal.demoAnswerLabel') }}</span>
+              <div class="demo-field demo-answer" lang="en">
+                <span>{{ typed() || t('personal.answerHint') }}</span>
+                @if (typing()) {
+                  <i class="demo-caret"></i>
+                }
+              </div>
+              <div class="demo-bottom">
+                <span
+                  class="demo-action"
+                  [class.inactive]="!typed()"
+                  [class.emphasized]="checked()"
+                  >{{ t('personal.check') }}</span
+                >
+              </div>
+              <p class="demo-instruction">{{ t('personal.demoDictation') }}</p>
+            </div>
+          } @else {
+            <div class="demo-shadowing">
+              <div class="demo-reference" lang="en">{{ t('personal.demoSentence') }}</div>
+              <div class="demo-record-area">
+                @if (!recorded()) {
+                  <span class="demo-record" [class.recording]="recording()"
+                    ><app-stroke-icon
+                      [name]="recording() ? 'pause' : 'mic'"
+                      iconClass="h-5 w-5" /></span
+                  ><span>{{
+                    t(recording() ? 'personal.demoRecording' : 'personal.demoListen')
+                  }}</span>
+                } @else {
+                  <span class="demo-record recorded"
+                    ><app-stroke-icon name="play" iconClass="h-5 w-5" /></span
+                  ><span>{{ t('personal.localPlayback') }}</span
+                  ><span class="demo-local-time">00:04</span>
+                }
+              </div>
+              <div class="demo-bottom">
+                <span class="demo-action secondary" [class.inactive]="!recorded()">{{
+                  t('personal.demoSubmit')
+                }}</span>
+              </div>
+              <p class="demo-instruction">{{ t('personal.demoShadowing') }}</p>
+            </div>
+          }
+        </div>
+      }
+    }
+  </div>
+
+  <ol class="demo-step-nav" [attr.aria-label]="t('personal.demo')">
+    @for (index of [0, 1, 2]; track index) {
+      <li>
+        <button
+          type="button"
+          [attr.aria-current]="step() === index ? 'step' : null"
+          [class.active]="step() === index"
+          [class.done]="step() > index || ended()"
+          (click)="selectStep(index)"
+        >
+          <span class="demo-step-num">{{ index + 1 }}</span>
+          <span class="demo-step-text">{{ t('personal.demoShortSteps.' + index) }}</span>
+          <i class="demo-step-track" aria-hidden="true"><b></b></i>
+        </button>
+      </li>
+    }
+  </ol>
+  <p class="demo-disclosure">{{ t('personal.demoDisclosure') }}</p>
+  <p class="sr-only">
+    {{ t('personal.demoSteps.' + step()) }}. {{ t('personal.demoDescriptions.' + step()) }}
+  </p>
+</section>

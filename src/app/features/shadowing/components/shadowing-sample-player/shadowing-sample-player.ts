@@ -12,20 +12,31 @@ import {
   viewChild,
 } from '@angular/core';
 import { TranslocoDirective } from '@jsverse/transloco';
+import { PersonalVideoPlayer } from '../../../personal-media/personal-video-player';
 import { YoutubePlayerComponent } from '../../../dictation/components/youtube-player/youtube-player';
 import { StrokeIcon } from '../../../../shared/components/stroke-icon/stroke-icon';
 
 /** Sentence-only playback. Independent from Dictation's decorative waveform player. */
 @Component({
   selector: 'app-shadowing-sample-player',
-  imports: [TranslocoDirective, YoutubePlayerComponent, StrokeIcon],
+  imports: [TranslocoDirective, YoutubePlayerComponent, PersonalVideoPlayer, StrokeIcon],
   templateUrl: './shadowing-sample-player.html',
   styleUrl: './shadowing-sample-player.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ShadowingSamplePlayerComponent {
+  /** Decorative bars, not an amplitude analysis; progress and seeking use the actual segment. */
+  readonly waveBars = [
+    12, 16, 22, 30, 38, 28, 18, 14, 20, 32, 40, 34, 22, 16, 24, 36, 42, 32, 20, 14, 18, 28, 38, 30,
+    20, 14, 22, 34, 40, 32, 22, 16, 26, 38, 44, 36, 24, 16, 20, 30, 38, 28, 18, 14, 22, 34, 42, 32,
+    20, 14, 18, 28, 36, 28, 18, 14, 20, 30, 38, 30, 22, 16, 12, 10,
+  ];
   readonly src = input<string | null>(null);
   readonly videoId = input('');
+  readonly videoSrc = input<string | null>(null);
+  readonly refreshableSource = input(false);
+  readonly sourceRefreshRequested = output<void>();
+  readonly nativeVideo = viewChild(PersonalVideoPlayer);
   readonly mode = input<'audio' | 'video'>('audio');
   readonly start = input(0);
   readonly end = input(0);
@@ -47,7 +58,7 @@ export class ShadowingSamplePlayerComponent {
     this.span() ? Math.min(100, (this.elapsed() / this.span()) * 100) : 0,
   );
   readonly sourceAvailable = computed(() =>
-    this.mode() === 'audio' ? !!this.src() : !!this.videoId(),
+    this.mode() === 'audio' ? !!this.src() : !!this.videoSrc() || !!this.videoId(),
   );
   private readonly destroyRef = inject(DestroyRef);
   private raf: number | null = null;
@@ -66,6 +77,7 @@ export class ShadowingSamplePlayerComponent {
       this.mode();
       this.src();
       this.videoId();
+      this.videoSrc();
       this.pause();
       this.elapsed.set(0);
       this.error.set(false);
@@ -73,7 +85,11 @@ export class ShadowingSamplePlayerComponent {
       this.generation++;
       const audio = this.audioEl()?.nativeElement;
       this.ready.set(
-        this.mode() === 'audio' ? !!audio && audio.readyState >= 1 : !!this.youtube()?.isReady(),
+        this.mode() === 'audio'
+          ? !!audio && audio.readyState >= 1
+          : this.videoSrc()
+            ? !!this.nativeVideo()?.isReady()
+            : !!this.youtube()?.isReady(),
       );
     });
     effect(() => {
@@ -102,7 +118,9 @@ export class ShadowingSamplePlayerComponent {
     const target = this.start() + relative;
     if (this.mode() === 'video') {
       this.videoArmed = true;
-      this.youtube()?.playSegment(target, this.end(), this.sentenceIndex());
+      if (this.videoSrc())
+        this.nativeVideo()?.playSegment(target, this.end(), this.sentenceIndex());
+      else this.youtube()?.playSegment(target, this.end(), this.sentenceIndex());
       return;
     }
     const audio = this.audioEl()?.nativeElement;
@@ -138,7 +156,10 @@ export class ShadowingSamplePlayerComponent {
     this.clearLoop();
     this.stopWatcher();
     this.audioEl()?.nativeElement.pause();
-    this.youtube()?.pause();
+    this.nativeVideo()?.pause();
+    const youtube = this.youtube();
+    // A newly mounted iframe has no pauseVideo method until the YouTube API is ready.
+    if (youtube?.isReady()) youtube.pause();
     this.playing.set(false);
   }
 
@@ -188,10 +209,16 @@ export class ShadowingSamplePlayerComponent {
   retry(): void {
     if (this.disabled()) return;
     this.pause();
+    if (this.refreshableSource()) {
+      this.sourceRefreshRequested.emit();
+      return;
+    }
     this.error.set(false);
     this.ready.set(false);
-    if (this.mode() === 'video') this.youtube()?.retryLoad();
-    else this.audioEl()?.nativeElement.load();
+    if (this.mode() === 'video') {
+      if (this.videoSrc()) this.nativeVideo()?.retryLoad();
+      else this.youtube()?.retryLoad();
+    } else this.audioEl()?.nativeElement.load();
   }
 
   seek(event: Event): void {
@@ -211,6 +238,7 @@ export class ShadowingSamplePlayerComponent {
     const audio = this.audioEl()?.nativeElement;
     if (audio) audio.playbackRate = this.rate();
     this.youtube()?.setPlaybackRate(this.rate());
+    this.nativeVideo()?.setPlaybackRate(this.rate());
   }
 
   toggleLoop(): void {

@@ -10,8 +10,22 @@ export const SHADOWING_ROUTES: Routes = [
     title: 'Shadowing — TN English',
   },
   {
+    path: 'personal/:id',
+    data: { personalMode: 'SHADOWING' },
+    canDeactivate: [
+      (component: { canLeave(): boolean | Promise<boolean> }) => component.canLeave(),
+    ],
+    loadComponent: () =>
+      import('./pages/shadowing-practice-page/shadowing-practice-page').then(
+        (m) => m.ShadowingPracticePageComponent,
+      ),
+    title: 'Shadowing — TN English',
+  },
+  {
     path: ':id',
-    canDeactivate: [(component: { canLeave(): boolean }) => component.canLeave()],
+    canDeactivate: [
+      (component: { canLeave(): boolean | Promise<boolean> }) => component.canLeave(),
+    ],
     loadComponent: () =>
       import('./pages/shadowing-practice-page/shadowing-practice-page').then(
         (m) => m.ShadowingPracticePageComponent,

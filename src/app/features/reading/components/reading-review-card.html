@@ -1,0 +1,317 @@
+<article
+  *transloco="let t"
+  [id]="'review-card-' + item().slot.id"
+  class="review-card"
+  tabindex="-1"
+  [class.review-card-flat]="flat()"
+  [attr.aria-labelledby]="'review-q-heading-' + item().slot.id"
+>
+  <header class="review-card-header">
+    <div class="flex min-w-0 flex-wrap items-center gap-2">
+      <h3
+        [id]="'review-q-heading-' + item().slot.id"
+        class="font-display text-base font-semibold text-[var(--color-on-surface)] tabular-nums"
+      >
+        {{ t('reading.questionLabel', { number: item().number }) }}
+      </h3>
+      <span class="text-xs text-[var(--color-on-surface-muted)]">
+        {{ t('reading.types.' + item().group.type) }}
+      </span>
+      <span
+        class="rounded-full bg-[var(--color-surface-muted)] px-2.5 py-0.5 text-2xs font-medium text-[var(--color-on-surface-muted)]"
+      >
+        {{ t('reading.skills.' + item().result.skill) }}
+      </span>
+    </div>
+
+    @switch (item().status) {
+      @case ('correct') {
+        <span class="review-status-pill review-status-correct">
+          <app-stroke-icon name="check" iconClass="h-3.5 w-3.5" />
+          {{ t('reading.correct') }}
+        </span>
+      }
+      @case ('incorrect') {
+        <span class="review-status-pill review-status-incorrect">
+          <app-stroke-icon name="x" iconClass="h-3.5 w-3.5" />
+          {{ t('reading.incorrect') }}
+        </span>
+      }
+      @case ('unanswered') {
+        <span class="review-status-pill review-status-unanswered">
+          <app-stroke-icon name="info" iconClass="h-3.5 w-3.5" />
+          {{ t('reading.unanswered') }}
+        </span>
+      }
+    }
+  </header>
+
+  <div class="review-question-body">
+    @if (showGroupContext() && instructionText()) {
+      <p class="text-xs leading-relaxed text-[var(--color-on-surface-muted)]">
+        {{ instructionText() }}
+      </p>
+    }
+
+    @if (item().group.prompt && item().group.type !== 'GAP_FILL') {
+      <p
+        class="whitespace-pre-line rounded-lg bg-[var(--color-surface)] px-3 py-2 text-sm leading-relaxed text-[var(--color-on-surface-muted)]"
+        lang="en"
+      >
+        {{ item().group.prompt }}
+      </p>
+    }
+
+    @if (item().group.type === 'GAP_FILL') {
+      @if (item().group.wordBank.length) {
+        <div class="flex flex-wrap gap-1.5" lang="en">
+          @for (word of item().group.wordBank; track $index) {
+            <span
+              class="rounded-lg bg-[var(--color-surface-muted)] px-2.5 py-1 text-xs text-[var(--color-on-surface)]"
+              >{{ word }}</span
+            >
+          }
+        </div>
+      }
+      <p
+        class="rounded-xl border border-[var(--hairline)] bg-[var(--color-surface)] p-4 text-sm leading-7 text-[var(--color-on-surface)]"
+        lang="en"
+      >
+        @for (part of gapParts(); track $index) {
+          @if (isSlot(part)) {
+            @if (part.slot.id === item().slot.id) {
+              <span
+                class="mx-1 inline-flex items-center gap-1 rounded-lg border px-2 py-0.5 font-medium"
+                [class.border-[var(--color-success-200)]]="item().status === 'correct'"
+                [class.bg-[var(--color-success-50)]]="item().status === 'correct'"
+                [class.text-[var(--color-success-700)]]="item().status === 'correct'"
+                [class.border-[var(--color-danger-200)]]="item().status === 'incorrect'"
+                [class.bg-[var(--color-danger-50)]]="item().status === 'incorrect'"
+                [class.text-[var(--color-danger-600)]]="item().status === 'incorrect'"
+                [class.border-[var(--hairline-strong)]]="item().status === 'unanswered'"
+                [class.bg-[var(--color-surface-bright)]]="item().status === 'unanswered'"
+                [class.text-[var(--color-on-surface-muted)]]="item().status === 'unanswered'"
+              >
+                <span class="text-xs font-semibold tabular-nums">({{ item().number }})</span>
+                {{ userAnswerDisplay() || '____' }}
+              </span>
+            } @else {
+              <span class="mx-1 text-xs text-[var(--color-on-surface-muted)]">[____]</span>
+            }
+          } @else {
+            <span>{{ part.text }}</span>
+          }
+        }
+      </p>
+    } @else {
+      <p class="text-base font-medium leading-relaxed text-[var(--color-on-surface)]">
+        @if (item().group.type === 'MATCHING_HEADINGS' && item().slot.paragraphId) {
+          <span>{{
+            t('reading.seeParagraph', { label: paragraphLabel(item().slot.paragraphId!) })
+          }}</span>
+          @if (item().slot.prompt) {
+            <span
+              class="mt-1 block text-sm font-normal text-[var(--color-on-surface-muted)]"
+              lang="en"
+              >{{ item().slot.prompt }}</span
+            >
+          }
+        } @else {
+          <span lang="en">{{ item().slot.prompt }}</span>
+        }
+      </p>
+    }
+
+    @if (item().slot.maxWords) {
+      <p class="text-xs text-[var(--color-on-surface-muted)]">
+        {{
+          t(item().slot.maxWords === 1 ? 'reading.wordLimitOne' : 'reading.wordLimit', {
+            count: item().slot.maxWords,
+          })
+        }}
+      </p>
+    }
+
+    @if (item().group.type === 'SINGLE_CHOICE' && item().group.options.length) {
+      <ul class="space-y-2" [attr.aria-label]="t('reading.option')">
+        @for (option of item().group.options; track option.id; let oi = $index) {
+          @let state = optionState(option.id);
+          @let isUserPick = item().result.submittedAnswer.optionId === option.id;
+          <li
+            class="review-option-row"
+            [class.review-option-correct]="state === 'correct'"
+            [class.review-option-wrong]="state === 'wrong'"
+          >
+            <span class="review-option-marker" aria-hidden="true">
+              @if (state === 'correct') {
+                <app-stroke-icon name="check" iconClass="h-4 w-4 text-[var(--color-success-700)]" />
+              } @else if (state === 'wrong') {
+                <app-stroke-icon name="x" iconClass="h-4 w-4 text-[var(--color-danger-600)]" />
+              } @else {
+                <span
+                  class="text-xs font-semibold text-[var(--color-on-surface-muted)] tabular-nums"
+                  >{{ oi + 1 }}</span
+                >
+              }
+            </span>
+            <span
+              class="min-w-0 flex-1 text-sm leading-relaxed text-[var(--color-on-surface)]"
+              lang="en"
+            >
+              {{ option.text }}
+            </span>
+            @if (isUserPick && state === 'wrong') {
+              <span class="shrink-0 text-2xs font-semibold text-[var(--color-danger-600)]">
+                {{ t('reading.reviewYourPick') }}
+              </span>
+            } @else if (state === 'correct') {
+              <span class="shrink-0 text-2xs font-semibold text-[var(--color-success-700)]">
+                {{ t(isUserPick ? 'reading.reviewYourPick' : 'reading.reviewCorrectOption') }}
+              </span>
+            }
+          </li>
+        }
+      </ul>
+    }
+  </div>
+
+  <!-- Answer comparison: shown for non-MCQ types or unanswered MCQ (avoiding duplicate MCQ block) -->
+  @if (showAnswerCompare()) {
+    <section class="review-answer-compare" [attr.aria-label]="t('reading.yourAnswer')">
+      <div
+        class="review-answer-tile"
+        [class.review-tile-correct]="item().status === 'correct'"
+        [class.review-tile-incorrect]="item().status === 'incorrect'"
+        [class.review-tile-unanswered]="item().status === 'unanswered'"
+      >
+        <span class="review-answer-label">
+          @if (item().status === 'correct') {
+            <app-stroke-icon name="check" iconClass="h-3.5 w-3.5 text-[var(--color-success-500)]" />
+          } @else if (item().status === 'incorrect') {
+            <app-stroke-icon name="x" iconClass="h-3.5 w-3.5 text-[var(--color-danger-500)]" />
+          } @else {
+            <app-stroke-icon
+              name="info"
+              iconClass="h-3.5 w-3.5 text-[var(--color-on-surface-muted)]"
+            />
+          }
+          {{ t('reading.yourAnswer') }}
+        </span>
+        <p
+          class="mt-1 text-sm font-medium text-[var(--color-on-surface)]"
+          [attr.lang]="userAnswerDisplay() ? 'en' : null"
+        >
+          {{ userAnswerDisplay() || t('reading.unanswered') }}
+        </p>
+        @if (item().result.reason === 'WORD_LIMIT') {
+          <p class="mt-1.5 text-xs font-medium text-[var(--color-danger-600)]">
+            {{ t('reading.wordLimitResult') }}
+          </p>
+        }
+      </div>
+
+      @if (item().status !== 'correct') {
+        <div class="review-answer-tile review-tile-accepted">
+          <span class="review-answer-label text-[var(--color-success-700)]">
+            <app-stroke-icon name="check" iconClass="h-3.5 w-3.5 text-[var(--color-success-500)]" />
+            {{ t('reading.accepted') }}
+          </span>
+          <p class="mt-1 text-sm font-semibold text-[var(--color-on-surface)]" lang="en">
+            {{ correctAnswerDisplay() }}
+          </p>
+        </div>
+      }
+    </section>
+  }
+
+  <!-- Explanation on neutral surface with Progressive Disclosure -->
+  <section class="review-explanation" [attr.aria-label]="t('reading.explanation')">
+    <div class="flex flex-wrap items-center justify-between gap-2">
+      <h4 class="text-xs font-semibold text-[var(--color-on-surface-muted)]">
+        {{ t('reading.explanation') }}
+      </h4>
+      @if (showViFallback()) {
+        <span class="text-2xs text-[var(--color-on-surface-muted)]">
+          {{ t('reading.viFallback') }}
+        </span>
+      }
+    </div>
+
+    @if (explanationParts().brief) {
+      <p class="review-explanation-text mt-2 whitespace-pre-line">
+        {{ explanationParts().brief }}
+      </p>
+    }
+
+    @if (explanationParts().hasMore) {
+      @if (detailExpanded()) {
+        <div
+          [id]="'review-detail-' + item().slot.id"
+          class="review-explanation-detail mt-3 border-t border-[var(--hairline)] pt-3"
+        >
+          <p class="review-explanation-text whitespace-pre-line">
+            {{ explanationParts().remainder }}
+          </p>
+        </div>
+      }
+      <button
+        type="button"
+        class="review-expand-btn mt-3"
+        [attr.aria-expanded]="detailExpanded()"
+        [attr.aria-controls]="'review-detail-' + item().slot.id"
+        (click)="detailToggle.emit(item().slot.id)"
+      >
+        <span>{{
+          t(detailExpanded() ? 'reading.reviewCollapseDetail' : 'reading.reviewExpandDetail')
+        }}</span>
+        <app-stroke-icon
+          name="chevron-down"
+          iconClass="h-4 w-4 transition-transform"
+          [class.rotate-180]="detailExpanded()"
+        />
+      </button>
+    }
+
+    <!-- Evidence actions or honest Not Given / no-evidence notice -->
+    <div class="mt-4 border-t border-[var(--hairline)] pt-3">
+      @if (evidenceParagraphIds().length) {
+        <div class="flex flex-wrap items-center gap-2">
+          @for (pid of evidenceParagraphIds(); track pid) {
+            <button
+              type="button"
+              class="btn-secondary btn-secondary-compact"
+              [id]="'review-evidence-' + item().slot.id + '-' + pid"
+              [class.review-evidence-active]="isEvidenceActive(pid)"
+              (click)="requestEvidence(pid)"
+            >
+              <app-stroke-icon name="book" iconClass="h-3.5 w-3.5" />
+              {{ t('reading.reviewEvidenceButton', { label: paragraphLabel(pid) }) }}
+            </button>
+          }
+        </div>
+      } @else {
+        <p
+          class="flex items-start gap-2 text-xs leading-relaxed text-[var(--color-on-surface-muted)]"
+        >
+          <app-stroke-icon name="info" iconClass="mt-0.5 h-4 w-4 shrink-0" />
+          <span>
+            @if (noEvidenceDisplay().text) {
+              {{ noEvidenceDisplay().text }}
+            } @else {
+              {{ t(noEvidenceDisplay().key) }}
+            }
+          </span>
+        </p>
+      }
+    </div>
+  </section>
+
+  @if (attemptId()) {
+    <app-reading-ai-explanation
+      [attemptId]="attemptId()"
+      [slotId]="item().slot.id"
+      [paragraphs]="paragraphs()"
+      (evidence)="onAiEvidence($event)"
+    />
+  }
+</article>

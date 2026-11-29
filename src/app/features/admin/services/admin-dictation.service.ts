@@ -95,10 +95,14 @@ export class AdminDictationService {
     payload: AdminDictationLessonManualCreateRequest,
     topicId: number | null = null,
   ): Observable<ApiResponse<AdminDictationLessonResponse>> {
-    return this.http.post<ApiResponse<AdminDictationLessonResponse>>(`${this.base}/manual`, payload, {
-      params: topicId === null ? {} : { topicId },
-      withCredentials: API_CONFIG.withCredentials,
-    });
+    return this.http.post<ApiResponse<AdminDictationLessonResponse>>(
+      `${this.base}/manual`,
+      payload,
+      {
+        params: topicId === null ? {} : { topicId },
+        withCredentials: API_CONFIG.withCredentials,
+      },
+    );
   }
 
   /** Tải hoặc thay audio chung cho bài nghe thủ công/nháp (không gọi AI) */
@@ -125,6 +129,28 @@ export class AdminDictationService {
     return this.http.post<ApiResponse<SentenceAudioUploadResponse>>(
       `${this.base}/${lessonId}/sentence-audio`,
       body,
+      { withCredentials: API_CONFIG.withCredentials },
+    );
+  }
+
+  /** Tải hoặc thay ảnh bìa (thumbnail) cho bài nghe ở trạng thái nháp */
+  uploadLessonThumbnail(
+    lessonId: number,
+    file: File,
+  ): Observable<ApiResponse<AdminDictationLessonResponse>> {
+    const body = new FormData();
+    body.append('file', file);
+    return this.http.post<ApiResponse<AdminDictationLessonResponse>>(
+      `${this.base}/${lessonId}/thumbnail`,
+      body,
+      { withCredentials: API_CONFIG.withCredentials },
+    );
+  }
+
+  /** Xóa ảnh bìa (thumbnail) của bài nghe ở trạng thái nháp */
+  clearLessonThumbnail(lessonId: number): Observable<ApiResponse<AdminDictationLessonResponse>> {
+    return this.http.delete<ApiResponse<AdminDictationLessonResponse>>(
+      `${this.base}/${lessonId}/thumbnail`,
       { withCredentials: API_CONFIG.withCredentials },
     );
   }

@@ -7,8 +7,12 @@ import {
   inject,
   signal,
 } from '@angular/core';
+import { LearnerHeader } from '../../../../shared/components/learner-header/learner-header';
 import { Title } from '@angular/platform-browser';
-import { ClassificationApi, ClassificationMetadata } from '../../../../core/services/classification.api';
+import {
+  ClassificationApi,
+  ClassificationMetadata,
+} from '../../../../core/services/classification.api';
 import { ContentGoalBadges } from '../../../../shared/components/content-goal-badges/content-goal-badges';
 import {
   ContentTopicFilter,
@@ -16,7 +20,6 @@ import {
 } from '../../../vocab-next/components/content-topic-filter';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
-import { LanguageSwitcherComponent } from '../../../../shared/components/language-switcher/language-switcher';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { CommonModule } from '@angular/common';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -35,6 +38,7 @@ import { PaginationComponent } from '../../../../shared/components/pagination/pa
   selector: 'app-shadowing-list-page',
   standalone: true,
   imports: [
+    LearnerHeader,
     StrokeIcon,
     ContentGoalBadges,
     CommonModule,
@@ -43,7 +47,6 @@ import { PaginationComponent } from '../../../../shared/components/pagination/pa
     PaginationComponent,
     RouterLink,
     FormsModule,
-    LanguageSwitcherComponent,
     ContentTopicFilter,
   ],
   templateUrl: './shadowing-list-page.html',
@@ -54,7 +57,10 @@ export class ShadowingListPageComponent {
   private readonly classificationApi = inject(ClassificationApi);
   readonly classification = signal<ClassificationMetadata | null>(null);
   goalCodes(id: number): string[] {
-    return this.classification()?.assignments.find(item => item.contentId === String(id))?.goalCodes ?? [];
+    return (
+      this.classification()?.assignments.find((item) => item.contentId === String(id))?.goalCodes ??
+      []
+    );
   }
   private readonly dictationService = inject(ShadowingService);
   private readonly router = inject(Router);
@@ -88,10 +94,13 @@ export class ShadowingListPageComponent {
   }
 
   constructor() {
-    this.classificationApi.metadata('shadowing').pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: metadata => this.classification.set(metadata),
-      error: () => this.classification.set(null),
-    });
+    this.classificationApi
+      .metadata('shadowing')
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (metadata) => this.classification.set(metadata),
+        error: () => this.classification.set(null),
+      });
     this.transloco.langChanges$
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe((lang) => this.currentLang.set(lang));

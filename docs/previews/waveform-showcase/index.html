@@ -1,0 +1,659 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Bảng So Sánh Các Mẫu Sóng Âm (Waveform Showcase) - TN English</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        --color-brand-500: #d92d7d;
+        --color-brand-600: #b81e67;
+        --color-brand-700: #931953;
+        --color-brand-50: #fdf2f8;
+        --color-brand-100: #fce7f3;
+        --color-surface: #f8fafc;
+        --color-surface-bright: #ffffff;
+        --color-outline: #cbd5e1;
+        --hairline: #e2e8f0;
+        --hairline-strong: #cbd5e1;
+        --color-on-surface: #0f172a;
+        --color-on-surface-muted: #64748b;
+        --color-success-500: #10b981;
+        --color-success-50: #ecfdf5;
+        --color-success-700: #047857;
+        --font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+      }
+
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+
+      body {
+        font-family: var(--font-family);
+        background: #f1f5f9;
+        color: var(--color-on-surface);
+        padding: 40px 24px;
+        line-height: 1.5;
+      }
+
+      .container {
+        max-width: 860px;
+        margin: 0 auto;
+      }
+
+      header {
+        margin-bottom: 32px;
+        text-align: center;
+      }
+
+      .badge {
+        display: inline-block;
+        padding: 4px 12px;
+        border-radius: 9999px;
+        background: var(--color-brand-50);
+        color: var(--color-brand-600);
+        font-size: 12px;
+        font-weight: 700;
+        letter-spacing: 0.05em;
+        text-transform: uppercase;
+        margin-bottom: 12px;
+        border: 1px solid var(--color-brand-100);
+      }
+
+      h1 {
+        font-size: 26px;
+        font-weight: 800;
+        color: var(--color-on-surface);
+        margin-bottom: 8px;
+      }
+
+      p.subtitle {
+        font-size: 14px;
+        color: var(--color-on-surface-muted);
+        max-width: 600px;
+        margin: 0 auto;
+      }
+
+      .showcase-grid {
+        display: flex;
+        flex-direction: column;
+        gap: 24px;
+      }
+
+      .card {
+        background: var(--color-surface-bright);
+        border-radius: 20px;
+        padding: 24px;
+        border: 1px solid var(--hairline);
+        box-shadow: 0 4px 12px -2px rgba(15, 23, 42, 0.05);
+        transition: all 0.2s ease;
+      }
+
+      .card:hover {
+        border-color: var(--hairline-strong);
+        box-shadow: 0 8px 24px -4px rgba(15, 23, 42, 0.08);
+      }
+
+      .card-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 14px;
+      }
+
+      .card-title-group {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+
+      .card-num {
+        width: 28px;
+        height: 28px;
+        border-radius: 8px;
+        background: var(--color-brand-50);
+        color: var(--color-brand-600);
+        display: grid;
+        place-items: center;
+        font-size: 13px;
+        font-weight: 700;
+      }
+
+      .card-title {
+        font-size: 16px;
+        font-weight: 700;
+        color: var(--color-on-surface);
+      }
+
+      .tag {
+        font-size: 11px;
+        font-weight: 600;
+        padding: 3px 10px;
+        border-radius: 9999px;
+      }
+
+      .tag-current {
+        background: #f3f4f6;
+        color: #6b7280;
+      }
+
+      .tag-recommended {
+        background: var(--color-brand-50);
+        color: var(--color-brand-600);
+        border: 1px solid var(--color-brand-100);
+      }
+
+      .tag-style {
+        background: var(--color-success-50);
+        color: var(--color-success-700);
+      }
+
+      .card-desc {
+        font-size: 13px;
+        color: var(--color-on-surface-muted);
+        margin-bottom: 16px;
+      }
+
+      /* PLAYER SHELL */
+      .player-shell {
+        background: var(--color-surface);
+        border: 1px solid var(--hairline);
+        border-radius: 14px;
+        padding: 14px 18px;
+      }
+
+      .player-meta {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        font-size: 12px;
+        font-weight: 600;
+        margin-bottom: 10px;
+        font-variant-numeric: tabular-nums;
+      }
+
+      .player-status {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        color: var(--color-brand-600);
+        background: var(--color-brand-50);
+        padding: 2px 10px;
+        border-radius: 9999px;
+        font-size: 11px;
+      }
+
+      .dot-live {
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: var(--color-brand-500);
+        box-shadow: 0 0 6px var(--color-brand-500);
+      }
+
+      /* WAVE STYLES */
+
+      /* 0. BASELINE (CURRENT) */
+      .wave-current-box {
+        height: 72px;
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        position: relative;
+      }
+      .wave-current-box::before {
+        content: '';
+        position: absolute;
+        left: 0;
+        right: 0;
+        top: 50%;
+        height: 1px;
+        background: #e2e8f0;
+        z-index: 1;
+      }
+      .wave-current-bar {
+        flex: 1;
+        border-radius: 9999px;
+        position: relative;
+        z-index: 2;
+      }
+      .wave-current-bar.played {
+        background: var(--color-brand-500);
+      }
+      .wave-current-bar.unplayed {
+        background: rgba(203, 213, 225, 0.7);
+      }
+
+      /* 1. MODERN SLIM BARS (RECOMMENDED) */
+      .wave-slim-box {
+        height: 72px;
+        display: flex;
+        align-items: center;
+        gap: 3px;
+        position: relative;
+        padding: 4px 0;
+      }
+      .wave-slim-bar {
+        flex: 1;
+        border-radius: 9999px;
+        min-width: 2px;
+        transition: all 0.2s;
+      }
+      .wave-slim-bar.played {
+        background: var(--color-brand-500);
+      }
+      .wave-slim-bar.current {
+        background: var(--color-brand-600);
+        box-shadow: 0 0 8px rgba(217, 45, 125, 0.5);
+      }
+      .wave-slim-bar.unplayed {
+        background: #e2e8f0;
+      }
+      .playhead-needle {
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        width: 2px;
+        background: var(--color-brand-600);
+        left: 32%;
+        z-index: 10;
+        border-radius: 2px;
+      }
+      .playhead-needle::after {
+        content: '';
+        position: absolute;
+        top: -4px;
+        left: 50%;
+        transform: translateX(-50%);
+        width: 10px;
+        height: 10px;
+        border-radius: 50%;
+        background: var(--color-brand-600);
+        box-shadow: 0 0 0 3px var(--color-brand-100);
+      }
+
+      /* 2. BOTTOM-ANCHORED BARS (SOUNDCLOUD / PODCAST) */
+      .wave-bottom-box {
+        height: 72px;
+        display: flex;
+        align-items: flex-end;
+        gap: 3.5px;
+        position: relative;
+        padding-bottom: 2px;
+        border-bottom: 2px solid #e2e8f0;
+      }
+      .wave-bottom-bar {
+        flex: 1;
+        border-radius: 4px 4px 0 0;
+        min-width: 2.5px;
+      }
+      .wave-bottom-bar.played {
+        background: linear-gradient(180deg, var(--color-brand-500) 0%, var(--color-brand-600) 100%);
+      }
+      .wave-bottom-bar.unplayed {
+        background: #e2e8f0;
+      }
+
+      /* 3. SMOOTH CONTINUOUS SVG WAVE (CURVE / SERI) */
+      .wave-svg-box {
+        height: 72px;
+        position: relative;
+        display: flex;
+        align-items: center;
+        width: 100%;
+      }
+      .wave-svg-box svg {
+        width: 100%;
+        height: 100%;
+        overflow: visible;
+      }
+
+      /* 4. DUAL MIRRORED FREQUENCY (AUDIO PRO / NEUMORPHIC) */
+      .wave-dual-box {
+        height: 72px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        position: relative;
+      }
+      .wave-dual-col {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 2px;
+        max-width: 4px;
+      }
+      .wave-dual-col .bar-top,
+      .wave-dual-col .bar-bot {
+        width: 100%;
+        border-radius: 3px;
+      }
+      .wave-dual-col.played .bar-top,
+      .wave-dual-col.played .bar-bot {
+        background: var(--color-brand-500);
+      }
+      .wave-dual-col.unplayed .bar-top,
+      .wave-dual-col.unplayed .bar-bot {
+        background: #e2e8f0;
+      }
+
+      /* FEATURES LIST */
+      .features-list {
+        margin-top: 14px;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+      .feat-chip {
+        font-size: 11px;
+        color: var(--color-on-surface);
+        background: var(--color-surface);
+        padding: 4px 10px;
+        border-radius: 6px;
+        border: 1px solid var(--hairline);
+      }
+      .feat-chip strong {
+        color: var(--color-brand-600);
+      }
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <header>
+        <div class="badge">TN English Design Explorer</div>
+        <h1>Các Mẫu Giao Diện Sóng Âm (Waveform)</h1>
+        <p class="subtitle">
+          So sánh giao diện sóng hiện tại và 4 phương án thiết kế mới cho Dictation / Shadowing
+          player
+        </p>
+      </header>
+
+      <div class="showcase-grid">
+        <!-- MẪU HIỆN TẠI -->
+        <div class="card" style="opacity: 0.85; border-style: dashed">
+          <div class="card-header">
+            <div class="card-title-group">
+              <span class="card-num" style="background: #f1f5f9; color: #64748b">0</span>
+              <div class="card-title">Giao diện hiện tại (Baseline)</div>
+            </div>
+            <span class="tag tag-current">Đang dùng trong hệ thống</span>
+          </div>
+          <div class="card-desc">
+            Cột đối xứng to bản, có sợi chỉ xám cắt ngang giữa thân cột. Cảm giác hơi thô và cứng.
+          </div>
+
+          <div class="player-shell">
+            <div class="player-meta">
+              <span>00:03</span>
+              <span class="player-status"><span class="dot-live"></span> Đang phát</span>
+              <span>00:12</span>
+            </div>
+            <div class="wave-current-box" id="wave-current"></div>
+          </div>
+          <div class="features-list">
+            <span class="feat-chip">Đặc điểm: Cột to 4-5px</span>
+            <span class="feat-chip">Có đường kẻ chỉ giữa</span>
+            <span class="feat-chip">Khoảng hở rộng</span>
+          </div>
+        </div>
+
+        <!-- MẪU 1: SLIM MODERN BARS -->
+        <div
+          class="card"
+          style="
+            border: 2px solid var(--color-brand-500);
+            box-shadow: 0 8px 30px rgba(217, 45, 125, 0.12);
+          "
+        >
+          <div class="card-header">
+            <div class="card-title-group">
+              <span class="card-num">1</span>
+              <div class="card-title">Mẫu 1: Sóng mảnh thanh lịch (Modern Slim Bars)</div>
+            </div>
+            <span class="tag tag-recommended">Đề xuất cao nhất ⭐</span>
+          </div>
+          <div class="card-desc">
+            Các cột sóng được tinh chỉnh thanh mảnh (2-3px, bo tròn cong mềm), loại bỏ hoàn toàn sợi
+            chỉ xám chắn ngang, bổ sung playhead needle với điểm phát sáng tinh tế. Nhìn hiện đại,
+            gọn gàng và rất thoáng mắt.
+          </div>
+
+          <div class="player-shell">
+            <div class="player-meta">
+              <span>00:04</span>
+              <span class="player-status"><span class="dot-live"></span> Đang phát</span>
+              <span>00:12</span>
+            </div>
+            <div class="wave-slim-box" id="wave-slim">
+              <div class="playhead-needle"></div>
+            </div>
+          </div>
+          <div class="features-list">
+            <span class="feat-chip">✓ <strong>Thanh mảnh 2.5px</strong> bo góc pill</span>
+            <span class="feat-chip">✓ Bỏ đường chỉ xám cắt ngang</span>
+            <span class="feat-chip">✓ Kim định vị Playhead Needle có điểm sáng</span>
+            <span class="feat-chip">✓ Giữ trọn logic tương tác kéo tua (Scrubbing) mượt mà</span>
+          </div>
+        </div>
+
+        <!-- MẪU 2: BOTTOM-ANCHORED BARS -->
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title-group">
+              <span class="card-num">2</span>
+              <div class="card-title">Mẫu 2: Sóng chân đế phẳng (SoundCloud / Spotify Podcast)</div>
+            </div>
+            <span class="tag tag-style">Phong cách Podcast</span>
+          </div>
+          <div class="card-desc">
+            Các cột sóng mọc thẳng từ một đường chân đế nằm bên dưới thay vì đối xứng qua tâm. Phản
+            ánh trực quan cường độ to nhỏ của từng âm tiết theo phong cách SoundCloud/Spotify.
+          </div>
+
+          <div class="player-shell">
+            <div class="player-meta">
+              <span>00:04</span>
+              <span class="player-status"><span class="dot-live"></span> Đang phát</span>
+              <span>00:12</span>
+            </div>
+            <div class="wave-bottom-box" id="wave-bottom"></div>
+          </div>
+          <div class="features-list">
+            <span class="feat-chip">✓ Cột mọc từ đáy phẳng</span>
+            <span class="feat-chip">✓ Gradient dọc từ Brand-500 sang Brand-600</span>
+            <span class="feat-chip">✓ Cực kỳ trực quan khi nhìn khoảng ngắt câu thoại</span>
+          </div>
+        </div>
+
+        <!-- MẪU 3: SMOOTH CONTINUOUS SVG WAVE -->
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title-group">
+              <span class="card-num">3</span>
+              <div class="card-title">
+                Mẫu 3: Dải sóng uốn lượn liên tục (Smooth Audio Curve - SVG)
+              </div>
+            </div>
+            <span class="tag tag-style">Phong cách Công nghệ / Siri</span>
+          </div>
+          <div class="card-desc">
+            Sử dụng đường cong Bézier toán học uốn lượn mềm mại như âm thanh thực thụ. Vùng đã phát
+            được phủ dải màu Brand gradient trong suốt, có kim chạy theo thời gian thực.
+          </div>
+
+          <div class="player-shell">
+            <div class="player-meta">
+              <span>00:04</span>
+              <span class="player-status"><span class="dot-live"></span> Đang phát</span>
+              <span>00:12</span>
+            </div>
+            <div class="wave-svg-box">
+              <svg viewBox="0 0 760 72" preserveAspectRatio="none">
+                <defs>
+                  <!-- Gradient cho vùng đã phát -->
+                  <linearGradient id="curvePlayedGrad" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stop-color="#d92d7d" stop-opacity="0.35" />
+                    <stop offset="100%" stop-color="#d92d7d" stop-opacity="0.02" />
+                  </linearGradient>
+                  <!-- Clip path tiến độ 32% -->
+                  <clipPath id="playedClip">
+                    <rect x="0" y="0" width="243" height="72" />
+                  </clipPath>
+                  <clipPath id="unplayedClip">
+                    <rect x="243" y="0" width="517" height="72" />
+                  </clipPath>
+                </defs>
+
+                <!-- Sóng chưa phát (Muted) -->
+                <g clip-path="url(#unplayedClip)">
+                  <path
+                    d="M 0 36 Q 20 20 40 36 T 80 36 T 120 18 T 160 36 T 200 48 T 240 36 T 280 12 T 320 36 T 360 52 T 400 36 T 440 22 T 480 36 T 520 10 T 560 36 T 600 44 T 640 36 T 680 24 T 720 36 T 760 36 L 760 72 L 0 72 Z"
+                    fill="#f1f5f9"
+                  />
+                  <path
+                    d="M 0 36 Q 20 20 40 36 T 80 36 T 120 18 T 160 36 T 200 48 T 240 36 T 280 12 T 320 36 T 360 52 T 400 36 T 440 22 T 480 36 T 520 10 T 560 36 T 600 44 T 640 36 T 680 24 T 720 36 T 760 36"
+                    fill="none"
+                    stroke="#cbd5e1"
+                    stroke-width="2.5"
+                    stroke-linecap="round"
+                  />
+                </g>
+
+                <!-- Sóng đã phát (Brand) -->
+                <g clip-path="url(#playedClip)">
+                  <path
+                    d="M 0 36 Q 20 20 40 36 T 80 36 T 120 18 T 160 36 T 200 48 T 240 36 T 280 12 T 320 36 T 360 52 T 400 36 T 440 22 T 480 36 T 520 10 T 560 36 T 600 44 T 640 36 T 680 24 T 720 36 T 760 36 L 760 72 L 0 72 Z"
+                    fill="url(#curvePlayedGrad)"
+                  />
+                  <path
+                    d="M 0 36 Q 20 20 40 36 T 80 36 T 120 18 T 160 36 T 200 48 T 240 36 T 280 12 T 320 36 T 360 52 T 400 36 T 440 22 T 480 36 T 520 10 T 560 36 T 600 44 T 640 36 T 680 24 T 720 36 T 760 36"
+                    fill="none"
+                    stroke="#d92d7d"
+                    stroke-width="3"
+                    stroke-linecap="round"
+                  />
+                </g>
+
+                <!-- Vạch playhead -->
+                <line
+                  x1="243"
+                  y1="6"
+                  x2="243"
+                  y2="66"
+                  stroke="#b81e67"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                />
+                <circle cx="243" cy="36" r="5" fill="#b81e67" stroke="#ffffff" stroke-width="2" />
+              </svg>
+            </div>
+          </div>
+          <div class="features-list">
+            <span class="feat-chip">✓ Đường cong liên tục không ngắt đoạn</span>
+            <span class="feat-chip">✓ Đổ bóng dải phát âm gradient nhẹ</span>
+            <span class="feat-chip">✓ Thẩm mỹ hiện đại, mềm mại</span>
+          </div>
+        </div>
+
+        <!-- MẪU 4: DUAL FLOATING DOTS / CAPSULE PILLS -->
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title-group">
+              <span class="card-num">4</span>
+              <div class="card-title">Mẫu 4: Cột sóng đôi đối xứng rời (Dual Capsule Floating)</div>
+            </div>
+            <span class="tag tag-style">Phong cách Audio Studio</span>
+          </div>
+          <div class="card-desc">
+            Mỗi cột được tách thành 2 nửa trên và dưới với khoảng hở nhỏ ở giữa, tạo cảm giác như
+            các bóng đèn EQ trong phòng thu âm chuyên nghiệp.
+          </div>
+
+          <div class="player-shell">
+            <div class="player-meta">
+              <span>00:04</span>
+              <span class="player-status"><span class="dot-live"></span> Đang phát</span>
+              <span>00:12</span>
+            </div>
+            <div class="wave-dual-box" id="wave-dual"></div>
+          </div>
+          <div class="features-list">
+            <span class="feat-chip">✓ Tách đôi trên/dưới độc lập</span>
+            <span class="feat-chip">✓ Đậm chất studio âm thanh</span>
+            <span class="feat-chip">✓ Bo góc capsule tinh gọn</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      // Dữ liệu biên độ mẫu (54 thanh)
+      const amplitudes = [
+        18, 28, 42, 65, 85, 92, 70, 55, 38, 22, 16, 28, 48, 72, 88, 96, 78, 62, 44, 28, 20, 36, 58,
+        80, 94, 100, 84, 66, 48, 30, 24, 40, 68, 86, 92, 76, 52, 34, 20, 32, 54, 78, 90, 82, 60, 42,
+        26, 18, 28, 45, 62, 50, 32, 18,
+      ];
+      const playedIndex = 17; // 32% tiến độ
+
+      // Render 0. Current
+      const currentContainer = document.getElementById('wave-current');
+      amplitudes.slice(0, 38).forEach((val, i) => {
+        const bar = document.createElement('div');
+        bar.className = 'wave-current-bar ' + (i <= 12 ? 'played' : 'unplayed');
+        bar.style.height = Math.max(14, val * 0.65) + 'px';
+        currentContainer.appendChild(bar);
+      });
+
+      // Render 1. Slim
+      const slimContainer = document.getElementById('wave-slim');
+      amplitudes.forEach((val, i) => {
+        const bar = document.createElement('div');
+        bar.className =
+          'wave-slim-bar ' +
+          (i < playedIndex ? 'played' : i === playedIndex ? 'current' : 'unplayed');
+        bar.style.height = Math.max(10, val * 0.65) + 'px';
+        slimContainer.appendChild(bar);
+      });
+
+      // Render 2. Bottom
+      const bottomContainer = document.getElementById('wave-bottom');
+      amplitudes.forEach((val, i) => {
+        const bar = document.createElement('div');
+        bar.className = 'wave-bottom-bar ' + (i <= playedIndex ? 'played' : 'unplayed');
+        bar.style.height = Math.max(6, val * 0.62) + 'px';
+        bottomContainer.appendChild(bar);
+      });
+
+      // Render 4. Dual
+      const dualContainer = document.getElementById('wave-dual');
+      amplitudes.forEach((val, i) => {
+        const col = document.createElement('div');
+        col.className = 'wave-dual-col ' + (i <= playedIndex ? 'played' : 'unplayed');
+
+        const topH = Math.max(4, val * 0.28);
+        const botH = Math.max(4, val * 0.28);
+
+        const topBar = document.createElement('div');
+        topBar.className = 'bar-top';
+        topBar.style.height = topH + 'px';
+
+        const botBar = document.createElement('div');
+        botBar.className = 'bar-bot';
+        botBar.style.height = botH + 'px';
+
+        col.appendChild(topBar);
+        col.appendChild(botBar);
+        dualContainer.appendChild(col);
+      });
+    </script>
+  </body>
+</html>

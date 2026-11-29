@@ -178,6 +178,7 @@
     </div>
 
     <p-dialog
+      styleClass="tn-form-dialog"
       [visible]="showForm()"
       (visibleChange)="!$event && closeEditor()"
       [header]="editingItem() ? t('admin.categories.editTitle') : t('admin.categories.createTitle')"
@@ -197,9 +198,10 @@
       @if (showForm()) {
         <form
           #categoryForm="ngForm"
-          class="space-y-4"
+          class="tn-dialog-form"
           (ngSubmit)="categoryForm.valid && formName().trim() && saveForm()"
         >
+          <div class="tn-form-body space-y-4">
           <p class="text-xs text-[var(--color-on-surface-muted)]">
             {{ t('admin.common.requiredHint') }}
           </p>
@@ -251,7 +253,8 @@
               (ngModelChange)="formDescription.set($event)"
             ></textarea>
           </div>
-          <div class="flex flex-wrap justify-end gap-3 pt-2">
+          </div>
+          <div class="tn-form-actions">
             <button
               pButton
               type="button"

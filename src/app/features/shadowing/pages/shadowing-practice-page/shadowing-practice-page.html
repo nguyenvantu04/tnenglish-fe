@@ -8,6 +8,21 @@
   }
   <main class="practice-main" [attr.inert]="listOpen() || drawerOpen() ? '' : null">
     <div class="learner-page practice-page">
+      @if (personal?.progressError()) {
+        <div class="banner-error mb-3" role="alert">
+          <p>{{ t('personal.progressError') }}</p>
+          <button
+            type="button"
+            class="btn-secondary mt-3"
+            (click)="personal!.progress(currentIndex())"
+          >
+            {{ t('personal.retry') }}
+          </button>
+        </div>
+      }
+      @if (personal && scoringOptions() && !scoringOptions()!.premium) {
+        <p class="banner-info mb-3" role="status">{{ t('personal.noAi') }}</p>
+      }
       <header class="lesson-header">
         <div class="lesson-heading">
           @if (!focusMode()) {
@@ -26,7 +41,7 @@
             class="compact-button"
             [class.back-link]="!focusMode()"
             (click)="goBack()"
-            [attr.aria-label]="t('shadowing.backToList')"
+            [attr.aria-label]="t(personal ? 'personal.back' : 'shadowing.backToList')"
           >
             <app-stroke-icon name="arrow-left" iconClass="h-5 w-5" />
           </button>
@@ -157,12 +172,17 @@
             <app-shadowing-sample-player
               [src]="audioSrc()"
               [videoId]="videoId()"
+              [videoSrc]="personal?.videoUrl() ?? null"
               [mode]="playbackMode()"
               [start]="segmentBounds().seekFrom"
               [end]="segmentBounds().stopAt"
               [sentenceId]="currentSentence()?.id ?? 0"
               [sentenceIndex]="currentIndex()"
-              [disabled]="microphoneBusy() || isSubmitting()"
+              [disabled]="
+                microphoneBusy() || isSubmitting() || (personal?.refreshingPlayback() ?? false)
+              "
+              [refreshableSource]="!!personal"
+              (sourceRefreshRequested)="personal?.refreshPlayback()"
               (playbackStarted)="recordingPlayer()?.pause()"
             />
             <div class="source-footer">
@@ -333,7 +353,7 @@
                 <app-shadowing-transcript
                   [text]="currentSentence()?.transcript ?? ''"
                   [visible]="showTranscript()"
-                  [captureRef]="lesson()?.id ?? null"
+                  [captureRef]="personal ? null : (lesson()?.id ?? null)"
                   [position]="
                     t('shadowing.flow.sentence', {
                       current: currentIndex() + 1,
@@ -367,6 +387,125 @@
                     )
                   }}
                 </p>
+                @if (stage() === 'ready' || stage() === 'recorded') {
+                  <div class="scorer-bar">
+                    <div class="scorer-bar-head">
+                      <span class="scorer-bar-label">{{
+                        t('shadowingPractice.scorerGroupLabel')
+                      }}</span>
+                    </div>
+                    <div
+                      class="scorer-segmented"
+                      role="group"
+                      [attr.aria-label]="t('shadowingPractice.scorerGroupLabel')"
+                    >
+                      <button
+                        type="button"
+                        class="scorer-pill"
+                        [class.is-active]="selectedScorer() === 'whisper'"
+                        [attr.aria-pressed]="selectedScorer() === 'whisper'"
+                        [disabled]="
+                          isSubmitting() ||
+                          isPending() ||
+                          microphoneBusy() ||
+                          (scoringOptions() != null && !scoringOptions()!.whisperAvailable)
+                        "
+                        (click)="chooseScorer('whisper')"
+                      >
+                        <span class="scorer-pill-title">
+                          <app-stroke-icon name="audio-lines" iconClass="h-3.5 w-3.5" />
+                          <span>{{ t('shadowingPractice.scorerWhisperShort') }}</span>
+                        </span>
+                        <span class="scorer-pill-meta">{{
+                          t('shadowingPractice.scorerWhisperMeta')
+                        }}</span>
+                      </button>
+                      <button
+                        type="button"
+                        class="scorer-pill scorer-pill-azure"
+                        [class.is-active]="selectedScorer() === 'azure'"
+                        [class.is-locked]="scoringOptions() != null && !scoringOptions()!.premium"
+                        [attr.aria-pressed]="selectedScorer() === 'azure'"
+                        [disabled]="
+                          isSubmitting() ||
+                          isPending() ||
+                          microphoneBusy() ||
+                          (scoringOptions()?.premium && !scoringOptions()?.azureAvailable)
+                        "
+                        (click)="chooseScorer('azure')"
+                      >
+                        <span class="scorer-pill-title">
+                          @if (scoringOptions() != null && !scoringOptions()!.premium) {
+                            <app-stroke-icon name="lock" iconClass="h-3.5 w-3.5" />
+                          } @else {
+                            <app-stroke-icon name="sparkles" iconClass="h-3.5 w-3.5" />
+                          }
+                          <span>{{ t('shadowingPractice.scorerAzureShort') }}</span>
+                          @if (scoringOptions() != null && !scoringOptions()!.premium) {
+                            <span class="premium-chip">{{
+                              t('shadowingPractice.premiumBadge')
+                            }}</span>
+                          }
+                        </span>
+                        <span class="scorer-pill-meta">
+                          @if (scoringOptions()?.premium && !scoringOptions()?.azureAvailable) {
+                            {{ t('shadowingPractice.azureUnavailableShort') }}
+                          } @else {
+                            {{ t('shadowingPractice.scorerAzureMeta') }}
+                          }
+                        </span>
+                      </button>
+                    </div>
+                    @if (premiumPromptOpen() && scoringOptions() && !scoringOptions()!.premium) {
+                      <div
+                        class="premium-upsell"
+                        role="region"
+                        [attr.aria-label]="t('shadowingPractice.azureUnlockTitle')"
+                      >
+                        <div class="premium-upsell-head">
+                          <span class="premium-upsell-icon" aria-hidden="true">
+                            <app-stroke-icon name="sparkles" iconClass="h-4 w-4" />
+                          </span>
+                          <div class="min-w-0 flex-1">
+                            <h3>{{ t('shadowingPractice.azureUnlockTitle') }}</h3>
+                            <p>{{ t('shadowingPractice.azureUnlockBody') }}</p>
+                          </div>
+                        </div>
+                        <ul class="premium-upsell-perks">
+                          <li>
+                            <app-stroke-icon name="check" iconClass="h-3.5 w-3.5" />
+                            <span>{{ t('shadowingPractice.azureUnlockFeatureMetrics') }}</span>
+                          </li>
+                          <li>
+                            <app-stroke-icon name="check" iconClass="h-3.5 w-3.5" />
+                            <span>{{ t('shadowingPractice.azureUnlockFeatureIpa') }}</span>
+                          </li>
+                          <li>
+                            <app-stroke-icon name="check" iconClass="h-3.5 w-3.5" />
+                            <span>{{ t('shadowingPractice.azureUnlockFeatureHeardAs') }}</span>
+                          </li>
+                        </ul>
+                        <div class="premium-upsell-actions">
+                          <button
+                            type="button"
+                            class="premium-cta-btn"
+                            (click)="openPremiumUpgrade()"
+                          >
+                            <app-stroke-icon name="award" iconClass="h-4 w-4" />
+                            <span>{{ t('shadowingPractice.azureUnlockCta') }}</span>
+                          </button>
+                          <button
+                            type="button"
+                            class="premium-dismiss-btn"
+                            (click)="dismissPremiumPrompt()"
+                          >
+                            {{ t('shadowingPractice.azureUnlockClose') }}
+                          </button>
+                        </div>
+                      </div>
+                    }
+                  </div>
+                }
                 @if (stage() === 'ready' && latestCompleted(); as last) {
                   <div class="last-result">
                     <span>{{
@@ -389,7 +528,7 @@
                 <app-shadowing-recorder
                   [hidden]="!!recording() || !!currentAttempt()"
                   [externalControls]="true"
-                  [maxDurationSeconds]="120"
+                  [maxDurationSeconds]="effectiveMaxDurationSeconds()"
                   [disabled]="isSubmitting() || isPending() || deletingId() != null"
                   (starting)="onRecordingStarting()"
                   (stateChange)="onRecorderState($event)"
@@ -400,9 +539,10 @@
                 @if (recording() && !currentAttempt()) {
                   <div class="recorded-heading">
                     <h2>{{ t('shadowing.flow.yourRecording') }}</h2>
-                    <span class="duration-label">{{
-                      formatTime((recording()?.durationMs ?? 0) / 1000)
-                    }}</span>
+                    <span class="duration-label">
+                      {{ recorder()?.formatTime(recording()?.durationMs ?? 0) }} /
+                      {{ recorder()?.formatTime(effectiveMaxDurationSeconds() * 1000) }}
+                    </span>
                   </div>
                   <p class="recorded-hint">
                     {{
@@ -419,7 +559,27 @@
                     [disabled]="isSubmitting()"
                     (playbackStarted)="samplePlayer()?.pause()"
                   />
-                  <p class="cost-hint">{{ t('shadowing.practice.recordingCostHint') }}</p>
+                  @if (azureDurationExceeded()) {
+                    <div class="duration-warning" role="alert">
+                      <app-stroke-icon name="alert-circle" iconClass="h-4 w-4 shrink-0" />
+                      <p>
+                        {{
+                          t('shadowingPractice.azureDurationWarn', {
+                            seconds: recordedSeconds(),
+                          })
+                        }}
+                      </p>
+                    </div>
+                  }
+                  <p class="cost-hint">
+                    {{
+                      t(
+                        feedbackPreview
+                          ? 'shadowingFeedbackPreview.localAudio'
+                          : 'shadowing.practice.recordingCostHint'
+                      )
+                    }}
+                  </p>
                   @if (!selectedScorerAvailable() && !isSubmitting()) {
                     <div class="engine-status" role="status">
                       <p>
@@ -484,7 +644,9 @@
                         [attempt]="attempt"
                         [referenceText]="currentSentence()?.transcript ?? null"
                         [replayDisabled]="navigationLocked() || !samplePlayer()?.ready()"
+                        [canUpgradeToAzure]="scoringOptions() != null && !scoringOptions()!.premium"
                         (replayRequested)="replaySample()"
+                        (upgradeRequested)="openPremiumUpgrade()"
                       />
                     </div>
                     @if (activeRecordingUrl()) {
@@ -498,7 +660,15 @@
                         />
                       </div>
                     } @else {
-                      <p class="cost-hint">{{ t('shadowing.history.scoresOnly') }}</p>
+                      <p class="cost-hint">
+                        {{
+                          t(
+                            feedbackPreview
+                              ? 'shadowingFeedbackPreview.scoresOnly'
+                              : 'shadowing.history.scoresOnly'
+                          )
+                        }}
+                      </p>
                     }
                   }
                 }
@@ -516,9 +686,6 @@
                       </button>
                     }
                   </div>
-                }
-                @if (stage() === 'ready') {
-                  <p class="cost-hint">{{ t('shadowingPractice.localAudio') }}</p>
                 }
               </div>
               <footer
@@ -577,7 +744,11 @@
                     >
                       {{
                         t(
-                          isSubmitting() ? 'shadowingPractice.sending' : 'shadowingPractice.submit'
+                          isSubmitting()
+                            ? 'shadowingPractice.sending'
+                            : feedbackPreview
+                              ? 'shadowingFeedbackPreview.submit'
+                              : 'shadowingPractice.submit'
                         )
                       }}<app-stroke-icon name="arrow-right" iconClass="h-4 w-4" />
                     </button>
@@ -631,66 +802,9 @@
               </footer>
             </section>
             <div class="practice-bottomline">
-              <details class="scoring-settings">
-                <summary>{{ t('shadowing.flow.settings') }}</summary>
-                <fieldset [disabled]="isSubmitting() || isPending() || microphoneBusy()">
-                  <legend>{{ t('shadowing.engine.label') }}</legend>
-                  <div class="scorer-choices">
-                    <label
-                      ><input
-                        type="radio"
-                        name="shadowing-scorer"
-                        value="whisper"
-                        [checked]="selectedScorer() === 'whisper'"
-                        (change)="selectedScorer.set('whisper')"
-                        [disabled]="!scoringOptions()?.whisperAvailable"
-                      />{{ t('shadowing.engine.whisper') }}</label
-                    >
-                    @if (scoringOptions()?.premium) {
-                      <label
-                        ><input
-                          type="radio"
-                          name="shadowing-scorer"
-                          value="azure"
-                          [checked]="selectedScorer() === 'azure'"
-                          (change)="selectedScorer.set('azure')"
-                          [disabled]="!scoringOptions()?.azureAvailable"
-                        />{{ t('shadowing.engine.azure') }}</label
-                      >
-                    }
-                  </div>
-                  <p>
-                    {{
-                      t(
-                        selectedScorer() === 'azure'
-                          ? 'shadowing.engine.azureHelp'
-                          : 'shadowing.engine.whisperHelp'
-                      )
-                    }}
-                  </p>
-                  <p>
-                    {{
-                      t(
-                        scoringOptions()?.premium
-                          ? 'shadowing.engine.fallbackHelp'
-                          : 'shadowing.engine.freeHelp'
-                      )
-                    }}
-                  </p>
-                  @if (scoringOptionsError()) {
-                    <p role="alert">{{ t('shadowing.engine.loadError') }}</p>
-                    <button
-                      type="button"
-                      class="btn-secondary btn-secondary-compact mt-3"
-                      (click)="loadScoringOptions()"
-                    >
-                      {{ t('common.retry') }}
-                    </button>
-                  }
-                </fieldset>
-              </details>
               <span class="keyboard-hints"
-                ><kbd>R</kbd> {{ t('shadowingPractice.shortcutRecord') }}</span
+                ><kbd>Space</kbd> {{ t('shadowingPractice.shortcuts') }} &nbsp;·&nbsp; <kbd>R</kbd>
+                {{ t('shadowingPractice.shortcutRecord') }}</span
               >
             </div>
             <details
@@ -860,6 +974,42 @@
               )
             }}
           </p>
+        </div>
+      </section>
+    </div>
+  }
+  @if (confirmDialog(); as dialog) {
+    <div class="confirm-overlay" (click)="resolveConfirm(false)">
+      <section
+        class="confirm-dialog"
+        role="alertdialog"
+        aria-modal="true"
+        aria-labelledby="shadowing-confirm-title"
+        aria-describedby="shadowing-confirm-message"
+        cdkTrapFocus
+        [cdkTrapFocusAutoCapture]="true"
+        (click)="$event.stopPropagation()"
+      >
+        <h2 id="shadowing-confirm-title" class="confirm-title">{{ t(dialog.titleKey) }}</h2>
+        <p id="shadowing-confirm-message" class="confirm-message">{{ t(dialog.messageKey) }}</p>
+        <div class="confirm-actions">
+          <button
+            #confirmCancelBtn
+            type="button"
+            class="confirm-btn confirm-btn-cancel"
+            (click)="resolveConfirm(false)"
+          >
+            {{ t(dialog.cancelKey) }}
+          </button>
+          <button
+            type="button"
+            class="confirm-btn"
+            [class.confirm-btn-danger]="dialog.danger"
+            [class.confirm-btn-primary]="!dialog.danger"
+            (click)="resolveConfirm(true)"
+          >
+            {{ t(dialog.confirmKey) }}
+          </button>
         </div>
       </section>
     </div>

@@ -1,5 +1,7 @@
 import { Routes } from '@angular/router';
 import type { AdminSpeakingPage } from './pages/admin-speaking-page/admin-speaking-page';
+import type { AdminReadingEditor } from './pages/admin-reading-page/admin-reading-editor';
+import type { AdminWritingEditor } from './pages/admin-writing-page/admin-writing-editor';
 
 export const ADMIN_ROUTES: Routes = [
   {
@@ -15,6 +17,16 @@ export const ADMIN_ROUTES: Routes = [
             (m) => m.AdminDashboardPageComponent,
           ),
         title: 'Dashboard — TN English Admin',
+      },
+      {
+        path: 'ai-connections',
+        loadComponent: () =>
+          import('./pages/admin-ai-connections-page/admin-ai-connections-page').then(
+            (m) => m.AdminAiConnectionsPage,
+          ),
+        canDeactivate: [
+          (component: { canLeave(): boolean | Promise<boolean> }) => component.canLeave(),
+        ],
       },
       {
         path: 'users',
@@ -56,6 +68,77 @@ export const ADMIN_ROUTES: Routes = [
         title: 'Vocabulary — TN English Admin',
       },
       {
+        path: 'writing',
+        children: [
+          { path: '', redirectTo: 'lessons', pathMatch: 'full' },
+          {
+            path: 'lessons',
+            loadComponent: () =>
+              import('./pages/admin-writing-page/admin-writing-list').then(
+                (m) => m.AdminWritingList,
+              ),
+            canDeactivate: [(component: { canLeave(): boolean }) => component.canLeave()],
+          },
+          {
+            path: 'lessons/new',
+            loadComponent: () =>
+              import('./pages/admin-writing-page/admin-writing-editor').then(
+                (m) => m.AdminWritingEditor,
+              ),
+            canDeactivate: [(c: AdminWritingEditor) => c.canLeave()],
+          },
+          {
+            path: 'lessons/:lessonId/edit',
+            loadComponent: () =>
+              import('./pages/admin-writing-page/admin-writing-editor').then(
+                (m) => m.AdminWritingEditor,
+              ),
+            canDeactivate: [(c: AdminWritingEditor) => c.canLeave()],
+          },
+          {
+            path: 'categories',
+            loadComponent: () =>
+              import('./pages/admin-topics-page/admin-topics-page').then((m) => m.AdminTopicsPage),
+            data: { module: 'writing' },
+          },
+        ],
+      },
+      {
+        path: 'reading',
+        children: [
+          { path: '', redirectTo: 'lessons', pathMatch: 'full' },
+          {
+            path: 'lessons',
+            loadComponent: () =>
+              import('./pages/admin-reading-page/admin-reading-list').then(
+                (m) => m.AdminReadingList,
+              ),
+          },
+          {
+            path: 'lessons/new',
+            loadComponent: () =>
+              import('./pages/admin-reading-page/admin-reading-editor').then(
+                (m) => m.AdminReadingEditor,
+              ),
+            canDeactivate: [(component: AdminReadingEditor) => component.canLeave()],
+          },
+          {
+            path: 'lessons/:lessonId/edit',
+            loadComponent: () =>
+              import('./pages/admin-reading-page/admin-reading-editor').then(
+                (m) => m.AdminReadingEditor,
+              ),
+            canDeactivate: [(component: AdminReadingEditor) => component.canLeave()],
+          },
+          {
+            path: 'categories',
+            loadComponent: () =>
+              import('./pages/admin-topics-page/admin-topics-page').then((m) => m.AdminTopicsPage),
+            data: { module: 'reading' },
+          },
+        ],
+      },
+      {
         path: 'speaking',
         children: [
           { path: '', redirectTo: 'lessons', pathMatch: 'full' },
@@ -94,6 +177,9 @@ export const ADMIN_ROUTES: Routes = [
                 (m) => m.AdminSpeakingOperationsPage,
               ),
             data: { view: 'settings' },
+            canDeactivate: [
+              (component: { canLeave(): boolean | Promise<boolean> }) => component.canLeave(),
+            ],
           },
         ],
         title: 'Speaking — TN English Admin',
@@ -104,6 +190,9 @@ export const ADMIN_ROUTES: Routes = [
           { path: '', redirectTo: 'lessons', pathMatch: 'full' },
           {
             path: 'lessons',
+            canDeactivate: [
+              (component: { canLeave(): boolean | Promise<boolean> }) => component.canLeave(),
+            ],
             loadComponent: () =>
               import('./pages/admin-dictation-page/admin-dictation-page').then(
                 (m) => m.AdminDictationPageComponent,
@@ -121,6 +210,9 @@ export const ADMIN_ROUTES: Routes = [
               import('./pages/admin-dictation-page/admin-dictation-settings-page').then(
                 (m) => m.AdminDictationSettingsPage,
               ),
+            canDeactivate: [
+              (component: { canLeave(): boolean | Promise<boolean> }) => component.canLeave(),
+            ],
           },
         ],
         title: 'Dictation — TN English Admin',
@@ -131,7 +223,9 @@ export const ADMIN_ROUTES: Routes = [
           { path: '', redirectTo: 'lessons', pathMatch: 'full' },
           {
             path: 'lessons',
-            canDeactivate: [(component: { canLeave(): boolean }) => component.canLeave()],
+            canDeactivate: [
+              (component: { canLeave(): boolean | Promise<boolean> }) => component.canLeave(),
+            ],
             loadComponent: () =>
               import('./pages/admin-shadowing-page/admin-shadowing-page').then(
                 (m) => m.AdminShadowingPage,
@@ -149,6 +243,9 @@ export const ADMIN_ROUTES: Routes = [
               import('./pages/admin-shadowing-page/admin-shadowing-settings-page').then(
                 (m) => m.AdminShadowingSettingsPage,
               ),
+            canDeactivate: [
+              (component: { canLeave(): boolean | Promise<boolean> }) => component.canLeave(),
+            ],
           },
         ],
         title: 'Shadowing — TN English Admin',

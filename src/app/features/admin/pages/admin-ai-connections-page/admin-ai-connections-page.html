@@ -1,0 +1,627 @@
+<div
+  *transloco="let t"
+  class="min-w-0 space-y-6 p-4 text-[var(--color-on-surface)] sm:p-6 lg:p-8"
+  [attr.aria-busy]="busy()"
+>
+  <ng-template #connectionActions let-connection>
+    <div class="flex flex-wrap gap-3">
+      <button
+        type="button"
+        class="btn-secondary btn-secondary-compact"
+        [disabled]="busy()"
+        (click)="checkSavedConnection(connection)"
+        [attr.aria-label]="t('adminAi.checkNamed', { name: connection.name })"
+      >
+        {{ t(checkingId() === connection.id ? 'adminAi.testing' : 'adminAi.testConnection') }}
+      </button>
+      <button
+        type="button"
+        class="btn-secondary btn-secondary-compact"
+        [disabled]="busy()"
+        (click)="openEditor(connection)"
+      >
+        {{ t('adminAi.newVersion') }}
+      </button>
+    </div>
+    <div class="mt-3 max-w-sm space-y-1 text-xs" role="status" aria-live="polite">
+      @if (checkingId() === connection.id) {
+        <p class="text-[var(--color-on-surface-muted)]">{{ t('adminAi.testing') }}</p>
+      } @else if (savedChecks()[connection.id]; as check) {
+        <p
+          [class.text-[var(--color-success-700)]]="check.ok"
+          [class.text-[var(--color-danger-600)]]="!check.ok"
+        >
+          {{
+            check.ok
+              ? t('adminAi.savedProbeOk', { ms: check.latencyMs })
+              : t('adminAi.providerErrors.' + check.errorKey)
+          }}
+        </p>
+        <p class="tabular-nums text-[var(--color-on-surface-muted)]">
+          {{ t('adminAi.lastCheck') }}: {{ check.checkedAt | date: 'dd/MM/yyyy HH:mm:ss' }}
+        </p>
+      } @else {
+        <p class="text-[var(--color-on-surface-muted)]">{{ t('adminAi.notCheckedHere') }}</p>
+      }
+    </div>
+  </ng-template>
+  <header class="flex items-start justify-between gap-4">
+    <div class="min-w-0">
+      <h1 class="font-display text-2xl font-semibold">{{ t('adminAi.title') }}</h1>
+      <p class="mt-2 max-w-prose text-sm text-[var(--color-on-surface-muted)]">
+        {{ t('adminAi.subtitle') }}
+      </p>
+    </div>
+    <button type="button" class="btn-secondary shrink-0" [disabled]="busy()" (click)="load()">
+      {{ t('adminAi.refresh') }}
+    </button>
+  </header>
+  <nav
+    class="flex gap-2 border-b border-[var(--hairline-strong)] sm:gap-6"
+    [attr.aria-label]="t('adminAi.sections')"
+  >
+    @for (item of tabs; track item) {
+      <button
+        type="button"
+        class="-mb-px flex-1 shrink-0 rounded-t-lg border-b-2 border-transparent px-1 py-3 text-sm font-medium text-[var(--color-on-surface-muted)] hover:text-[var(--color-brand-600)] sm:flex-none"
+        [attr.aria-current]="tab() === item ? 'page' : null"
+        [class.border-b-[var(--color-brand-600)]]="tab() === item"
+        [class.text-[var(--color-brand-700)]]="tab() === item"
+        (click)="switchTab(item)"
+      >
+        {{ t('adminAi.tabs.' + item) }}
+      </button>
+    }
+  </nav>
+  @if (error()) {
+    <div class="banner-error" role="alert">{{ t('adminAi.errors.' + error()) }}</div>
+  }
+  @if (busy()) {
+    <p role="status" class="text-sm">{{ t('adminAi.loading') }}</p>
+  }
+  @if (data(); as registry) {
+    @if (!registry.enabled) {
+      <p class="banner-warning" role="status">{{ t('adminAi.disabled') }}</p>
+    }
+    @if (tab() === 'bindings' && focusedTask() && !hasFocusedTask()) {
+      <p class="banner-warning" role="status">{{ t('adminAi.summary.taskNotDeployed') }}</p>
+    }
+    @if (tab() === 'connections') {
+      <div class="grid grid-cols-2 gap-3 sm:gap-4">
+        <div
+          class="rounded-xl border border-[var(--hairline-strong)] bg-[var(--color-surface-bright)] p-4"
+        >
+          <p class="text-sm text-[var(--color-on-surface-muted)]">
+            {{ t('adminAi.totalConnections') }}
+          </p>
+          <p class="mt-2 text-2xl font-semibold tabular-nums">{{ registry.connections.length }}</p>
+        </div>
+        <div
+          class="rounded-xl border border-[var(--hairline-strong)] bg-[var(--color-surface-bright)] p-4"
+        >
+          <p class="text-sm text-[var(--color-on-surface-muted)]">
+            {{ t('adminAi.assignedTasks') }}
+          </p>
+          <p class="mt-2 text-2xl font-semibold tabular-nums">
+            {{ assignedTasks() }} / {{ registry.bindings.length }}
+          </p>
+        </div>
+      </div>
+      <section
+        class="min-w-0 space-y-4 rounded-xl border border-[var(--hairline-strong)] bg-[var(--color-surface-bright)] p-4 sm:p-6"
+        aria-labelledby="ai-connections-heading"
+      >
+        <div class="flex flex-wrap items-start justify-between gap-4">
+          <div>
+            <h2 id="ai-connections-heading" class="text-xl font-semibold">
+              {{ t('adminAi.connections') }}
+            </h2>
+            <p class="mt-2 text-sm text-[var(--color-on-surface-muted)]">
+              {{ t('adminAi.connectionsHint') }}
+            </p>
+          </div>
+          <button type="button" class="btn-primary" [disabled]="busy()" (click)="openEditor()">
+            {{ t('adminAi.create') }}
+          </button>
+        </div>
+        <div class="grid gap-4 sm:grid-cols-2">
+          <div>
+            <label for="ai-capability-filter" class="mb-2 block text-xs font-medium">{{
+              t('adminAi.capability')
+            }}</label>
+            <ng-select
+              appDropdownDefaults
+              labelForId="ai-capability-filter"
+              [(ngModel)]="capabilityFilter"
+              [clearable]="false"
+            >
+              <ng-option [value]="''">{{ t('adminAi.allCapabilities') }}</ng-option>
+              @for (kind of capabilities; track kind) {
+                <ng-option [value]="kind">{{ t('adminAi.capabilities.' + kind) }}</ng-option>
+              }
+            </ng-select>
+          </div>
+          <div>
+            <label for="ai-search" class="mb-2 block text-xs font-medium">{{
+              t('adminAi.search')
+            }}</label>
+            <input
+              id="ai-search"
+              class="field-control w-full"
+              [(ngModel)]="search"
+              [placeholder]="t('adminAi.searchHint')"
+            />
+          </div>
+        </div>
+        <p class="text-xs text-[var(--color-on-surface-muted)]">
+          {{ t('adminAi.checkSnapshotHint') }}
+        </p>
+        <div class="hidden overflow-x-auto md:block">
+          <table class="w-full text-left text-sm">
+            <thead class="text-[var(--color-on-surface-muted)]">
+              <tr>
+                <th class="p-3">{{ t('adminAi.name') }}</th>
+                <th class="p-3">{{ t('adminAi.model') }}</th>
+                <th class="p-3">{{ t('adminAi.taskCount') }}</th>
+                <th class="p-3">{{ t('adminAi.actions') }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (connection of filteredConnections(); track connection.id) {
+                <tr class="border-t border-[var(--hairline-strong)]">
+                  <td class="p-3">
+                    <p class="font-semibold">{{ connection.name }}</p>
+                    <p class="mt-1 text-xs text-[var(--color-on-surface-muted)]">
+                      {{ t('adminAi.capabilities.' + connection.capability) }}
+                    </p>
+                    <p class="mt-1 max-w-sm break-all text-xs text-[var(--color-on-surface-muted)]">
+                      {{ connection.baseUrl }}
+                    </p>
+                  </td>
+                  <td class="max-w-xs break-all p-3">{{ connection.model }}</td>
+                  <td class="p-3 tabular-nums">{{ assignmentCount(connection.id) }}</td>
+                  <td class="p-3">
+                    <ng-container
+                      *ngTemplateOutlet="connectionActions; context: { $implicit: connection }"
+                    />
+                  </td>
+                </tr>
+              } @empty {
+                <tr>
+                  <td colspan="4" class="p-4 text-[var(--color-on-surface-muted)]">
+                    {{ t(search ? 'adminAi.noMatches' : 'adminAi.empty') }}
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+        <div class="space-y-4 md:hidden">
+          @for (connection of filteredConnections(); track connection.id) {
+            <article class="space-y-3 rounded-xl border border-[var(--hairline-strong)] p-4">
+              <h3 class="font-semibold">{{ connection.name }}</h3>
+              <p class="text-xs text-[var(--color-on-surface-muted)]">
+                {{ t('adminAi.capabilities.' + connection.capability) }}
+              </p>
+              <p class="break-all text-sm">{{ connection.model }}</p>
+              <p class="break-all text-xs text-[var(--color-on-surface-muted)]">
+                {{ connection.baseUrl }}
+              </p>
+              <p class="text-sm tabular-nums">
+                {{ t('adminAi.taskCount') }}: {{ assignmentCount(connection.id) }}
+              </p>
+              <ng-container
+                *ngTemplateOutlet="connectionActions; context: { $implicit: connection }"
+              />
+            </article>
+          } @empty {
+            <p class="text-sm text-[var(--color-on-surface-muted)]">
+              {{ t(search ? 'adminAi.noMatches' : 'adminAi.empty') }}
+            </p>
+          }
+        </div>
+      </section>
+      <details class="text-xs text-[var(--color-on-surface-muted)]">
+        <summary class="w-fit cursor-pointer rounded py-1 font-medium">
+          {{ t('adminAi.versionDetails') }}
+        </summary>
+        <p class="mt-2 max-w-prose leading-relaxed">{{ t('adminAi.versionHint') }}</p>
+      </details>
+    }
+    @if (tab() === 'bindings') {
+      <section
+        class="min-w-0 rounded-xl border border-[var(--hairline-strong)] bg-[var(--color-surface-bright)]"
+        aria-labelledby="ai-bindings-heading"
+      >
+        <div class="space-y-2 p-4 sm:p-6">
+          <h2 id="ai-bindings-heading" class="text-xl font-semibold">
+            {{ t('adminAi.bindings') }}
+          </h2>
+          <p class="text-sm text-[var(--color-on-surface-muted)]">
+            {{ t('adminAi.bindingsHint') }}
+          </p>
+        </div>
+        <table class="block w-full text-left text-sm md:table md:table-fixed">
+          <thead
+            class="hidden bg-[var(--color-surface-muted)] text-xs text-[var(--color-on-surface-muted)] md:table-header-group"
+          >
+            <tr>
+              <th scope="col" class="w-1/4 px-6 py-3 font-medium">{{ t('adminAi.taskLabel') }}</th>
+              <th scope="col" class="w-1/3 px-6 py-3 font-medium">{{ t('adminAi.choose') }}</th>
+              <th scope="col" class="px-4 py-3 font-medium">{{ t('adminAi.status') }}</th>
+              <th scope="col" class="w-40 px-4 py-3 text-right font-medium">
+                {{ t('adminAi.actions') }}
+              </th>
+            </tr>
+          </thead>
+          <tbody class="block md:table-row-group">
+            @for (binding of registry.bindings; track binding.task) {
+              <tr
+                [id]="'ai-task-' + binding.task"
+                [class.bg-[var(--color-brand-50)]]="focusedTask() === binding.task"
+                class="block space-y-3 border-t border-[var(--hairline-strong)] p-4 md:table-row md:space-y-0 md:p-0"
+              >
+                <th scope="row" class="block min-w-0 font-medium md:table-cell md:px-6 md:py-4">
+                  <label
+                    data-task-heading
+                    tabindex="-1"
+                    class="inline-block rounded-lg"
+                    [for]="'binding-' + binding.task"
+                    >{{ t('adminAi.tasks.' + binding.task) }}</label
+                  >
+                  @if (registry.taskCapabilities?.[binding.task]; as kind) {
+                    <p class="mt-1 text-xs font-normal text-[var(--color-on-surface-muted)]">
+                      {{ t('adminAi.capabilities.' + kind) }}
+                    </p>
+                  }
+                </th>
+                <td class="block min-w-0 md:table-cell md:px-6 md:py-4">
+                  <ng-select
+                    class="[&_.ng-input_input]:outline-none"
+                    appDropdownDefaults
+                    appDropdownToggleOnRepeatClick
+                    [labelForId]="'binding-' + binding.task"
+                    [clearable]="false"
+                    [disabled]="busy()"
+                    [(ngModel)]="selected[binding.task]"
+                    [placeholder]="t('adminAi.choose')"
+                  >
+                    <ng-option [value]="''">{{ t('adminAi.legacy') }}</ng-option>
+                    @for (connection of compatibleConnections(binding.task); track connection.id) {
+                      <ng-option [value]="connection.id"
+                        >{{ connection.name }} · {{ connection.model }}</ng-option
+                      >
+                    }
+                  </ng-select>
+                </td>
+                <td class="block md:table-cell md:px-4 md:py-4">
+                  <span
+                    class="inline-block rounded-lg bg-[var(--color-surface-muted)] px-2 py-1 text-xs"
+                    [class.bg-[var(--color-warning-50)]]="changed(binding)"
+                    [class.text-[var(--color-warning-700)]]="changed(binding)"
+                    >{{
+                      t(changed(binding) ? 'adminAi.unsavedSelection' : 'adminAi.savedSelection')
+                    }}</span
+                  >
+                </td>
+                <td class="block md:table-cell md:px-4 md:py-4 md:text-right">
+                  <button
+                    type="button"
+                    class="btn-secondary btn-secondary-compact whitespace-nowrap"
+                    [disabled]="busy() || !changed(binding)"
+                    (click)="apply(binding)"
+                    [attr.aria-label]="
+                      t('adminAi.applyFor', { task: t('adminAi.tasks.' + binding.task) })
+                    "
+                  >
+                    {{ t('adminAi.apply') }}
+                  </button>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+        <p
+          class="border-t border-[var(--hairline-strong)] px-4 py-3 text-xs text-[var(--color-on-surface-muted)] sm:px-6"
+        >
+          {{ t('adminAi.savedRuntimeHint') }}
+        </p>
+      </section>
+    }
+    @if (tab() === 'monitoring') {
+      <app-ai-monitoring-panel
+        [connections]="registry.connections"
+        [bindings]="registry.bindings"
+      />
+    }
+  }
+  @if (editorOpen()) {
+    <p-dialog
+      [visible]="true"
+      (visibleChange)="!$event && closeEditor()"
+      [header]="t('adminAi.create')"
+      appendTo="body"
+      [modal]="true"
+      [draggable]="false"
+      [resizable]="false"
+      [closable]="false"
+      [closeOnEscape]="false"
+      [dismissableMask]="false"
+      [blockScroll]="true"
+      [focusTrap]="true"
+      [motionOptions]="{ disabled: true }"
+      [maskMotionOptions]="{ disabled: true }"
+      [style]="{ width: '44rem', maxWidth: 'calc(100vw - 2rem)', maxHeight: 'calc(100dvh - 2rem)' }"
+    >
+      <form id="ai-connection-form" class="grid min-w-0 gap-4 sm:grid-cols-2" (ngSubmit)="create()">
+        <div class="min-w-0 sm:col-span-2">
+          <label for="ai-capability" class="mb-2 block text-sm font-medium">{{
+            t('adminAi.capability')
+          }}</label>
+          <ng-select
+            class="[&_.ng-input_input]:outline-none"
+            appDropdownDefaults
+            labelForId="ai-capability"
+            name="capability"
+            [(ngModel)]="draft.capability"
+            (ngModelChange)="changeCapability()"
+            [disabled]="busy()"
+            [clearable]="false"
+            [searchable]="false"
+          >
+            @for (kind of capabilities; track kind) {
+              <ng-option [value]="kind">{{ t('adminAi.capabilities.' + kind) }}</ng-option>
+            }
+          </ng-select>
+          <p class="mt-2 text-xs leading-relaxed text-[var(--color-on-surface-muted)]">
+            {{ t('adminAi.capabilityHelp.' + draft.capability) }}
+          </p>
+          @if (!typedBackendReady() && draft.capability !== 'TEXT_LLM') {
+            <p class="banner-warning mt-3" role="status">{{ t('adminAi.typedBackendRequired') }}</p>
+          }
+        </div>
+        <div>
+          <label for="ai-name" class="mb-2 block text-sm font-medium">{{ t('adminAi.name') }}</label
+          ><input
+            id="ai-name"
+            name="name"
+            class="field-control w-full"
+            required
+            maxlength="100"
+            [disabled]="busy()"
+            [(ngModel)]="draft.name"
+            [placeholder]="t('adminAi.nameHint')"
+          />
+        </div>
+        @if (draft.capability === 'AZURE_PRONUNCIATION') {
+          <div>
+            <label for="ai-region" class="mb-2 block text-sm font-medium">{{
+              t('adminAi.region')
+            }}</label>
+            <ng-select
+              appDropdownDefaults
+              labelForId="ai-region"
+              name="region"
+              [ngModel]="draft.region || null"
+              (ngModelChange)="draft.region = $event ?? ''; invalidateProvider(true)"
+              [disabled]="busy()"
+              [clearable]="false"
+              [searchable]="true"
+              required
+              [placeholder]="t('adminAi.regionHint')"
+              aria-describedby="ai-region-help"
+            >
+              @if (draft.region && !azureRegions.includes(draft.region)) {
+                <ng-option [value]="draft.region">{{ draft.region }}</ng-option>
+              }
+              @for (region of azureRegions; track region) {
+                <ng-option [value]="region">
+                  {{ t('adminAi.azureRegions.' + region) }} · {{ region }}
+                </ng-option>
+              }
+            </ng-select>
+            <p
+              id="ai-region-help"
+              class="mt-2 text-xs leading-relaxed text-[var(--color-on-surface-muted)]"
+            >
+              {{ t('adminAi.regionHelp') }}
+            </p>
+          </div>
+        } @else {
+          <div>
+            <label for="ai-endpoint" class="mb-2 block text-sm font-medium">{{
+              t('adminAi.endpoint')
+            }}</label
+            ><input
+              id="ai-endpoint"
+              name="endpoint"
+              class="field-control w-full"
+              type="text"
+              required
+              maxlength="300"
+              [disabled]="busy()"
+              [(ngModel)]="draft.baseUrl"
+              (ngModelChange)="invalidateProvider(true)"
+              [placeholder]="
+                t(
+                  draft.capability === 'LIVEKIT'
+                    ? 'adminAi.livekitEndpointHint'
+                    : draft.capability === 'TTS_GEMINI' || draft.capability === 'REALTIME_GEMINI'
+                      ? 'adminAi.geminiEndpointHint'
+                      : draft.capability === 'TTS_ELEVENLABS'
+                        ? 'adminAi.elevenEndpointHint'
+                        : 'adminAi.endpointHint'
+                )
+              "
+            />
+          </div>
+        }
+        <div class="sm:col-span-2">
+          <label for="ai-key" class="mb-2 block text-sm font-medium">{{ t('adminAi.key') }}</label
+          ><input
+            id="ai-key"
+            name="key"
+            class="field-control w-full"
+            type="password"
+            autocomplete="new-password"
+            required
+            maxlength="2000"
+            [disabled]="busy()"
+            [(ngModel)]="draft.apiKey"
+            (ngModelChange)="invalidateProvider(true)"
+            [placeholder]="t('adminAi.keyHint')"
+            aria-describedby="ai-key-help"
+          />
+        </div>
+        <p id="ai-key-help" class="text-xs text-[var(--color-on-surface-muted)] sm:col-span-2">
+          {{ t('adminAi.keyHelp') }}
+        </p>
+        @if (hasModelList()) {
+          <div class="sm:col-span-2">
+            <button
+              type="button"
+              class="btn-secondary"
+              [disabled]="busy() || !candidateReady()"
+              (click)="fetchModels()"
+            >
+              {{ t(fetchingModels() ? 'adminAi.fetchingModels' : 'adminAi.fetchModels') }}
+            </button>
+          </div>
+        }
+        @if (hasModel()) {
+          <div class="min-w-0 sm:col-span-2">
+            <label for="ai-model" class="mb-2 block text-sm font-medium">{{
+              t('adminAi.model')
+            }}</label>
+            <ng-select
+              appDropdownDefaults
+              class="[&_.ng-input_input]:outline-none"
+              labelForId="ai-model"
+              name="model"
+              [items]="models()"
+              [addTag]="addModel"
+              [addTagText]="t('adminAi.useModel')"
+              [clearable]="true"
+              [disabled]="busy()"
+              [ngModel]="draft.model || null"
+              (ngModelChange)="draft.model = $event ?? ''; invalidateProvider()"
+              [placeholder]="t('adminAi.modelHint')"
+              aria-describedby="ai-model-help"
+            />
+            <p id="ai-model-help" class="mt-2 text-xs text-[var(--color-on-surface-muted)]">
+              {{ t('adminAi.modelHelp') }}
+            </p>
+          </div>
+        }
+        @if (hasVoice()) {
+          <div class="sm:col-span-2">
+            <label for="ai-voice" class="mb-2 block text-sm font-medium">{{
+              t('adminAi.voice')
+            }}</label>
+            <input
+              id="ai-voice"
+              name="voice"
+              class="field-control w-full"
+              [(ngModel)]="draft.voice"
+              required
+              maxlength="160"
+              (ngModelChange)="invalidateProvider()"
+              [disabled]="busy()"
+              [placeholder]="t('adminAi.voiceHint')"
+            />
+          </div>
+        }
+        @if (draft.capability === 'LIVEKIT') {
+          <div class="sm:col-span-2">
+            <label for="ai-secret" class="mb-2 block text-sm font-medium">{{
+              t('adminAi.apiSecret')
+            }}</label>
+            <input
+              id="ai-secret"
+              name="apiSecret"
+              type="password"
+              autocomplete="new-password"
+              class="field-control w-full"
+              [(ngModel)]="draft.apiSecret"
+              (ngModelChange)="invalidateProvider()"
+              [disabled]="busy()"
+              required
+              minlength="32"
+              maxlength="2000"
+              [placeholder]="t('adminAi.secretHint')"
+            />
+          </div>
+          <div class="sm:col-span-2">
+            <label for="ai-agent" class="mb-2 block text-sm font-medium">{{
+              t('adminAi.agentName')
+            }}</label>
+            <input
+              id="ai-agent"
+              name="agentName"
+              class="field-control w-full"
+              [(ngModel)]="draft.agentName"
+              (ngModelChange)="invalidateProvider()"
+              [disabled]="busy()"
+              required
+              maxlength="100"
+              [placeholder]="t('adminAi.agentHint')"
+            />
+          </div>
+        }
+        @if (providerError()) {
+          <div class="banner-error sm:col-span-2" role="alert">
+            {{ t('adminAi.providerErrors.' + providerError()) }}
+          </div>
+        }
+        @if (probeResult(); as probe) {
+          <div class="banner-success tabular-nums sm:col-span-2" role="status">
+            {{ t('adminAi.probeOk', { ms: probe.latencyMs }) }}
+          </div>
+        }
+        @if (error()) {
+          <div class="banner-error sm:col-span-2" role="alert">
+            {{ t('adminAi.errors.' + error()) }}
+          </div>
+        }
+        <p class="text-xs text-[var(--color-on-surface-muted)] sm:col-span-2">
+          {{ t('adminAi.verifyHelp') }}
+        </p>
+      </form>
+      <ng-template #footer>
+        <div
+          class="flex w-full flex-wrap justify-end gap-3 border-t border-[var(--hairline-strong)] pt-4"
+        >
+          <button type="button" class="btn-secondary" [disabled]="busy()" (click)="closeEditor()">
+            {{ t('admin.common.cancel') }}
+          </button>
+          <button
+            type="button"
+            class="btn-secondary"
+            [disabled]="busy() || !probeReady()"
+            (click)="testConnection()"
+          >
+            {{ t(testing() ? 'adminAi.testing' : 'adminAi.testConnection') }}
+          </button>
+          <button
+            type="submit"
+            form="ai-connection-form"
+            class="btn-primary"
+            [disabled]="busy() || !verified() || !draft.name.trim()"
+          >
+            {{ t('adminAi.saveConnection') }}
+          </button>
+        </div>
+      </ng-template>
+    </p-dialog>
+  }
+  @if (confirmation(); as dialog) {
+    <app-admin-confirm-dialog
+      [title]="dialog.title"
+      [message]="dialog.message"
+      [warning]="dialog.warning"
+      [confirmLabel]="dialog.confirmLabel"
+      (confirmed)="answerConfirmation(true)"
+      (cancelled)="answerConfirmation(false)"
+    />
+  }
+</div>

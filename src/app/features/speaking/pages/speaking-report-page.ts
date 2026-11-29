@@ -11,7 +11,7 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { finalize } from 'rxjs';
 import { HomeSidebarComponent } from '../../home/components/home-sidebar/home-sidebar';
-import { LanguageSwitcherComponent } from '../../../shared/components/language-switcher/language-switcher';
+import { LearnerHeader } from '../../../shared/components/learner-header/learner-header';
 import { StrokeIcon } from '../../../shared/components/stroke-icon/stroke-icon';
 import { WordCaptureDirective } from '../../wordlist/capture/word-capture.directive';
 import { SpeakingApi } from '../speaking.api';
@@ -32,7 +32,7 @@ import {
     TranslocoDirective,
     WordCaptureDirective,
     HomeSidebarComponent,
-    LanguageSwitcherComponent,
+    LearnerHeader,
     StrokeIcon,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,

@@ -1,0 +1,492 @@
+<main class="learner-page" *transloco="let t; prefix: 'writing'">
+  <app-learner-header class="mb-6">
+    <a learnerBack routerLink="/home/writing" class="back-link"
+      ><app-stroke-icon name="arrow-left" iconClass="h-4 w-4" />{{ t('tasks') }}</a
+    >
+    <div learnerActions>
+      @if (store.work()) {
+        <button
+          type="button"
+          class="btn-secondary btn-secondary-compact"
+          [disabled]="exporting()"
+          (click)="exportWriting()"
+        >
+          {{ t('downloadSaved') }}
+        </button>
+      }
+    </div>
+  </app-learner-header>
+  @if (store.loading()) {
+    <div class="skeleton mt-8 h-96 rounded-2xl" aria-busy="true"></div>
+  } @else {
+    <header class="workspace-heading">
+      <div>
+        <div class="flex flex-wrap items-center gap-3">
+          @if (document(); as doc) {
+            <span class="level-badge">{{ doc.level }}</span
+            ><span class="task-type">{{ taskTypes.label(doc.type) }}</span>
+          }
+        </div>
+        <h1>{{ document()?.title ?? t('withdrawnTask') }}</h1>
+      </div>
+      @if (store.work() && store.work()?.mode === 'EDITING') {
+        <p class="save-status" role="status">
+          <app-stroke-icon
+            [name]="store.dirty() || store.pending() ? 'clock' : 'check'"
+            iconClass="h-4 w-4"
+          />{{
+            t(store.saving() ? 'saving' : store.dirty() || store.pending() ? 'notSaved' : 'saved')
+          }}
+        </p>
+      }
+    </header>
+    @if (store.error()) {
+      <div class="banner-error mb-6" role="alert">
+        <p>{{ t('errors.' + store.error()) }}</p>
+        @if (store.pending()) {
+          <button
+            type="button"
+            class="btn-secondary mt-3"
+            [disabled]="store.busy() || store.saving()"
+            (click)="store.replay()"
+          >
+            {{ t('confirmSync') }}
+          </button>
+        } @else if (!store.work() && !store.task()) {
+          <button type="button" class="btn-secondary mt-3" (click)="reload()">
+            {{ t('retry') }}
+          </button>
+        } @else if (store.dirty() && !store.conflict()) {
+          <button type="button" class="btn-secondary mt-3" (click)="store.flush()">
+            {{ t('retrySave') }}
+          </button>
+        }
+      </div>
+    }
+    @if (store.storageError()) {
+      <p class="banner-warning mb-6" role="status">{{ t('recoveryUnavailable') }}</p>
+    }
+    @if (store.work()?.newVersion && !store.work()?.blocked && store.work()?.lifecycle === 'OPEN') {
+      <div class="banner-info mb-6">
+        <p>{{ t('oldVersion') }}</p>
+        <button
+          type="button"
+          class="btn-secondary mt-3"
+          [disabled]="store.busy() || store.assessmentBusy() || !!store.pending()"
+          (click)="restart()"
+        >
+          {{ t('startNewVersion') }}
+        </button>
+      </div>
+    }
+    @if (store.work() && store.work()?.lifecycle !== 'OPEN') {
+      <p class="banner-info mb-6">{{ t('closedWork') }}</p>
+    }
+    @if (
+      store.work()?.blocked ||
+      (store.work() && store.work()?.lifecycle !== 'OPEN' && !store.work()?.submissions?.length)
+    ) {
+      <section class="editor-card">
+        <h2 class="text-lg font-semibold">{{ t('yourWriting') }}</h2>
+        <pre class="submitted-paper">{{ store.draft() }}</pre>
+        <div class="copy-action">
+          <button type="button" class="btn-secondary" (click)="copyWriting()">
+            {{ t('copy') }}</button
+          ><span class="copy-feedback" role="status">{{
+            copyFeedback() ? t(copyFeedback()) : ''
+          }}</span>
+        </div>
+      </section>
+    } @else if (!reviewing() && (store.work() || store.task())) {
+      <app-writing-exercise-layout [document]="document()">
+        @if (!store.work()) {
+          <section class="start-card">
+            <span class="heading-icon"><app-stroke-icon name="pen" iconClass="h-7 w-7" /></span>
+            <h2>{{ t('readyToWrite') }}</h2>
+            <p>{{ t('startHint') }}</p>
+            <button type="button" class="btn-primary" [disabled]="store.busy()" (click)="start()">
+              {{ t(store.task()?.activeWorkId ? 'continue' : 'start')
+              }}<app-stroke-icon name="arrow-right" iconClass="h-4 w-4" />
+            </button>
+          </section>
+        } @else {
+          @if (store.work()!.submissions.length) {
+            <div class="revision-note">
+              <span>{{ t('revising') }}</span
+              ><button
+                type="button"
+                class="btn-secondary btn-secondary-compact"
+                (click)="viewFeedback()"
+              >
+                {{ t('viewFeedback') }}
+              </button>
+            </div>
+          }
+          <app-writing-draft-editor
+            [control]="editor"
+            [min]="document()?.min ?? 0"
+            [max]="document()?.max ?? 0"
+            [count]="store.count()"
+            [readonly]="store.busy() || (!!store.pending() && store.pending()?.action !== 'save')"
+            [copyFeedback]="copyFeedback()"
+            (blurEditor)="store.flush()"
+            (copyWriting)="copyWriting()"
+          />
+          @if (store.tooLong()) {
+            <p class="banner-warning mt-4" role="alert">
+              {{ t('errors.WRITING_TEXT_TOO_LONG') }}
+            </p>
+          }
+          <div class="mt-6">
+            <label
+              class="flex items-start gap-3 text-xs leading-6 text-[var(--color-on-surface-muted)]"
+              ><input
+                type="checkbox"
+                class="mt-1 h-4 w-4 shrink-0 accent-[var(--color-brand-600)]"
+                [formControl]="privacy"
+              />{{ t('privacy') }}</label
+            >
+          </div>
+          <div class="submit-row">
+            <button
+              type="button"
+              class="btn-primary"
+              [disabled]="
+                store.busy() ||
+                store.saving() ||
+                !!store.pending() ||
+                store.tooLong() ||
+                store.count() < 5 ||
+                !privacy.value ||
+                !store.options()?.gradingAvailable
+              "
+              (click)="submit()"
+            >
+              {{ t(store.busy() ? 'sending' : 'submit')
+              }}<app-stroke-icon name="arrow-right" iconClass="h-4 w-4" />
+            </button>
+            <p>
+              {{
+                t(store.options()?.gradingAvailable ? 'quota' : 'gradingUnavailable', {
+                  remaining: store.options()?.remaining ?? 0,
+                  limit: store.options()?.dailyLimit ?? 5,
+                })
+              }}
+            </p>
+          </div>
+        }
+      </app-writing-exercise-layout>
+    } @else if (reviewing()) {
+      <div class="review-toolbar">
+        <div>
+          <label for="writing-history">{{ t('submission') }}</label
+          ><ng-select
+            appDropdownDefaults
+            labelForId="writing-history"
+            [items]="historyOptions()"
+            bindLabel="label"
+            bindValue="value"
+            [clearable]="false"
+            [searchable]="false"
+            [formControl]="history"
+            [placeholder]="t('submission')"
+          />
+        </div>
+        <p>{{ t('historyImmutable') }}</p>
+        @if (store.editing()) {
+          <button type="button" class="btn-primary" (click)="resumeDraft()">
+            {{ t('resumeRevision') }}
+          </button>
+        } @else {
+          <button
+            type="button"
+            class="btn-primary"
+            [disabled]="
+              store.busy() ||
+              store.assessmentBusy() ||
+              !!store.pending() ||
+              store.work()?.lifecycle !== 'OPEN'
+            "
+            (click)="revise()"
+          >
+            {{ t('revise') }}
+          </button>
+        }
+      </div>
+      @if (report(); as report) {
+        <section class="score-summary">
+          @if (
+            submission()?.evaluation?.score !== null &&
+            submission()?.evaluation?.score !== undefined
+          ) {
+            <div class="score-number tabular-nums">
+              <span>{{ submission()!.evaluation!.score }}</span
+              ><small>/100</small>
+            </div>
+          }
+          <div>
+            <p class="score-label">
+              {{ t(report.outcome === 'SCORED' ? 'practiceScore' : 'notAssessable') }}
+            </p>
+            <h2 id="writing-result-summary" tabindex="-1">{{ copy(report.summary) }}</h2>
+            <p class="score-note">{{ t('scoreDisclaimer') }}</p>
+          </div>
+        </section>
+      }
+      <div
+        class="review-mobile-tabs"
+        role="tablist"
+        [attr.aria-label]="t('reviewTabs')"
+        (keydown)="tabs($event)"
+      >
+        <button
+          id="writing-tab-writing"
+          type="button"
+          role="tab"
+          aria-controls="writing-submitted"
+          [attr.aria-selected]="panel() === 'writing'"
+          [attr.tabindex]="panel() === 'writing' ? 0 : -1"
+          (click)="panel.set('writing')"
+        >
+          {{ t('submitted') }}</button
+        ><button
+          id="writing-tab-feedback"
+          type="button"
+          role="tab"
+          aria-controls="writing-feedback"
+          [attr.aria-selected]="panel() === 'feedback'"
+          [attr.tabindex]="panel() === 'feedback' ? 0 : -1"
+          (click)="panel.set('feedback')"
+        >
+          {{ t('feedback') }}
+        </button>
+      </div>
+      <div class="review-grid">
+        <section
+          id="writing-submitted"
+          class="submitted-panel"
+          [class.mobile-hidden]="panel() !== 'writing'"
+          aria-labelledby="writing-paper-title"
+        >
+          <div class="paper-heading">
+            <h2 id="writing-paper-title">{{ t('submitted') }}</h2>
+            <button
+              type="button"
+              class="btn-secondary btn-secondary-compact"
+              [attr.aria-pressed]="plain()"
+              (click)="plain.set(!plain())"
+            >
+              {{ t('plainText') }}
+            </button>
+          </div>
+          <div class="submitted-paper" lang="en">
+            @for (part of parts(); track $index) {
+              @if (part.marked) {
+                <mark id="writing-quote" tabindex="-1">{{ part.text }}</mark>
+              } @else {
+                <span [textContent]="part.text"></span>
+              }
+            }
+          </div>
+          @if (report()?.suggestions?.[selectedSuggestion()] && !plain()) {
+            <div class="quote-return">
+              <button
+                type="button"
+                class="btn-secondary btn-secondary-compact"
+                (click)="returnToSuggestion()"
+              >
+                {{ t('returnSuggestion') }}
+              </button>
+            </div>
+          }
+          @if (document(); as doc) {
+            <details class="submitted-prompt">
+              <summary>{{ t('prompt') }}</summary>
+              <p lang="en">{{ doc.prompt }}</p>
+            </details>
+          }
+        </section>
+        <section
+          id="writing-feedback"
+          class="feedback-panel"
+          [class.mobile-hidden]="panel() !== 'feedback'"
+          [attr.aria-label]="t('feedback')"
+        >
+          @if (report(); as report) {
+            @if (report.partial) {
+              <p class="banner-warning mb-6">{{ t('partial') }}</p>
+            }
+            @if (report.criteria.length) {
+              <section class="rubric-section">
+                <h3>{{ t('criteria') }}</h3>
+                <div class="rubric-list">
+                  @for (criterion of report.criteria; track criterion.code) {
+                    <details class="rubric-item">
+                      <summary>
+                        <span>{{ t('criteriaNames.' + criterion.code) }}</span
+                        ><strong class="tabular-nums">{{ criterion.score }}<small>/5</small></strong
+                        ><app-stroke-icon name="chevron-down" iconClass="h-4 w-4" />
+                      </summary>
+                      <p>{{ copy(criterion.feedback) }}</p>
+                    </details>
+                  }
+                </div>
+              </section>
+            }
+            @if (report.strengths.length) {
+              <section class="feedback-section">
+                <h3>{{ t('strengths') }}</h3>
+                <ul>
+                  @for (strength of report.strengths; track $index) {
+                    <li>{{ copy(strength) }}</li>
+                  }
+                </ul>
+              </section>
+            }
+            @if (report.priorities.length) {
+              <section class="feedback-section">
+                <h3>{{ t('priorities') }}</h3>
+                <ol>
+                  @for (priority of report.priorities; track $index) {
+                    <li>{{ copy(priority) }}</li>
+                  }
+                </ol>
+              </section>
+            }
+            <section class="feedback-section">
+              <h3>{{ t('suggestions') }}</h3>
+              <div class="suggestion-list">
+                @for (suggestion of report.suggestions; track $index; let i = $index) {
+                  <article class="suggestion-card" [class.active]="selectedSuggestion() === i">
+                    <h4>
+                      <span class="suggestion-number">{{ i + 1 }}</span
+                      >{{ t(suggestion.kind === 'ERROR' ? 'correction' : 'improvement') }}
+                    </h4>
+                    <dl>
+                      <dt>{{ t('original') }}</dt>
+                      <dd lang="en" class="original-quote">{{ suggestion.quote }}</dd>
+                      <dt>{{ t('suggested') }}</dt>
+                      <dd lang="en" class="replacement-quote">{{ suggestion.replacement }}</dd>
+                    </dl>
+                    <p>{{ copy(suggestion.explanation) }}</p>
+                    <button
+                      [id]="'writing-suggestion-' + i"
+                      type="button"
+                      class="btn-secondary btn-secondary-compact"
+                      (click)="highlight(i)"
+                    >
+                      {{ t('findQuote') }}
+                    </button>
+                  </article>
+                } @empty {
+                  <p class="feedback-empty">
+                    {{
+                      t(report.outcome === 'NOT_ASSESSABLE' ? 'notAssessableHint' : 'noSuggestions')
+                    }}
+                  </p>
+                }
+              </div>
+            </section>
+          } @else {
+            <section
+              class="state-panel"
+              [class.error-panel]="submission()?.evaluation?.state === 'FAILED'"
+            >
+              <span class="heading-icon"
+                ><app-stroke-icon
+                  [name]="submission()?.evaluation?.state === 'FAILED' ? 'info' : 'clock'"
+                  iconClass="h-7 w-7"
+              /></span>
+              <h3 id="writing-result-status" tabindex="-1">
+                {{ t(submission()?.evaluation?.state === 'FAILED' ? 'failed' : 'waiting') }}
+              </h3>
+              <p>
+                {{ t(submission()?.evaluation?.state === 'FAILED' ? 'failedHint' : 'waitingHint') }}
+              </p>
+              <button
+                type="button"
+                class="btn-secondary"
+                [disabled]="
+                  store.busy() || (submission()?.evaluation?.state === 'FAILED' && !canRetry())
+                "
+                (click)="
+                  submission()?.evaluation?.state === 'FAILED' ? store.retry() : store.check()
+                "
+              >
+                {{
+                  t(submission()?.evaluation?.state === 'FAILED' ? 'retryAssessment' : 'checkAgain')
+                }}
+              </button>
+            </section>
+          }
+        </section>
+      </div>
+    }
+  }
+  <dialog
+    id="writing-conflict"
+    class="writing-dialog"
+    aria-labelledby="writing-conflict-title"
+    (keydown)="dialogKeys($event)"
+    (cancel)="$event.preventDefault()"
+  >
+    <div class="dialog-content">
+      <h2 id="writing-conflict-title">{{ t(store.conflict() ? 'conflict' : 'recovery') }}</h2>
+      <p>{{ t('conflictHint') }}</p>
+      <div class="conflict-versions">
+        <section>
+          <h3>{{ t('localVersion') }}</h3>
+          <pre>{{ store.recoveryText() ?? store.draft() }}</pre>
+        </section>
+        <section>
+          <h3>{{ t('accountVersion') }}</h3>
+          <pre>{{ store.conflict()?.draft ?? store.work()?.draft }}</pre>
+        </section>
+      </div>
+      <div class="dialog-actions">
+        <div class="copy-action">
+          <button type="button" class="btn-secondary" (click)="copyWriting()">
+            {{ t('copy') }}</button
+          ><span class="copy-feedback" role="status">{{
+            copyFeedback() ? t(copyFeedback()) : ''
+          }}</span>
+        </div>
+        <button
+          type="button"
+          class="btn-secondary"
+          (click)="store.conflict() ? store.resolveConflict(false) : store.resolveRecovery(false)"
+        >
+          {{ t('useAccount') }}</button
+        ><button
+          type="button"
+          class="btn-primary"
+          [disabled]="
+            (store.conflict()?.mode ?? store.work()?.mode) !== 'EDITING' ||
+            (store.conflict()?.lifecycle ?? store.work()?.lifecycle) !== 'OPEN' ||
+            (store.conflict()?.blocked ?? store.work()?.blocked)
+          "
+          (click)="store.conflict() ? store.resolveConflict(true) : store.resolveRecovery(true)"
+        >
+          {{ t('keepLocal') }}
+        </button>
+      </div>
+    </div>
+  </dialog>
+  <dialog
+    id="writing-leave"
+    class="writing-dialog"
+    aria-labelledby="writing-leave-title"
+    (keydown)="dialogKeys($event)"
+    (cancel)="$event.preventDefault(); leave(false)"
+  >
+    <div class="dialog-content">
+      <h2 id="writing-leave-title">{{ t('leaveTitle') }}</h2>
+      <p>{{ t('leaveHint') }}</p>
+      <div class="dialog-actions">
+        <button type="button" class="btn-secondary" (click)="leave(false)">{{ t('stay') }}</button
+        ><button type="button" class="btn-primary" (click)="leave(true)">{{ t('leave') }}</button>
+      </div>
+    </div>
+  </dialog>
+  <app-confirm-dialog />
+</main>

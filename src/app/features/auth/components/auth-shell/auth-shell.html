@@ -7,13 +7,8 @@
 
   <!-- Top brand bar -->
   <header class="relative z-10 px-6 sm:px-10 lg:px-16 pt-7 flex items-center justify-between">
-    <a routerLink="/" class="flex items-center gap-2.5 group">
-      <span class="grid place-items-center h-9 w-9 rounded-xl cta-glow text-white font-semibold tracking-tight">
-        TN
-      </span>
-      <span class="font-display text-xl font-semibold text-[var(--color-on-surface)] tracking-tight">
-        TN&nbsp;English
-      </span>
+    <a routerLink="/" class="flex items-center rounded-xl group" [attr.aria-label]="t('landing.brand')">
+      <app-brand-logo variant="horizontal" size="md" />
     </a>
 
     <div class="hidden sm:flex items-center gap-3">

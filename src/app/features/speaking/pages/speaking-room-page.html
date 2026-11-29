@@ -166,7 +166,7 @@
               <app-stroke-icon name="arrow-right" iconClass="h-3.5 w-3.5" />
             </a>
           }
-          <app-language-switcher class="hidden sm:block" />
+          <app-language-switcher />
         </div>
         <h1 class="col-span-2 break-words font-display text-base font-bold leading-6 sm:hidden">
           {{ session.title }}
@@ -364,14 +364,7 @@
               <div
                 class="flex h-full min-h-48 flex-col items-center justify-center py-8 text-center"
               >
-                <span
-                  class="grid h-12 w-12 place-items-center rounded-2xl bg-[var(--color-brand-50)] text-[var(--color-brand-600)]"
-                >
-                  <app-stroke-icon
-                    name="headphones"
-                    iconClass="h-6 w-6 motion-safe:animate-pulse"
-                  />
-                </span>
+                <app-mascot mood="thinking" size="lg" />
                 <p class="mt-3 max-w-sm text-sm leading-6 text-[var(--color-on-surface-muted)]">
                   {{
                     t(

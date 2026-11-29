@@ -659,7 +659,7 @@ export class DictationAudioPlayerComponent implements AfterViewInit, OnDestroy {
   }
 
   private buildWaveform(src: string, segmentIndex: number): number[] {
-    const count = 56;
+    const count = 72;
     const rand = mulberry32(hashSeed(src, segmentIndex));
     const syllables = 3 + (segmentIndex % 4);
     const bars: number[] = [];

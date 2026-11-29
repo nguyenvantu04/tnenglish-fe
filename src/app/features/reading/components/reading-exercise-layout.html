@@ -1,0 +1,137 @@
+<div class="reading-practice" *transloco="let t">
+  <nav class="reading-panel-switch" [attr.aria-label]="t('reading.questionSection')">
+    <button
+      type="button"
+      class="btn-secondary btn-secondary-compact"
+      [attr.aria-pressed]="activePanel() === 'passage'"
+      aria-controls="reading-passage"
+      (click)="passage()"
+    >
+      {{ t('reading.passage') }}
+    </button>
+    <button
+      type="button"
+      class="btn-secondary btn-secondary-compact"
+      [attr.aria-pressed]="activePanel() === 'questions'"
+      aria-controls="reading-questions"
+      (click)="questions()"
+    >
+      {{ t('reading.questionSection') }}
+    </button>
+  </nav>
+  <div class="reading-workspace reading-practice-workspace">
+    <section
+      class="reading-panel"
+      [class.reading-panel-inactive]="activePanel() !== 'passage'"
+      aria-labelledby="reading-passage-heading"
+    >
+      <div class="reading-panel-heading">
+        <h2 id="reading-passage-heading" class="text-sm font-semibold">
+          {{ t('reading.passage') }}
+        </h2>
+        @if (highlight()) {
+          <button type="button" class="btn-secondary btn-secondary-compact" (click)="questions()">
+            {{ t('reading.returnQuestions') }}
+          </button>
+        }
+      </div>
+      <div
+        id="reading-passage"
+        class="reading-panel-body"
+        tabindex="0"
+        role="region"
+        aria-labelledby="reading-passage-heading"
+      >
+        <app-reading-passage
+          [metadata]="metadata()"
+          [paragraphs]="paragraphs()"
+          [sourceRef]="sourceRef()"
+          [pointerCapture]="pointerCapture()"
+          [highlight]="highlight()"
+          [showTitle]="false"
+        />
+      </div>
+    </section>
+    <section
+      class="reading-panel"
+      [class.reading-panel-inactive]="activePanel() !== 'questions'"
+      aria-labelledby="reading-questions-heading"
+    >
+      <div class="reading-panel-heading">
+        <h2 id="reading-questions-heading" class="text-sm font-semibold">
+          {{ t('reading.questionSection') }}
+        </h2>
+      </div>
+      <div
+        id="reading-questions"
+        class="reading-panel-body"
+        tabindex="0"
+        role="region"
+        aria-labelledby="reading-questions-heading"
+      >
+        <app-reading-questions
+          [groups]="groups()"
+          [paragraphs]="paragraphs()"
+          [answers]="answers()"
+          [readonly]="readonly()"
+          (answerChange)="answerChange.emit($event)"
+          [results]="results()"
+          (paragraph)="jump($event)"
+        />
+      </div>
+    </section>
+  </div>
+  <footer class="reading-practice-footer">
+    <nav class="reading-question-nav" [attr.aria-label]="t('reading.questionNavigation')">
+      @for (slot of slots(); track slot.id; let index = $index) {
+        <button
+          type="button"
+          class="reading-nav-btn"
+          [class.is-answered]="answered(slot.id)"
+          [attr.aria-current]="currentQuestion() === slot.id ? 'step' : null"
+          [attr.aria-label]="
+            t('reading.questionLabel', { number: index + 1 }) +
+            ' — ' +
+            t(
+              flagged(slot.id)
+                ? 'reading.reviewFlag'
+                : answered(slot.id)
+                  ? 'reading.answerComplete'
+                  : 'reading.answerEmpty'
+            )
+          "
+          (click)="question(slot.id)"
+        >
+          @if (flagged(slot.id)) {
+            <span class="reading-question-flag" aria-hidden="true">
+              <app-stroke-icon name="flag" iconClass="h-3 w-3" />
+            </span>
+          }
+          {{ index + 1 }}
+        </button>
+      }
+    </nav>
+
+    <div class="reading-submit-row">
+      <div class="min-w-0 flex-1">
+        <p class="text-sm text-[var(--color-on-surface-muted)] tabular-nums">
+          {{ t('reading.answered') }} {{ answeredCount() }}/{{ slots().length }}
+        </p>
+        <div
+          class="mt-2 h-1 overflow-hidden rounded-full bg-[var(--color-surface-muted)]"
+          role="progressbar"
+          [attr.aria-label]="t('reading.answered')"
+          [attr.aria-valuenow]="answeredCount()"
+          aria-valuemin="0"
+          [attr.aria-valuemax]="slots().length"
+        >
+          <div
+            class="h-full rounded-full bg-[var(--color-brand-600)]"
+            [style.width.%]="progress()"
+          ></div>
+        </div>
+      </div>
+      <ng-content select="[readingSubmit]" />
+    </div>
+  </footer>
+</div>

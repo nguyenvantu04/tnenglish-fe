@@ -1,0 +1,200 @@
+<main *transloco="let t" class="learner-page" aria-labelledby="reading-title">
+  <app-learner-header class="mb-8">
+    <h1
+      learnerTitle
+      id="reading-title"
+      class="font-display text-2xl font-semibold tracking-tight sm:text-3xl"
+    >
+      {{ t('reading.title') }}
+    </h1>
+    <a
+      learnerActions
+      routerLink="history"
+      class="btn-secondary inline-flex items-center gap-2"
+      [attr.aria-label]="t('reading.history')"
+      ><app-stroke-icon name="clock" iconClass="h-4 w-4" /><span class="hidden sm:inline">{{
+        t('reading.history')
+      }}</span></a
+    >
+    <p learnerDescription class="text-sm leading-6 text-[var(--color-on-surface-muted)]">
+      {{ t('reading.subtitle') }}
+    </p>
+  </app-learner-header>
+  <section
+    class="mb-8 grid gap-4 sm:grid-cols-2 xl:grid-cols-4"
+    [attr.aria-label]="t('reading.search')"
+  >
+    <div>
+      <label for="reading-search" class="mb-2 block text-sm font-medium">{{
+        t('reading.search')
+      }}</label>
+      <div class="field flex h-10 items-center gap-2 px-3">
+        <app-stroke-icon
+          name="search"
+          iconClass="h-4 w-4 shrink-0 text-[var(--color-on-surface-muted)]"
+        /><input
+          id="reading-search"
+          class="w-full min-w-0 border-none bg-transparent text-sm shadow-none outline-none"
+          [(ngModel)]="q"
+          (ngModelChange)="filters(true)"
+          [placeholder]="t('reading.searchPlaceholder')"
+          type="search"
+        />
+      </div>
+    </div>
+    <div>
+      <label for="reading-level" class="mb-2 block text-sm font-medium">{{
+        t('reading.level')
+      }}</label
+      ><ng-select
+        labelForId="reading-level"
+        [(ngModel)]="level"
+        (ngModelChange)="filters()"
+        [searchable]="false"
+        [placeholder]="t('reading.all')"
+      >
+        @for (value of ['A1', 'A2', 'B1', 'B2']; track value) {
+          <ng-option [value]="value">{{ value }}</ng-option>
+        }
+      </ng-select>
+    </div>
+    <div>
+      <label for="reading-category" class="mb-2 block text-sm font-medium">{{
+        t('reading.category')
+      }}</label
+      ><ng-select
+        labelForId="reading-category"
+        [(ngModel)]="category"
+        (ngModelChange)="filters()"
+        [placeholder]="t('reading.all')"
+      >
+        @for (value of categories(); track value.id) {
+          <ng-option [value]="value.id">{{ categoryLabel(value) }}</ng-option>
+        }
+      </ng-select>
+    </div>
+    <div>
+      <label for="reading-status" class="mb-2 block text-sm font-medium">{{
+        t('reading.state')
+      }}</label
+      ><ng-select
+        labelForId="reading-status"
+        [(ngModel)]="status"
+        (ngModelChange)="filters()"
+        [searchable]="false"
+        [placeholder]="t('reading.all')"
+        ><ng-option value="IN_PROGRESS">{{ t('reading.inProgress') }}</ng-option
+        ><ng-option value="COMPLETED">{{ t('reading.completed') }}</ng-option></ng-select
+      >
+    </div>
+  </section>
+  @if (categoryError()) {
+    <div class="banner-warning mb-6" role="status">
+      <span>{{ t('reading.error') }}</span
+      ><button
+        type="button"
+        class="btn-secondary btn-secondary-compact ml-3"
+        (click)="loadCategories()"
+      >
+        {{ t('reading.retry') }}
+      </button>
+    </div>
+  }
+  @if (loading()) {
+    <div class="learner-grid" aria-busy="true" [attr.aria-label]="t('reading.loading')">
+      @for (i of [1, 2, 3, 4, 5, 6]; track i) {
+        <div class="app-card rounded-2xl space-y-4 p-6">
+          <div class="skeleton h-5 w-12"></div>
+          <div class="skeleton h-7 w-4/5"></div>
+          <div class="skeleton h-4 w-full"></div>
+          <div class="skeleton h-4 w-3/4"></div>
+          <div class="skeleton h-5 w-2/3"></div>
+        </div>
+      }
+    </div>
+  } @else if (error()) {
+    <div class="banner-error" role="alert">
+      <p>{{ t('reading.error') }}</p>
+      <button type="button" class="btn-secondary mt-4" (click)="load()">
+        {{ t('reading.retry') }}
+      </button>
+    </div>
+  } @else if (page(); as page) {
+    @if (!page.items.length) {
+      <section class="py-16 text-center">
+        <app-stroke-icon
+          name="book"
+          iconClass="mx-auto mb-4 h-8 w-8 text-[var(--color-brand-600)]"
+        />
+        <h2 class="font-display text-xl font-semibold">
+          {{ t(q || level || category || status ? 'reading.emptyFilter' : 'reading.empty') }}
+        </h2>
+        <p class="mt-3 text-sm text-[var(--color-on-surface-muted)]">
+          {{ t('reading.emptyHint') }}
+        </p>
+      </section>
+    } @else {
+      <div class="learner-grid">
+        @for (lesson of page.items; track lesson.id) {
+          <a
+            [routerLink]="['lessons', lesson.id]"
+            class="app-card rounded-2xl flex flex-col p-6 hover:border-[var(--color-brand-300)]"
+            ><div class="mb-4 flex flex-wrap items-center justify-between gap-2">
+              <span
+                class="rounded-full bg-[var(--color-brand-50)] px-3 py-1 text-xs font-semibold text-[var(--color-brand-700)]"
+                >{{ lesson.metadata.level }}</span
+              >
+              @if (lesson.activeAttemptId) {
+                <span class="text-xs text-[var(--color-brand-600)]">{{
+                  t('reading.inProgress')
+                }}</span>
+              } @else if (lesson.completedCurrent) {
+                <span class="inline-flex items-center gap-1 text-xs text-[var(--color-success-700)]"
+                  ><app-stroke-icon name="check" iconClass="h-4 w-4" />{{
+                    t('reading.completed')
+                  }}</span
+                >
+              }
+            </div>
+            <h2 class="font-display text-xl font-semibold leading-snug" lang="en">
+              {{ lesson.metadata.title }}
+            </h2>
+            <p
+              class="mt-3 line-clamp-3 flex-1 text-sm leading-relaxed text-[var(--color-on-surface-muted)]"
+            >
+              {{ summary(lesson) }}
+            </p>
+            <div
+              class="mt-6 flex flex-wrap gap-x-4 gap-y-2 border-t border-[var(--hairline)] pt-4 text-xs text-[var(--color-on-surface-muted)] tabular-nums"
+            >
+              <span>{{ lesson.wordCount }} {{ t('reading.words') }}</span
+              ><span>{{ lesson.slotCount }} {{ t('reading.questions') }}</span>
+              @if (lesson.metadata.suggestedMinutes) {
+                <span>{{
+                  t('reading.estimatedDuration', { minutes: lesson.metadata.suggestedMinutes })
+                }}</span>
+              }
+            </div>
+            @if (lesson.lastPercentage !== null) {
+              <p class="mt-3 text-xs tabular-nums">
+                {{ t('reading.lastScore') }}: {{ lesson.lastPercentage }}%
+              </p>
+            }
+          </a>
+        }
+      </div>
+    }
+    <app-pagination
+      class="mt-8 block"
+      [currentPage]="page.page"
+      [totalPages]="page.totalPages"
+      [totalElements]="page.totalElements"
+      [pageSize]="pageSize()"
+      [pageSizeOptions]="pageSizeOptions"
+      [showPageSize]="true"
+      [loading]="loading()"
+      (pageChange)="navigate($event)"
+      (pageSizeChange)="setPageSize($event)"
+    />
+  }
+</main>

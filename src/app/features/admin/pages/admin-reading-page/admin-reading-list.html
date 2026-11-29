@@ -1,0 +1,249 @@
+<section *transloco="let t" class="w-full min-w-0 space-y-6">
+  <header class="flex flex-wrap items-start justify-between gap-4">
+    <div class="max-w-3xl">
+      <h1 class="font-display text-3xl font-semibold text-[var(--color-on-surface)]">
+        {{ t('reading.adminTitle') }}
+      </h1>
+      <p class="mt-2 text-sm leading-6 text-[var(--color-on-surface-muted)]">
+        {{ t('reading.adminSubtitle') }}
+      </p>
+    </div>
+    <a routerLink="new" class="btn-primary inline-flex items-center gap-2">
+      <app-stroke-icon name="plus" iconClass="h-4 w-4" />{{ t('reading.newLesson') }}
+    </a>
+  </header>
+
+  <form
+    class="admin-toolbar-card grid items-end gap-4 sm:grid-cols-2 xl:grid-cols-[minmax(0,1fr)_12rem_14rem_auto]"
+    (ngSubmit)="navigate()"
+  >
+    <div class="min-w-0 sm:col-span-2 xl:col-span-1">
+      <label for="admin-reading-search" class="mb-2 block text-sm font-medium">{{
+        t('reading.search')
+      }}</label>
+      <div class="field flex h-10 items-center gap-2 px-3">
+        <app-stroke-icon
+          name="search"
+          iconClass="h-4 w-4 shrink-0 text-[var(--color-on-surface-muted)]"
+        />
+        <input
+          id="admin-reading-search"
+          name="q"
+          class="w-full min-w-0 border-none bg-transparent text-sm shadow-none outline-none"
+          [(ngModel)]="q"
+          [placeholder]="t('reading.searchPlaceholder')"
+          type="search"
+        />
+      </div>
+    </div>
+    <div class="min-w-0">
+      <label for="admin-reading-level" class="mb-2 block text-sm font-medium">{{
+        t('reading.level')
+      }}</label>
+      <ng-select
+        appDropdownDefaults
+        labelForId="admin-reading-level"
+        name="level"
+        [(ngModel)]="level"
+        (ngModelChange)="navigate()"
+        [searchable]="false"
+        [placeholder]="t('reading.all')"
+      >
+        @for (value of ['A1', 'A2', 'B1', 'B2']; track value) {
+          <ng-option [value]="value">{{ value }}</ng-option>
+        }
+      </ng-select>
+    </div>
+    <div class="min-w-0">
+      <label for="admin-reading-status" class="mb-2 block text-sm font-medium">{{
+        t('reading.state')
+      }}</label>
+      <ng-select
+        appDropdownDefaults
+        labelForId="admin-reading-status"
+        name="status"
+        [(ngModel)]="status"
+        (ngModelChange)="navigate()"
+        [searchable]="false"
+        [placeholder]="t('reading.all')"
+      >
+        <ng-option value="DRAFT">{{ t('reading.draft') }}</ng-option>
+        <ng-option value="PUBLISHED">{{ t('reading.published') }}</ng-option>
+        <ng-option value="ARCHIVED">{{ t('reading.archived') }}</ng-option>
+        <ng-option value="HAS_DRAFT">{{ t('reading.hasDraft') }}</ng-option>
+      </ng-select>
+    </div>
+    <button
+      type="submit"
+      class="btn-secondary inline-flex items-center justify-center gap-2 sm:col-span-2 xl:col-span-1"
+    >
+      <app-stroke-icon name="search" iconClass="h-4 w-4" />{{ t('admin.common.search') }}
+    </button>
+  </form>
+
+  @if (loading()) {
+    <div
+      class="admin-surface-card space-y-4 p-6"
+      role="status"
+      [attr.aria-label]="t('admin.categories.loading')"
+      aria-busy="true"
+    >
+      @for (row of [1, 2, 3, 4]; track row) {
+        <div class="skeleton h-16 rounded-xl"></div>
+      }
+    </div>
+  } @else if (error()) {
+    <div class="banner-error" role="alert">
+      <p>{{ t('reading.error') }}</p>
+      <button type="button" class="btn-secondary mt-3" (click)="load()">
+        {{ t('reading.retry') }}
+      </button>
+    </div>
+  } @else if (page(); as p) {
+    @if (!p.items.length) {
+      <div class="admin-surface-card flex flex-col items-center gap-4 px-6 py-12 text-center">
+        <div
+          class="flex h-14 w-14 items-center justify-center rounded-2xl bg-[var(--color-brand-50)] text-[var(--color-brand-600)]"
+        >
+          <app-stroke-icon name="file-text" iconClass="h-7 w-7" />
+        </div>
+        <h2 class="text-lg font-semibold">{{ t('reading.empty') }}</h2>
+        <p class="max-w-md text-sm text-[var(--color-on-surface-muted)]">
+          {{ t('reading.adminEmptyHint') }}
+        </p>
+      </div>
+    } @else {
+      <div class="admin-table-shell overflow-hidden">
+        <div
+          class="overflow-x-auto"
+          tabindex="0"
+          role="region"
+          [attr.aria-label]="t('reading.adminTitle')"
+        >
+          <table class="w-full min-w-[760px] text-left text-sm">
+            <caption class="sr-only">
+              {{
+                t('reading.adminTitle')
+              }}
+            </caption>
+            <thead
+              class="whitespace-nowrap bg-[var(--color-surface)] text-[var(--color-on-surface-muted)]"
+            >
+              <tr>
+                <th scope="col" class="px-4 py-4 font-medium">{{ t('reading.content') }}</th>
+                <th scope="col" class="px-4 py-4 font-medium">{{ t('reading.level') }}</th>
+                <th scope="col" class="px-4 py-4 font-medium">{{ t('reading.category') }}</th>
+                <th scope="col" class="px-4 py-4 font-medium">{{ t('reading.version') }}</th>
+                <th scope="col" class="px-4 py-4 font-medium">{{ t('reading.state') }}</th>
+                <th scope="col" class="px-4 py-4 text-right font-medium">
+                  {{ t('admin.common.actions') }}
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (lesson of p.items; track lesson.id) {
+                <tr class="border-t border-[var(--hairline)] align-middle">
+                  <td class="px-4 py-4">
+                    <div class="flex items-start gap-3">
+                      <div
+                        class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[var(--color-brand-200)] bg-[var(--color-brand-50)] text-[var(--color-brand-600)]"
+                      >
+                        <app-stroke-icon name="file-text" iconClass="h-5 w-5" />
+                      </div>
+                      <div class="min-w-0 max-w-md">
+                        <a
+                          [routerLink]="[lesson.id, 'edit']"
+                          class="font-semibold text-[var(--color-on-surface)] hover:underline"
+                          lang="en"
+                          >{{ lesson.metadata.title }}</a
+                        >
+                        <p class="mt-1 text-xs text-[var(--color-on-surface-muted)] tabular-nums">
+                          {{ lesson.slotCount }} {{ t('reading.questions') }} ·
+                          {{ lesson.wordCount }} {{ t('reading.words') }}
+                        </p>
+                      </div>
+                    </div>
+                  </td>
+                  <td class="px-4 py-4">
+                    <span
+                      class="inline-flex rounded-lg border border-[var(--color-brand-200)] bg-[var(--color-brand-50)] px-2 py-1 text-xs font-semibold text-[var(--color-brand-600)]"
+                      >{{ lesson.metadata.level }}</span
+                    >
+                  </td>
+                  <td class="max-w-48 px-4 py-4 text-[var(--color-on-surface-muted)]">
+                    {{
+                      (i18n.getActiveLang() === 'en'
+                        ? lesson.categoryNameEn || lesson.categoryName
+                        : lesson.categoryName) || '—'
+                    }}
+                  </td>
+                  <td class="px-4 py-4 tabular-nums">{{ lesson.versionNumber }}</td>
+                  <td class="px-4 py-4">
+                    <span
+                      class="inline-flex items-center gap-2 whitespace-nowrap rounded-full px-3 py-1 text-xs font-medium"
+                      [class]="
+                        lesson.lifecycle === 'PUBLISHED'
+                          ? 'bg-[var(--color-success-50)] text-[var(--color-success-700)]'
+                          : 'bg-[var(--color-surface-muted)] text-[var(--color-on-surface-muted)]'
+                      "
+                    >
+                      <app-stroke-icon
+                        [name]="
+                          lesson.lifecycle === 'PUBLISHED'
+                            ? 'eye'
+                            : lesson.lifecycle === 'ARCHIVED'
+                              ? 'eye-off'
+                              : 'pen'
+                        "
+                        iconClass="h-3 w-3"
+                      />{{ t('reading.' + state(lesson)) }}
+                    </span>
+                  </td>
+                  <td class="px-4 py-4 text-right">
+                    <a
+                      [routerLink]="[lesson.id, 'edit']"
+                      class="btn-secondary btn-secondary-compact inline-flex items-center gap-2"
+                      [attr.aria-label]="
+                        t('reading.adminEditLabel', { title: lesson.metadata.title })
+                      "
+                      ><app-stroke-icon name="pen" iconClass="h-4 w-4" />{{ t('reading.edit') }}</a
+                    >
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+        <nav
+          class="flex flex-wrap items-center justify-between gap-4 border-t border-[var(--hairline)] px-4 py-4"
+          [attr.aria-label]="t('common.pagination.label')"
+        >
+          <p class="text-sm text-[var(--color-on-surface-muted)] tabular-nums">
+            {{ t('reading.adminCount', { count: p.totalElements }) }}
+          </p>
+          @if (p.hasPrevious || p.hasNext) {
+            <div class="flex items-center gap-3">
+              <button
+                type="button"
+                class="btn-secondary btn-secondary-compact"
+                [disabled]="!p.hasPrevious"
+                (click)="navigate(index - 1)"
+              >
+                {{ t('reading.previous') }}
+              </button>
+              <span class="text-sm tabular-nums">{{ index + 1 }} / {{ p.totalPages }}</span>
+              <button
+                type="button"
+                class="btn-secondary btn-secondary-compact"
+                [disabled]="!p.hasNext"
+                (click)="navigate(index + 1)"
+              >
+                {{ t('reading.next') }}
+              </button>
+            </div>
+          }
+        </nav>
+      </div>
+    }
+  }
+</section>

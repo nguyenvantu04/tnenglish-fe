@@ -1,0 +1,605 @@
+<main
+  #workspaceScroll
+  *transloco="let t"
+  class="learner-page reading-result-page"
+  (scroll)="onWorkspaceScroll()"
+>
+  <app-learner-header class="reading-result-topbar">
+    <a
+      learnerBack
+      routerLink="/home/reading"
+      class="inline-flex items-center gap-2 text-sm font-medium text-[var(--color-brand-600)]"
+    >
+      <app-stroke-icon name="arrow-left" iconClass="h-4 w-4" />
+      <span>{{ t('reading.library') }}</span>
+    </a>
+  </app-learner-header>
+
+  @if (result(); as res) {
+    <!-- 1. Compact Result Summary (no oversized hero banner) -->
+    <section class="review-summary-card" aria-labelledby="result-summary-heading">
+      <div class="review-summary-main">
+        <div class="flex min-w-0 flex-1 items-center gap-4">
+          <div
+            class="review-score-badge"
+            [class.review-score-success]="scoreTone() === 'success'"
+            [class.review-score-warning]="scoreTone() === 'warning'"
+            [class.review-score-danger]="scoreTone() === 'danger'"
+          >
+            <strong class="font-display text-2xl font-bold leading-none tabular-nums sm:text-3xl">
+              {{ res.percentage }}%
+            </strong>
+            <span class="mt-1 text-2xs font-medium tabular-nums">
+              {{ res.correct }}/{{ res.total }}
+            </span>
+          </div>
+
+          <div class="min-w-0 flex-1">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="text-xs font-medium text-[var(--color-on-surface-muted)]">
+                {{ t('reading.resultTitle') }}
+              </span>
+              <span
+                class="rounded-full bg-[var(--color-surface-muted)] px-2 py-0.5 text-2xs font-semibold text-[var(--color-on-surface-muted)]"
+              >
+                {{ res.attempt.metadata.level }}
+              </span>
+            </div>
+            <h1
+              id="result-summary-heading"
+              class="mt-1 break-words font-display text-lg font-semibold text-[var(--color-on-surface)] sm:text-xl"
+              lang="en"
+            >
+              {{ res.attempt.metadata.title }}
+            </h1>
+            <div
+              class="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs tabular-nums sm:text-sm"
+            >
+              <span
+                class="inline-flex items-center gap-1.5 font-medium text-[var(--color-success-700)]"
+              >
+                <app-stroke-icon name="check" iconClass="h-4 w-4 text-[var(--color-success-500)]" />
+                {{ correctCount() }} {{ t('reading.correct') }}
+              </span>
+              <span
+                class="inline-flex items-center gap-1.5 font-medium text-[var(--color-danger-600)]"
+              >
+                <app-stroke-icon name="x" iconClass="h-4 w-4 text-[var(--color-danger-500)]" />
+                {{ incorrectCount() }} {{ t('reading.incorrect') }}
+              </span>
+              <span class="inline-flex items-center gap-1.5 text-[var(--color-on-surface-muted)]">
+                <app-stroke-icon name="info" iconClass="h-4 w-4" />
+                {{ unansweredCount() }} {{ t('reading.unanswered') }}
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <div class="review-summary-actions">
+          <button
+            type="button"
+            class="btn-secondary btn-secondary-compact"
+            [class.review-action-active]="analyticsOpen()"
+            [attr.aria-expanded]="analyticsOpen()"
+            aria-controls="review-analytics-panel"
+            (click)="analyticsOpen.set(!analyticsOpen())"
+          >
+            <app-stroke-icon name="bar-chart" iconClass="h-4 w-4" />
+            <span>{{ t('reading.reviewAnalytics') }}</span>
+            <app-stroke-icon
+              name="chevron-down"
+              iconClass="h-3.5 w-3.5 transition-transform"
+              [class.rotate-180]="analyticsOpen()"
+            />
+          </button>
+          <a routerLink="/home/reading/history" class="btn-secondary btn-secondary-compact">
+            <app-stroke-icon name="clock" iconClass="h-4 w-4" />
+            <span>{{ t('reading.history') }}</span>
+          </a>
+          @if (res.nextLesson) {
+            <a
+              class="btn-secondary btn-secondary-compact"
+              [routerLink]="['/home/reading/lessons', res.nextLesson.id]"
+            >
+              <span>{{ t('reading.nextLesson') }}</span>
+              <app-stroke-icon name="arrow-right" iconClass="h-4 w-4" />
+            </a>
+          }
+          <button
+            type="button"
+            class="btn-primary review-retake-btn"
+            [disabled]="busy()"
+            (click)="retake()"
+          >
+            <app-stroke-icon name="refresh" iconClass="h-4 w-4" />
+            <span>{{ t('reading.retake') }}</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Collapsible Detailed Breakdown (Skill + Question Type) -->
+      @if (analyticsOpen()) {
+        <div id="review-analytics-panel" class="review-analytics-panel">
+          <div class="grid gap-6 md:grid-cols-2">
+            <div>
+              <h2 class="mb-3 text-xs font-semibold text-[var(--color-on-surface-muted)]">
+                {{ t('reading.skillBreakdown') }}
+              </h2>
+              <dl class="space-y-2.5">
+                @for (item of skillBreakdown(); track item.key) {
+                  @let pct = breakdownPercent(item.correct, item.total);
+                  <div class="space-y-1">
+                    <div class="flex items-center justify-between gap-3 text-xs">
+                      <dt class="font-medium text-[var(--color-on-surface)]">
+                        {{ t('reading.skills.' + item.key) }}
+                      </dt>
+                      <dd class="font-semibold text-[var(--color-on-surface-muted)] tabular-nums">
+                        {{ item.correct }}/{{ item.total }} · {{ pct }}%
+                      </dd>
+                    </div>
+                    <div
+                      class="h-1.5 overflow-hidden rounded-full bg-[var(--color-surface-muted)]"
+                      role="progressbar"
+                      [attr.aria-label]="t('reading.skills.' + item.key)"
+                      [attr.aria-valuenow]="pct"
+                      aria-valuemin="0"
+                      aria-valuemax="100"
+                    >
+                      <div
+                        class="h-full rounded-full"
+                        [class.bg-[var(--color-success-500)]]="pct >= 80"
+                        [class.bg-[var(--color-warning-500)]]="pct >= 50 && pct < 80"
+                        [class.bg-[var(--color-danger-500)]]="pct < 50"
+                        [style.width.%]="pct"
+                      ></div>
+                    </div>
+                  </div>
+                }
+              </dl>
+            </div>
+
+            <div>
+              <h2 class="mb-3 text-xs font-semibold text-[var(--color-on-surface-muted)]">
+                {{ t('reading.typeBreakdown') }}
+              </h2>
+              <dl class="space-y-2.5">
+                @for (item of typeBreakdown(); track item.key) {
+                  @let pct = breakdownPercent(item.correct, item.total);
+                  <div class="space-y-1">
+                    <div class="flex items-center justify-between gap-3 text-xs">
+                      <dt class="font-medium text-[var(--color-on-surface)]">
+                        {{ t('reading.types.' + item.key) }}
+                      </dt>
+                      <dd class="font-semibold text-[var(--color-on-surface-muted)] tabular-nums">
+                        {{ item.correct }}/{{ item.total }} · {{ pct }}%
+                      </dd>
+                    </div>
+                    <div
+                      class="h-1.5 overflow-hidden rounded-full bg-[var(--color-surface-muted)]"
+                      role="progressbar"
+                      [attr.aria-label]="t('reading.types.' + item.key)"
+                      [attr.aria-valuenow]="pct"
+                      aria-valuemin="0"
+                      aria-valuemax="100"
+                    >
+                      <div
+                        class="h-full rounded-full"
+                        [class.bg-[var(--color-success-500)]]="pct >= 80"
+                        [class.bg-[var(--color-warning-500)]]="pct >= 50 && pct < 80"
+                        [class.bg-[var(--color-danger-500)]]="pct < 50"
+                        [style.width.%]="pct"
+                      ></div>
+                    </div>
+                  </div>
+                }
+              </dl>
+            </div>
+          </div>
+        </div>
+      }
+    </section>
+
+    <!-- Reusable Pane Templates (preserves logic & state cleanly across desktop split and mobile tabs) -->
+    <ng-template #passagePaneTpl>
+      <section class="review-pane" aria-labelledby="review-passage-heading">
+        <header class="review-pane-header">
+          <div class="flex min-w-0 items-center gap-2">
+            <app-stroke-icon
+              name="book"
+              iconClass="h-4 w-4 shrink-0 text-[var(--color-on-surface-muted)]"
+            />
+            <h2
+              id="review-passage-heading"
+              class="truncate text-sm font-semibold text-[var(--color-on-surface)]"
+            >
+              {{ t('reading.passage') }}
+            </h2>
+            @if (highlightedParagraphLabel(); as pLabel) {
+              <span class="review-highlight-chip">
+                <span>{{ t('reading.reviewParagraphRef', { label: pLabel }) }}</span>
+                <button
+                  type="button"
+                  class="review-chip-clear"
+                  [attr.aria-label]="t('reading.reviewClearHighlight')"
+                  (click)="clearHighlight()"
+                >
+                  <app-stroke-icon name="x" iconClass="h-3 w-3" />
+                </button>
+              </span>
+            }
+          </div>
+
+          <div class="flex shrink-0 items-center gap-2">
+            @if (!isSplitLayout() && activeItem(); as current) {
+              <button
+                type="button"
+                class="btn-secondary btn-secondary-compact"
+                (click)="returnToQuestion()"
+              >
+                <span class="tabular-nums">{{
+                  t('reading.reviewBackToQuestion', { number: current.number })
+                }}</span>
+                <app-stroke-icon name="arrow-right" iconClass="h-3.5 w-3.5" />
+              </button>
+            } @else if (returnTrigger()) {
+              <button
+                type="button"
+                class="btn-secondary btn-secondary-compact"
+                (click)="returnToQuestion()"
+              >
+                <span>{{
+                  t(
+                    returnTrigger().startsWith('reading-ai-')
+                      ? 'reading.backToAiExplanation'
+                      : 'reading.reviewQuestionsHeading'
+                  )
+                }}</span>
+                <app-stroke-icon name="arrow-right" iconClass="h-3.5 w-3.5" />
+              </button>
+            }
+            <button
+              type="button"
+              class="btn-secondary btn-secondary-compact"
+              data-reading-word-trigger
+              (click)="openWord()"
+            >
+              <app-stroke-icon name="bookmark" iconClass="h-3.5 w-3.5" />
+              <span>{{ t('reading.saveWord') }}</span>
+            </button>
+          </div>
+        </header>
+
+        <div
+          #passageScroll
+          id="review-passage-scroll"
+          class="review-pane-body"
+          (scroll)="onPaneScroll('passage')"
+          tabindex="0"
+          role="region"
+          aria-labelledby="review-passage-heading"
+        >
+          <app-reading-passage
+            [metadata]="res.attempt.metadata"
+            [paragraphs]="res.attempt.content.paragraphs"
+            [sourceRef]="'reading:' + res.attempt.lessonId + ':' + res.attempt.versionId"
+            [highlight]="highlight()"
+            [quote]="quote()"
+            [pointerCapture]="capturePointer"
+            [showTitle]="false"
+            [reviewMode]="true"
+          />
+        </div>
+      </section>
+    </ng-template>
+
+    <ng-template #reviewPaneTpl>
+      <section class="review-pane" aria-labelledby="review-questions-heading">
+        <!-- Fixed Navigation & Filter Bar inside Right Pane -->
+        <div class="review-nav-header">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex min-w-0 items-center gap-2">
+              <h2
+                id="review-questions-heading"
+                class="text-sm font-semibold text-[var(--color-on-surface)]"
+              >
+                {{ t('reading.reviewQuestionsHeading') }}
+              </h2>
+              <span class="text-xs text-[var(--color-on-surface-muted)] tabular-nums">
+                ({{ filteredItems().length }}/{{ reviewItems().length }})
+              </span>
+            </div>
+
+            <!-- View Mode Toggle: Single vs All -->
+            <div
+              class="review-mode-toggle"
+              role="group"
+              [attr.aria-label]="t('reading.reviewViewMode')"
+            >
+              <button
+                type="button"
+                class="review-mode-btn"
+                [attr.aria-pressed]="viewMode() === 'single'"
+                (click)="setViewMode('single')"
+              >
+                {{ t('reading.reviewSingleMode') }}
+              </button>
+              <button
+                type="button"
+                class="review-mode-btn"
+                [attr.aria-pressed]="viewMode() === 'all'"
+                (click)="setViewMode('all')"
+              >
+                {{ t('reading.reviewAllMode') }}
+              </button>
+            </div>
+          </div>
+
+          <!-- Filter Pills -->
+          <div
+            class="review-filter-row"
+            role="group"
+            [attr.aria-label]="t('reading.reviewFilterLabel')"
+          >
+            <button
+              type="button"
+              class="review-filter-pill"
+              [attr.aria-pressed]="filter() === 'all'"
+              (click)="setFilter('all')"
+            >
+              <span>{{ t('reading.reviewFilterAll') }}</span>
+              <span class="tabular-nums">({{ reviewItems().length }})</span>
+            </button>
+            <button
+              type="button"
+              class="review-filter-pill review-filter-incorrect"
+              [attr.aria-pressed]="filter() === 'incorrect'"
+              (click)="setFilter('incorrect')"
+            >
+              <app-stroke-icon name="x" iconClass="h-3.5 w-3.5" />
+              <span>{{ t('reading.reviewFilterIncorrect') }}</span>
+              <span class="tabular-nums">({{ incorrectCount() }})</span>
+            </button>
+            <button
+              type="button"
+              class="review-filter-pill review-filter-correct"
+              [attr.aria-pressed]="filter() === 'correct'"
+              (click)="setFilter('correct')"
+            >
+              <app-stroke-icon name="check" iconClass="h-3.5 w-3.5" />
+              <span>{{ t('reading.reviewFilterCorrect') }}</span>
+              <span class="tabular-nums">({{ correctCount() }})</span>
+            </button>
+            @if (hasUnanswered()) {
+              <button
+                type="button"
+                class="review-filter-pill"
+                [attr.aria-pressed]="filter() === 'unanswered'"
+                (click)="setFilter('unanswered')"
+              >
+                <app-stroke-icon name="info" iconClass="h-3.5 w-3.5" />
+                <span>{{ t('reading.reviewFilterUnanswered') }}</span>
+                <span class="tabular-nums">({{ unansweredCount() }})</span>
+              </button>
+            }
+          </div>
+
+          <!-- Flat Question Number Strip (36px visual, 44px touch target) -->
+          @if (filteredItems().length) {
+            <nav class="review-q-strip" [attr.aria-label]="t('reading.questionNavigation')">
+              @for (item of filteredItems(); track item.slot.id) {
+                <button
+                  type="button"
+                  class="review-q-btn"
+                  [class.is-correct]="item.status === 'correct'"
+                  [class.is-incorrect]="item.status === 'incorrect'"
+                  [class.is-unanswered]="item.status === 'unanswered'"
+                  [attr.aria-current]="activeItem()?.slot?.id === item.slot.id ? 'step' : null"
+                  [attr.aria-label]="
+                    t('reading.questionLabel', { number: item.number }) +
+                    ' — ' +
+                    t('reading.' + item.status)
+                  "
+                  (click)="selectQuestion(item.slot.id)"
+                >
+                  <span>{{ item.number }}</span>
+                  <span class="review-q-dot" aria-hidden="true">
+                    @if (item.status === 'correct') {
+                      <app-stroke-icon name="check" iconClass="h-2.5 w-2.5" />
+                    } @else if (item.status === 'incorrect') {
+                      <app-stroke-icon name="x" iconClass="h-2.5 w-2.5" />
+                    }
+                  </span>
+                </button>
+              }
+            </nav>
+          }
+        </div>
+
+        <!-- Scrollable Question Review Content -->
+        <div
+          #reviewScroll
+          id="review-questions-scroll"
+          class="review-pane-body"
+          (scroll)="onPaneScroll('review')"
+          tabindex="0"
+          role="region"
+          aria-labelledby="review-questions-heading"
+        >
+          @if (!filteredItems().length) {
+            <div class="review-empty-filter">
+              <div
+                class="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-[var(--color-success-50)] text-[var(--color-success-700)]"
+              >
+                <app-stroke-icon name="check" iconClass="h-6 w-6" />
+              </div>
+              <p class="mt-3 text-sm font-semibold text-[var(--color-on-surface)]">
+                {{
+                  t(
+                    filter() === 'incorrect'
+                      ? 'reading.reviewNoIncorrect'
+                      : 'reading.reviewEmptyFilter'
+                  )
+                }}
+              </p>
+              <button
+                type="button"
+                class="btn-secondary btn-secondary-compact mt-4"
+                (click)="setFilter('all')"
+              >
+                {{ t('reading.reviewShowAll') }}
+              </button>
+            </div>
+          } @else if (viewMode() === 'single') {
+            @if (activeItem(); as current) {
+              <app-reading-review-card
+                [item]="current"
+                [paragraphs]="res.attempt.content.paragraphs"
+                [attemptId]="res.attempt.id"
+                [activeHighlightParagraphId]="highlight()"
+                [activeHighlightSlotId]="highlightSlotId()"
+                [detailExpanded]="isDetailExpanded(current.slot.id)"
+                [flat]="true"
+                (detailToggle)="toggleDetail($event)"
+                (viewEvidence)="onViewEvidence($event)"
+                (aiEvidence)="onAiEvidence($event)"
+              />
+            }
+          } @else {
+            <div class="space-y-6">
+              @for (item of filteredItems(); track item.slot.id; let idx = $index) {
+                <app-reading-review-card
+                  [item]="item"
+                  [paragraphs]="res.attempt.content.paragraphs"
+                  [attemptId]="res.attempt.id"
+                  [activeHighlightParagraphId]="highlight()"
+                  [activeHighlightSlotId]="highlightSlotId()"
+                  [detailExpanded]="isDetailExpanded(item.slot.id)"
+                  [showGroupContext]="
+                    idx === 0 || filteredItems()[idx - 1].group.id !== item.group.id
+                  "
+                  (detailToggle)="toggleDetail($event)"
+                  (viewEvidence)="onViewEvidence($event)"
+                  (aiEvidence)="onAiEvidence($event)"
+                />
+              }
+            </div>
+          }
+        </div>
+
+        <!-- Prev / Next Footer in Single Question Mode -->
+        @if (showSingleNavFooter()) {
+          <footer class="review-pane-footer">
+            <button
+              type="button"
+              class="btn-secondary btn-secondary-compact"
+              [disabled]="!hasPrev()"
+              (click)="stepQuestion(-1)"
+            >
+              <app-stroke-icon name="chevron-left" iconClass="h-4 w-4" />
+              <span>{{ t('reading.reviewPrevQuestion') }}</span>
+            </button>
+            <span class="text-xs font-medium text-[var(--color-on-surface-muted)] tabular-nums">
+              {{ activeFilteredIndex() + 1 }} / {{ filteredItems().length }}
+            </span>
+            <button
+              type="button"
+              class="btn-secondary btn-secondary-compact"
+              [disabled]="!hasNext()"
+              (click)="stepQuestion(1)"
+            >
+              <span>{{ t('reading.reviewNextQuestion') }}</span>
+              <app-stroke-icon name="chevron-right" iconClass="h-4 w-4" />
+            </button>
+          </footer>
+        }
+      </section>
+    </ng-template>
+
+    <!-- 2. Exam Review Workspace: PrimeNG Split-Pane on >= 768px, Mobile Switcher on < 768px -->
+    @if (isSplitLayout()) {
+      <div class="review-workspace-shell">
+        <p-splitter
+          class="review-splitter"
+          layout="horizontal"
+          [panelSizes]="[50, 50]"
+          [minSizes]="[30, 34]"
+          [gutterSize]="10"
+          stateStorage="session"
+          stateKey="tn-reading-review-split"
+          [pt]="{
+            panel: {},
+            gutterHandle: {
+              'aria-label': t('reading.reviewResizePanels'),
+            },
+          }"
+        >
+          <ng-template #panel>
+            <ng-container *ngTemplateOutlet="passagePaneTpl" />
+          </ng-template>
+          <ng-template #panel>
+            <ng-container *ngTemplateOutlet="reviewPaneTpl" />
+          </ng-template>
+        </p-splitter>
+      </div>
+    } @else {
+      <!-- Mobile Pane Switcher -->
+      <nav class="review-mobile-switch" [attr.aria-label]="t('reading.reviewSwitchView')">
+        <button
+          type="button"
+          class="review-mobile-tab"
+          [attr.aria-pressed]="mobilePane() === 'review'"
+          (click)="switchMobilePane('review')"
+        >
+          <app-stroke-icon name="list" iconClass="h-4 w-4" />
+          <span>{{ t('reading.reviewQuestionsHeading') }}</span>
+        </button>
+        <button
+          type="button"
+          class="review-mobile-tab"
+          [attr.aria-pressed]="mobilePane() === 'passage'"
+          (click)="switchMobilePane('passage')"
+        >
+          <app-stroke-icon name="book" iconClass="h-4 w-4" />
+          <span>{{ t('reading.passage') }}</span>
+          @if (highlightedParagraphLabel(); as pLabel) {
+            <span
+              class="rounded-full bg-[var(--color-brand-100)] px-1.5 py-0.5 text-2xs font-semibold text-[var(--color-brand-700)]"
+            >
+              {{ pLabel }}
+            </span>
+          }
+        </button>
+      </nav>
+
+      <div class="review-mobile-workspace">
+        @if (mobilePane() === 'passage') {
+          <ng-container *ngTemplateOutlet="passagePaneTpl" />
+        } @else {
+          <ng-container *ngTemplateOutlet="reviewPaneTpl" />
+        }
+      </div>
+    }
+
+    <app-reading-word-dialog
+      [(visible)]="wordVisible"
+      [sourceRef]="'reading:' + res.attempt.lessonId + ':' + res.attempt.versionId"
+    />
+  } @else if (!error()) {
+    <div class="space-y-4" aria-busy="true" [attr.aria-label]="t('reading.loading')">
+      <div class="skeleton h-28 w-full rounded-2xl"></div>
+      <div class="grid gap-4 md:grid-cols-2">
+        <div class="skeleton h-96 w-full rounded-xl"></div>
+        <div class="skeleton h-96 w-full rounded-xl"></div>
+      </div>
+    </div>
+  }
+
+  @if (error()) {
+    <div class="banner-error mt-4" role="alert">
+      <p>{{ t(error() === 'READING_CONTENT_BLOCKED' ? 'reading.blocked' : 'reading.error') }}</p>
+      <button class="btn-secondary mt-3" type="button" (click)="load()">
+        {{ t('reading.retry') }}
+      </button>
+    </div>
+  }
+</main>

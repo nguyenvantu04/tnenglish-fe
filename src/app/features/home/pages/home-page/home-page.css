@@ -14,6 +14,18 @@
   box-shadow: var(--shadow-card-hover);
 }
 
+/* Do not stretch an empty invitation to match the weekly chart. */
+.home-hero.home-hero-first-lesson {
+  flex: 0 0 auto;
+  padding-block: 1rem;
+}
+
+/* Resume content remains responsive; only remove surplus chart-driven height. */
+.home-hero.home-hero-resume {
+  flex: 0 0 auto;
+  padding-block: 1rem;
+}
+
 .home-primary-cta {
   background: var(--color-brand-600);
 }
@@ -193,6 +205,35 @@
   width: 14px;
   height: 0;
   border-top: 1.5px dashed var(--color-outline);
+}
+
+.home-streak-widget {
+  padding: 0.875rem 1.25rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.home-streak-icon-wrap {
+  display: grid;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 10px;
+  background: var(--color-surface-muted);
+  color: var(--color-warning-700);
+  border: 1px solid var(--hairline);
+  flex-shrink: 0;
+  transition:
+    background-color var(--duration-micro) ease,
+    color var(--duration-micro) ease;
+}
+
+.home-streak-icon-wrap.is-achieved {
+  background: var(--color-brand-50);
+  color: var(--color-brand-600);
+  border-color: var(--color-brand-200);
 }
 
 @media (prefers-reduced-motion: reduce) {

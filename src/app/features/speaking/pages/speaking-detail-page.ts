@@ -6,7 +6,7 @@ import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { HomeSidebarComponent } from '../../home/components/home-sidebar/home-sidebar';
-import { LanguageSwitcherComponent } from '../../../shared/components/language-switcher/language-switcher';
+import { LearnerHeader } from '../../../shared/components/learner-header/learner-header';
 import { StrokeIcon } from '../../../shared/components/stroke-icon/stroke-icon';
 import { SpeakingMicCheckComponent } from '../components/speaking-mic-check';
 import { SpeakingVoicePreviewComponent } from '../components/speaking-voice-preview';
@@ -22,7 +22,7 @@ import { SpeakingOptions, SpeakingScenario, SpeakingSession } from '../speaking.
     NgOptionComponent,
     DropdownDefaultsDirective,
     HomeSidebarComponent,
-    LanguageSwitcherComponent,
+    LearnerHeader,
     StrokeIcon,
     RouterLink,
     TranslocoDirective,

@@ -12,6 +12,7 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
+import { LearnerHeader } from '../../../shared/components/learner-header/learner-header';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink, convertToParamMap } from '@angular/router';
@@ -22,6 +23,7 @@ import { ButtonModule } from 'primeng/button';
 import { TooltipModule } from 'primeng/tooltip';
 import { DropdownDefaultsDirective } from '../../../shared/directives/dropdown-defaults';
 import { of, switchMap } from 'rxjs';
+import { MascotComponent } from '../../../shared/components/mascot/mascot';
 import { StrokeIcon } from '../../../shared/components/stroke-icon/stroke-icon';
 import { VocabularyNextApi } from '../api/vocabulary-next.api';
 import { VocabularyApiError, WordDto } from '../api/vocabulary-next.models';
@@ -205,9 +207,11 @@ export type QuizPace = 'practice' | 'challenge8' | 'challenge12';
   selector: 'app-vocab-games',
   standalone: true,
   imports: [
+    LearnerHeader,
     RouterLink,
     FormsModule,
     TranslocoDirective,
+    MascotComponent,
     StrokeIcon,
     NgSelectComponent,
     CardModule,

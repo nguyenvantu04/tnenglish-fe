@@ -1,0 +1,42 @@
+<div class="writing-grid" *transloco="let t; prefix: 'writing'">
+  <aside class="prompt-column">
+    @if (document(); as doc) {
+      <details class="prompt-card" open>
+        <summary>
+          {{ t('prompt') }}<app-stroke-icon name="chevron-down" iconClass="h-4 w-4" />
+        </summary>
+        <div class="prompt-content">
+          <p class="prompt-text" lang="en">{{ doc.prompt }}</p>
+          <h3>{{ t('include') }}</h3>
+          <ol class="content-points" lang="en">
+            @for (point of doc.points; track point.id) {
+              <li>{{ point.text }}</li>
+            }
+          </ol>
+          <dl>
+            <div>
+              <dt>{{ t('reader') }}</dt>
+              <dd lang="en">{{ doc.recipient }}</dd>
+            </div>
+            <div>
+              <dt>{{ t('purpose') }}</dt>
+              <dd lang="en">{{ doc.purpose }}</dd>
+            </div>
+          </dl>
+          <p class="prompt-time">
+            <app-stroke-icon name="clock" iconClass="h-4 w-4" />{{
+              t('minutes', { count: doc.minutes })
+            }}
+          </p>
+        </div>
+      </details>
+      <section class="checklist">
+        <h2>{{ t('beforeSubmit') }}</h2>
+        @for (check of doc.checklist; track $index) {
+          <p><app-stroke-icon name="check" iconClass="h-4 w-4" />{{ copy(check) }}</p>
+        }
+      </section>
+    }
+  </aside>
+  <div class="editor-column"><ng-content /></div>
+</div>

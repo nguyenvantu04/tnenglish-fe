@@ -1,0 +1,1015 @@
+<section *transloco="let t" class="w-full min-w-0 space-y-6">
+  <header class="tn-editor-toolbar flex flex-wrap items-start justify-between gap-4">
+    <div class="min-w-0 max-w-3xl">
+      <a
+        routerLink="/admin/reading/lessons"
+        class="inline-flex items-center gap-2 text-sm text-[var(--color-brand-600)]"
+        ><app-stroke-icon name="arrow-left" iconClass="h-4 w-4" />{{ t('reading.adminTitle') }}</a
+      >
+      <h1 class="mt-3 break-words font-display text-2xl font-semibold">
+        {{ document.metadata.title || t('reading.newLesson') }}
+      </h1>
+      <p role="status" class="mt-2 text-sm text-[var(--color-on-surface-muted)]">
+        {{
+          t(
+            dirty()
+              ? 'reading.dirty'
+              : saved()
+                ? 'reading.savedDraft'
+                : !workspace() || workspace()?.hasDraft
+                  ? 'reading.draft'
+                  : workspace()?.blocked
+                    ? 'reading.blocked'
+                    : workspace()?.lesson?.lifecycle === 'ARCHIVED'
+                      ? 'reading.archived'
+                      : 'reading.published'
+          )
+        }}
+      </p>
+    </div>
+    <div class="flex flex-wrap gap-3">
+      <button
+        type="button"
+        class="btn-secondary"
+        [disabled]="busy() || loading() || loadFailed() || operationPending() || uncertain()"
+        (click)="validate()"
+      >
+        {{ t('reading.validation') }}</button
+      ><button
+        type="button"
+        class="btn-primary"
+        [disabled]="
+          busy() ||
+          loading() ||
+          loadFailed() ||
+          operationPending() ||
+          (workspace() && !workspace()!.hasDraft)
+        "
+        (click)="save()"
+      >
+        {{ t(busy() ? 'reading.saving' : 'reading.saveDraft') }}
+      </button>
+    </div>
+  </header>
+  @if (loading()) {
+    <div class="skeleton h-96" aria-busy="true"></div>
+  } @else {
+    @if (error()) {
+      <div class="banner-error" role="alert">
+        <p>{{ t(errorKey()) }}</p>
+        @if (loadFailed() || error() === 'READING_REVISION_CONFLICT') {
+          <button type="button" class="btn-secondary mt-3" (click)="reload()">
+            {{ t('reading.reloadEditor') }}
+          </button>
+        }
+        @if (operationPending()) {
+          <button
+            type="button"
+            class="btn-secondary mt-3"
+            [disabled]="busy()"
+            (click)="retryOperation()"
+          >
+            {{ t('reading.retry') }}
+          </button>
+        }
+      </div>
+    }
+    @if (uncertain()) {
+      <p class="banner-warning" role="status">{{ t('reading.uncertainSave') }}</p>
+    }
+    @if (categoryError()) {
+      <div class="banner-warning" role="alert">
+        <p>{{ t('reading.categoryLoadFailed') }}</p>
+        <button type="button" class="btn-secondary mt-3" (click)="retryCategories()">
+          {{ t('reading.retry') }}
+        </button>
+      </div>
+    }
+    @if (fields().length) {
+      <section
+        id="reading-validation-summary"
+        tabindex="-1"
+        class="banner-warning"
+        role="alert"
+        aria-labelledby="reading-validation-title"
+      >
+        <h2 id="reading-validation-title" class="font-semibold">
+          {{ t('reading.publishInvalid') }}
+        </h2>
+        <ul class="mt-3 space-y-3">
+          @for (field of fields(); track $index) {
+            <li class="break-words text-sm">
+              <button
+                type="button"
+                class="text-left underline underline-offset-4"
+                (click)="jumpField(field)"
+              >
+                {{ fieldLocation(field) }} — {{ t(fieldMessage(field)) }}
+              </button>
+            </li>
+          }
+        </ul>
+      </section>
+    }
+    @if (!loadFailed()) {
+      @if (valid()) {
+        <p class="banner-success" role="status">{{ t('reading.valid') }}</p>
+      }
+      @if (workspace(); as ws) {
+        <section
+          class="admin-surface-card rounded-2xl border border-[var(--hairline)] bg-[var(--color-surface-bright)] flex flex-wrap items-center justify-between gap-4 p-4"
+        >
+          <div class="text-sm tabular-nums">
+            {{ t('reading.version') }} {{ ws.lesson.versionNumber }} ·
+            {{ t(ws.hasDraft ? 'reading.draft' : 'reading.published') }}
+            · {{ t('reading.libraryState') }}:
+            {{
+              t(
+                'reading.' +
+                  (ws.blocked
+                    ? 'blocked'
+                    : ws.lesson.lifecycle === 'PUBLISHED'
+                      ? 'published'
+                      : ws.lesson.lifecycle === 'ARCHIVED'
+                        ? 'archived'
+                        : 'draft')
+              )
+            }}
+          </div>
+          <div class="flex flex-wrap gap-3">
+            <button
+              type="button"
+              class="btn-secondary btn-secondary-compact"
+              [disabled]="busy() || dirty() || ws.hasDraft || operationPending() || uncertain()"
+              (click)="createDraft()"
+            >
+              {{ t('reading.createDraft') }}</button
+            ><button
+              type="button"
+              class="btn-primary min-h-8 px-3 py-1 text-xs"
+              [disabled]="
+                busy() ||
+                dirty() ||
+                !valid() ||
+                ws.blocked ||
+                !ws.hasDraft ||
+                operationPending() ||
+                uncertain()
+              "
+              (click)="action('publish')"
+            >
+              {{ t('reading.publish') }}
+            </button>
+            @if (ws.lesson.lifecycle === 'PUBLISHED') {
+              <button
+                type="button"
+                class="btn-secondary btn-secondary-compact"
+                [disabled]="busy() || operationPending() || uncertain()"
+                (click)="action('archive')"
+              >
+                {{ t('reading.archive') }}
+              </button>
+            } @else if (ws.lesson.lifecycle === 'ARCHIVED') {
+              <button
+                type="button"
+                class="btn-secondary btn-secondary-compact"
+                [disabled]="busy() || ws.blocked || operationPending() || uncertain()"
+                (click)="action('restore')"
+              >
+                {{ t('reading.restore') }}
+              </button>
+            }
+            <button
+              type="button"
+              class="btn-secondary btn-secondary-compact btn-secondary-danger"
+              [disabled]="busy() || operationPending() || uncertain()"
+              (click)="action(ws.blocked ? 'unblock-access' : 'block-access')"
+            >
+              {{ t(ws.blocked ? 'reading.unblock' : 'reading.block') }}
+            </button>
+          </div>
+        </section>
+      }
+      <nav
+        class="flex flex-wrap gap-2 rounded-2xl border border-[var(--hairline)] bg-[var(--color-surface)] p-2"
+        [attr.aria-label]="t('reading.edit')"
+      >
+        @for (
+          value of ['metadata', 'content', 'questionEditor', 'preview', 'versions'];
+          track value
+        ) {
+          <button
+            type="button"
+            class="btn-secondary btn-secondary-compact"
+            [class.bg-[var(--color-brand-50)]]="tab() === value"
+            [attr.aria-pressed]="tab() === value"
+            [disabled]="value === 'versions' && !workspace()"
+            (click)="selectTab(value)"
+          >
+            {{ t('reading.' + value) }}
+          </button>
+        }
+      </nav>
+      @if (tab() === 'versions') {
+        <section
+          class="admin-surface-card rounded-2xl border border-[var(--hairline)] bg-[var(--color-surface-bright)] p-4 sm:p-6"
+          [attr.aria-label]="t('reading.versions')"
+        >
+          @if (versionsLoading()) {
+            <div class="skeleton h-32" aria-busy="true"></div>
+          } @else if (versionsError()) {
+            <div class="banner-error" role="alert">
+              <p>{{ t('reading.error') }}</p>
+              <button type="button" class="btn-secondary mt-3" (click)="loadVersions()">
+                {{ t('reading.retry') }}
+              </button>
+            </div>
+          } @else {
+            <ol class="divide-y divide-[var(--hairline)]">
+              @for (version of versions(); track version.id) {
+                <li class="flex flex-wrap items-center justify-between gap-4 py-4">
+                  <div class="min-w-0">
+                    <p class="text-sm font-semibold tabular-nums">
+                      {{ t('reading.version') }} {{ version.versionNumber }} ·
+                      {{ t('reading.versionStates.' + version.state) }}
+                    </p>
+                    <p class="mt-2 break-words text-sm" lang="en">{{ version.title }}</p>
+                  </div>
+                  @if (version.publishedAt) {
+                    <time
+                      class="text-xs text-[var(--color-on-surface-muted)] tabular-nums"
+                      [attr.datetime]="version.publishedAt"
+                      >{{ version.publishedAt | date: 'dd/MM/yyyy HH:mm' : '+0700' }}</time
+                    >
+                  }
+                </li>
+              }
+            </ol>
+          }
+        </section>
+      }
+      <fieldset
+        class="min-w-0"
+        [disabled]="
+          busy() ||
+          uncertain() ||
+          operationPending() ||
+          (!!workspace() && !workspace()!.hasDraft && tab() !== 'preview')
+        "
+      >
+        @if (tab() === 'metadata') {
+          <div
+            class="admin-surface-card rounded-2xl border border-[var(--hairline)] bg-[var(--color-surface-bright)] grid gap-6 p-4 sm:p-6 lg:grid-cols-2"
+          >
+            <div class="lg:col-span-2">
+              <label for="reading-edit-title" class="mb-2 block text-sm font-medium">{{
+                t('reading.titleLabel')
+              }}</label
+              ><input
+                id="reading-edit-title"
+                class="field-control w-full px-3 py-2"
+                [(ngModel)]="document.metadata.title"
+                (ngModelChange)="changed()"
+                [placeholder]="t('reading.titlePlaceholder')"
+                maxlength="200"
+              />
+            </div>
+            <div>
+              <label for="reading-edit-summary-vi" class="mb-2 block text-sm font-medium">{{
+                t('reading.summaryVi')
+              }}</label
+              ><textarea
+                id="reading-edit-summary-vi"
+                class="field-control min-h-24 w-full px-3 py-2"
+                [(ngModel)]="document.metadata.summaryVi"
+                (ngModelChange)="changed()"
+                [placeholder]="t('reading.summaryPlaceholder')"
+              ></textarea>
+            </div>
+            <div>
+              <label for="reading-edit-summary-en" class="mb-2 block text-sm font-medium">{{
+                t('reading.summaryEn')
+              }}</label
+              ><textarea
+                id="reading-edit-summary-en"
+                class="field-control min-h-24 w-full px-3 py-2"
+                [(ngModel)]="document.metadata.summaryEn"
+                (ngModelChange)="changed()"
+                [placeholder]="t('reading.summaryPlaceholder')"
+              ></textarea>
+            </div>
+            <div>
+              <label for="reading-edit-level" class="mb-2 block text-sm font-medium">{{
+                t('reading.level')
+              }}</label
+              ><ng-select
+                [readonly]="editorLocked()"
+                labelForId="reading-edit-level"
+                [(ngModel)]="document.metadata.level"
+                (ngModelChange)="changed()"
+                [clearable]="false"
+                [searchable]="false"
+              >
+                @for (level of ['A1', 'A2', 'B1', 'B2']; track level) {
+                  <ng-option [value]="level">{{ level }}</ng-option>
+                }
+              </ng-select>
+            </div>
+            <div>
+              <label for="reading-edit-category" class="mb-2 block text-sm font-medium">{{
+                t('reading.category')
+              }}</label
+              ><ng-select
+                [readonly]="editorLocked()"
+                labelForId="reading-edit-category"
+                [(ngModel)]="document.metadata.categoryId"
+                (ngModelChange)="changed()"
+                [placeholder]="t('reading.choose')"
+              >
+                @for (category of categories(); track category.id) {
+                  <ng-option [value]="category.id" [disabled]="!category.active"
+                    >{{
+                      i18n.getActiveLang() === 'en'
+                        ? category.nameEn || category.name
+                        : category.name
+                    }}
+                    @if (!category.active) {
+                      ({{ t('reading.retiredCategory') }})
+                    }
+                  </ng-option>
+                }
+              </ng-select>
+            </div>
+            <div>
+              <label for="reading-edit-format" class="mb-2 block text-sm font-medium">{{
+                t('reading.format')
+              }}</label
+              ><ng-select
+                [readonly]="editorLocked()"
+                labelForId="reading-edit-format"
+                [(ngModel)]="document.metadata.format"
+                (ngModelChange)="changed()"
+                [clearable]="false"
+                [searchable]="false"
+              >
+                @for (format of ['ARTICLE', 'DIALOGUE', 'EMAIL', 'NOTICE', 'STORY']; track format) {
+                  <ng-option [value]="format">{{ t('reading.formats.' + format) }}</ng-option>
+                }
+              </ng-select>
+            </div>
+            <div>
+              <label for="reading-edit-minutes" class="mb-2 block text-sm font-medium">{{
+                t('reading.suggestedMinutes')
+              }}</label
+              ><input
+                id="reading-edit-minutes"
+                type="number"
+                min="1"
+                max="120"
+                class="field-control w-full px-3 py-2"
+                [(ngModel)]="document.metadata.suggestedMinutes"
+                (ngModelChange)="changed()"
+              />
+            </div>
+            <h2
+              class="border-t border-[var(--hairline)] pt-6 font-display text-lg font-semibold lg:col-span-2"
+            >
+              {{ t('reading.sourceRights') }}
+            </h2>
+            <div>
+              <label for="reading-edit-source" class="mb-2 block text-sm font-medium">{{
+                t('reading.sourceName')
+              }}</label
+              ><input
+                id="reading-edit-source"
+                class="field-control w-full px-3 py-2"
+                [(ngModel)]="document.metadata.provenance.sourceName"
+                (ngModelChange)="changed()"
+                [placeholder]="t('reading.sourcePlaceholder')"
+              />
+            </div>
+            <div>
+              <label for="reading-edit-author" class="mb-2 block text-sm font-medium">{{
+                t('reading.author')
+              }}</label
+              ><input
+                id="reading-edit-author"
+                class="field-control w-full px-3 py-2"
+                [(ngModel)]="document.metadata.provenance.author"
+                (ngModelChange)="changed()"
+                [placeholder]="t('reading.sourcePlaceholder')"
+              />
+            </div>
+            <div>
+              <label for="reading-edit-source-url" class="mb-2 block text-sm font-medium">{{
+                t('reading.sourceUrl')
+              }}</label
+              ><input
+                id="reading-edit-source-url"
+                type="url"
+                class="field-control w-full px-3 py-2"
+                [(ngModel)]="document.metadata.provenance.sourceUrl"
+                (ngModelChange)="changed()"
+                [placeholder]="t('reading.urlPlaceholder')"
+              />
+            </div>
+            <div>
+              <label for="reading-edit-rights-url" class="mb-2 block text-sm font-medium">{{
+                t('reading.rightsUrl')
+              }}</label
+              ><input
+                id="reading-edit-rights-url"
+                type="url"
+                class="field-control w-full px-3 py-2"
+                [(ngModel)]="document.metadata.provenance.rightsUrl"
+                (ngModelChange)="changed()"
+                [placeholder]="t('reading.urlPlaceholder')"
+              />
+            </div>
+            <div>
+              <label for="reading-edit-license" class="mb-2 block text-sm font-medium">{{
+                t('reading.license')
+              }}</label
+              ><textarea
+                id="reading-edit-license"
+                class="field-control min-h-24 w-full px-3 py-2"
+                [(ngModel)]="document.metadata.provenance.license"
+                (ngModelChange)="changed()"
+                [placeholder]="t('reading.sourcePlaceholder')"
+              ></textarea>
+            </div>
+            <div>
+              <label for="reading-edit-attribution" class="mb-2 block text-sm font-medium">{{
+                t('reading.attribution')
+              }}</label
+              ><textarea
+                id="reading-edit-attribution"
+                class="field-control min-h-24 w-full px-3 py-2"
+                [(ngModel)]="document.metadata.provenance.attribution"
+                (ngModelChange)="changed()"
+                [placeholder]="t('reading.sourcePlaceholder')"
+              ></textarea>
+            </div>
+            <div>
+              <label for="reading-edit-basis" class="mb-2 block text-sm font-medium">{{
+                t('reading.levelBasis')
+              }}</label
+              ><textarea
+                id="reading-edit-basis"
+                class="field-control min-h-24 w-full px-3 py-2"
+                [(ngModel)]="document.metadata.provenance.levelBasis"
+                (ngModelChange)="changed()"
+                [placeholder]="t('reading.sourcePlaceholder')"
+              ></textarea>
+            </div>
+            <div>
+              <label for="reading-edit-question-author" class="mb-2 block text-sm font-medium">{{
+                t('reading.questionAuthor')
+              }}</label
+              ><input
+                id="reading-edit-question-author"
+                class="field-control w-full px-3 py-2"
+                [(ngModel)]="document.metadata.provenance.questionAuthor"
+                (ngModelChange)="changed()"
+                [placeholder]="t('reading.sourcePlaceholder')"
+              />
+            </div>
+            <label class="flex items-start gap-3 text-sm lg:col-span-2"
+              ><input
+                id="reading-rights-confirmed"
+                type="checkbox"
+                class="mt-1"
+                [(ngModel)]="document.metadata.provenance.rightsConfirmed"
+                (ngModelChange)="changed()"
+              />{{ t('reading.rightsConfirmed') }}</label
+            >
+          </div>
+        }
+        @if (tab() === 'content') {
+          <div class="space-y-6">
+            @for (
+              paragraph of document.content.paragraphs;
+              track paragraph.id;
+              let index = $index
+            ) {
+              <section
+                class="admin-surface-card rounded-2xl border border-[var(--hairline)] bg-[var(--color-surface-bright)] p-4 sm:p-6"
+              >
+                <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
+                  <label [for]="'edit-paragraph-' + paragraph.id" class="text-sm font-semibold"
+                    >{{ t('reading.paragraph') }} {{ label(index) }}</label
+                  >
+                  <div class="flex gap-2">
+                    <button
+                      type="button"
+                      class="btn-secondary btn-secondary-compact"
+                      [disabled]="index === 0"
+                      (click)="moveParagraph(index, -1)"
+                    >
+                      {{ t('reading.moveUp') }}</button
+                    ><button
+                      type="button"
+                      class="btn-secondary btn-secondary-compact"
+                      [disabled]="$last"
+                      (click)="moveParagraph(index, 1)"
+                    >
+                      {{ t('reading.moveDown') }}</button
+                    ><button
+                      type="button"
+                      class="btn-secondary btn-secondary-compact"
+                      (click)="removeParagraph(index)"
+                    >
+                      {{ t('reading.remove') }}
+                    </button>
+                  </div>
+                </div>
+                <textarea
+                  [id]="'edit-paragraph-' + paragraph.id"
+                  class="field-control min-h-48 w-full px-4 py-3 text-base leading-relaxed"
+                  lang="en"
+                  [(ngModel)]="paragraph.text"
+                  (ngModelChange)="changed()"
+                  [placeholder]="t('reading.paragraphPlaceholder')"
+                ></textarea>
+              </section>
+            }
+            <button
+              type="button"
+              class="btn-secondary"
+              [disabled]="document.content.paragraphs.length >= 30"
+              (click)="addParagraph()"
+            >
+              {{ t('reading.addParagraph') }}
+            </button>
+          </div>
+        }
+        @if (tab() === 'questionEditor') {
+          <div class="space-y-8">
+            @for (group of document.content.groups; track group.id; let groupIndex = $index) {
+              <section
+                [id]="'edit-group-' + group.id"
+                tabindex="-1"
+                class="admin-surface-card rounded-2xl border border-[var(--hairline)] bg-[var(--color-surface-bright)] min-w-0 space-y-6 p-4 sm:p-6"
+              >
+                <header class="flex flex-wrap items-center justify-between gap-3">
+                  <h2 class="font-display text-lg font-semibold">
+                    {{ groupIndex + 1 }}. {{ t('reading.types.' + group.type) }}
+                  </h2>
+                  <button
+                    type="button"
+                    class="btn-secondary btn-secondary-compact"
+                    (click)="removeGroup(groupIndex)"
+                  >
+                    {{ t('reading.remove') }}
+                  </button>
+                </header>
+                <div class="grid gap-4 lg:grid-cols-2">
+                  <div>
+                    <label
+                      [for]="'instruction-vi-' + group.id"
+                      class="mb-2 block text-sm font-medium"
+                      >{{ t('reading.instructionVi') }}</label
+                    ><textarea
+                      [id]="'instruction-vi-' + group.id"
+                      class="field-control min-h-24 w-full px-3 py-2"
+                      [(ngModel)]="group.instructionVi"
+                      (ngModelChange)="changed()"
+                      [placeholder]="t('reading.instructionPlaceholder')"
+                    ></textarea>
+                  </div>
+                  <div>
+                    <label
+                      [for]="'instruction-en-' + group.id"
+                      class="mb-2 block text-sm font-medium"
+                      >{{ t('reading.instructionEn') }}</label
+                    ><textarea
+                      [id]="'instruction-en-' + group.id"
+                      class="field-control min-h-24 w-full px-3 py-2"
+                      [(ngModel)]="group.instructionEn"
+                      (ngModelChange)="changed()"
+                      [placeholder]="t('reading.instructionPlaceholder')"
+                    ></textarea>
+                  </div>
+                </div>
+                @if (group.type === 'GAP_FILL') {
+                  <div>
+                    <label
+                      [for]="'group-prompt-' + group.id"
+                      class="mb-2 block text-sm font-medium"
+                      >{{ t('reading.prompt') }}</label
+                    ><textarea
+                      [id]="'group-prompt-' + group.id"
+                      class="field-control min-h-32 w-full px-3 py-2 text-base"
+                      [(ngModel)]="group.prompt"
+                      (ngModelChange)="changed()"
+                      [placeholder]="t('reading.promptPlaceholder')"
+                    ></textarea>
+                    <p class="mt-2 text-xs text-[var(--color-on-surface-muted)]">
+                      {{ t('reading.gapAuthorHint') }}
+                    </p>
+                  </div>
+                  <div>
+                    <label [for]="'bank-' + group.id" class="mb-2 block text-sm font-medium">{{
+                      t('reading.wordBank')
+                    }}</label
+                    ><textarea
+                      [id]="'bank-' + group.id"
+                      class="field-control min-h-24 w-full px-3 py-2"
+                      [ngModel]="group.wordBank.join('\n')"
+                      (ngModelChange)="setBank(group, $event)"
+                      [placeholder]="t('reading.wordBankPlaceholder')"
+                    ></textarea>
+                  </div>
+                }
+                @if (group.type === 'SINGLE_CHOICE' || group.type === 'MATCHING_HEADINGS') {
+                  <div class="space-y-3">
+                    @for (option of group.options; track option.id; let optionIndex = $index) {
+                      <div>
+                        <label [for]="'option-' + option.id" class="mb-2 block text-sm font-medium"
+                          >{{ t('reading.option') }} {{ label(optionIndex) }}</label
+                        >
+                        <div class="flex gap-3">
+                          <input
+                            [id]="'option-' + option.id"
+                            class="field-control min-w-0 flex-1 px-3 py-2"
+                            [(ngModel)]="option.text"
+                            (ngModelChange)="changed()"
+                            [placeholder]="t('reading.optionPlaceholder')"
+                          /><button
+                            type="button"
+                            class="btn-secondary btn-secondary-compact"
+                            (click)="removeOption(group, optionIndex)"
+                          >
+                            {{ t('reading.remove') }}
+                          </button>
+                        </div>
+                      </div>
+                    }
+                    <button
+                      type="button"
+                      class="btn-secondary btn-secondary-compact"
+                      (click)="addOption(group)"
+                    >
+                      {{ t('reading.addOption') }}
+                    </button>
+                  </div>
+                }
+                @if (group.type === 'MATCHING_HEADINGS') {
+                  <label class="flex items-center gap-3 text-sm"
+                    ><input
+                      type="checkbox"
+                      [(ngModel)]="group.allowReuse"
+                      (ngModelChange)="changed()"
+                    />{{ t('reading.allowReuse') }}</label
+                  >
+                }
+                @for (slot of group.slots; track slot.id; let slotIndex = $index) {
+                  <div class="space-y-4 border-t border-[var(--hairline)] pt-6">
+                    <header class="flex items-center justify-between gap-3">
+                      <h3 class="text-sm font-semibold">
+                        {{ t('reading.questionSection') }} {{ slotIndex + 1 }}
+                      </h3>
+                      <button
+                        type="button"
+                        class="btn-secondary btn-secondary-compact"
+                        (click)="removeSlot(group, slotIndex)"
+                      >
+                        {{ t('reading.remove') }}
+                      </button>
+                    </header>
+                    <div>
+                      <label [for]="'prompt-' + slot.id" class="mb-2 block text-sm font-medium">{{
+                        t('reading.prompt')
+                      }}</label
+                      ><textarea
+                        [id]="'prompt-' + slot.id"
+                        class="field-control min-h-24 w-full px-3 py-2 text-base"
+                        [(ngModel)]="slot.prompt"
+                        (ngModelChange)="changed()"
+                        [placeholder]="t('reading.promptPlaceholder')"
+                      ></textarea>
+                    </div>
+                    <div class="grid gap-4 lg:grid-cols-2">
+                      <div>
+                        <label [for]="'skill-' + slot.id" class="mb-2 block text-sm font-medium">{{
+                          t('reading.skill')
+                        }}</label
+                        ><ng-select
+                          [readonly]="editorLocked()"
+                          [labelForId]="'skill-' + slot.id"
+                          [(ngModel)]="slot.skill"
+                          (ngModelChange)="changed()"
+                          [clearable]="false"
+                          [searchable]="false"
+                        >
+                          @for (skill of skills; track skill) {
+                            <ng-option [value]="skill">{{
+                              t('reading.skills.' + skill)
+                            }}</ng-option>
+                          }
+                        </ng-select>
+                      </div>
+                      @if (group.type === 'MATCHING_HEADINGS') {
+                        <div>
+                          <label
+                            [for]="'paragraph-' + slot.id"
+                            class="mb-2 block text-sm font-medium"
+                            >{{ t('reading.targetParagraph') }}</label
+                          ><ng-select
+                            [readonly]="editorLocked()"
+                            [labelForId]="'paragraph-' + slot.id"
+                            [(ngModel)]="slot.paragraphId"
+                            (ngModelChange)="changed()"
+                            [placeholder]="t('reading.choose')"
+                          >
+                            @for (p of document.content.paragraphs; track p.id; let i = $index) {
+                              <ng-option [value]="p.id"
+                                >{{ t('reading.paragraph') }} {{ label(i) }}</ng-option
+                              >
+                            }
+                          </ng-select>
+                        </div>
+                      }
+                      @if (group.type === 'SHORT_ANSWER' || group.type === 'GAP_FILL') {
+                        <div>
+                          <label [for]="'max-' + slot.id" class="mb-2 block text-sm font-medium">{{
+                            t('reading.maxWords')
+                          }}</label
+                          ><input
+                            [id]="'max-' + slot.id"
+                            type="number"
+                            min="1"
+                            max="5"
+                            class="field-control w-full px-3 py-2"
+                            [(ngModel)]="slot.maxWords"
+                            (ngModelChange)="changed()"
+                          />
+                        </div>
+                      }
+                    </div>
+                    @if (group.type === 'SINGLE_CHOICE' || group.type === 'MATCHING_HEADINGS') {
+                      <div>
+                        <label [for]="'key-' + slot.id" class="mb-2 block text-sm font-medium">{{
+                          t('reading.key')
+                        }}</label
+                        ><ng-select
+                          [readonly]="editorLocked()"
+                          [labelForId]="'key-' + slot.id"
+                          [(ngModel)]="key(slot).optionId"
+                          (ngModelChange)="changed()"
+                          [placeholder]="t('reading.choose')"
+                        >
+                          @for (option of group.options; track option.id; let i = $index) {
+                            <ng-option [value]="option.id"
+                              >{{ label(i) }}. {{ option.text }}</ng-option
+                            >
+                          }
+                        </ng-select>
+                      </div>
+                    }
+                    @if (group.type === 'TRUE_FALSE_NOT_GIVEN') {
+                      <div>
+                        <label [for]="'tf-' + slot.id" class="mb-2 block text-sm font-medium">{{
+                          t('reading.key')
+                        }}</label
+                        ><ng-select
+                          [readonly]="editorLocked()"
+                          [labelForId]="'tf-' + slot.id"
+                          [(ngModel)]="key(slot).value"
+                          (ngModelChange)="changed()"
+                          [placeholder]="t('reading.choose')"
+                          [searchable]="false"
+                        >
+                          @for (value of ['TRUE', 'FALSE', 'NOT_GIVEN']; track value) {
+                            <ng-option [value]="value">{{ t('reading.tf.' + value) }}</ng-option>
+                          }
+                        </ng-select>
+                      </div>
+                    }
+                    @if (group.type === 'SHORT_ANSWER' || group.type === 'GAP_FILL') {
+                      <div>
+                        <label
+                          [for]="'aliases-' + slot.id"
+                          class="mb-2 block text-sm font-medium"
+                          >{{ t('reading.aliases') }}</label
+                        ><textarea
+                          [id]="'aliases-' + slot.id"
+                          class="field-control min-h-24 w-full px-3 py-2"
+                          [ngModel]="key(slot).acceptedAnswers.join('\n')"
+                          (ngModelChange)="setAliases(slot, $event)"
+                          [placeholder]="t('reading.aliasesPlaceholder')"
+                        ></textarea>
+                      </div>
+                    }
+                    <div class="grid gap-4 lg:grid-cols-2">
+                      <div>
+                        <label
+                          [for]="'explanation-vi-' + slot.id"
+                          class="mb-2 block text-sm font-medium"
+                          >{{ t('reading.explanationVi') }}</label
+                        ><textarea
+                          [id]="'explanation-vi-' + slot.id"
+                          class="field-control min-h-24 w-full px-3 py-2"
+                          [(ngModel)]="key(slot).explanationVi"
+                          (ngModelChange)="changed()"
+                          [placeholder]="t('reading.explanationPlaceholder')"
+                        ></textarea>
+                      </div>
+                      <div>
+                        <label
+                          [for]="'explanation-en-' + slot.id"
+                          class="mb-2 block text-sm font-medium"
+                          >{{ t('reading.explanationEn') }}</label
+                        ><textarea
+                          [id]="'explanation-en-' + slot.id"
+                          class="field-control min-h-24 w-full px-3 py-2"
+                          [(ngModel)]="key(slot).explanationEn"
+                          (ngModelChange)="changed()"
+                          [placeholder]="t('reading.explanationPlaceholder')"
+                        ></textarea>
+                      </div>
+                    </div>
+                    <div>
+                      <label [for]="'evidence-' + slot.id" class="mb-2 block text-sm font-medium">{{
+                        t('reading.evidenceParagraph')
+                      }}</label
+                      ><ng-select
+                        [readonly]="editorLocked()"
+                        [labelForId]="'evidence-' + slot.id"
+                        [(ngModel)]="key(slot).evidenceParagraphIds"
+                        (ngModelChange)="changed()"
+                        [multiple]="true"
+                        [placeholder]="t('reading.choose')"
+                      >
+                        @for (p of document.content.paragraphs; track p.id; let i = $index) {
+                          <ng-option [value]="p.id"
+                            >{{ t('reading.paragraph') }} {{ label(i) }}</ng-option
+                          >
+                        }
+                      </ng-select>
+                    </div>
+                    @if (key(slot).value === 'NOT_GIVEN') {
+                      <div>
+                        <label
+                          [for]="'no-evidence-' + slot.id"
+                          class="mb-2 block text-sm font-medium"
+                          >{{ t('reading.noEvidence') }}</label
+                        ><input
+                          [id]="'no-evidence-' + slot.id"
+                          class="field-control w-full px-3 py-2"
+                          [(ngModel)]="key(slot).noEvidenceReason"
+                          (ngModelChange)="changed()"
+                          [placeholder]="t('reading.noEvidencePlaceholder')"
+                        />
+                      </div>
+                    }
+                  </div>
+                }
+                <button type="button" class="btn-secondary" (click)="addSlot(group)">
+                  {{ t(group.type === 'GAP_FILL' ? 'reading.addBlank' : 'reading.addSlot') }}
+                </button>
+              </section>
+            }
+            <div
+              class="admin-surface-card rounded-2xl border border-[var(--hairline)] bg-[var(--color-surface-bright)] flex flex-wrap items-end gap-4 p-4 sm:p-6"
+            >
+              <div class="min-w-0 flex-1">
+                <label for="reading-new-type" class="mb-2 block text-sm font-medium">{{
+                  t('reading.addGroup')
+                }}</label
+                ><ng-select
+                  [readonly]="editorLocked()"
+                  labelForId="reading-new-type"
+                  [(ngModel)]="newType"
+                  [clearable]="false"
+                  [searchable]="false"
+                >
+                  @for (type of types; track type) {
+                    <ng-option [value]="type">{{ t('reading.types.' + type) }}</ng-option>
+                  }
+                </ng-select>
+              </div>
+              <button
+                type="button"
+                class="btn-secondary"
+                [disabled]="document.content.groups.length >= 10"
+                (click)="addGroup()"
+              >
+                {{ t('reading.addGroup') }}
+              </button>
+            </div>
+          </div>
+        }
+        @if (tab() === 'preview') {
+          <p class="banner-info mb-6" role="status">{{ t('reading.adminPreview') }}</p>
+          <section
+            class="rounded-2xl border border-[var(--hairline)] bg-[var(--color-surface)] p-4 sm:p-6"
+          >
+            <header class="mb-4 border-b border-[var(--hairline)] pb-4">
+              <h2 class="break-words font-display text-lg font-semibold sm:text-xl" lang="en">
+                {{ document.metadata.title }}
+              </h2>
+              <div class="mt-3 flex flex-wrap gap-3 text-sm text-[var(--color-on-surface-muted)]">
+                <span>{{ document.metadata.level }}</span>
+                @if (document.metadata.suggestedMinutes) {
+                  <span class="inline-flex items-center gap-2 tabular-nums"
+                    ><app-stroke-icon name="clock" iconClass="h-4 w-4" />{{
+                      document.metadata.suggestedMinutes
+                    }}
+                    {{ t('reading.minutes') }}</span
+                  >
+                }
+              </div>
+            </header>
+            <app-reading-exercise-layout
+              class="h-[min(48rem,80dvh)]"
+              [metadata]="document.metadata"
+              [paragraphs]="document.content.paragraphs"
+              [groups]="document.content.groups"
+              [answers]="previewAnswers()"
+              [results]="previewResults()"
+              [readonly]="busy()"
+              (answerChange)="previewChange($event)"
+            >
+              <button
+                readingSubmit
+                type="button"
+                class="btn-primary shrink-0"
+                [disabled]="busy() || operationPending() || uncertain()"
+                (click)="gradePreview()"
+              >
+                {{ t('reading.previewGrade') }}
+              </button>
+            </app-reading-exercise-layout>
+          </section>
+          <div class="mt-6 flex flex-wrap gap-3">
+            <button
+              type="button"
+              class="btn-secondary"
+              [disabled]="busy()"
+              (click)="resetPreview()"
+            >
+              {{ t('reading.restart') }}
+            </button>
+          </div>
+        }
+      </fieldset>
+    }
+  }
+  <p-dialog
+    [(visible)]="confirmVisible"
+    [modal]="true"
+    [header]="t('reading.' + actionLabel())"
+    [closeAriaLabel]="t('reading.close')"
+    [closeOnEscape]="!busy()"
+    [closable]="!busy()"
+    [style]="{ width: '30rem', maxWidth: 'calc(100vw - 2rem)' }"
+    ><p class="text-sm leading-relaxed">{{ t('reading.' + confirmLabel()) }}</p>
+    @if (confirmAction === 'block-access') {
+      <label for="reading-block-reason" class="mb-2 mt-4 block text-sm font-medium">{{
+        t('reading.blockReason')
+      }}</label
+      ><textarea
+        id="reading-block-reason"
+        class="field-control min-h-24 w-full px-3 py-2"
+        [(ngModel)]="reason"
+        [readonly]="busy() || operationPending()"
+        maxlength="500"
+        [placeholder]="t('reading.blockReasonPlaceholder')"
+      ></textarea>
+    }
+    <div class="mt-6 flex flex-wrap justify-end gap-3">
+      <button
+        type="button"
+        class="btn-secondary"
+        [disabled]="busy()"
+        (click)="confirmVisible = false"
+      >
+        {{ t('reading.cancel') }}</button
+      ><button
+        type="button"
+        class="btn-primary"
+        [disabled]="busy() || (confirmAction === 'block-access' && !reason.trim())"
+        (click)="confirm()"
+      >
+        {{ t('reading.' + actionLabel()) }}
+      </button>
+    </div></p-dialog
+  >
+  <p-dialog
+    [(visible)]="leaveVisible"
+    [modal]="true"
+    [closable]="false"
+    [closeOnEscape]="false"
+    [header]="t('reading.leaveTitle')"
+    [style]="{ width: '28rem', maxWidth: 'calc(100vw - 2rem)' }"
+    ><p class="text-sm">{{ t('reading.dirtyEditor') }}</p>
+    <div class="mt-6 flex flex-wrap justify-end gap-3">
+      <button type="button" class="btn-secondary" (click)="finishLeave(false)">
+        {{ t('reading.stay') }}</button
+      ><button type="button" class="btn-primary" (click)="finishLeave(true)">
+        {{ t('reading.discard') }}
+      </button>
+    </div></p-dialog
+  >
+</section>

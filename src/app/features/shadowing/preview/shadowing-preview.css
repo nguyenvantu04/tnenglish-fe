@@ -205,14 +205,25 @@
   font-variant-numeric: tabular-nums;
 }
 .loop-dot {
-  width: 4px;
-  height: 4px;
+  width: 5px;
+  height: 5px;
   border-radius: 999px;
   background: var(--color-outline);
+  transition: background var(--duration-micro) ease;
+}
+.loop-button {
+  border: 1px solid transparent;
+  transition: all var(--duration-micro) ease;
+}
+.loop-button:hover {
+  background: var(--color-surface-muted);
+  color: var(--color-on-surface);
 }
 .loop-button[aria-pressed='true'] {
-  background: var(--color-brand-50);
-  color: var(--color-brand-600);
+  border-color: var(--color-brand-200);
+  background: var(--color-brand-100);
+  color: var(--color-brand-700);
+  box-shadow: 0 1px 2px rgba(217, 45, 125, 0.08);
 }
 .loop-button[aria-pressed='true'] .loop-dot {
   background: var(--color-brand-600);

@@ -4,22 +4,20 @@
   (closed)="selectedUnit.set(null)"
 />
 <section class="vocab-page space-y-6" *transloco="let t">
-  <nav
-    class="flex flex-wrap items-center gap-2 text-sm"
-    [attr.aria-label]="t('vocabNext.collection.breadcrumb')"
-  >
-    <a pButton [text]="true" size="small" routerLink="/vocab" [queryParams]="browseContext()"
+  <app-learner-header class="mb-6">
+    <a
+      learnerBack
+      pButton
+      [text]="true"
+      size="small"
+      routerLink="/vocab"
+      [queryParams]="browseContext()"
       ><app-stroke-icon name="arrow-left" iconClass="h-4 w-4" />{{
         t('vocabNext.collection.breadcrumbVocab')
       }}</a
     >
-    @if (collection(); as crumb) {
-      <span aria-hidden="true">/</span
-      ><span aria-current="page" class="text-[var(--color-on-surface-muted)]">{{
-        crumb.name
-      }}</span>
-    }
-  </nav>
+  </app-learner-header>
+
   @if (loading()) {
     <div class="space-y-4" aria-busy="true">
       <div class="skeleton h-32 rounded-xl"></div>
@@ -78,7 +76,11 @@
             ><span>{{ t('vocabNext.hub.wordCount', { count: card.totalWords }) }}</span>
             @if (card.level) {
               <p-tag
-                [value]="isCefrLevel(card.level) ? 'CEFR ' + card.level : t(contentLevelLabelKey(card.level))"
+                [value]="
+                  isCefrLevel(card.level)
+                    ? 'CEFR ' + card.level
+                    : t(contentLevelLabelKey(card.level))
+                "
                 severity="secondary"
               />
             }

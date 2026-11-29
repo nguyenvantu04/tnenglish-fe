@@ -1,0 +1,25 @@
+@import '../../src/styles.css';
+@source '.';
+@source '../../src/app/shared/components/brand-logo';
+@source '../../src/app/shared/components/mascot';
+@source '../../src/app/shared/components/stroke-icon';
+
+@layer base {
+  html {
+    scroll-padding-top: 1rem;
+  }
+  body {
+    margin: 0;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .quick-dialog,
+    .quick-dialog *,
+    .dict-drawer,
+    .dict-drawer *,
+    .dict-fab {
+      animation: none !important;
+      transition: none !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}

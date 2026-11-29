@@ -154,10 +154,10 @@ export class WordlistAddDialog {
           this.imageError.set(null);
           this.saving.set(false);
           this.foundInCatalog.set(false);
-          setTimeout(() => this.meaningInput()?.nativeElement.focus(), 50);
+          setTimeout(() => this.meaningInput()?.nativeElement.focus({ preventScroll: true }), 50);
         } else {
           this.resetForm();
-          setTimeout(() => this.wordInput()?.nativeElement.focus(), 50);
+          setTimeout(() => this.wordInput()?.nativeElement.focus({ preventScroll: true }), 50);
         }
       });
     });
@@ -329,7 +329,7 @@ export class WordlistAddDialog {
     const cleaned = cleanSelectedWord(rawWord);
     if (!this.isEdit() && (!cleaned || !isCapturableWord(cleaned))) {
       this.wordError.set(this.transloco.translate('wordlist.add.wordRequired'));
-      this.wordInput()?.nativeElement.focus();
+      this.wordInput()?.nativeElement.focus({ preventScroll: true });
       return;
     }
     this.wordError.set(null);
@@ -397,7 +397,7 @@ export class WordlistAddDialog {
             this.saved.emit(res.word);
             if (addMore) {
               this.resetForm();
-              this.wordInput()?.nativeElement.focus();
+              this.wordInput()?.nativeElement.focus({ preventScroll: true });
             } else {
               this.close();
             }

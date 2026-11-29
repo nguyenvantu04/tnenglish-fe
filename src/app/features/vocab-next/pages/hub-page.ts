@@ -7,23 +7,15 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
+import { LearnerHeader } from '../../../shared/components/learner-header/learner-header';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { NgSelectComponent } from '@ng-select/ng-select';
 import { DropdownDefaultsDirective } from '../../../shared/directives/dropdown-defaults';
-import { ButtonModule } from 'primeng/button';
-import { CardModule } from 'primeng/card';
-import { DataViewModule } from 'primeng/dataview';
-import { ToolbarModule } from 'primeng/toolbar';
-import { InputTextModule } from 'primeng/inputtext';
-import { PanelModule } from 'primeng/panel';
-import { TagModule } from 'primeng/tag';
-import { SkeletonModule } from 'primeng/skeleton';
 import { PaginationComponent } from '../../../shared/components/pagination/pagination';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { StrokeIcon } from '../../../shared/components/stroke-icon/stroke-icon';
-import { LanguageSwitcherComponent } from '../../../shared/components/language-switcher/language-switcher';
 import {
   Subject,
   catchError,
@@ -39,8 +31,15 @@ import {
   tap,
 } from 'rxjs';
 import { VocabularyNextApi } from '../api/vocabulary-next.api';
-import { ClassificationApi, ClassificationMetadata } from '../../../core/services/classification.api';
-import { CEFR_CODES, contentLevelLabelKey, isCefrLevel } from '../../../core/models/content-level.model';
+import {
+  ClassificationApi,
+  ClassificationMetadata,
+} from '../../../core/services/classification.api';
+import {
+  CEFR_CODES,
+  contentLevelLabelKey,
+  isCefrLevel,
+} from '../../../core/models/content-level.model';
 import { visibleCatalogDescription } from '../catalog/catalog-copy';
 import { ContentTopicFilter, parseTopicId } from '../components/content-topic-filter';
 import { StudySessionDialog } from '../components/study-session-dialog';
@@ -56,9 +55,9 @@ import {
   selector: 'app-vocab-hub',
   standalone: true,
   imports: [
+    LearnerHeader,
     RouterLink,
     FormsModule,
-    LanguageSwitcherComponent,
     ReactiveFormsModule,
     NgSelectComponent,
     DropdownDefaultsDirective,
@@ -66,14 +65,6 @@ import {
     TranslocoDirective,
     ContentTopicFilter,
     StudySessionDialog,
-    ButtonModule,
-    CardModule,
-    DataViewModule,
-    ToolbarModule,
-    InputTextModule,
-    PanelModule,
-    TagModule,
-    SkeletonModule,
     PaginationComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -83,14 +74,17 @@ export class HubPage {
   private readonly api = inject(VocabularyNextApi);
   private readonly classificationApi = inject(ClassificationApi);
   readonly classification = signal<ClassificationMetadata | null>(null);
+  readonly classificationLoading = signal(false);
   readonly classificationFailed = signal(false);
   readonly goal = signal<string | null>(null);
+  readonly mobileFiltersOpen = signal(false);
   readonly contentLevelLabelKey = contentLevelLabelKey;
   readonly isCefrLevel = isCefrLevel;
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
   readonly reviewOpen = signal(false);
+  readonly reviewRequestedLimit = signal<number | null>(null);
   readonly reviewTrigger = viewChild<ElementRef<HTMLButtonElement>>('reviewTrigger');
   readonly reviewFallback = viewChild<ElementRef<HTMLHeadingElement>>('reviewFallback');
   readonly brokenImages = signal<Set<number>>(new Set());
@@ -131,11 +125,14 @@ export class HubPage {
       const size = Number(params.get('size') ?? 12);
       this.pageSize.set([12, 24, 48].includes(size) ? size : 12);
       if (params.get('review') === '1') {
+        const rawLimit = Number(params.get('limit'));
+        const limit = Number.isSafeInteger(rawLimit) && rawLimit > 0 ? rawLimit : null;
+        this.reviewRequestedLimit.set(limit);
         this.reviewOpen.set(true);
         // Saved review links open the same modal; remove only the one-shot marker.
         void this.router.navigate([], {
           relativeTo: this.route,
-          queryParams: { review: null },
+          queryParams: { review: null, limit: null },
           queryParamsHandling: 'merge',
           replaceUrl: true,
         });
@@ -146,7 +143,7 @@ export class HubPage {
       .subscribe((keyword) => {
         void this.router.navigate([], {
           relativeTo: this.route,
-          queryParams: { keyword, page: 0 },
+          queryParams: { keyword: keyword.trim() || null, page: 0 },
           queryParamsHandling: 'merge',
         });
       });
@@ -194,10 +191,31 @@ export class HubPage {
       });
     this.loadCategories();
     this.loadStats();
-    this.classificationApi.metadata('vocabulary').pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: metadata => this.classification.set(metadata),
-      error: () => this.classificationFailed.set(true),
-    });
+    this.loadClassification();
+  }
+
+  loadClassification(): void {
+    if (this.classificationLoading()) return;
+    this.classificationLoading.set(true);
+    this.classificationFailed.set(false);
+    this.classificationApi
+      .metadata('vocabulary')
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (metadata) => {
+          this.classification.set(metadata);
+          this.classificationLoading.set(false);
+        },
+        error: () => {
+          this.classificationFailed.set(true);
+          this.classificationLoading.set(false);
+        },
+      });
+  }
+
+  onReviewClosed(): void {
+    this.reviewOpen.set(false);
+    this.reviewRequestedLimit.set(null);
   }
 
   loadCategories(): void {
@@ -224,7 +242,28 @@ export class HubPage {
   }
 
   hasFilters(): boolean {
-    return !!(this.keyword.value || this.category() || this.level() || this.topic() || this.goal());
+    return !!(
+      this.keyword.value.trim() ||
+      this.category() ||
+      this.level() ||
+      this.topic() ||
+      this.goal()
+    );
+  }
+  activeDropdownFilterCount(): number {
+    return [this.level(), this.goal(), this.topic(), this.category()].filter((v) => v !== null)
+      .length;
+  }
+  toggleMobileFilters(): void {
+    this.mobileFiltersOpen.update((open) => !open);
+  }
+  clearKeyword(): void {
+    this.keyword.setValue('', { emitEvent: false });
+    void this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: { keyword: null, page: 0 },
+      queryParamsHandling: 'merge',
+    });
   }
   browseContext() {
     return {
@@ -244,10 +283,17 @@ export class HubPage {
     });
   }
   goalCodes(id: number): string[] {
-    return this.classification()?.assignments.find(item => item.contentId === String(id))?.goalCodes ?? [];
+    return (
+      this.classification()?.assignments.find((item) => item.contentId === String(id))?.goalCodes ??
+      []
+    );
   }
   setGoal(goal: string | null): void {
-    void this.router.navigate([], { relativeTo: this.route, queryParams: { goal, page: 0 }, queryParamsHandling: 'merge' });
+    void this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: { goal, page: 0 },
+      queryParamsHandling: 'merge',
+    });
   }
   setLevel(level: string | null): void {
     void this.router.navigate([], {

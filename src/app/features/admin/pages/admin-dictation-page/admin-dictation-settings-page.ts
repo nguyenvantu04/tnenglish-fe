@@ -2,6 +2,7 @@ import {
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
+  HostListener,
   computed,
   inject,
   signal,
@@ -16,17 +17,21 @@ import { StrokeIcon } from '../../../../shared/components/stroke-icon/stroke-ico
 import { ToastService } from '../../../../shared/services/toast.service';
 import { API_CONFIG } from '../../../../core/config/api.config';
 import { ApiResponse } from '../../../../core/dto/api-response.dto';
+import { AdminAiSummary } from '../../components/admin-ai-summary/admin-ai-summary';
+import { AdminSettingsDraftGuard } from '../../components/admin-ai-summary/admin-settings-draft-guard';
+import { AdminConfirmDialogComponent } from '../../components/admin-confirm-dialog/admin-confirm-dialog';
 
 interface DictationSettingsView {
   sttBaseUrl: string;
   sttModel: string;
+  sttConnectionId?: string;
   sttProviderHost: string;
   sttConfigured: boolean;
-  sttProviderSource: 'DB' | 'CONFIG' | 'NONE';
+  sttProviderSource: 'DB' | 'CONFIG' | 'SHARED' | 'NONE';
   sttHasDbOverride: boolean;
   sttDefaultConfigured: boolean;
   sttApiKeyConfigured: boolean;
-  sttApiKeySource: 'DB' | 'CONFIG' | 'NONE';
+  sttApiKeySource: 'DB' | 'CONFIG' | 'SHARED' | 'NONE';
   sttLocalEndpoint: boolean;
   forcedAlignmentEnabled: boolean;
   forcedAlignmentModelPath: string;
@@ -48,63 +53,10 @@ interface DictationSettingsView {
   revision: number;
 }
 
-interface SttModelListResult {
-  ok: boolean;
-  statusCode: number;
-  latencyMs: number;
-  host: string;
-  models: string[];
-  totalModelsCount: number;
-  errorCode: string;
-  errorMessage: string;
-}
-
-interface SttProbeResult {
-  ok: boolean;
-  statusCode: number;
-  latencyMs: number;
-  host: string;
-  requestedModel: string;
-  supportsVerboseJson: boolean;
-  supportsSegments: boolean;
-  supportsWords: boolean;
-  preview: string;
-  errorCode: string;
-  errorMessage: string;
-}
-
 interface YtDlpProbeResult {
   ok: boolean;
   message: string;
 }
-
-interface SttPreset {
-  readonly id: string;
-  readonly label: string;
-  readonly baseUrl: string;
-  readonly model: string;
-}
-
-const STT_PRESETS: readonly SttPreset[] = [
-  {
-    id: 'groq',
-    label: 'Groq',
-    baseUrl: 'https://api.groq.com/openai/v1',
-    model: 'whisper-large-v3-turbo',
-  },
-  {
-    id: 'openai',
-    label: 'OpenAI',
-    baseUrl: 'https://api.openai.com/v1',
-    model: 'whisper-1',
-  },
-  {
-    id: 'local',
-    label: 'Local',
-    baseUrl: 'http://localhost:8000/v1',
-    model: 'whisper-1',
-  },
-];
 
 @Component({
   selector: 'app-admin-dictation-settings-page',
@@ -115,7 +67,10 @@ const STT_PRESETS: readonly SttPreset[] = [
     NgSelectComponent,
     DropdownDefaultsDirective,
     StrokeIcon,
+    AdminAiSummary,
+    AdminConfirmDialogComponent,
   ],
+  providers: [AdminSettingsDraftGuard],
   styleUrls: ['../../styles/admin-shells.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -149,337 +104,18 @@ const STT_PRESETS: readonly SttPreset[] = [
       }
 
       @if (settings(); as cfg) {
-        <!-- Readiness Summary Strip -->
-        <section
-          class="admin-surface-card flex flex-wrap items-center justify-between gap-3 px-5 py-3.5 shadow-[var(--shadow-admin-surface)]"
-        >
-          <div class="flex items-center gap-3">
-            <span
-              class="grid h-10 w-10 shrink-0 place-items-center rounded-xl"
-              [class.bg-[var(--color-success-50)]]="cfg.sttConfigured"
-              [class.text-[var(--color-success-700)]]="cfg.sttConfigured"
-              [class.bg-[var(--color-warning-50)]]="!cfg.sttConfigured"
-              [class.text-[var(--color-warning-700)]]="!cfg.sttConfigured"
-            >
-              <app-stroke-icon
-                [name]="cfg.sttConfigured ? 'check' : 'alert-circle'"
-                iconClass="h-5 w-5"
-              />
-            </span>
-            <div>
-              <h2 class="font-display text-sm font-bold sm:text-base">
-                {{
-                  t(
-                    cfg.sttConfigured
-                      ? 'adminDictationSettings.summaryReady'
-                      : 'adminDictationSettings.summaryNeedsSetup'
-                  )
-                }}
-              </h2>
-              <p class="text-xs text-[var(--color-on-surface-muted)] tabular-nums">
-                @if (formattedUpdatedAt(); as updated) {
-                  {{ t('adminDictationSettings.lastUpdated', { time: updated }) }}
-                } @else {
-                  {{ t('adminDictationSettings.summaryDefaultHint') }}
-                }
-              </p>
-            </div>
-          </div>
-
-          <div class="flex flex-wrap items-center gap-2">
-            <span
-              class="inline-flex max-w-full items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold"
-              [class.bg-[var(--color-success-50)]]="cfg.sttConfigured"
-              [class.text-[var(--color-success-700)]]="cfg.sttConfigured"
-              [class.bg-[var(--color-warning-50)]]="!cfg.sttConfigured"
-              [class.text-[var(--color-warning-700)]]="!cfg.sttConfigured"
-            >
-              <span class="h-1.5 w-1.5 shrink-0 rounded-full bg-current"></span>
-              <span class="max-w-56 truncate">
-                {{ t('adminDictationSettings.summarySttLabel') }}:
-                {{ cfg.sttConfigured ? cfg.sttModel : t('adminDictationSettings.stt.statusMissing') }}
-              </span>
-            </span>
-            <span
-              class="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold"
-              [class.bg-[var(--color-success-50)]]="cfg.forcedAlignmentEnabled"
-              [class.text-[var(--color-success-700)]]="cfg.forcedAlignmentEnabled"
-              [class.bg-[var(--color-surface-muted)]]="!cfg.forcedAlignmentEnabled"
-              [class.text-[var(--color-on-surface-muted)]]="!cfg.forcedAlignmentEnabled"
-            >
-              <span class="h-1.5 w-1.5 shrink-0 rounded-full bg-current"></span>
-              <span>
-                {{
-                  t(
-                    cfg.forcedAlignmentEnabled
-                      ? 'adminDictationSettings.summaryAlignOn'
-                      : 'adminDictationSettings.summaryAlignOff'
-                  )
-                }}
-              </span>
-            </span>
-          </div>
-        </section>
-
-        <!-- Card 1: Speech Recognition -->
-        <section
-          class="admin-surface-card p-5 shadow-[var(--shadow-admin-surface)]"
-          aria-labelledby="dict-stt-heading"
-        >
-          <div
-            class="mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-[var(--hairline)] pb-3.5"
-          >
-            <div>
-              <h2 id="dict-stt-heading" class="font-display text-base font-bold sm:text-lg">
-                {{ t('adminDictationSettings.stt.title') }}
-              </h2>
-              <p class="mt-0.5 text-xs leading-5 text-[var(--color-on-surface-muted)]">
-                {{ t('adminDictationSettings.stt.hint') }}
-              </p>
-            </div>
-            <span
-              class="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold"
-              [class.bg-[var(--color-success-50)]]="cfg.sttConfigured"
-              [class.text-[var(--color-success-700)]]="cfg.sttConfigured"
-              [class.bg-[var(--color-warning-50)]]="!cfg.sttConfigured"
-              [class.text-[var(--color-warning-700)]]="!cfg.sttConfigured"
-            >
-              <app-stroke-icon
-                [name]="cfg.sttConfigured ? 'check' : 'alert-circle'"
-                iconClass="h-3.5 w-3.5"
-              />
-              <span>{{ sttStatusLabel() }}</span>
-            </span>
-          </div>
-
-          <!-- Quick Provider Presets -->
-          <div class="mb-3.5 flex flex-wrap items-center gap-1.5">
-            <span class="mr-1 text-xs font-medium text-[var(--color-on-surface-muted)]">
-              {{ t('adminDictationSettings.stt.presets') }}:
-            </span>
-            @for (preset of sttPresets; track preset.id) {
-              <button
-                type="button"
-                (click)="applySttPreset(preset)"
-                [disabled]="busy()"
-                class="inline-flex items-center rounded-full border px-3 py-1 text-xs font-semibold transition-colors disabled:opacity-50"
-                [class.border-[var(--color-brand-400)]]="sttBaseUrl().trim() === preset.baseUrl"
-                [class.bg-[var(--color-brand-50)]]="sttBaseUrl().trim() === preset.baseUrl"
-                [class.text-[var(--color-brand-700)]]="sttBaseUrl().trim() === preset.baseUrl"
-                [class.border-[var(--hairline-strong)]]="sttBaseUrl().trim() !== preset.baseUrl"
-                [class.bg-[var(--color-surface)]]="sttBaseUrl().trim() !== preset.baseUrl"
-                [class.text-[var(--color-on-surface)]]="sttBaseUrl().trim() !== preset.baseUrl"
-              >
-                {{ preset.label }}
-              </button>
-            }
-          </div>
-
-          <div class="grid items-end gap-3.5 md:grid-cols-12">
-            <label class="text-sm md:col-span-4" for="dict-stt-base-url">
-              <span class="mb-1.5 flex min-h-6 items-center font-semibold">
-                {{ t('adminDictationSettings.stt.baseUrl') }}
-              </span>
-              <input
-                id="dict-stt-base-url"
-                class="field-control w-full text-sm"
-                type="url"
-                maxlength="300"
-                autocomplete="off"
-                spellcheck="false"
-                placeholder="https://api.groq.com/openai/v1"
-                [disabled]="busy()"
-                [ngModel]="sttBaseUrl()"
-                (ngModelChange)="onSttBaseUrlChange($event)"
-              />
-            </label>
-
-            <div class="text-sm md:col-span-5">
-              <div class="mb-1.5 flex min-h-6 items-center justify-between gap-2">
-                <label for="dict-stt-model" class="font-semibold">
-                  {{ t('adminDictationSettings.stt.model') }}
-                </label>
-                <div class="flex items-center gap-1">
-                  @if (fetchedModels().length) {
-                    <button
-                      type="button"
-                      (click)="fetchedModels.set([])"
-                      [disabled]="busy()"
-                      class="rounded-lg px-2 py-0.5 text-xs font-medium text-[var(--color-on-surface-muted)] hover:bg-[var(--color-surface-muted)] hover:text-[var(--color-on-surface)]"
-                    >
-                      {{ t('adminDictationSettings.stt.manualEntry') }}
-                    </button>
-                  }
-                  <button
-                    type="button"
-                    (click)="fetchModels()"
-                    [disabled]="fetchingModels() || busy()"
-                    class="inline-flex items-center gap-1 rounded-lg px-2 py-0.5 text-xs font-semibold text-[var(--color-brand-600)] hover:bg-[var(--color-brand-50)] hover:text-[var(--color-brand-700)] disabled:opacity-50"
-                  >
-                    <app-stroke-icon name="refresh" iconClass="h-3.5 w-3.5" />
-                    <span>{{
-                      t(
-                        fetchingModels()
-                          ? 'adminDictationSettings.stt.fetchingModels'
-                          : 'adminDictationSettings.stt.fetchModels'
-                      )
-                    }}</span>
-                  </button>
-                </div>
-              </div>
-              @if (fetchedModels().length) {
-                <ng-select
-                  labelForId="dict-stt-model"
-                  appDropdownDefaults
-                  [items]="fetchedModels()"
-                  [searchable]="true"
-                  [addTag]="false"
-                  [clearable]="false"
-                  [disabled]="busy()"
-                  [notFoundText]="t('adminDictationSettings.notFound')"
-                  [placeholder]="t('adminDictationSettings.stt.selectModel')"
-                  [ngModel]="sttModel()"
-                  (ngModelChange)="sttModel.set($event || '')"
-                />
-              } @else {
-                <input
-                  id="dict-stt-model"
-                  class="field-control w-full text-sm"
-                  type="text"
-                  maxlength="120"
-                  autocomplete="off"
-                  spellcheck="false"
-                  placeholder="whisper-large-v3-turbo"
-                  [disabled]="busy()"
-                  [ngModel]="sttModel()"
-                  (ngModelChange)="sttModel.set($event)"
-                />
-              }
-            </div>
-
-            <div class="text-sm md:col-span-3">
-              <label for="dict-stt-api-key" class="mb-1.5 flex min-h-6 items-center font-semibold">
-                {{ t('adminDictationSettings.stt.apiKey') }}
-              </label>
-              <div class="field flex min-h-11 items-center gap-2 px-3">
-                <input
-                  id="dict-stt-api-key"
-                  class="w-full min-w-0 border-0 bg-transparent py-2 text-sm text-[var(--color-on-surface)] shadow-none outline-none"
-                  [type]="showApiKey() ? 'text' : 'password'"
-                  maxlength="500"
-                  autocomplete="new-password"
-                  spellcheck="false"
-                  [disabled]="busy()"
-                  [placeholder]="
-                    cfg.sttApiKeyConfigured
-                      ? t('adminDictationSettings.stt.keepKeyPlaceholder')
-                      : 'gsk_...'
-                  "
-                  [ngModel]="sttApiKey()"
-                  (ngModelChange)="sttApiKey.set($event)"
-                />
-                <button
-                  type="button"
-                  (click)="showApiKey.set(!showApiKey())"
-                  [attr.aria-label]="
-                    t(showApiKey() ? 'adminDictationSettings.hideKey' : 'adminDictationSettings.showKey')
-                  "
-                  class="grid h-8 w-8 shrink-0 place-items-center rounded-lg text-[var(--color-on-surface-muted)] hover:bg-[var(--color-surface-muted)] hover:text-[var(--color-on-surface)]"
-                >
-                  <app-stroke-icon
-                    [name]="showApiKey() ? 'eye-off' : 'eye'"
-                    iconClass="h-4 w-4"
-                  />
-                </button>
-              </div>
-            </div>
-          </div>
-
-          @if (sttProbe(); as probe) {
-            <div
-              class="mt-4 rounded-xl border px-4 py-3 text-xs leading-5"
-              [class.border-[var(--color-success-200)]]="probe.ok"
-              [class.bg-[var(--color-success-50)]]="probe.ok"
-              [class.text-[var(--color-success-700)]]="probe.ok"
-              [class.border-[var(--color-danger-200)]]="!probe.ok"
-              [class.bg-[var(--color-danger-50)]]="!probe.ok"
-              [class.text-[var(--color-danger-600)]]="!probe.ok"
-              role="status"
-            >
-              <div class="flex flex-wrap items-center justify-between gap-2 font-semibold">
-                <span>
-                  {{
-                    probe.ok
-                      ? t('adminDictationSettings.stt.probeOk')
-                      : t('adminDictationSettings.stt.probeFail')
-                  }}
-                  @if (probe.requestedModel) {
-                    · {{ probe.requestedModel }}
-                  }
-                </span>
-                @if (probe.latencyMs) {
-                  <span class="tabular-nums">{{ probe.latencyMs }} ms</span>
-                }
-              </div>
-              @if (!probe.ok && probe.errorMessage) {
-                <p class="mt-1">{{ probe.errorMessage }}</p>
-              }
-            </div>
-          }
-
-          <div
-            class="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-[var(--hairline)] pt-3.5"
-          >
-            <div>
-              @if (cfg.sttHasDbOverride) {
-                <button
-                  type="button"
-                  (click)="resetStt()"
-                  [disabled]="busy()"
-                  class="inline-flex min-h-9 items-center gap-1.5 rounded-xl border border-[var(--color-danger-200)] bg-[var(--color-danger-50)] px-3 py-1.5 text-xs font-semibold text-[var(--color-danger-600)] hover:bg-[var(--color-danger-100)] disabled:opacity-50"
-                >
-                  <app-stroke-icon name="refresh" iconClass="h-3.5 w-3.5" />
-                  <span>{{ t('adminDictationSettings.resetDefault') }}</span>
-                </button>
-              } @else if (cfg.sttConfigured) {
-                <span
-                  class="inline-flex items-center gap-1.5 rounded-full bg-[var(--color-surface-muted)] px-3 py-1 text-xs font-medium text-[var(--color-on-surface-muted)]"
-                >
-                  <app-stroke-icon
-                    name="check"
-                    iconClass="h-3.5 w-3.5 text-[var(--color-success-700)]"
-                  />
-                  <span>{{ t('adminDictationSettings.usingSystemDefault') }}</span>
-                </span>
-              }
-            </div>
-            <div class="flex flex-wrap items-center gap-2.5">
-              <button
-                type="button"
-                (click)="testStt()"
-                [disabled]="busy() || testingStt()"
-                class="inline-flex min-h-10 items-center gap-2 rounded-xl border border-[var(--color-outline)] bg-[var(--color-surface-bright)] px-3.5 py-2 text-sm font-semibold text-[var(--color-on-surface)] hover:border-[var(--color-brand-400)] hover:bg-[var(--color-brand-50)] hover:text-[var(--color-brand-700)] disabled:opacity-50"
-              >
-                <app-stroke-icon name="sparkles" iconClass="h-4 w-4 text-[var(--color-brand-600)]" />
-                <span>{{
-                  t(
-                    testingStt()
-                      ? 'adminDictationSettings.stt.testing'
-                      : 'adminDictationSettings.stt.testButton'
-                  )
-                }}</span>
-              </button>
-              <button
-                type="button"
-                class="btn-primary text-sm"
-                (click)="saveStt()"
-                [disabled]="busy() || testingStt() || !sttDirty()"
-              >
-                {{ t('adminDictationSettings.stt.saveButton') }}
-              </button>
-            </div>
-          </div>
-        </section>
+        <app-admin-ai-summary
+          [rows]="[
+            {
+              task: 'dictation.stt',
+              source: cfg.sttProviderSource,
+              configured: cfg.sttConfigured,
+              model: cfg.sttModel,
+              connectionId: cfg.sttConnectionId,
+            },
+          ]"
+          [refreshKey]="cfg"
+        />
 
         <!-- Card 2: Media Processing & Collapsible YouTube Options -->
         <section
@@ -689,7 +325,9 @@ const STT_PRESETS: readonly SttPreset[] = [
                   <label
                     class="flex min-h-11 cursor-pointer items-center justify-between gap-3 rounded-xl border border-[var(--hairline)] bg-[var(--color-surface)] px-3.5 py-2.5 text-sm md:col-span-8"
                   >
-                    <span class="font-medium">{{ t('adminDictationSettings.ytdlp.forceIpv4') }}</span>
+                    <span class="font-medium">{{
+                      t('adminDictationSettings.ytdlp.forceIpv4')
+                    }}</span>
                     <span class="relative inline-flex shrink-0 items-center">
                       <input
                         type="checkbox"
@@ -728,7 +366,7 @@ const STT_PRESETS: readonly SttPreset[] = [
           </div>
 
           <div
-            class="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-[var(--hairline)] pt-3.5"
+            class="tn-save-actions static z-auto mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-[var(--hairline)] pt-3.5"
           >
             <div>
               @if (cfg.ytdlpHasDbOverride) {
@@ -773,37 +411,49 @@ const STT_PRESETS: readonly SttPreset[] = [
           </div>
         </section>
       } @else if (loading()) {
-        <div class="admin-surface-card p-10 text-center text-sm text-[var(--color-on-surface-muted)]">
+        <div
+          class="admin-surface-card p-10 text-center text-sm text-[var(--color-on-surface-muted)]"
+        >
           {{ t('admin.categories.loading') }}
         </div>
+      }
+      @if (leaveGuard.pending()) {
+        <app-admin-confirm-dialog
+          [title]="t('adminAi.leaveTitle')"
+          [message]="t('adminAi.leaveConfirm')"
+          [confirmLabel]="t('adminAi.discard')"
+          (confirmed)="leaveGuard.finish(true)"
+          (cancelled)="leaveGuard.finish(false)"
+        />
       }
     </section>
   `,
 })
 export class AdminDictationSettingsPage {
+  readonly leaveGuard = inject(AdminSettingsDraftGuard);
+  private hasDraft(): boolean {
+    return this.mediaDirty();
+  }
+  canLeave(): boolean | Promise<boolean> {
+    return !this.busy() && (!this.hasDraft() || this.leaveGuard.confirm());
+  }
+  @HostListener('window:beforeunload', ['$event']) beforeUnload(event: BeforeUnloadEvent): void {
+    if (this.hasDraft() || this.busy()) {
+      event.preventDefault();
+      event.returnValue = '';
+    }
+  }
   private readonly http = inject(HttpClient);
   private readonly toast = inject(ToastService);
   private readonly i18n = inject(TranslocoService);
   private readonly destroyRef = inject(DestroyRef);
   private readonly base = `${API_CONFIG.baseUrl}/admin/dictation-lessons/settings`;
 
-  readonly sttPresets = STT_PRESETS;
-
   readonly settings = signal<DictationSettingsView | null>(null);
   readonly loading = signal(true);
   readonly loadError = signal(false);
   readonly busy = signal(false);
   readonly advancedOpen = signal(false);
-
-  // STT form signals
-  readonly sttBaseUrl = signal('');
-  readonly sttModel = signal('');
-  readonly sttApiKey = signal('');
-  readonly showApiKey = signal(false);
-  readonly fetchingModels = signal(false);
-  readonly fetchedModels = signal<string[]>([]);
-  readonly testingStt = signal(false);
-  readonly sttProbe = signal<SttProbeResult | null>(null);
 
   // Media & YouTube form signals
   readonly forcedAlignmentEnabled = signal(true);
@@ -816,16 +466,6 @@ export class AdminDictationSettingsPage {
   readonly ytdlpSleepRequests = signal(1);
   readonly testingYtDlp = signal(false);
   readonly ytdlpProbe = signal<YtDlpProbeResult | null>(null);
-
-  readonly sttDirty = computed(() => {
-    const cfg = this.settings();
-    if (!cfg) return false;
-    return (
-      this.sttBaseUrl().trim() !== (cfg.sttBaseUrl ?? '').trim() ||
-      this.sttModel().trim() !== (cfg.sttModel ?? '').trim() ||
-      this.sttApiKey().trim().length > 0
-    );
-  });
 
   readonly mediaDirty = computed(() => {
     const cfg = this.settings();
@@ -842,38 +482,14 @@ export class AdminDictationSettingsPage {
     );
   });
 
-  readonly formattedUpdatedAt = computed(() => {
-    const raw = this.settings()?.updatedAt;
-    if (!raw || !this.settings()?.updatedBy) return null;
-    try {
-      const lang = this.i18n.getActiveLang() === 'en' ? 'en-US' : 'vi-VN';
-      return new Intl.DateTimeFormat(lang, {
-        dateStyle: 'short',
-        timeStyle: 'short',
-      }).format(new Date(raw));
-    } catch {
-      return null;
-    }
-  });
-
-  readonly sttStatusLabel = computed(() => {
-    const cfg = this.settings();
-    if (!cfg || !cfg.sttConfigured) {
-      return this.i18n.translate('adminDictationSettings.stt.statusMissing');
-    }
-    if (cfg.sttLocalEndpoint && !cfg.sttApiKeyConfigured) {
-      return this.i18n.translate('adminDictationSettings.stt.statusLocal');
-    }
-    return cfg.sttApiKeySource === 'DB'
-      ? this.i18n.translate('adminDictationSettings.stt.statusDb')
-      : this.i18n.translate('adminDictationSettings.stt.statusConfig');
-  });
-
   constructor() {
     this.load();
   }
 
-  load(): void {
+  async load(): Promise<void> {
+    if (this.loading() && this.settings()) return;
+    if (this.settings() && !(await this.canLeave())) return;
+    if (this.destroyRef.destroyed) return;
     this.loading.set(true);
     this.loadError.set(false);
     this.http
@@ -895,9 +511,6 @@ export class AdminDictationSettingsPage {
 
   private applyView(view: DictationSettingsView, initial = false): void {
     this.settings.set(view);
-    this.sttBaseUrl.set(view.sttBaseUrl ?? '');
-    this.sttModel.set(view.sttModel ?? '');
-    this.sttApiKey.set('');
     this.forcedAlignmentEnabled.set(view.forcedAlignmentEnabled);
     this.ytdlpCookiesFromBrowser.set(view.ytdlpCookiesFromBrowser || null);
     this.ytdlpCookiesFile.set(view.ytdlpCookiesFile ?? '');
@@ -909,123 +522,6 @@ export class AdminDictationSettingsPage {
     if (initial && view.ytdlpHasDbOverride) {
       this.advancedOpen.set(true);
     }
-  }
-
-  applySttPreset(preset: SttPreset): void {
-    this.sttBaseUrl.set(preset.baseUrl);
-    this.sttModel.set(preset.model);
-    this.fetchedModels.set([]);
-    this.sttProbe.set(null);
-  }
-
-  onSttBaseUrlChange(value: string): void {
-    this.sttBaseUrl.set(value);
-    if (this.fetchedModels().length) {
-      this.fetchedModels.set([]);
-    }
-  }
-
-  fetchModels(): void {
-    if (this.fetchingModels()) return;
-    this.fetchingModels.set(true);
-    this.http
-      .post<ApiResponse<SttModelListResult>>(
-        `${this.base}/fetch-models`,
-        {
-          sttBaseUrl: this.sttBaseUrl().trim() || null,
-          sttApiKey: this.sttApiKey().trim() || null,
-        },
-        { withCredentials: API_CONFIG.withCredentials },
-      )
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({
-        next: (res) => {
-          this.fetchingModels.set(false);
-          const data = res.data;
-          if (data?.ok && data.models.length) {
-            this.fetchedModels.set(data.models);
-            if (!this.sttModel().trim() || !data.models.includes(this.sttModel().trim())) {
-              this.sttModel.set(data.models[0]);
-            }
-            this.toast.success(
-              this.i18n.translate('adminDictationSettings.stt.modelsLoaded', {
-                count: data.models.length,
-              }),
-            );
-          } else {
-            this.fetchedModels.set([]);
-            this.toast.error(
-              data?.errorMessage || this.i18n.translate('adminDictationSettings.stt.modelsFailed'),
-            );
-          }
-        },
-        error: (err) => {
-          this.fetchingModels.set(false);
-          this.toast.error(
-            err?.error?.message || this.i18n.translate('adminDictationSettings.stt.modelsFailed'),
-          );
-        },
-      });
-  }
-
-  testStt(): void {
-    if (this.testingStt()) return;
-    this.testingStt.set(true);
-    this.sttProbe.set(null);
-    this.http
-      .post<ApiResponse<SttProbeResult>>(
-        `${this.base}/test-stt`,
-        {
-          sttBaseUrl: this.sttBaseUrl().trim() || null,
-          sttApiKey: this.sttApiKey().trim() || null,
-          sttModel: this.sttModel().trim() || null,
-        },
-        { withCredentials: API_CONFIG.withCredentials },
-      )
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({
-        next: (res) => {
-          this.testingStt.set(false);
-          if (res.data) {
-            this.sttProbe.set(res.data);
-            if (res.data.ok) {
-              this.toast.success(this.i18n.translate('adminDictationSettings.stt.probeOk'));
-            } else {
-              this.toast.error(
-                res.data.errorMessage || this.i18n.translate('adminDictationSettings.stt.probeFail'),
-              );
-            }
-          }
-        },
-        error: (err) => {
-          this.testingStt.set(false);
-          this.toast.error(
-            err?.error?.message || this.i18n.translate('adminDictationSettings.stt.probeFail'),
-          );
-        },
-      });
-  }
-
-  saveStt(): void {
-    const cfg = this.settings();
-    if (!cfg || this.busy() || !this.sttDirty()) return;
-    this.patch({
-      sttBaseUrl: this.sttBaseUrl().trim(),
-      sttModel: this.sttModel().trim(),
-      sttApiKey: this.sttApiKey().trim() || null,
-      expectedRevision: cfg.revision,
-    });
-  }
-
-  resetStt(): void {
-    const cfg = this.settings();
-    if (!cfg || this.busy()) return;
-    this.sttProbe.set(null);
-    this.fetchedModels.set([]);
-    this.patch({
-      resetSttProvider: true,
-      expectedRevision: cfg.revision,
-    });
   }
 
   testYtDlp(): void {
@@ -1084,6 +580,18 @@ export class AdminDictationSettingsPage {
   }
 
   private patch(body: Record<string, unknown>): void {
+    if (this.busy()) return;
+    const keep = {
+      media: this.mediaDirty() && !('forcedAlignmentEnabled' in body || 'resetYtDlp' in body),
+    };
+    const saved_forcedAlignmentEnabled = this.forcedAlignmentEnabled();
+    const saved_ytdlpCookiesFromBrowser = this.ytdlpCookiesFromBrowser();
+    const saved_ytdlpCookiesFile = this.ytdlpCookiesFile();
+    const saved_ytdlpProxy = this.ytdlpProxy();
+    const saved_ytdlpPotProviderUrl = this.ytdlpPotProviderUrl();
+    const saved_ytdlpPlayerClients = this.ytdlpPlayerClients();
+    const saved_ytdlpForceIpv4 = this.ytdlpForceIpv4();
+    const saved_ytdlpSleepRequests = this.ytdlpSleepRequests();
     this.busy.set(true);
     this.http
       .patch<ApiResponse<DictationSettingsView>>(this.base, body, {
@@ -1093,7 +601,17 @@ export class AdminDictationSettingsPage {
       .subscribe({
         next: (res) => {
           this.busy.set(false);
-          if (res.data) this.applyView(res.data);
+          if (res.data) {
+            this.applyView(res.data);
+            if (keep.media) this.forcedAlignmentEnabled.set(saved_forcedAlignmentEnabled);
+            if (keep.media) this.ytdlpCookiesFromBrowser.set(saved_ytdlpCookiesFromBrowser);
+            if (keep.media) this.ytdlpCookiesFile.set(saved_ytdlpCookiesFile);
+            if (keep.media) this.ytdlpProxy.set(saved_ytdlpProxy);
+            if (keep.media) this.ytdlpPotProviderUrl.set(saved_ytdlpPotProviderUrl);
+            if (keep.media) this.ytdlpPlayerClients.set(saved_ytdlpPlayerClients);
+            if (keep.media) this.ytdlpForceIpv4.set(saved_ytdlpForceIpv4);
+            if (keep.media) this.ytdlpSleepRequests.set(saved_ytdlpSleepRequests);
+          }
           this.toast.success(this.i18n.translate('adminDictationSettings.saved'));
         },
         error: (err) => {

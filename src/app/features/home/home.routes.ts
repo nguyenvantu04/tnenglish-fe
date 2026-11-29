@@ -1,7 +1,6 @@
 import { Routes } from '@angular/router';
 
 const PLACEHOLDER_HOME_FEATURES = [
-  { path: 'videos', labelKey: 'sidebar.myVideos' },
   { path: 'dictionary', labelKey: 'sidebar.aiDictionary' },
   { path: 'leaderboard', labelKey: 'sidebar.leaderboard' },
   { path: 'stats', labelKey: 'sidebar.progress' },
@@ -29,6 +28,14 @@ export const HOME_ROUTES: Routes = [
     loadChildren: () => import('../shadowing/shadowing.routes').then((m) => m.SHADOWING_ROUTES),
   },
   {
+    path: 'reading',
+    loadChildren: () => import('../reading/reading.routes').then((m) => m.READING_ROUTES),
+  },
+  {
+    path: 'writing',
+    loadChildren: () => import('../writing/writing.routes').then((m) => m.WRITING_ROUTES),
+  },
+  {
     path: 'speaking',
     loadChildren: () => import('../speaking/speaking.routes').then((m) => m.SPEAKING_ROUTES),
   },
@@ -36,6 +43,12 @@ export const HOME_ROUTES: Routes = [
     path: 'wordlist',
     loadComponent: () => import('../wordlist/pages/wordlist-page').then((m) => m.WordlistPage),
     title: 'Sổ từ của tôi — TN English',
+  },
+  {
+    path: 'videos',
+    loadChildren: () =>
+      import('../personal-media/personal-media.routes').then((m) => m.PERSONAL_MEDIA_ROUTES),
+    title: 'Nội dung của tôi — TN English',
   },
   {
     path: 'premium',

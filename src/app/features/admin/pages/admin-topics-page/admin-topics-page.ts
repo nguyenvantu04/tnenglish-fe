@@ -12,7 +12,7 @@ import { ActivatedRoute } from '@angular/router';
 import { PageNavigation, pageIndex } from '../../../../shared/navigation/page-navigation';
 import { DOCUMENT } from '@angular/common';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { TranslocoDirective } from '@jsverse/transloco';
+import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { ButtonModule } from 'primeng/button';
 import { DialogModule } from 'primeng/dialog';
 import { InputTextModule } from 'primeng/inputtext';
@@ -22,6 +22,7 @@ import { AdminTopic, AdminTopicsApi, ContentModule } from '../../services/admin-
 import { AdminPaginationComponent } from '../../components/admin-pagination/admin-pagination';
 import { StrokeIcon } from '../../../../shared/components/stroke-icon/stroke-icon';
 import { AuthService } from '../../../../core/services/auth.service';
+import { ToastService } from '../../../../shared/services/toast.service';
 import { Subscription, timeout } from 'rxjs';
 
 @Component({
@@ -47,6 +48,8 @@ export class AdminTopicsPage {
   private readonly api = inject(AdminTopicsApi);
   private readonly navigation = inject(PageNavigation);
   private readonly auth = inject(AuthService);
+  private readonly toast = inject(ToastService);
+  private readonly transloco = inject(TranslocoService);
   private readonly document = inject(DOCUMENT);
   private readonly destroy = inject(DestroyRef);
   readonly module = inject(ActivatedRoute).snapshot.data['module'] as ContentModule | undefined;
@@ -199,6 +202,7 @@ export class AdminTopicsPage {
           if (!this.current(revision)) return;
           this.busy.set(false);
           this.showEditor.set(false);
+          this.toast.success(this.transloco.translate('adminTopics.savedSuccess'));
           this.load(this.page()?.page ?? 0);
         },
         error: (e) => {
@@ -238,6 +242,7 @@ export class AdminTopicsPage {
           if (!this.current(revision)) return;
           this.busy.set(false);
           this.statusTarget.set(null);
+          this.toast.success(this.transloco.translate('adminTopics.statusUpdated'));
           this.load(this.page()?.page ?? 0);
         },
         error: (e) => {

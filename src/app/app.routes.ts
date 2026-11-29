@@ -26,6 +26,14 @@ export const routes: Routes = [
     title: 'Speaking Preview — TN English',
   },
   {
+    path: 'preview/shadowing-feedback',
+    loadComponent: () =>
+      import('./features/shadowing/feedback-preview/shadowing-feedback-preview').then(
+        (m) => m.ShadowingFeedbackPreviewComponent,
+      ),
+    title: 'Shadowing Feedback Preview — TN English',
+  },
+  {
     path: 'preview/shadowing',
     loadComponent: () =>
       import('./features/shadowing/preview/shadowing-preview').then(

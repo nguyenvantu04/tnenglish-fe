@@ -1,0 +1,357 @@
+<div class="preview-shell" *transloco="let t; prefix: 'sidebarPreview'">
+  <div class="preview-bar" [attr.inert]="drawerOpen() ? '' : null">
+    <span class="preview-tag"
+      ><span class="preview-dot" aria-hidden="true"></span>{{ t('preview') }}</span
+    >
+    <div class="relative">
+      <button
+        type="button"
+        class="preview-options"
+        [attr.aria-expanded]="optionsOpen()"
+        aria-controls="preview-options"
+        (click)="optionsOpen.set(!optionsOpen())"
+      >
+        {{ t('options') }}<app-stroke-icon name="chevron-down" iconClass="h-4 w-4" />
+      </button>
+      @if (optionsOpen()) {
+        <section
+          id="preview-options"
+          class="preview-options-panel"
+          [attr.aria-label]="t('optionsLabel')"
+        >
+          <p class="text-xs font-semibold text-[var(--color-on-surface-muted)]">
+            {{ t('accountStates') }}
+          </p>
+          <div class="mt-3 flex flex-wrap gap-2">
+            @for (state of ['ready', 'loading', 'error']; track state) {
+              <button
+                type="button"
+                class="btn-secondary-compact relative"
+                [attr.aria-pressed]="accountState() === state"
+                (click)="accountState.set($any(state))"
+              >
+                {{ t(state) }}
+              </button>
+            }
+          </div>
+          <p class="mt-4 text-xs leading-relaxed text-[var(--color-on-surface-muted)]">
+            {{ t('disclosure') }}
+          </p>
+        </section>
+      }
+    </div>
+  </div>
+
+  <div class="workspace" [class.is-compact]="compact()">
+    @if (drawerOpen()) {
+      <div class="drawer-scrim" aria-hidden="true" (click)="closeDrawer()"></div>
+    }
+    <aside
+      class="sidebar"
+      [class.drawer-open]="drawerOpen()"
+      [class.compact]="compact()"
+      [attr.inert]="!desktop() && !drawerOpen() ? '' : null"
+      [attr.role]="!desktop() && drawerOpen() ? 'dialog' : null"
+      [attr.aria-modal]="!desktop() && drawerOpen() ? 'true' : null"
+      [attr.aria-label]="t('drawerTitle')"
+      [cdkTrapFocus]="drawerOpen()"
+      [cdkTrapFocusAutoCapture]="drawerOpen()"
+    >
+      <header class="sidebar-brand">
+        <a
+          class="brand-link"
+          href="#home"
+          [attr.aria-label]="t('brand')"
+          (click)="$event.preventDefault(); select('home')"
+        >
+          <span class="brand-mark" aria-hidden="true">TN</span>
+          @if (!compact()) {
+            <span class="brand-name">{{ t('brand') }}</span>
+          }
+        </a>
+        @if (!desktop()) {
+          <button
+            type="button"
+            class="icon-button"
+            [attr.aria-label]="t('closeMenu')"
+            (click)="closeDrawer()"
+          >
+            <app-stroke-icon name="x" iconClass="h-5 w-5" />
+          </button>
+        }
+      </header>
+
+      <nav class="sidebar-nav" [attr.aria-label]="t('navigation')">
+        <ng-container
+          [ngTemplateOutlet]="navItem"
+          [ngTemplateOutletContext]="{ $implicit: items[0] }"
+        />
+        <div class="nav-group">
+          <p class="group-title" [class.sr-only]="compact()">{{ t('practice') }}</p>
+          @if (compact()) {
+            <div class="compact-separator" aria-hidden="true"></div>
+          }
+          <ul class="nav-list">
+            @for (item of practice; track item.id) {
+              <li>
+                <ng-container
+                  [ngTemplateOutlet]="navItem"
+                  [ngTemplateOutletContext]="{ $implicit: item }"
+                />
+              </li>
+            }
+          </ul>
+        </div>
+        <div class="nav-group">
+          <p class="group-title" [class.sr-only]="compact()">{{ t('library') }}</p>
+          @if (compact()) {
+            <div class="compact-separator" aria-hidden="true"></div>
+          }
+          <ng-container
+            [ngTemplateOutlet]="navItem"
+            [ngTemplateOutletContext]="{ $implicit: items[7] }"
+          />
+        </div>
+      </nav>
+
+      @if (desktop()) {
+        <div class="sidebar-fold">
+          <button
+            type="button"
+            class="fold-button has-tooltip"
+            data-collapse
+            [attr.aria-label]="t(compact() ? 'expand' : 'collapse')"
+            [attr.aria-expanded]="!compact()"
+            (click)="toggleCollapse()"
+            (mouseenter)="showTooltip($event, 'expand')"
+            (mouseleave)="tooltip.set(null)"
+            (focus)="showTooltip($event, 'expand')"
+            (blur)="tooltip.set(null)"
+          >
+            <app-stroke-icon
+              [name]="compact() ? 'chevron-right' : 'panel-left'"
+              iconClass="h-5 w-5"
+            />
+            @if (!compact()) {
+              <span>{{ t('collapse') }}</span>
+            }
+            @if (compact()) {
+              <span class="nav-tooltip" aria-hidden="true">{{ t('expand') }}</span>
+            }
+          </button>
+        </div>
+      }
+
+      <div class="sidebar-account" data-account-root>
+        <button
+          type="button"
+          class="account-button has-tooltip"
+          data-account-trigger
+          aria-haspopup="menu"
+          [attr.aria-expanded]="menuOpen()"
+          aria-controls="sidebar-account-menu"
+          [attr.aria-label]="t('menuHint')"
+          (click)="toggleMenu()"
+          (keydown)="triggerKeys($event)"
+          (mouseenter)="showTooltip($event, 'menuHint')"
+          (mouseleave)="tooltip.set(null)"
+          (focus)="showTooltip($event, 'menuHint')"
+          (blur)="tooltip.set(null)"
+        >
+          <span class="account-avatar" aria-hidden="true"
+            ><app-stroke-icon name="user" iconClass="h-5 w-5"
+          /></span>
+          @if (!compact()) {
+            <span class="account-copy" aria-live="polite">
+              <span class="account-name">{{
+                t(accountState() === 'ready' ? 'learner' : 'account')
+              }}</span>
+              <span class="account-detail">{{
+                t(
+                  accountState() === 'ready'
+                    ? 'personalAccount'
+                    : accountState() === 'loading'
+                      ? 'accountLoading'
+                      : 'accountError'
+                )
+              }}</span>
+            </span>
+            <app-stroke-icon
+              name="chevron-down"
+              [iconClass]="'h-4 w-4 shrink-0 ' + (menuOpen() ? 'rotate-180' : '')"
+            />
+          } @else {
+            <span class="nav-tooltip" aria-hidden="true">{{ t('menuHint') }}</span>
+          }
+        </button>
+        @if (menuOpen()) {
+          <div
+            class="account-menu"
+            id="sidebar-account-menu"
+            data-account-menu
+            role="menu"
+            [attr.aria-label]="t('account')"
+            (keydown)="menuKeys($event)"
+          >
+            @if (accountState() === 'error') {
+              <button
+                type="button"
+                role="menuitem"
+                tabindex="-1"
+                (click)="accountState.set('ready'); closeMenu()"
+              >
+                <app-stroke-icon name="refresh" iconClass="h-4 w-4" />{{ t('retryAccount') }}
+              </button>
+              <hr role="separator" />
+            }
+            <button type="button" role="menuitem" tabindex="-1" (click)="mockAction()">
+              <app-stroke-icon name="user" iconClass="h-4 w-4" />{{ t('profile') }}
+            </button>
+            <button type="button" role="menuitem" tabindex="-1" (click)="mockAction()">
+              <app-stroke-icon name="crown" iconClass="h-4 w-4" />{{ t('upgrade') }}
+            </button>
+            <button
+              type="button"
+              role="menuitem"
+              tabindex="-1"
+              [attr.aria-label]="t('languageAction')"
+              (click)="changeLanguage()"
+            >
+              <app-stroke-icon name="globe" iconClass="h-4 w-4" /><span class="flex-1 text-left">{{
+                t('language')
+              }}</span
+              ><span class="menu-lang">{{ language().toUpperCase() }}</span>
+            </button>
+            <hr role="separator" />
+            <button
+              type="button"
+              role="menuitem"
+              tabindex="-1"
+              class="menu-danger"
+              (click)="mockAction()"
+            >
+              <app-stroke-icon name="log-out" iconClass="h-4 w-4" />{{ t('logout') }}
+            </button>
+          </div>
+        }
+      </div>
+    </aside>
+
+    <main class="main" [attr.inert]="drawerOpen() ? '' : null">
+      <header class="main-header">
+        <div class="flex min-w-0 items-center gap-3">
+          @if (!desktop()) {
+            <button
+              type="button"
+              class="icon-button mobile-menu"
+              [attr.aria-label]="t('openMenu')"
+              [attr.aria-expanded]="drawerOpen()"
+              (click)="openDrawer()"
+            >
+              <app-stroke-icon name="menu" iconClass="h-5 w-5" />
+            </button>
+          }
+          <span class="text-sm text-[var(--color-on-surface-muted)]">{{ t(selected()) }}</span>
+        </div>
+        <button
+          type="button"
+          class="language-button"
+          [attr.aria-label]="t('languageAction')"
+          (click)="changeLanguage()"
+        >
+          <app-stroke-icon name="globe" iconClass="h-4 w-4" />{{ language().toUpperCase() }}
+        </button>
+      </header>
+      <div class="main-content">
+        @if (selected() === 'home') {
+          <header class="page-heading">
+            <h1>{{ t('greeting') }}</h1>
+            <p>{{ t('welcome') }}</p>
+          </header>
+          <section class="skills-section" aria-labelledby="skills-heading">
+            <h2 id="skills-heading">{{ t('chooseSkill') }}</h2>
+            <div class="skills-grid">
+              @for (item of practice; track item.id; let index = $index) {
+                <a
+                  [href]="'#' + item.id"
+                  class="skill-card"
+                  (click)="$event.preventDefault(); select(item.id)"
+                >
+                  <div class="flex items-center justify-between gap-4">
+                    <span class="skill-icon"
+                      ><app-stroke-icon [name]="item.icon" iconClass="h-5 w-5" /></span
+                    ><span class="skill-index" aria-hidden="true">0{{ index + 1 }}</span>
+                  </div>
+                  <h3>{{ t(item.id) }}</h3>
+                  <p>{{ t(item.id + 'Help') }}</p>
+                  <span class="skill-arrow"
+                    ><app-stroke-icon name="arrow-right" iconClass="h-4 w-4"
+                  /></span>
+                </a>
+              }
+            </div>
+          </section>
+          <section class="library-section">
+            <span class="library-icon"
+              ><app-stroke-icon name="bookmark" iconClass="h-6 w-6"
+            /></span>
+            <div class="min-w-0 flex-1">
+              <h2>{{ t('yourLibrary') }}</h2>
+              <p>{{ t('libraryHelp') }}</p>
+            </div>
+            <button type="button" class="btn-secondary" (click)="select('wordlist')">
+              {{ t('openWordlist') }}<app-stroke-icon name="arrow-right" iconClass="h-4 w-4" />
+            </button>
+          </section>
+        } @else {
+          <header class="page-heading">
+            <div class="section-symbol">
+              <app-stroke-icon [name]="current().icon" iconClass="h-7 w-7" />
+            </div>
+            <h1>{{ t(selected()) }}</h1>
+            <p>{{ t(selected() + 'Help') }}</p>
+          </header>
+          <div class="section-canvas" aria-hidden="true">
+            <div class="canvas-line"></div>
+            <div class="canvas-line short"></div>
+            <div class="canvas-blocks"><span></span><span></span><span></span></div>
+          </div>
+        }
+        @if (notice()) {
+          <p class="mt-6 text-sm text-[var(--color-on-surface-muted)]" role="status">
+            {{ notice() }}
+          </p>
+        }
+      </div>
+    </main>
+  </div>
+
+  @if (tooltip(); as tip) {
+    <div class="floating-tooltip" aria-hidden="true" [style.left.px]="tip.x" [style.top.px]="tip.y">
+      {{ t(tip.key) }}
+    </div>
+  }
+
+  <ng-template #navItem let-item>
+    <a
+      [href]="'#' + item.id"
+      class="nav-item has-tooltip"
+      [class.active]="selected() === item.id"
+      [attr.aria-current]="selected() === item.id ? 'page' : null"
+      [attr.aria-label]="compact() ? t(item.id) : null"
+      (click)="$event.preventDefault(); select(item.id)"
+      (mouseenter)="showTooltip($event, item.id)"
+      (mouseleave)="tooltip.set(null)"
+      (focus)="showTooltip($event, item.id)"
+      (blur)="tooltip.set(null)"
+    >
+      <app-stroke-icon [name]="item.icon" iconClass="h-5 w-5 shrink-0" />
+      @if (!compact()) {
+        <span class="nav-label">{{ t(item.id) }}</span>
+      }
+      @if (compact()) {
+        <span class="nav-tooltip" aria-hidden="true">{{ t(item.id) }}</span>
+      }
+    </a>
+  </ng-template>
+</div>

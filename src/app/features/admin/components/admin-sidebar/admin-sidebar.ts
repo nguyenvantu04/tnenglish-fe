@@ -20,6 +20,7 @@ import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { UserService } from '../../../user/services/user-service';
 import { AuthService } from '../../../../core/services/auth.service';
 import { ButtonModule } from 'primeng/button';
+import { BrandLogoComponent } from '../../../../shared/components/brand-logo/brand-logo';
 import { StrokeIcon, StrokeIconName } from '../../../../shared/components/stroke-icon/stroke-icon';
 
 interface NavItem {
@@ -32,16 +33,20 @@ interface NavItem {
 const NAV_ITEMS: readonly NavItem[] = [
   { icon: 'layout-dashboard', labelKey: 'admin.nav.dashboard', route: '/admin/dashboard' },
   { icon: 'users', labelKey: 'admin.nav.users', route: '/admin/users' },
-  ...(['vocabulary', 'dictation', 'shadowing', 'speaking'] as const).map(
+  ...(['vocabulary', 'dictation', 'shadowing', 'speaking', 'reading', 'writing'] as const).map(
     (module): NavItem => ({
       icon:
-        module === 'vocabulary'
-          ? 'book'
-          : module === 'dictation'
-            ? 'headphones'
-            : module === 'shadowing'
-              ? 'audio-lines'
-              : 'mic',
+        module === 'writing'
+          ? 'pen'
+          : module === 'reading'
+            ? 'file-text'
+            : module === 'vocabulary'
+              ? 'book'
+              : module === 'dictation'
+                ? 'headphones'
+                : module === 'shadowing'
+                  ? 'audio-lines'
+                  : 'mic',
       labelKey: `adminModules.${module}.title`,
       route: `/admin/${module}`,
       links: [
@@ -73,6 +78,7 @@ const NAV_ITEMS: readonly NavItem[] = [
     TranslocoDirective,
     CdkTrapFocus,
     ButtonModule,
+    BrandLogoComponent,
     StrokeIcon,
   ],
   templateUrl: './admin-sidebar.html',
@@ -104,7 +110,13 @@ export class AdminSidebarComponent {
   readonly closeMobile = output<void>();
 
   readonly groups: readonly { label: string; items: readonly NavItem[] }[] = [
-    { label: 'admin.nav.overviewGroup', items: [NAV_ITEMS[0]] },
+    {
+      label: 'admin.nav.overviewGroup',
+      items: [
+        NAV_ITEMS[0],
+        { icon: 'layers', labelKey: 'adminAi.title', route: '/admin/ai-connections' },
+      ],
+    },
     { label: 'admin.nav.contentGroup', items: NAV_ITEMS.slice(2) },
     { label: 'admin.nav.peopleGroup', items: [NAV_ITEMS[1]] },
   ];

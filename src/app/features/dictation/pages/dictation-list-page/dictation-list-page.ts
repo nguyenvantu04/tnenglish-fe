@@ -7,12 +7,15 @@ import {
   inject,
   signal,
 } from '@angular/core';
+import { LearnerHeader } from '../../../../shared/components/learner-header/learner-header';
 import { Title } from '@angular/platform-browser';
-import { ClassificationApi, ClassificationMetadata } from '../../../../core/services/classification.api';
+import {
+  ClassificationApi,
+  ClassificationMetadata,
+} from '../../../../core/services/classification.api';
 import { ContentGoalBadges } from '../../../../shared/components/content-goal-badges/content-goal-badges';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
-import { LanguageSwitcherComponent } from '../../../../shared/components/language-switcher/language-switcher';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import {
   ContentTopicFilter,
@@ -34,11 +37,11 @@ import { PaginationComponent } from '../../../../shared/components/pagination/pa
   selector: 'app-dictation-list-page',
   standalone: true,
   imports: [
+    LearnerHeader,
     StrokeIcon,
     ContentGoalBadges,
     RouterLink,
     FormsModule,
-    LanguageSwitcherComponent,
     CommonModule,
     HomeSidebarComponent,
     TranslocoDirective,
@@ -53,7 +56,10 @@ export class DictationListPageComponent {
   private readonly classificationApi = inject(ClassificationApi);
   readonly classification = signal<ClassificationMetadata | null>(null);
   goalCodes(id: number): string[] {
-    return this.classification()?.assignments.find(item => item.contentId === String(id))?.goalCodes ?? [];
+    return (
+      this.classification()?.assignments.find((item) => item.contentId === String(id))?.goalCodes ??
+      []
+    );
   }
   private readonly dictationService = inject(DictationService);
   private readonly router = inject(Router);
@@ -87,10 +93,13 @@ export class DictationListPageComponent {
   }
 
   constructor() {
-    this.classificationApi.metadata('dictation').pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: metadata => this.classification.set(metadata),
-      error: () => this.classification.set(null),
-    });
+    this.classificationApi
+      .metadata('dictation')
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (metadata) => this.classification.set(metadata),
+        error: () => this.classification.set(null),
+      });
     const langSub = this.transloco.langChanges$.subscribe((lang) => this.currentLang.set(lang));
     this.destroyRef.onDestroy(() => langSub.unsubscribe());
 

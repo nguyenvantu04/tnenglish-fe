@@ -14,7 +14,11 @@ import { contentLevelLabelKey, isCefrLevel } from '../../../../core/models/conte
 import { HomeSidebarComponent } from '../../components/home-sidebar/home-sidebar';
 import { LanguageSwitcherComponent } from '../../../../shared/components/language-switcher/language-switcher';
 import { StrokeIcon, StrokeIconName } from '../../../../shared/components/stroke-icon/stroke-icon';
+import { MascotComponent } from '../../../../shared/components/mascot/mascot';
 import { UserService } from '../../../user/services/user-service';
+import { userDisplayName } from '../../../user/dto/display-name';
+import { DailyActivityService } from '../../services/daily-activity.service';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import {
   DictationResume,
   HomeCollection,
@@ -58,6 +62,7 @@ const CHART_LEFT = 34;
 const CHART_RIGHT = 316;
 const CHART_PLOT_WIDTH = CHART_RIGHT - CHART_LEFT;
 const BAR_WIDTH = 20;
+const HOME_DISCOVERY_LIMIT = 4;
 
 @Component({
   selector: 'app-home-page',
@@ -68,6 +73,7 @@ const BAR_WIDTH = 20;
     HomeSidebarComponent,
     LanguageSwitcherComponent,
     StrokeIcon,
+    MascotComponent,
   ],
   templateUrl: './home-page.html',
   styleUrl: './home-page.css',
@@ -84,9 +90,29 @@ export class HomePageComponent {
   readonly barWidth = BAR_WIDTH;
 
   private readonly api = inject(LearningHomeApi);
+  private readonly dailyActivityService = inject(DailyActivityService);
   private readonly userService = inject(UserService);
   private readonly transloco = inject(TranslocoService);
   private readonly destroyRef = inject(DestroyRef);
+
+  readonly streak = signal<number>(0);
+  readonly streakLoading = signal<boolean>(true);
+  readonly dailyGoalMinutes = signal<number>(20);
+
+  readonly hasStreak = computed(() => this.streak() > 0);
+  readonly displayStreak = computed(() => (this.streak() > 0 ? this.streak() : 1));
+  readonly nextStreak = computed(() => this.streak() + 1);
+
+  readonly todayMinutes = computed(() => Math.floor(this.todayActiveSeconds() / 60));
+  readonly isDailyGoalAchieved = computed(() => this.todayMinutes() >= this.dailyGoalMinutes());
+  readonly dailyGoalPercent = computed(() => {
+    const goal = this.dailyGoalMinutes();
+    if (goal <= 0) return 0;
+    return Math.min(100, Math.round((this.todayMinutes() / goal) * 100));
+  });
+  readonly dailyGoalRemaining = computed(() => {
+    return Math.max(0, this.dailyGoalMinutes() - this.todayMinutes());
+  });
 
   readonly drawerOpen = signal(false);
   readonly showMeasurementNote = signal(false);
@@ -104,8 +130,14 @@ export class HomePageComponent {
     value: null,
   });
   readonly tab = signal<'lessons' | 'collections'>('lessons');
-  readonly reviewPreset = signal<5 | 8 | 12>(8);
-  readonly reviewPresets = [5, 8, 12] as const;
+  readonly reviewPreset = signal<number>(10);
+  readonly reviewPresets = computed<number[]>(() => {
+    const due = this.vocab().value?.dueToday ?? 0;
+    if (due <= 5) return [];
+    const capped = Math.min(due, 50);
+    const standard = [5, 10, 15, 20].filter((n) => n < capped);
+    return [...standard, capped];
+  });
   readonly brokenImages = signal<Set<string>>(new Set());
 
   readonly skills: ReadonlyArray<SkillCard> = [
@@ -126,6 +158,18 @@ export class HomePageComponent {
       icon: 'message-circle',
       titleKey: 'learningHome.speaking',
       shortKey: 'learningHome.speakingShort',
+    },
+    {
+      route: '/home/reading',
+      icon: 'file-text',
+      titleKey: 'learningHome.reading',
+      shortKey: 'learningHome.readingShort',
+    },
+    {
+      route: '/home/writing',
+      icon: 'pen',
+      titleKey: 'learningHome.writing',
+      shortKey: 'learningHome.writingShort',
     },
     {
       route: '/vocab',
@@ -166,6 +210,18 @@ export class HomePageComponent {
 
   readonly vocabResume = computed(() =>
     this.dictationResume() ? null : (this.vocab().value?.resume ?? null),
+  );
+
+  // Only a confirmed empty state gets the compact invitation; keep loading,
+  // recovery and existing dictation/vocabulary sessions in their original layout.
+  readonly showFirstLesson = computed(
+    () =>
+      !this.resume().loading &&
+      !this.vocab().loading &&
+      !this.resume().error &&
+      !this.vocab().error &&
+      !this.dictationResume() &&
+      !this.vocabResume(),
   );
 
   readonly resumeProgressPercent = computed(() => {
@@ -274,21 +330,31 @@ export class HomePageComponent {
   readonly discoveryLessons = computed(() => {
     const list = this.lessons().value ?? [];
     const activeId = this.dictationResume()?.lesson.id;
-    if (!activeId || list.length <= 2) return list;
+    if (!activeId || list.length <= 2) return list.slice(0, HOME_DISCOVERY_LIMIT);
     const withoutActive = list.filter((lesson) => lesson.id !== activeId);
-    return withoutActive.length >= 2 ? withoutActive : list;
+    return (withoutActive.length >= 2 ? withoutActive : list).slice(0, HOME_DISCOVERY_LIMIT);
   });
 
-  readonly hasThreeLessons = computed(() => this.discoveryLessons().length >= 3);
-  readonly hasThreeCollections = computed(() => (this.collections().value?.length ?? 0) >= 3);
+  readonly discoveryCollections = computed(() =>
+    (this.collections().value ?? []).slice(0, HOME_DISCOVERY_LIMIT),
+  );
   readonly hasDue = computed(() => (this.vocab().value?.dueToday ?? 0) > 0);
   readonly showReviewPresets = computed(() => (this.vocab().value?.dueToday ?? 0) > 5);
   readonly hasTodayActivity = computed(() => this.todayActiveSeconds() > 0);
-  readonly reviewLimit = computed(() =>
-    Math.min(this.vocab().value?.dueToday ?? 0, this.reviewPreset()),
-  );
+  readonly reviewLimit = computed(() => {
+    const due = this.vocab().value?.dueToday ?? 0;
+    if (due <= 0) return 0;
+    const presets = this.reviewPresets();
+    if (presets.length === 0) return Math.min(due, 50);
+    const current = this.reviewPreset();
+    if (presets.includes(current)) return current;
+    return presets.includes(10) ? 10 : (presets.at(-1) ?? Math.min(due, 50));
+  });
 
   constructor() {
+    this.userService.profileUpdates$
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((user) => this.userName.set(userDisplayName(user) || null));
     const langSub = this.transloco.langChanges$.subscribe((lang) => this.activeLang.set(lang));
     this.requests.set('lang', langSub);
     this.loadUser();
@@ -296,13 +362,42 @@ export class HomePageComponent {
     this.loadVocab();
     this.loadResume();
     this.loadLessons();
+    this.loadStreakAndGoal();
     this.destroyRef.onDestroy(() => this.requests.forEach((request) => request.unsubscribe()));
+  }
+
+  private loadStreakAndGoal(): void {
+    this.dailyActivityService
+      .getStreak()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (res) => {
+          this.streak.set(res.data?.currentStreak ?? 0);
+          this.streakLoading.set(false);
+        },
+        error: () => {
+          this.streak.set(0);
+          this.streakLoading.set(false);
+        },
+      });
+
+    this.dailyActivityService
+      .getToday()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (res) => {
+          if (res.data?.dailyGoalMinutes) {
+            this.dailyGoalMinutes.set(res.data.dailyGoalMinutes);
+          }
+        },
+        error: () => {},
+      });
   }
 
   private loadUser() {
     const sub = this.userService.getMe().subscribe({
       next: (res) => {
-        const name = res?.data?.userName?.trim();
+        const name = userDisplayName(res?.data);
         this.userName.set(name ? name : null);
       },
       error: () => {

@@ -1,0 +1,4 @@
+@import '../../src/styles.css';
+@source '.';
+@source '../../src/app/shared/components/brand-logo';
+@source '../../src/app/shared/components/stroke-icon';

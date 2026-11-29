@@ -24,9 +24,10 @@
               : 'shadowing.flow.yourTurn'
           )
         }}
-        @if (isRecording() || state() === 'stopping') {
-          <span class="record-time">{{ formatTime() }}</span>
-        }
+        <span class="record-time">
+          {{ formatTime() }}
+          <span class="record-time-limit">/ {{ formatTime(maxDurationSeconds() * 1000) }}</span>
+        </span>
       </h2>
       <p>
         {{
@@ -60,18 +61,11 @@
                     : 'shadowing.recorder.start'
             )
           }}
-          @if (isRecording()) {
-            <span class="record-time">{{ formatTime() }}</span>
-          }
         </button>
         @if (state() === 'requesting') {
           <button type="button" class="cancel-request" (click)="cancelRequest()">
             {{ t('common.cancel') }}
           </button>
-        } @else {
-          <span class="record-limit">{{
-            t('shadowing.flow.recordLimit', { seconds: maxDurationSeconds() })
-          }}</span>
         }
       </div>
     }

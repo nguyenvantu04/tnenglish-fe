@@ -1,0 +1,304 @@
+<main
+  *transloco="let t"
+  class="learner-page"
+  [class.detail-without-image]="!editorial().image || imageFailed()"
+  aria-labelledby="reading-detail-title"
+>
+  <app-learner-header class="mb-6">
+    <a
+      learnerBack
+      routerLink="/home/reading"
+      class="inline-flex items-center gap-2 text-sm font-medium text-[var(--color-brand-600)]"
+      ><app-stroke-icon name="arrow-left" iconClass="h-4 w-4" />{{ t('reading.library') }}</a
+    >
+  </app-learner-header>
+  @if (loading()) {
+    <div class="detail-composition" aria-busy="true" [attr.aria-label]="t('reading.loading')">
+      <div class="space-y-6">
+        <div class="skeleton h-7 w-16"></div>
+        <div class="skeleton h-20 w-4/5"></div>
+        <div class="skeleton h-16 w-full"></div>
+        <div class="skeleton h-28 w-full"></div>
+      </div>
+    </div>
+  } @else if (lesson(); as lesson) {
+    <article
+      class="detail-composition"
+      [class.detail-with-image]="editorial().image && !imageFailed()"
+    >
+      <div class="min-w-0">
+        <div class="flex flex-wrap items-center gap-3 text-sm text-[var(--color-on-surface-muted)]">
+          <span
+            class="rounded-full bg-[var(--color-brand-50)] px-3 py-1 text-xs font-semibold text-[var(--color-brand-700)]"
+            >{{ lesson.metadata.level }}</span
+          >
+          @if (category()) {
+            <span>{{ category() }}</span>
+          }
+          <span aria-hidden="true">·</span>
+          <span>{{ t('reading.formats.' + lesson.metadata.format) }}</span>
+        </div>
+        <h1
+          id="reading-detail-title"
+          class="detail-title mt-4 font-display text-2xl font-semibold leading-snug sm:text-3xl"
+          lang="en"
+        >
+          {{ lesson.metadata.title }}
+        </h1>
+        <p
+          class="mt-4 max-w-prose text-base leading-relaxed text-[var(--color-on-surface-muted)] sm:text-lg"
+        >
+          {{ summary() }}
+        </p>
+        <dl
+          class="detail-facts mt-8 grid grid-cols-3 gap-4 border-b border-[var(--hairline)] pb-6 sm:gap-6"
+        >
+          <div>
+            <dt class="text-xs text-[var(--color-on-surface-muted)]">
+              {{ t('reading.detailLength') }}
+            </dt>
+            <dd class="mt-2 text-base font-semibold tabular-nums sm:text-lg">
+              {{ t('reading.detailWordCount', { count: formatNumber(lesson.wordCount) }) }}
+            </dd>
+          </div>
+          <div>
+            <dt class="text-xs text-[var(--color-on-surface-muted)]">
+              {{ t('reading.questionSection') }}
+            </dt>
+            <dd class="mt-2 text-base font-semibold tabular-nums sm:text-lg">
+              {{
+                t(lesson.slotCount === 1 ? 'reading.questionOne' : 'reading.questionCount', {
+                  count: lesson.slotCount,
+                })
+              }}
+            </dd>
+          </div>
+          @if (lesson.metadata.suggestedMinutes) {
+            <div>
+              <dt class="text-xs text-[var(--color-on-surface-muted)]">
+                {{ t('reading.suggested') }}
+              </dt>
+              <dd class="mt-2 text-base font-semibold tabular-nums sm:text-lg">
+                {{ lesson.metadata.suggestedMinutes }} {{ t('reading.minutes') }}
+              </dd>
+            </div>
+          }
+        </dl>
+        @if (lesson.newVersion) {
+          <p class="banner-info mt-6">{{ t('reading.newVersion') }}</p>
+        }
+        @if (lesson.activeAttemptId) {
+          <section
+            class="mt-6"
+            [attr.aria-label]="t('reading.inProgress')"
+            [attr.aria-busy]="progressLoading()"
+          >
+            @if (activeProgress(); as progress) {
+              <div class="flex flex-wrap justify-between gap-x-4 gap-y-2 text-sm">
+                <span class="text-[var(--color-on-surface-muted)]">{{
+                  t('reading.inProgress')
+                }}</span>
+                <span class="tabular-nums">{{
+                  t('reading.detailAnswered', {
+                    answered: progress.answered,
+                    total: progress.total,
+                  })
+                }}</span>
+              </div>
+              <div
+                class="mt-3 h-2 overflow-hidden rounded-full bg-[var(--color-surface-muted)]"
+                role="progressbar"
+                [attr.aria-label]="
+                  t('reading.detailAnswered', {
+                    answered: progress.answered,
+                    total: progress.total,
+                  })
+                "
+                aria-valuemin="0"
+                [attr.aria-valuemax]="progress.total"
+                [attr.aria-valuenow]="progress.answered"
+              >
+                <div
+                  class="h-full rounded-full bg-[var(--color-brand-600)]"
+                  [style.width.%]="progress.total ? (100 * progress.answered) / progress.total : 0"
+                ></div>
+              </div>
+              @if (lesson.activeVersionId !== lesson.versionId) {
+                <p class="mt-2 text-xs text-[var(--color-on-surface-muted)]">
+                  {{ t('reading.detailProgressVersion', { version: progress.versionNumber }) }}
+                </p>
+              }
+            } @else if (progressLoading()) {
+              <p class="text-sm text-[var(--color-on-surface-muted)]">
+                {{ t('reading.detailLoadingProgress') }}
+              </p>
+            } @else {
+              <p class="text-sm text-[var(--color-on-surface-muted)]">
+                {{ t('reading.inProgress') }}
+              </p>
+              @if (progressError()) {
+                <div class="mt-3 flex flex-wrap items-center gap-3" role="status">
+                  <p class="text-xs text-[var(--color-on-surface-muted)]">
+                    {{ t('reading.detailProgressUnavailable') }}
+                  </p>
+                  <button
+                    type="button"
+                    class="btn-secondary btn-secondary-compact"
+                    (click)="loadProgress()"
+                  >
+                    {{ t('reading.retry') }}
+                  </button>
+                </div>
+              }
+            }
+          </section>
+        }
+        @if (lesson.lastPercentage !== null) {
+          <p class="mt-6 text-sm tabular-nums">
+            {{ t('reading.lastScore') }}: <strong>{{ lesson.lastPercentage }}%</strong>
+            @if (lesson.lastAttemptId) {
+              <a
+                [routerLink]="['/home/reading/attempts', lesson.lastAttemptId, 'result']"
+                class="ml-3 text-[var(--color-brand-600)]"
+                >{{ t('reading.openResult') }}</a
+              >
+            }
+          </p>
+        }
+        <div class="mt-6 flex flex-wrap gap-3">
+          <button
+            class="btn-primary inline-flex items-center gap-2"
+            type="button"
+            [disabled]="busy()"
+            (click)="start()"
+          >
+            {{
+              t(
+                lesson.activeAttemptId
+                  ? 'reading.detailContinue'
+                  : lesson.lastAttemptId
+                    ? 'reading.retake'
+                    : 'reading.detailStart'
+              )
+            }}
+            <app-stroke-icon name="arrow-right" iconClass="h-4 w-4" />
+          </button>
+          @if (lesson.activeAttemptId) {
+            <button
+              #restartTrigger
+              type="button"
+              class="btn-secondary"
+              [disabled]="busy()"
+              (click)="confirmRestart = true"
+            >
+              {{ t('reading.restart') }}
+            </button>
+          }
+        </div>
+        <p class="mt-3 flex items-center gap-2 text-xs text-[var(--color-on-surface-muted)]">
+          <app-stroke-icon name="clock" iconClass="h-4 w-4" />{{ t('reading.detailNoLimit') }}
+        </p>
+      </div>
+      @if (editorial().image; as image) {
+        @if (!imageFailed()) {
+          <figure class="min-w-0">
+            <div
+              class="detail-image-frame overflow-hidden rounded-2xl bg-[var(--color-surface-muted)]"
+            >
+              <img
+                [src]="image.src"
+                [alt]="t(image.altKey)"
+                [width]="image.width"
+                [height]="image.height"
+                class="h-full w-full object-contain"
+                fetchpriority="high"
+                (error)="imageFailed.set(true)"
+              />
+            </div>
+            <figcaption
+              class="mt-3 space-y-1 text-xs leading-relaxed text-[var(--color-on-surface-muted)]"
+            >
+              <p>{{ t(image.captionKey) }}</p>
+              <a
+                [href]="image.creditUrl"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="block underline-offset-4 hover:underline"
+                >{{ t('reading.detailPhotoCredit', { credit: image.credit }) }}</a
+              >
+            </figcaption>
+          </figure>
+        }
+      }
+    </article>
+    <footer
+      class="detail-source mt-8 space-y-2 border-t border-[var(--hairline)] pt-6 text-xs leading-relaxed text-[var(--color-on-surface-muted)] sm:text-sm lg:mt-12"
+    >
+      <p class="flex flex-wrap items-baseline gap-x-2 gap-y-1">
+        <span
+          >{{ t('reading.detailSource') }}:
+          @if (safeSource(); as source) {
+            <a
+              [href]="source"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="text-[var(--color-brand-600)] underline-offset-4 hover:underline"
+              >{{ lesson.metadata.provenance.sourceName }}</a
+            >
+          } @else {
+            <span>{{ lesson.metadata.provenance.sourceName }}</span>
+          }
+        </span>
+        @if (editorial().questionAuthor) {
+          <span aria-hidden="true">·</span>
+          <span>{{ t('reading.detailQuestionsBy') }}: {{ editorial().questionAuthor }}</span>
+        }
+      </p>
+      @if (
+        lesson.metadata.provenance.author &&
+        lesson.metadata.provenance.author !== lesson.metadata.provenance.sourceName
+      ) {
+        <p>{{ t('reading.author') }}: {{ lesson.metadata.provenance.author }}</p>
+      }
+      @if (editorial().archiveYear; as year) {
+        <p>{{ t('reading.detailArchive', { year: year }) }}</p>
+      }
+      @if (!editorial().compactAttribution && lesson.metadata.provenance.attribution) {
+        <p class="whitespace-pre-line">{{ lesson.metadata.provenance.attribution }}</p>
+      }
+    </footer>
+  }
+  @if (error()) {
+    <div class="banner-error mt-6" role="alert">
+      <p>{{ t(errorKey()) }}</p>
+      <button type="button" class="btn-secondary mt-3" (click)="load()">
+        {{ t('reading.retry') }}
+      </button>
+    </div>
+  }
+  <p-dialog
+    [(visible)]="confirmRestart"
+    [modal]="true"
+    [header]="t('reading.restart')"
+    [closeAriaLabel]="t('reading.close')"
+    [closable]="!busy()"
+    [closeOnEscape]="!busy()"
+    (onHide)="restoreRestartFocus()"
+    [style]="{ width: '28rem', maxWidth: 'calc(100vw - 2rem)' }"
+  >
+    <p class="text-sm leading-relaxed">{{ t('reading.restartConfirm') }}</p>
+    <div class="mt-6 flex flex-wrap justify-end gap-3">
+      <button
+        type="button"
+        class="btn-secondary"
+        [disabled]="busy()"
+        (click)="confirmRestart = false"
+      >
+        {{ t('reading.cancel') }}
+      </button>
+      <button type="button" class="btn-primary" [disabled]="busy()" (click)="restart()">
+        {{ t('reading.restart') }}
+      </button>
+    </div>
+  </p-dialog>
+</main>

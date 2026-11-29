@@ -1,0 +1,34 @@
+@layer components {
+  :host {
+    position: relative;
+    z-index: 30;
+    display: block;
+    flex-shrink: 0;
+    /* Keep the whole sidebar above page cards, but below dialogs (z-50).
+       Raising only the menu cannot escape the sticky aside's stacking context. */
+  }
+
+  .home-sidebar-nav-item.is-active::before {
+    position: absolute;
+    top: 12px;
+    bottom: 12px;
+    left: 0;
+    width: 3px;
+    border-radius: 9999px;
+    background: var(--color-brand-600);
+    content: '';
+  }
+
+  .home-sidebar-account {
+    padding-bottom: max(12px, env(safe-area-inset-bottom));
+  }
+
+  .home-sidebar-menu {
+    max-height: calc(100dvh - 104px);
+    overflow-y: auto;
+  }
+
+  .home-sidebar-tooltip {
+    transform: translateY(-50%);
+  }
+}

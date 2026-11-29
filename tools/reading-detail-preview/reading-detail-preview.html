@@ -1,0 +1,236 @@
+<div *transloco="let t" [attr.lang]="lang()" class="preview-root">
+  <a class="skip-link" href="#reading-detail">{{ t('detailPreview.skip') }}</a>
+  <aside class="desktop-sidebar" [attr.aria-label]="t('detailPreview.navigation')">
+    <a class="brand" href="http://localhost:4210/home"
+      ><span class="brand-mark">TN</span><span>TN English</span></a
+    >
+    <nav>
+      <p class="nav-group-label">{{ t('detailPreview.overview') }}</p>
+      <a class="nav-item" href="http://localhost:4210/home"
+        ><app-stroke-icon name="home" iconClass="h-5 w-5" />{{ t('detailPreview.home') }}</a
+      >
+      <p class="nav-group-label">{{ t('detailPreview.practice') }}</p>
+      @for (item of nav; track item.key) {
+        <a
+          class="nav-item"
+          [class.active]="item.key === 'reading'"
+          [attr.aria-current]="item.key === 'reading' ? 'page' : null"
+          [href]="'http://localhost:4210' + item.path"
+        >
+          <app-stroke-icon [name]="item.icon" iconClass="h-5 w-5" />{{
+            t('detailPreview.' + item.key)
+          }}
+        </a>
+      }
+      <p class="nav-group-label">{{ t('detailPreview.wordlist') }}</p>
+      <a class="nav-item" href="http://localhost:4210/home/wordlist"
+        ><app-stroke-icon name="list" iconClass="h-5 w-5" />{{ t('detailPreview.wordlist') }}</a
+      >
+    </nav>
+  </aside>
+
+  <div class="page-shell">
+    <header class="topbar">
+      <button
+        type="button"
+        class="icon-control mobile-menu"
+        [attr.aria-label]="t('detailPreview.openMenu')"
+        [attr.aria-expanded]="drawer()"
+        aria-controls="preview-menu"
+        (click)="openMenu()"
+      >
+        <app-stroke-icon name="menu" iconClass="h-5 w-5" />
+      </button>
+      <span class="section-label">{{ t('detailPreview.reading') }}</span>
+      <button
+        type="button"
+        class="language-control"
+        [attr.aria-label]="t('detailPreview.switchLanguage')"
+        (click)="toggleLanguage()"
+      >
+        <app-stroke-icon name="globe" iconClass="h-4 w-4" /><span>{{
+          lang() === 'vi' ? 'VI' : 'EN'
+        }}</span>
+      </button>
+    </header>
+
+    <main class="learner-page" id="reading-detail" tabindex="-1">
+      <a href="http://localhost:4210/home/reading" class="back-link"
+        ><app-stroke-icon name="arrow-left" iconClass="h-4 w-4" />{{
+          t('detailPreview.library')
+        }}</a
+      >
+      <article class="detail-composition" [class.without-image]="!showImage()">
+        <div class="lesson-info">
+          <div class="lesson-context">
+            <span class="level">B2</span><span>{{ t('detailPreview.environment') }}</span
+            ><span aria-hidden="true">·</span><span>{{ t('detailPreview.article') }}</span>
+          </div>
+          <h1 lang="en">{{ t('detailPreview.title') }}</h1>
+          <p class="lesson-summary">{{ t('detailPreview.summary') }}</p>
+          <dl class="lesson-facts">
+            <div>
+              <dt>{{ t('detailPreview.length') }}</dt>
+              <dd>{{ t('detailPreview.words') }}</dd>
+            </div>
+            <div>
+              <dt>{{ t('detailPreview.questions') }}</dt>
+              <dd>{{ t('detailPreview.questionCount') }}</dd>
+            </div>
+            <div>
+              <dt>{{ t('detailPreview.estimated') }}</dt>
+              <dd>{{ t('detailPreview.duration') }}</dd>
+            </div>
+          </dl>
+          <div class="resume-block">
+            <div class="resume-label">
+              <span>{{
+                t(answered() ? 'detailPreview.inProgress' : 'detailPreview.notStarted')
+              }}</span
+              ><span class="tabular-nums">{{
+                t('detailPreview.progress', { answered: answered() })
+              }}</span>
+            </div>
+            <div
+              class="reading-progress"
+              role="progressbar"
+              [attr.aria-label]="t('detailPreview.progress', { answered: answered() })"
+              aria-valuemin="0"
+              aria-valuemax="8"
+              [attr.aria-valuenow]="answered()"
+            >
+              <div [style.width.%]="(answered() / 8) * 100"></div>
+            </div>
+          </div>
+          <div class="lesson-actions">
+            <button type="button" class="primary-action" (click)="openAction('continue')">
+              {{ t(answered() ? 'detailPreview.continue' : 'detailPreview.start')
+              }}<app-stroke-icon name="arrow-right" iconClass="h-4 w-4" />
+            </button>
+            @if (answered()) {
+              <button type="button" class="secondary-action" (click)="openAction('restart')">
+                {{ t('detailPreview.restart') }}
+              </button>
+            }
+          </div>
+          <p class="time-note">
+            <app-stroke-icon name="clock" iconClass="h-4 w-4" />{{ t('detailPreview.noLimit') }}
+          </p>
+        </div>
+        @if (showImage()) {
+          <figure class="lesson-visual">
+            <img
+              src="/previews/reading-detail/rocky-mountain-nps.webp"
+              [alt]="t('detailPreview.photoAlt')"
+              width="1440"
+              height="1077"
+              fetchpriority="high"
+            />
+            <figcaption>
+              <span>{{ t('detailPreview.photoPlace') }}</span
+              ><a
+                href="https://commons.wikimedia.org/wiki/File:Rocky_Mountain_National_Park_PA162782.jpg"
+                target="_blank"
+                rel="noopener noreferrer"
+                >{{ t('detailPreview.photoCredit') }}</a
+              >
+            </figcaption>
+          </figure>
+        }
+      </article>
+      <footer class="source-note">
+        <p>
+          {{ t('detailPreview.source') }}:
+          <a
+            href="https://learningenglish.voanews.com/a/a-23-2009-09-27-voa1-83141112/112403.html"
+            target="_blank"
+            rel="noopener noreferrer"
+            >VOA Learning English</a
+          ><span class="source-divider" aria-hidden="true">·</span
+          >{{ t('detailPreview.questionAuthor') }}: TN English
+        </p>
+        <p>{{ t('detailPreview.archive') }}</p>
+      </footer>
+      <aside class="preview-tools" [attr.aria-label]="t('detailPreview.preview')">
+        <span>{{ t('detailPreview.preview') }}</span>
+        <div class="review-actions">
+          <button
+            type="button"
+            class="secondary-action compact"
+            [attr.aria-pressed]="showImage()"
+            (click)="showImage.set(!showImage())"
+          >
+            <app-stroke-icon [name]="showImage() ? 'eye-off' : 'eye'" iconClass="h-4 w-4" />{{
+              t(showImage() ? 'detailPreview.hideImage' : 'detailPreview.showImage')
+            }}
+          </button>
+          <a
+            class="review-link"
+            href="http://localhost:4210/home/reading/lessons/9ead0000-2026-4028-8000-000000000012"
+            target="_blank"
+            rel="noopener noreferrer"
+            >{{ t('detailPreview.current')
+            }}<app-stroke-icon name="arrow-right" iconClass="h-4 w-4"
+          /></a>
+        </div>
+      </aside>
+    </main>
+  </div>
+
+  <dialog
+    #actionDialog
+    class="action-dialog"
+    aria-labelledby="preview-action-title"
+    aria-describedby="preview-action-description"
+    (close)="actionClosed()"
+  >
+    <h2 id="preview-action-title">
+      {{ t(mode() === 'restart' ? 'detailPreview.restartTitle' : 'detailPreview.demoActionTitle') }}
+    </h2>
+    <p id="preview-action-description">
+      {{ t(mode() === 'restart' ? 'detailPreview.restartBody' : 'detailPreview.demoActionBody') }}
+    </p>
+    <div class="dialog-actions">
+      <button type="button" class="secondary-action" autofocus (click)="closeAction()">
+        {{ t(mode() === 'restart' ? 'detailPreview.cancel' : 'detailPreview.close') }}
+      </button>
+      @if (mode() === 'restart') {
+        <button type="button" class="primary-action" (click)="resetPreview()">
+          {{ t('detailPreview.resetPreview') }}
+        </button>
+      }
+    </div>
+  </dialog>
+
+  <dialog
+    #menuDialog
+    id="preview-menu"
+    class="menu-dialog"
+    [attr.aria-label]="t('detailPreview.navigation')"
+    (close)="menuClosed()"
+  >
+    <div class="drawer-header">
+      <span class="brand"><span class="brand-mark">TN</span><span>TN English</span></span
+      ><button
+        type="button"
+        class="icon-control"
+        [attr.aria-label]="t('detailPreview.closeMenu')"
+        (click)="closeMenu()"
+      >
+        <app-stroke-icon name="x" iconClass="h-5 w-5" />
+      </button>
+    </div>
+    <nav>
+      @for (item of nav; track item.key) {
+        <a
+          class="nav-item"
+          [class.active]="item.key === 'reading'"
+          [href]="'http://localhost:4210' + item.path"
+          ><app-stroke-icon [name]="item.icon" iconClass="h-5 w-5" />{{
+            t('detailPreview.' + item.key)
+          }}</a
+        >
+      }
+    </nav>
+  </dialog>
+</div>

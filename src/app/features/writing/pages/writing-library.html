@@ -1,0 +1,196 @@
+<main class="learner-page" *transloco="let t; prefix: 'writing'">
+  <app-learner-header class="mb-8">
+    <h1 learnerTitle class="font-display text-2xl font-semibold tracking-tight sm:text-3xl">
+      {{ t('title') }}
+    </h1>
+    <p learnerDescription class="text-sm leading-6 text-[var(--color-on-surface-muted)]">
+      {{ t('intro') }}
+    </p>
+  </app-learner-header>
+  <nav class="library-tabs" [attr.aria-label]="t('libraryTabs')">
+    <button
+      type="button"
+      [attr.aria-current]="tab() === 'tasks' ? 'page' : null"
+      [class.selected]="tab() === 'tasks'"
+      (click)="selectTab('tasks')"
+    >
+      {{ t('tasks') }}
+    </button>
+    <button
+      type="button"
+      [attr.aria-current]="tab() === 'mine' ? 'page' : null"
+      [class.selected]="tab() === 'mine'"
+      (click)="selectTab('mine')"
+    >
+      {{ t('mine') }}
+    </button>
+  </nav>
+  @if (tab() === 'tasks') {
+    <div class="filters">
+      <div>
+        <label for="writing-search">{{ t('search') }}</label>
+        <div class="field search-field">
+          <app-stroke-icon name="search" iconClass="h-4 w-4" /><input
+            id="writing-search"
+            class="w-full border-none bg-transparent shadow-none outline-none"
+            [formControl]="search"
+            [placeholder]="t('searchPlaceholder')"
+          />
+        </div>
+      </div>
+      <div>
+        <label for="writing-level">{{ t('level') }}</label
+        ><ng-select
+          appDropdownDefaults
+          labelForId="writing-level"
+          [formControl]="level"
+          [searchable]="false"
+          [placeholder]="t('allLevels')"
+        >
+          @for (item of levels; track item) {
+            <ng-option [value]="item">{{ item }}</ng-option>
+          }
+        </ng-select>
+      </div>
+      <div>
+        <label for="writing-type">{{ t('type') }}</label
+        ><ng-select
+          appDropdownDefaults
+          labelForId="writing-type"
+          [formControl]="type"
+          [searchable]="false"
+          [placeholder]="t('allTypes')"
+        >
+          @for (item of taskTypes.items(); track item.id) {
+            <ng-option [value]="item.code">{{ taskTypes.copy(item.name) }}</ng-option>
+          }
+        </ng-select>
+      </div>
+    </div>
+  }
+  @if (tab() === 'mine') {
+    <div class="mt-6 max-w-xs">
+      <label for="writing-state" class="mb-2 block text-sm">{{ t('stateFilter') }}</label
+      ><ng-select
+        appDropdownDefaults
+        labelForId="writing-state"
+        [formControl]="status"
+        [searchable]="false"
+        [placeholder]="t('allStates')"
+      >
+        @for (value of statuses; track value) {
+          <ng-option [value]="value">{{ t('states.' + value) }}</ng-option>
+        }
+      </ng-select>
+    </div>
+  }
+  @if (taskTypes.unavailable() && tab() === 'tasks') {
+    <div class="banner-warning mt-6" role="status">
+      <p>{{ t('typeManager.unavailable') }}</p>
+      <button
+        type="button"
+        class="btn-secondary mt-3"
+        [disabled]="taskTypes.loading()"
+        (click)="taskTypes.load()"
+      >
+        {{ t('retry') }}
+      </button>
+    </div>
+  }
+  @if (error()) {
+    <div class="banner-error mt-6" role="alert">
+      <p>{{ t('errors.' + error()) }}</p>
+      <button type="button" class="btn-secondary mt-3" (click)="load()">{{ t('retry') }}</button>
+    </div>
+  }
+  @if (loading()) {
+    <div class="learner-grid mt-8" aria-busy="true">
+      @for (i of [1, 2, 3]; track i) {
+        <div class="skeleton h-64 rounded-2xl"></div>
+      }
+    </div>
+  } @else if (!error() && tab() === 'tasks') {
+    <p class="results-count tabular-nums">
+      {{ t('taskCount', { count: lessons()?.totalElements ?? 0 }) }}
+    </p>
+    <div class="learner-grid">
+      @for (task of lessons()?.items ?? []; track task.id) {
+        <a
+          class="task-card"
+          [routerLink]="
+            task.activeWorkId
+              ? ['/home/writing/work', task.activeWorkId]
+              : ['/home/writing/lessons', task.id]
+          "
+        >
+          <div class="flex items-center gap-3">
+            <span class="level-badge">{{ task.document.level }}</span
+            ><span class="task-type">{{ taskTypes.label(task.document.type) }}</span>
+          </div>
+          <h2 lang="en">{{ task.document.title }}</h2>
+          <p class="task-description">{{ copy(task.document.summary) }}</p>
+          <div class="task-meta">
+            <span>{{ t('wordRange', { min: task.document.min, max: task.document.max }) }}</span
+            ><span>{{ t('minutes', { count: task.document.minutes }) }}</span>
+          </div>
+          <div class="card-footer">
+            <span>{{ t(task.activeWorkId ? 'continue' : 'viewTask') }}</span
+            ><app-stroke-icon name="arrow-right" iconClass="h-4 w-4" />
+          </div>
+        </a>
+      } @empty {
+        <section class="empty-state col-span-full">
+          <span class="heading-icon"><app-stroke-icon name="search" iconClass="h-7 w-7" /></span>
+          <h2>{{ t('emptyTasks') }}</h2>
+          <p>{{ t('emptyTasksHint') }}</p>
+          <button type="button" class="btn-secondary" (click)="clear()">
+            {{ t('clearFilters') }}
+          </button>
+        </section>
+      }
+    </div>
+  } @else if (!error()) {
+    <div class="work-list mt-6">
+      @for (work of history()?.items ?? []; track work.id) {
+        <a class="work-row" [routerLink]="['/home/writing/work', work.id]"
+          ><span class="work-icon"><app-stroke-icon name="file-text" /></span>
+          <div class="work-info">
+            <h2>{{ work.title ?? t('withdrawnTask') }}</h2>
+            <p>{{ work.level }} · {{ t('submissionCount', { count: work.submissionCount }) }}</p>
+          </div>
+          <span class="work-state">{{ t('states.' + state(work)) }}</span>
+          @if (work.score !== null) {
+            <span class="work-score tabular-nums">{{ work.score }}<small>/100</small></span>
+          }
+          <app-stroke-icon name="arrow-right" iconClass="h-4 w-4"
+        /></a>
+      } @empty {
+        <section class="empty-state">
+          <span class="heading-icon"><app-stroke-icon name="pen" iconClass="h-7 w-7" /></span>
+          <h2>{{ t('emptyMine') }}</h2>
+          <p>{{ t('emptyMineHint') }}</p>
+          <button type="button" class="btn-secondary" (click)="selectTab('tasks')">
+            {{ t('tasks') }}
+          </button>
+        </section>
+      }
+    </div>
+  }
+  @if (!loading() && !error()) {
+    @let data = tab() === 'tasks' ? lessons() : history();
+    @if (data) {
+      <app-pagination
+        class="mt-8 block"
+        [currentPage]="data.page"
+        [totalPages]="data.totalPages"
+        [totalElements]="data.totalElements"
+        [pageSize]="tab() === 'tasks' ? taskPageSize() : minePageSize()"
+        [pageSizeOptions]="tab() === 'tasks' ? taskPageSizeOptions : minePageSizeOptions"
+        [showPageSize]="true"
+        [loading]="loading()"
+        (pageChange)="page($event)"
+        (pageSizeChange)="setPageSize($event)"
+      />
+    }
+  }
+</main>

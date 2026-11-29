@@ -1,15 +1,19 @@
 <section class="vocab-page space-y-6" *transloco="let t">
-  <header>
-    <a pButton [text]="true" size="small" routerLink="/vocab"
+  <app-learner-header>
+    <a learnerBack pButton [text]="true" size="small" routerLink="/vocab"
       ><app-stroke-icon name="arrow-left" iconClass="h-4 w-4" />{{ t('vocabNext.common.back') }}</a
     >
-    <h1 class="mt-3 font-display text-3xl font-semibold">{{ t('vocabNext.learned.title') }}</h1>
-    @if (identity.userId() && !loading() && !error()) {
-      <p class="mt-2 text-sm tabular-nums text-[var(--color-on-surface-muted)]">
-        {{ t('vocabNext.learned.subtitle', { count: totalWords() }) }}
-      </p>
-    }
-  </header>
+    <h1 learnerTitle class="mt-2 font-display text-2xl font-semibold sm:text-3xl">
+      {{ t('vocabNext.learned.title') }}
+    </h1>
+    <div learnerMeta>
+      @if (identity.userId() && !loading() && !error()) {
+        <p class="text-sm tabular-nums text-[var(--color-on-surface-muted)]">
+          {{ t('vocabNext.learned.subtitle', { count: totalWords() }) }}
+        </p>
+      }
+    </div>
+  </app-learner-header>
   @if (!identity.userId() || error()?.status === 401) {
     <p-card styleClass="text-center"
       ><a pButton routerLink="/auth" [queryParams]="{ next: '/vocab/learned' }">{{

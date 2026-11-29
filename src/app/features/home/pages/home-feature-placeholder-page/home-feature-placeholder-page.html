@@ -31,15 +31,11 @@
           </svg>
         </button>
         <div class="min-w-0">
-          <p class="text-sm font-semibold text-[var(--color-brand-600)]">TN English</p>
           <h1
             class="mt-1 font-display text-3xl font-extrabold tracking-tight text-[var(--color-on-surface)] sm:text-3xl"
           >
             {{ t(featureLabelKey()) }}
           </h1>
-          <p class="mt-2 text-sm text-[var(--color-on-surface-muted)]">
-            {{ t('featurePlaceholder.intro') }}
-          </p>
         </div>
       </header>
 
@@ -47,22 +43,9 @@
         <div
           class="w-full max-w-[560px] rounded-3xl border border-[var(--hairline)] bg-[var(--color-surface-bright)] p-6 text-center shadow-[var(--shadow-card-hover)] sm:p-8"
         >
-          <span
-            class="mx-auto grid h-16 w-16 place-items-center rounded-full bg-[var(--color-brand-100)] text-[var(--color-brand-600)]"
-          >
-            <svg
-              class="h-8 w-8"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="1.8"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-            >
-              <path d="M12 6v6l4 2" />
-              <circle cx="12" cy="12" r="9" />
-            </svg>
-          </span>
+          <div class="mx-auto flex justify-center">
+            <app-mascot mood="wave" size="lg" [interactive]="true" />
+          </div>
 
           <h2 class="mt-5 text-xl font-bold text-[var(--color-on-surface)] sm:text-2xl">
             {{ t('featurePlaceholder.heading', { feature: t(featureLabelKey()) }) }}

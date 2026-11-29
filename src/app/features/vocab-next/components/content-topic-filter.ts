@@ -22,10 +22,14 @@ import { API_CONFIG } from '../../../core/config/api.config';
   imports: [DropdownDefaultsDirective, FormsModule, TranslocoDirective, NgSelectComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div *transloco="let t" class="grid max-w-sm gap-2">
+    <div *transloco="let t" class="grid min-w-0" [class]="compactLabel() ? 'gap-1.5' : 'gap-2'">
       <label
         for="content-topic-filter"
-        class="text-sm font-medium text-[var(--color-on-surface)]"
+        [class]="
+          compactLabel()
+            ? 'text-xs font-semibold text-[var(--color-on-surface)]'
+            : 'text-sm font-medium text-[var(--color-on-surface)]'
+        "
         >{{ t('adminTopics.title') }}</label
       >
       <ng-select
@@ -41,9 +45,14 @@ import { API_CONFIG } from '../../../core/config/api.config';
         [searchable]="true"
       />
       @if (failed()) {
-        <p class="text-xs text-[var(--color-on-surface-muted)]" role="status">
-          {{ t('adminTopics.filterUnavailable') }}
-        </p>
+        <div class="flex flex-wrap items-center gap-2">
+          <p class="text-xs text-[var(--color-on-surface-muted)]" role="status">
+            {{ t('adminTopics.filterUnavailable') }}
+          </p>
+          <button type="button" class="btn-secondary btn-secondary-compact" (click)="retry()">
+            {{ t('common.retry') }}
+          </button>
+        </div>
       }
     </div>
   `,
@@ -54,6 +63,7 @@ export class ContentTopicFilter implements OnInit {
   private readonly router = inject(Router);
   private readonly destroy = inject(DestroyRef);
   readonly source = input<'vocabulary' | 'dictation' | 'shadowing'>('vocabulary');
+  readonly compactLabel = input(false);
   readonly topics = signal<{ id: number; name: string }[]>([]);
   readonly selected = signal<number | null>(null);
   readonly loading = signal(true);
@@ -64,6 +74,13 @@ export class ContentTopicFilter implements OnInit {
       .subscribe((params) => this.selected.set(parseTopicId(params.get('topic'))));
   }
   ngOnInit() {
+    this.load(0);
+  }
+  retry() {
+    if (this.loading()) return;
+    this.topics.set([]);
+    this.failed.set(false);
+    this.loading.set(true);
     this.load(0);
   }
   private load(page: number) {

@@ -1,4 +1,4 @@
-<div *transloco="let t">
+<div *transloco="let t" [class.wave-presentation]="mode() === 'audio'">
   @if (mode() === 'audio') {
     <audio
       #audioEl
@@ -11,16 +11,16 @@
       (ended)="ended()"
       (error)="onError()"
     ></audio>
-    <div class="audio-cover" aria-hidden="true">
-      <app-stroke-icon name="audio-lines" iconClass="h-12 w-12" />
-    </div>
-  } @else if (videoId()) {
+  } @else if (videoSrc() || videoId()) {
     <div
       class="source-video"
       [class.source-video--disabled]="disabled()"
       [attr.inert]="disabled() ? '' : null"
     >
       <div class="source-video-media" inert>
+        @if (videoSrc()) {
+          <app-personal-video-player [src]="videoSrc()" [playbackRate]="rate()" (ready)="onVideoReady()" (currentTimeChange)="onVideoTime($event)" (isPlayingChange)="onVideoPlaying($event)" (segmentEnded)="ended()" (loadError)="onError()" />
+        } @else {
         <app-youtube-player
           [videoId]="videoId()"
           [autoLoop]="false"
@@ -31,6 +31,7 @@
           (isPlayingChange)="onVideoPlaying($event)"
           (segmentEnded)="ended()"
         />
+        }
       </div>
       <button
         type="button"
@@ -55,9 +56,23 @@
     >
       <app-stroke-icon [name]="playing() || waiting() ? 'pause' : 'play'" iconClass="h-5 w-5" />
     </button>
+    @if (mode() === 'audio') {
+      <div class="wave-seek">
+        <div class="segment-wave" aria-hidden="true">
+          @for (bar of waveBars; track $index) {
+            <span [style.height.px]="bar"
+              [class.is-played]="($index + 1) / waveBars.length * 100 <= progress()"></span>
+          }
+        </div>
+        <input class="wave-input" type="range" min="0" [max]="span() || 0.1" step="0.1"
+          [value]="elapsed()" (input)="seek($event)" [disabled]="disabled() || !ready()"
+          [attr.aria-label]="t('shadowing.flow.seekSample')"
+          [attr.aria-valuetext]="formatTime(elapsed()) + ' / ' + formatTime(span())" />
+      </div>
+    }
     <button
       type="button"
-      class="media-tool"
+      class="media-tool replay-tool"
       (click)="replay()"
       [disabled]="disabled() || !ready()"
       [attr.aria-label]="t('shadowing.flow.replay')"
@@ -92,6 +107,7 @@
       ></span>
     </button>
   </div>
+  @if (mode() === 'video') {
   <input
     class="audio-seek"
     type="range"
@@ -105,6 +121,7 @@
     [attr.aria-label]="t('shadowing.flow.seekSample')"
     [attr.aria-valuetext]="formatTime(elapsed()) + ' / ' + formatTime(span())"
   />
+  }
   @if (waiting()) {
     <p class="player-status" role="status">{{ t('shadowing.flow.loopWaiting') }}</p>
   }

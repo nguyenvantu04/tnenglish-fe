@@ -1,0 +1,14 @@
+.git
+.pi
+.local
+.env
+.env.*
+node_modules
+dist
+.angular
+coverage
+*.log
+**/*.pem
+**/*.key
+tools
+docs

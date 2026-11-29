@@ -18,6 +18,7 @@ import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { NgSelectComponent, NgOptionTemplateDirective } from '@ng-select/ng-select';
 import { DialogModule } from 'primeng/dialog';
 import { ButtonModule } from 'primeng/button';
+import { MenuItem } from 'primeng/api';
 import { MessageModule } from 'primeng/message';
 import { Subscription, timeout } from 'rxjs';
 import { AuthService } from '../../../../core/services/auth.service';
@@ -27,6 +28,7 @@ import { DropdownDefaultsDirective } from '../../../../shared/directives/dropdow
 import { StrokeIcon } from '../../../../shared/components/stroke-icon/stroke-icon';
 import { ToastService } from '../../../../shared/services/toast.service';
 import { AdminPaginationComponent } from '../../components/admin-pagination/admin-pagination';
+import { AdminConfirmDialogComponent } from '../../components/admin-confirm-dialog/admin-confirm-dialog';
 import {
   AdminShadowingApi,
   AdminShadowingLesson,
@@ -36,7 +38,13 @@ import {
 } from '../../services/admin-shadowing.api';
 import { AdminTopic, AdminTopicsApi } from '../../services/admin-topics.api';
 import { AdminClassification } from '../../components/admin-classification/admin-classification';
+import {
+  AdminAudioQuality,
+  SentenceTimingProposal,
+} from '../../components/admin-audio-quality/admin-audio-quality';
+import { audioPublishMessage } from '../../components/admin-audio-quality/audio-quality-presentation';
 import { API_CONFIG } from '../../../../core/config/api.config';
+import { AdminSharedPractice } from '../../components/admin-shared-practice/admin-shared-practice';
 
 const ALLOWED_AUDIO_MIMES = new Set([
   'audio/mpeg',
@@ -51,6 +59,9 @@ const ALLOWED_AUDIO_MIMES = new Set([
   'audio/webm',
 ]);
 const ALLOWED_AUDIO_EXT = /\.(mp3|wav|ogg|m4a|mp4|webm)$/i;
+const ALLOWED_IMAGE_MIMES = new Set(['image/png', 'image/jpeg', 'image/jpg', 'image/webp']);
+const ALLOWED_IMAGE_EXT = /\.(png|jpe?g|webp)$/i;
+const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
 
 const emptyDraft = (): ShadowingLessonDraft => ({
   title: '',
@@ -79,7 +90,10 @@ const emptyDraft = (): ShadowingLessonDraft => ({
     MessageModule,
     StrokeIcon,
     AdminPaginationComponent,
+    AdminConfirmDialogComponent,
     AdminClassification,
+    AdminAudioQuality,
+    AdminSharedPractice,
   ],
   templateUrl: './admin-shadowing-page.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -103,9 +117,12 @@ export class AdminShadowingPage {
   private destroyed = false;
   private request = 0;
   private baseline = '';
+  readonly savedQualitySentences = signal<ShadowingSentenceDraft[]>([]);
+  readonly savedQualityAudio = signal<string | null>(null);
   private previewStopTimer: ReturnType<typeof setInterval> | null = null;
 
   @ViewChild('editorAudioEl') editorAudioEl?: ElementRef<HTMLAudioElement>;
+  @ViewChild(AdminAudioQuality) audioQuality?: AdminAudioQuality;
 
   readonly page = signal<PageResponse<AdminShadowingLesson> | null>(null);
   readonly loading = signal(false);
@@ -115,6 +132,10 @@ export class AdminShadowingPage {
   readonly topics = signal<AdminTopic[]>([]);
   readonly topicsError = signal(false);
   readonly busy = signal(false);
+  readonly uploadingThumbnail = signal(false);
+  readonly thumbnailBroken = signal(false);
+  readonly discardDialogOpen = signal(false);
+  private leaveResolver: ((allow: boolean) => void) | null = null;
   readonly showEditor = signal(false);
   readonly editingId = signal<number | null>(null);
   readonly currentStatus = signal<ShadowingLessonStatus>('DRAFT');
@@ -161,7 +182,10 @@ export class AdminShadowingPage {
         this.write?.unsubscribe();
         this.topicRead?.unsubscribe();
         this.stopPreview();
+        this.finishDiscard(false);
         this.busy.set(false);
+        this.uploadingThumbnail.set(false);
+        this.thumbnailBroken.set(false);
         this.showEditor.set(false);
         this.showImportDialog.set(false);
         this.statusTarget.set(null);
@@ -183,6 +207,7 @@ export class AdminShadowingPage {
     });
     this.destroy.onDestroy(() => {
       this.destroyed = true;
+      this.finishDiscard(false);
       this.stopPreview();
       this.read?.unsubscribe();
       this.detail?.unsubscribe();
@@ -215,6 +240,12 @@ export class AdminShadowingPage {
               return;
             this.page.set(value);
             this.loading.set(false);
+            const lessonId = Number(this.navigation.params['lesson']);
+            if (Number.isSafeInteger(lessonId) && lessonId > 0 && !this.showEditor()) {
+              const selected = value.items.find((item) => item.id === lessonId);
+              // open() loads authoritative details, including a counterpart outside this list page.
+              this.open(selected ?? { id: lessonId, status: 'DRAFT' });
+            }
           }
         },
         error: () => {
@@ -306,7 +337,12 @@ export class AdminShadowingPage {
     const audioFile = this.importAudioFile();
     const op =
       this.importMode() === 'audio' && audioFile
-        ? this.api.createAudio(audioFile, this.importTitle.trim(), this.importLevel, this.importTopicId)
+        ? this.api.createAudio(
+            audioFile,
+            this.importTitle.trim(),
+            this.importLevel,
+            this.importTopicId,
+          )
         : this.api.createAuto({
             youtubeUrl: this.importYoutubeUrl.trim(),
             title: this.importTitle.trim() || null,
@@ -333,14 +369,17 @@ export class AdminShadowingPage {
 
   // ===== Manual Editor =====
 
-  open(lesson?: AdminShadowingLesson) {
+  open(lesson?: Pick<AdminShadowingLesson, 'id' | 'status'> & { errorMessage?: string | null }) {
     if (this.busy()) return;
     this.stopPreview();
     this.opener = this.document.activeElement as HTMLElement | null;
     this.error.set(null);
     this.errorDetail.set(null);
     this.reloadRequired.set(false);
+    this.thumbnailBroken.set(false);
     this.draft = emptyDraft();
+    this.savedQualitySentences.set([]);
+    this.savedQualityAudio.set(null);
     this.editorLoading.set(false);
     this.detail?.unsubscribe();
     this.editingId.set(lesson?.id ?? null);
@@ -380,6 +419,8 @@ export class AdminShadowingPage {
               transcript: s.transcript,
             })),
           };
+          this.savedQualitySentences.set(this.draft.sentences.map((row) => ({ ...row })));
+          this.savedQualityAudio.set(this.draft.audioUrl);
           this.baseline = JSON.stringify(this.draft);
           this.editorLoading.set(false);
         },
@@ -402,20 +443,41 @@ export class AdminShadowingPage {
     );
   }
 
-  canLeave() {
-    return (
-      !this.busy() &&
-      (!this.dirty() ||
-        this.document.defaultView?.confirm(this.i18n.translate('adminShadowing.discard')) === true)
-    );
+  canLeave(): boolean | Promise<boolean> {
+    if (this.busy() || this.uploadingThumbnail()) return false;
+    if (!this.dirty()) return true;
+    if (this.discardDialogOpen()) return false;
+    this.discardDialogOpen.set(true);
+    return new Promise<boolean>((resolve) => {
+      this.leaveResolver = resolve;
+    });
+  }
+
+  finishDiscard(allow: boolean) {
+    if (!this.discardDialogOpen() && !this.leaveResolver) return;
+    this.discardDialogOpen.set(false);
+    const resolve = this.leaveResolver;
+    this.leaveResolver = null;
+    resolve?.(allow);
   }
 
   close() {
-    if (!this.canLeave()) return;
+    const decision = this.canLeave();
+    if (decision === true) {
+      this.finishCloseEditor();
+    } else if (decision instanceof Promise) {
+      void decision.then((allow) => {
+        if (allow) this.finishCloseEditor();
+      });
+    }
+  }
+
+  private finishCloseEditor() {
     this.stopPreview();
     this.detail?.unsubscribe();
     this.showEditor.set(false);
     this.editorLoading.set(false);
+    if (this.navigation.params['lesson']) this.navigation.update({ lesson: null }, true);
   }
 
   restoreFocus() {
@@ -424,14 +486,14 @@ export class AdminShadowingPage {
   }
 
   @HostListener('window:beforeunload', ['$event']) beforeUnload(event: BeforeUnloadEvent) {
-    if (this.busy() || this.dirty()) {
+    if (this.busy() || this.uploadingThumbnail() || this.dirty()) {
       event.preventDefault();
       event.returnValue = '';
     }
   }
 
   @HostListener('document:keydown.escape', ['$event']) escape(event: Event) {
-    if (event.defaultPrevented || this.busy()) return;
+    if (event.defaultPrevented || this.busy() || this.discardDialogOpen()) return;
     if (this.statusTarget()) {
       this.statusTarget.set(null);
       event.preventDefault();
@@ -455,10 +517,86 @@ export class AdminShadowingPage {
     if (!this.busy() && !this.readOnly()) this.draft.sentences.splice(index, 1);
   }
 
-  previewSentence(sentence: ShadowingSentenceDraft) {
+  qualitySentenceStructureMatches(): boolean {
+    const saved = this.savedQualitySentences();
+    return (
+      saved.length === this.draft.sentences.length &&
+      saved.every((row, i) => row.id === this.draft.sentences[i]?.id)
+    );
+  }
+
+  editQualitySentence(number: number): void {
+    if (
+      this.busy() ||
+      this.readOnly() ||
+      this.reloadRequired() ||
+      !this.qualitySentenceStructureMatches() ||
+      !this.draft.sentences[number - 1]
+    )
+      return;
+    this.pauseQualityPlayback();
+    const target = this.document.getElementById('sentence-start-' + (number - 1));
+    target?.scrollIntoView({ block: 'center', behavior: 'instant' });
+    target?.focus({ preventScroll: true });
+  }
+
+  applyQualitySentence(value: SentenceTimingProposal): void {
+    if (
+      this.busy() ||
+      this.readOnly() ||
+      this.reloadRequired() ||
+      this.draft.audioUrl !== this.savedQualityAudio() ||
+      !this.qualitySentenceStructureMatches() ||
+      !value.applicable
+    )
+      return;
+    const index = value.sentence - 1;
+    const row = this.draft.sentences[index];
+    const next = value.proposed;
+    if (
+      !row ||
+      row.startTime !== value.original.startTime ||
+      row.endTime !== value.original.endTime ||
+      row.transcript !== value.original.transcript ||
+      next.transcript !== row.transcript ||
+      !Number.isFinite(next.startTime) ||
+      !Number.isFinite(next.endTime) ||
+      next.startTime < 0 ||
+      next.endTime <= next.startTime ||
+      (index > 0 &&
+        (!Number.isFinite(this.draft.sentences[index - 1].endTime) ||
+          this.draft.sentences[index - 1].endTime > next.startTime)) ||
+      (index + 1 < this.draft.sentences.length &&
+        (!Number.isFinite(this.draft.sentences[index + 1].startTime) ||
+          next.endTime > this.draft.sentences[index + 1].startTime))
+    )
+      return;
+    this.pauseQualityPlayback();
+    row.startTime = next.startTime;
+    row.endTime = next.endTime;
+    const target = this.document.getElementById('sentence-start-' + index);
+    target?.scrollIntoView({ block: 'center', behavior: 'instant' });
+    target?.focus({ preventScroll: true });
+    this.toast.info(this.i18n.translate('audioQuality.sentenceProposalApplied'));
+  }
+
+  pauseQualityPlayback(): void {
     this.stopPreview();
+    this.editorAudioEl?.nativeElement.pause();
+  }
+
+  previewSentence(sentence: ShadowingSentenceDraft) {
+    this.audioQuality?.stop();
+    this.pauseQualityPlayback();
     const audio = this.editorAudioEl?.nativeElement;
-    if (!audio || !Number.isFinite(sentence.startTime) || !Number.isFinite(sentence.endTime)) return;
+    if (
+      !audio ||
+      !Number.isFinite(sentence.startTime) ||
+      !Number.isFinite(sentence.endTime) ||
+      sentence.startTime < 0 ||
+      sentence.endTime <= sentence.startTime
+    )
+      return;
     try {
       audio.currentTime = Math.max(0, sentence.startTime);
     } catch {
@@ -470,7 +608,7 @@ export class AdminShadowingPage {
         audio.pause();
         this.stopPreview();
       }
-    }, 40);
+    }, 20);
   }
 
   markStart(index: number) {
@@ -518,6 +656,11 @@ export class AdminShadowingPage {
 
   save() {
     if (this.busy() || this.readOnly() || this.reloadRequired() || !this.validDraft()) return;
+    // Approval has its own persistence; do not submit a redundant save after reviewing.
+    if (this.editingId() && !this.dirty()) {
+      this.finishCloseEditor();
+      return;
+    }
     const revision = this.auth.authRevision();
     this.busy.set(true);
     this.error.set(null);
@@ -529,9 +672,10 @@ export class AdminShadowingPage {
         next: () => {
           if (!this.active(revision)) return;
           this.busy.set(false);
-          this.stopPreview();
-          this.showEditor.set(false);
-          this.load();
+          const deepLinked = Boolean(this.navigation.params['lesson']);
+          this.finishCloseEditor();
+          this.toast.success(this.i18n.translate('adminShadowing.savedSuccess'));
+          if (!deepLinked) this.load();
         },
         error: (e) => {
           if (!this.active(revision)) return;
@@ -582,8 +726,94 @@ export class AdminShadowingPage {
     if (!file || !file.size || file.size > 20 * 1024 * 1024) return null;
     const type = (file.type || '').split(';')[0].trim().toLowerCase();
     const mimeOk = type !== '' && ALLOWED_AUDIO_MIMES.has(type);
-    const extOk = (type === '' || type === 'application/octet-stream') && ALLOWED_AUDIO_EXT.test(file.name);
+    const extOk =
+      (type === '' || type === 'application/octet-stream') && ALLOWED_AUDIO_EXT.test(file.name);
     return mimeOk || extOk ? file : null;
+  }
+
+  uploadThumbnail(event: Event) {
+    if (this.busy() || this.uploadingThumbnail() || this.readOnly()) return;
+    const file = this.extractValidImage(event);
+    if (!file) {
+      this.error.set('adminShadowing.thumbnailHint');
+      return;
+    }
+    const revision = this.auth.authRevision();
+    this.uploadingThumbnail.set(true);
+    this.error.set(null);
+    this.errorDetail.set(null);
+    this.write = this.api
+      .uploadThumbnail(file)
+      .pipe(timeout(20000), takeUntilDestroyed(this.destroy))
+      .subscribe({
+        next: (value) => {
+          if (!this.active(revision)) return;
+          this.draft.thumbnailUrl = value.url;
+          this.thumbnailBroken.set(false);
+          this.uploadingThumbnail.set(false);
+          this.toast.success(this.i18n.translate('adminShadowing.thumbnailUploaded'));
+        },
+        error: (e) => {
+          if (this.active(revision)) {
+            this.uploadingThumbnail.set(false);
+            this.errorDetail.set(e?.error?.message || null);
+            this.error.set('adminShadowing.thumbnailUploadError');
+          }
+        },
+      });
+  }
+
+  clearThumbnail() {
+    if (this.busy() || this.uploadingThumbnail() || this.readOnly()) return;
+    this.draft.thumbnailUrl = null;
+    this.thumbnailBroken.set(false);
+  }
+
+  onThumbnailUrlChange(value: string) {
+    this.draft.thumbnailUrl = value;
+    this.thumbnailBroken.set(false);
+  }
+
+  private extractValidImage(event: Event): File | null {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    input.value = '';
+    if (!file || !file.size || file.size > MAX_IMAGE_BYTES) return null;
+    const type = (file.type || '').split(';')[0].trim().toLowerCase();
+    const mimeOk = type !== '' && ALLOWED_IMAGE_MIMES.has(type);
+    const extOk =
+      (type === '' || type === 'application/octet-stream') && ALLOWED_IMAGE_EXT.test(file.name);
+    return mimeOk || extOk ? file : null;
+  }
+
+  rowActions(lesson: AdminShadowingLesson): MenuItem[] {
+    const actions: MenuItem[] = [];
+    if (lesson.status === 'DRAFT') {
+      actions.push({
+        label: this.i18n.translate('adminShadowing.publish'),
+        command: () => this.askStatus(lesson, 'PUBLISHED'),
+      });
+    } else if (lesson.status === 'PUBLISHED') {
+      actions.push({
+        label: this.i18n.translate('admin.dictation.unpublish'),
+        command: () => this.askStatus(lesson, 'DRAFT'),
+      });
+    }
+    if (lesson.status === 'ARCHIVED') {
+      actions.push({
+        label: this.i18n.translate('adminShadowing.restore'),
+        command: () => this.askStatus(lesson, 'DRAFT'),
+      });
+    } else if (lesson.status !== 'PROCESSING') {
+      actions.push(
+        { separator: true },
+        {
+          label: this.i18n.translate('adminShadowing.archive'),
+          command: () => this.askStatus(lesson, 'ARCHIVED'),
+        },
+      );
+    }
+    return actions;
   }
 
   askStatus(lesson: AdminShadowingLesson, next: 'DRAFT' | 'PUBLISHED' | 'ARCHIVED') {
@@ -611,6 +841,7 @@ export class AdminShadowingPage {
           if (!this.active(revision)) return;
           this.busy.set(false);
           this.statusTarget.set(null);
+          this.toast.success(this.i18n.translate('adminShadowing.statusUpdated'));
           this.load();
         },
         error: (e) => {
@@ -619,13 +850,24 @@ export class AdminShadowingPage {
             const uncertain =
               e.status === 409 || e.name === 'TimeoutError' || !e.status || e.status >= 500;
             this.statusReloadRequired.set(uncertain);
-            this.errorDetail.set(e?.error?.message || null);
+            // A 409 can also be an audio-review policy rejection, not a stale version.
+            const versionConflict =
+              e.status === 409 &&
+              e?.error?.message === 'Nội dung đã thay đổi; tải lại trước khi sửa';
+            const audioMessage = versionConflict
+              ? null
+              : audioPublishMessage(e?.error?.message, (key, params) =>
+                  this.i18n.translate(key, params),
+                );
+            this.errorDetail.set(audioMessage);
             this.error.set(
-              e.status === 409
-                ? 'adminShadowing.conflict'
-                : uncertain
-                  ? 'adminModules.saveUncertain'
-                  : 'adminShadowing.publishError',
+              audioMessage
+                ? 'adminShadowing.publishError'
+                : e.status === 409
+                  ? 'adminShadowing.conflict'
+                  : uncertain
+                    ? 'adminModules.saveUncertain'
+                    : 'adminShadowing.publishError',
             );
             if (uncertain) this.load();
           }

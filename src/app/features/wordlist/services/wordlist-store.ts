@@ -2,7 +2,13 @@ import { Injectable, computed, effect, inject, signal } from '@angular/core';
 import { Observable, tap } from 'rxjs';
 import { AuthService } from '../../../core/services/auth.service';
 import { WordlistApi } from '../api/wordlist.api';
-import { SaveWordRequest, SaveWordResult, WordlistCounts } from '../api/wordlist.models';
+import {
+  SaveWordRequest,
+  SaveWordResult,
+  SavedWordDto,
+  UpdateWordRequest,
+  WordlistCounts,
+} from '../api/wordlist.models';
 
 /**
  * Trạng thái dùng chung của My Wordlist: số từ (badge sidebar) và tập từ vừa lưu trong phiên.
@@ -16,19 +22,19 @@ export class WordlistStore {
   private readonly countsState = signal<WordlistCounts | null>(null);
   /** Từ đã chuẩn hoá (lowercase) đã lưu trong phiên này — để hiện trạng thái "đã lưu" tức thì. */
   private readonly savedKeys = signal<ReadonlySet<string>>(new Set());
+  private readonly revisionState = signal(0);
 
   readonly counts = this.countsState.asReadonly();
+  readonly revision = this.revisionState.asReadonly();
   readonly learningCount = computed(() => this.countsState()?.learning ?? 0);
   readonly totalCount = computed(() => this.countsState()?.total ?? 0);
 
   constructor() {
     effect(() => {
       this.auth.authRevision?.();
-      if (!this.authed()) {
-        this.countsState.set(null);
-        this.savedKeys.set(new Set());
-        return;
-      }
+      this.countsState.set(null);
+      this.savedKeys.set(new Set());
+      if (!this.authed()) return;
       this.refreshCounts();
     });
   }
@@ -40,8 +46,11 @@ export class WordlistStore {
 
   refreshCounts(): void {
     if (!this.authed()) return;
+    const revision = this.auth.authRevision?.();
     this.api.stats().subscribe({
-      next: (counts) => this.countsState.set(counts),
+      next: (counts) => {
+        if (revision === this.auth.authRevision?.() && this.authed()) this.countsState.set(counts);
+      },
       error: () => {
         /* Badge là phụ: lỗi mạng không chặn UI. */
       },
@@ -52,17 +61,35 @@ export class WordlistStore {
     return this.savedKeys().has(normalizeWordKey(word));
   }
 
-  save(request: SaveWordRequest): Observable<SaveWordResult> {
-    return this.api.save(request).pipe(
+  save(request: SaveWordRequest, setId?: number | null): Observable<SaveWordResult> {
+    const revision = this.auth.authRevision?.();
+    return this.api.save(request, setId).pipe(
       tap((result) => {
+        if (revision !== this.auth.authRevision?.() || !this.authed()) return;
         this.markSaved(result.word.word);
         if (result.created) {
           this.countsState.update((c) =>
             c ? { ...c, total: c.total + 1, learning: c.learning + 1 } : c,
           );
         }
+        this.revisionState.update((n) => n + 1);
       }),
     );
+  }
+
+  update(id: number, request: UpdateWordRequest): Observable<SavedWordDto> {
+    const revision = this.auth.authRevision?.();
+    return this.api.update(id, request).pipe(
+      tap((updated) => {
+        if (revision !== this.auth.authRevision?.() || !this.authed()) return;
+        this.markSaved(updated.word);
+        this.revisionState.update((n) => n + 1);
+      }),
+    );
+  }
+
+  notifyChanged(): void {
+    this.revisionState.update((n) => n + 1);
   }
 
   markSaved(word: string): void {
