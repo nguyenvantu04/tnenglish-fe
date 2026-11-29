@@ -259,7 +259,7 @@ interface Statistics {
                     labelForId="ops-voice"
                     appDropdownDefaults
                     [clearable]="false"
-                    [disabled]="loading()"
+                    [disabled]="loading() || !!operations()['voicesManaged']"
                     name="voice"
                     [(ngModel)]="voice"
                   >
@@ -267,6 +267,7 @@ interface Statistics {
                       <ng-option [value]="name">{{ name }}</ng-option>
                     }
                   </ng-select>
+                  @if(operations()['voicesManaged']) { <p class="mt-2 text-xs text-[var(--color-on-surface-muted)]">{{ t('adminVoices.managedElsewhere') }}</p> }
                 </div>
               </div>
               <div class="tn-save-actions static z-auto flex justify-end">
@@ -854,7 +855,7 @@ export class AdminSpeakingOperationsPage {
         ...this.draft,
         dailyQuotaSeconds: this.quota,
         retentionDays: this.retention,
-        defaultVoice: this.voice,
+        ...(this.operations()['voicesManaged'] ? {} : {defaultVoice: this.voice}),
       },
       'adminSpeaking.settingsSaved',
     );

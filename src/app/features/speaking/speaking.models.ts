@@ -18,6 +18,7 @@ export interface SpeakingOptions {
   directWebsocketLimits: string;
   pronunciationScoring: false;
   voices?: string[];
+  voiceOptions?: Array<{id: string; name: string; language: string}>;
   defaultVoice?: string;
   topicSpeakingEnabled?: boolean;
   freeTalkEnabled?: boolean;

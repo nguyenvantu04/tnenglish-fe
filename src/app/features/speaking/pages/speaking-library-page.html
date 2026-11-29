@@ -286,10 +286,12 @@
                     [(ngModel)]="freeVoice"
                     [disabled]="freeBusy()"
                   >
-                    @for (v of options()?.voices ?? []; track v) {
-                      <ng-option [value]="v"
-                        >{{ v }} — {{ t('speaking.voiceGuide.' + v) }}</ng-option
-                      >
+                    @if (options()?.voiceOptions?.length) {
+                      @for (v of options()?.voiceOptions ?? []; track v.id) {
+                        <ng-option [value]="v.id">{{ v.name }}{{ v.language ? ' · ' + v.language : '' }}</ng-option>
+                      }
+                    } @else {
+                      @for (name of options()?.voices ?? []; track name) { <ng-option [value]="name">{{ name }}</ng-option> }
                     }
                   </ng-select>
                 </div>

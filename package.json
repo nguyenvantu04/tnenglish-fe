@@ -11,6 +11,16 @@
   },
   "private": true,
   "packageManager": "npm@11.12.1",
+  "engines": {
+    "node": "24.x"
+  },
+  "allowScripts": {
+    "@parcel/watcher@2.5.6": true,
+    "esbuild@0.27.3": true,
+    "fsevents@2.3.3": true,
+    "lmdb@3.5.1": true,
+    "msgpackr-extract@3.0.3": true
+  },
   "dependencies": {
     "@angular/animations": "^21.2.14",
     "@angular/cdk": "21.2.14",
@@ -23,7 +33,7 @@
     "@jsverse/transloco": "^8.3.0",
     "@ng-select/ng-select": "^21.8.2",
     "@primeuix/themes": "2.0.3",
-    "@stomp/stompjs": "^7.3.0",
+    "@stomp/stompjs": "7.5.0",
     "gsap": "^3.15.0",
     "livekit-client": "2.25.0",
     "primeng": "21.1.10",

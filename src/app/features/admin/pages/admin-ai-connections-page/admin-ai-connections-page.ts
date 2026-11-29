@@ -1,5 +1,6 @@
 import {
   ChangeDetectionStrategy,
+  ViewChild,
   Component,
   DestroyRef,
   HostListener,
@@ -10,15 +11,21 @@ import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
-import { NgSelectComponent, NgOptionComponent } from '@ng-select/ng-select';
+import {
+  NgSelectComponent,
+  NgOptionComponent,
+  NgOptionTemplateDirective,
+} from '@ng-select/ng-select';
 import { DropdownDefaultsDirective } from '../../../../shared/directives/dropdown-defaults';
 import { ToastService } from '../../../../shared/services/toast.service';
 import { API_CONFIG } from '../../../../core/config/api.config';
 import { AdminConfirmDialogComponent } from '../../components/admin-confirm-dialog/admin-confirm-dialog';
 import { DialogModule } from 'primeng/dialog';
 import { AiMonitoringPanel } from './ai-monitoring-panel';
+import { AdminAiVoices } from './admin-ai-voices';
 import { ActivatedRoute } from '@angular/router';
 import { DOCUMENT, DatePipe, NgTemplateOutlet } from '@angular/common';
+import { AiVoiceOption, GEMINI_PREBUILT_VOICES } from './ai-provider-options';
 import { afterNextRender, Injector } from '@angular/core';
 
 interface Connection {
@@ -47,6 +54,12 @@ interface ModelsResult {
   ok: boolean;
   latencyMs: number;
   models: string[];
+  errorCode: string;
+}
+interface VoicesResult {
+  ok: boolean;
+  voices: AiVoiceOption[];
+  nextPageToken: string;
   errorCode: string;
 }
 interface ProbeResult {
@@ -85,10 +98,12 @@ interface Confirmation {
     TranslocoDirective,
     NgSelectComponent,
     NgOptionComponent,
+    NgOptionTemplateDirective,
     DropdownDefaultsDirective,
     AdminConfirmDialogComponent,
     DialogModule,
     AiMonitoringPanel,
+    AdminAiVoices,
   ],
   templateUrl: './admin-ai-connections-page.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -123,6 +138,55 @@ export class AdminAiConnectionsPage {
   readonly data = signal<Registry | null>(null);
   readonly busy = signal(false);
   readonly fetchingModels = signal(false);
+  readonly fetchingVoices = signal(false);
+  readonly voices = signal<AiVoiceOption[]>([]);
+  readonly voicePageToken = signal('');
+  readonly voicesLoaded = signal(false);
+  readonly voiceError = signal('');
+  private readonly voicePages = new Set<string>();
+  private voiceOptionsCache?: {
+    capability: string;
+    voice: string;
+    voices: AiVoiceOption[];
+    options: AiVoiceOption[];
+  };
+  voiceOptions(): AiVoiceOption[] {
+    const { capability, voice } = this.draft;
+    const voices = this.voices();
+    const cached = this.voiceOptionsCache;
+    // ng-select must receive the same items reference until an actual input changes.
+    // Rebuilding it on every render remaps the list and retriggers dropdown updates.
+    if (cached?.capability === capability && cached.voice === voice && cached.voices === voices)
+      return cached.options;
+    const defaults = capability === 'TTS_GEMINI' ? GEMINI_PREBUILT_VOICES : [];
+    const options = new Map([...defaults, ...voices].map((option) => [option.id, option]));
+    if (voice && !options.has(voice))
+      options.set(voice, { id: voice, name: voice, language: '', description: '' });
+    const result = [...options.values()];
+    this.voiceOptionsCache = { capability, voice, voices, options: result };
+    return result;
+  }
+  readonly searchVoice = (term: string, voice: AiVoiceOption): boolean =>
+    `${voice.name} ${voice.id} ${voice.language} ${voice.description}`
+      .toLocaleLowerCase()
+      .includes(term.toLocaleLowerCase());
+  readonly addVoice = (term: string): AiVoiceOption | null => {
+    const id = term.trim();
+    return /^[A-Za-z0-9_-]{1,160}$/.test(id)
+      ? { id, name: id, language: '', description: '' }
+      : null;
+  };
+  officialEndpoint(): string {
+    if (['TTS_GEMINI', 'REALTIME_GEMINI'].includes(this.draft.capability))
+      return 'https://generativelanguage.googleapis.com';
+    if (this.draft.capability === 'TTS_ELEVENLABS') return 'https://api.elevenlabs.io/v1';
+    return '';
+  }
+  useOfficialEndpoint(): void {
+    if (this.busy() || !this.officialEndpoint()) return;
+    this.draft.baseUrl = this.officialEndpoint();
+    this.invalidateProvider(true);
+  }
   readonly testing = signal(false);
   readonly checkingId = signal('');
   readonly savedChecks = signal<Record<string, SavedCheck>>({});
@@ -132,9 +196,10 @@ export class AdminAiConnectionsPage {
   readonly providerError = signal('');
   readonly error = signal('');
   readonly confirmation = signal<Confirmation | null>(null);
-  readonly tab = signal<'connections' | 'bindings' | 'monitoring'>('connections');
+  @ViewChild(AdminAiVoices) private voicePanel?: AdminAiVoices;
+  readonly tab = signal<'connections' | 'bindings' | 'voices' | 'monitoring'>('connections');
   readonly editorOpen = signal(false);
-  readonly tabs = ['connections', 'bindings', 'monitoring'] as const;
+  readonly tabs = ['connections', 'bindings', 'voices', 'monitoring'] as const;
   readonly capabilities = [
     'TEXT_LLM',
     'STT_OPENAI',
@@ -283,7 +348,8 @@ export class AdminAiConnectionsPage {
     this.invalidateProvider(true);
     this.editorOpen.set(false);
   }
-  switchTab(tab: 'connections' | 'bindings' | 'monitoring'): void {
+  async switchTab(tab: 'connections' | 'bindings' | 'voices' | 'monitoring'): Promise<void> {
+    if(this.voicePanel && !await this.voicePanel.canLeave()) return;
     this.tab.set(tab);
   }
   @HostListener('document:keydown.escape', ['$event']) editorEscape(event: Event): void {
@@ -335,8 +401,9 @@ export class AdminAiConnectionsPage {
       Boolean(this.data()?.bindings.some((b) => (this.selected[b.task] || null) !== b.connectionId))
     );
   }
-  canLeave(): boolean | Promise<boolean> {
+  async canLeave(): Promise<boolean> {
     if (this.busy()) return false;
+    if(this.voicePanel && !await this.voicePanel.canLeave()) return false;
     return !this.dirty() || this.ask('leaveTitle', 'leaveConfirm', 'discard');
   }
   @HostListener('window:beforeunload', ['$event']) beforeUnload(event: BeforeUnloadEvent): void {
@@ -370,6 +437,7 @@ export class AdminAiConnectionsPage {
   }
 
   async load(): Promise<void> {
+    if(this.voicePanel) {await this.voicePanel.refresh();return;}
     if (this.busy() || (this.dirty() && !(await this.ask('refresh', 'refreshConfirm', 'discard'))))
       return;
     if (this.destroy.destroyed || this.busy()) return;
@@ -403,7 +471,14 @@ export class AdminAiConnectionsPage {
     this.verified.set(false);
     this.probeResult.set(null);
     this.providerError.set('');
-    if (clearModels) this.models.set([]);
+    if (clearModels) {
+      this.models.set([]);
+      this.voices.set([]);
+      this.voicePageToken.set('');
+      this.voicesLoaded.set(false);
+      this.voiceError.set('');
+      this.voicePages.clear();
+    }
   }
   typedBackendReady(): boolean {
     return Boolean(this.data()?.taskCapabilities);
@@ -444,6 +519,55 @@ export class AdminAiConnectionsPage {
           this.busy.set(false);
           this.fetchingModels.set(false);
           this.providerError.set(this.httpErrorKey(error));
+        },
+      });
+  }
+  fetchVoices(more = false): void {
+    if (this.busy() || !this.candidateReady() || !this.hasVoice()) return;
+    const pageToken = more ? this.voicePageToken() : '';
+    if (more && !pageToken) return;
+    if (!more) {
+      this.voices.set([]);
+      this.voicePageToken.set('');
+      this.voicesLoaded.set(false);
+      this.voicePages.clear();
+    }
+    this.busy.set(true);
+    this.fetchingVoices.set(true);
+    this.voiceError.set('');
+    this.http
+      .post<VoicesResult>(`${this.url}/fetch-voices`, { candidate: { ...this.draft }, pageToken })
+      .pipe(takeUntilDestroyed(this.destroy))
+      .subscribe({
+        next: (result) => {
+          this.busy.set(false);
+          this.fetchingVoices.set(false);
+          if (!result.ok) {
+            this.voiceError.set(this.providerErrorKey(result.errorCode));
+            return;
+          }
+          this.voicePages.add(pageToken);
+          this.voices.set(
+            [...new Map([...this.voices(), ...result.voices].map((v) => [v.id, v])).values()].slice(
+              0,
+              2000,
+            ),
+          );
+          this.voicePageToken.set(
+            this.voicePages.has(result.nextPageToken) || this.voices().length >= 2000
+              ? ''
+              : result.nextPageToken,
+          );
+          this.voicesLoaded.set(true);
+        },
+        error: (error: HttpErrorResponse) => {
+          this.busy.set(false);
+          this.fetchingVoices.set(false);
+          this.voiceError.set(
+            error.status === 404 || error.status === 405
+              ? 'voiceListUnavailable'
+              : this.httpErrorKey(error),
+          );
         },
       });
   }
@@ -555,6 +679,7 @@ export class AdminAiConnectionsPage {
       UNSUPPORTED_FORMAT: 'segments',
       MISSING_SEGMENTS: 'segments',
       MODEL_LIST_UNAVAILABLE: 'modelListUnavailable',
+      VOICE_LIST_UNAVAILABLE: 'voiceListUnavailable',
     };
     return known[code] ?? 'provider';
   }

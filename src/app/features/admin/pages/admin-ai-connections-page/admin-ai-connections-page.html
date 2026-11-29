@@ -57,13 +57,13 @@
     </button>
   </header>
   <nav
-    class="flex gap-2 border-b border-[var(--hairline-strong)] sm:gap-6"
+    class="flex gap-2 overflow-x-auto overflow-y-hidden border-b border-[var(--hairline-strong)] sm:gap-6"
     [attr.aria-label]="t('adminAi.sections')"
   >
     @for (item of tabs; track item) {
       <button
         type="button"
-        class="-mb-px flex-1 shrink-0 rounded-t-lg border-b-2 border-transparent px-1 py-3 text-sm font-medium text-[var(--color-on-surface-muted)] hover:text-[var(--color-brand-600)] sm:flex-none"
+        class="-mb-px flex-1 shrink-0 whitespace-nowrap rounded-t-lg border-b-2 border-transparent px-1 py-3 text-sm font-medium text-[var(--color-on-surface-muted)] hover:text-[var(--color-brand-600)] sm:flex-none"
         [attr.aria-current]="tab() === item ? 'page' : null"
         [class.border-b-[var(--color-brand-600)]]="tab() === item"
         [class.text-[var(--color-brand-700)]]="tab() === item"
@@ -328,6 +328,7 @@
         </p>
       </section>
     }
+    @if (tab() === 'voices') { <app-admin-ai-voices /> }
     @if (tab() === 'monitoring') {
       <app-ai-monitoring-panel
         [connections]="registry.connections"
@@ -454,6 +455,16 @@
                 )
               "
             />
+            @if (officialEndpoint()) {
+              <button
+                type="button"
+                class="btn-secondary btn-secondary-compact mt-2"
+                [disabled]="busy() || draft.baseUrl === officialEndpoint()"
+                (click)="useOfficialEndpoint()"
+              >
+                {{ t('adminAi.useOfficialEndpoint') }}
+              </button>
+            }
           </div>
         }
         <div class="sm:col-span-2">
@@ -514,24 +525,86 @@
           </div>
         }
         @if (hasVoice()) {
-          <div class="sm:col-span-2">
-            <label for="ai-voice" class="mb-2 block text-sm font-medium">{{
-              t('adminAi.voice')
-            }}</label>
-            <input
-              id="ai-voice"
+          <div class="min-w-0 sm:col-span-2" [attr.aria-busy]="fetchingVoices()">
+            <div class="mb-2 flex flex-wrap items-center justify-between gap-2">
+              <label for="ai-voice" class="text-sm font-medium">{{ t('adminAi.voice') }}</label>
+              <button
+                type="button"
+                class="btn-secondary btn-secondary-compact"
+                [disabled]="busy() || !candidateReady()"
+                (click)="fetchVoices()"
+              >
+                {{ t(fetchingVoices() ? 'adminAi.fetchingVoices' : 'adminAi.fetchVoices') }}
+              </button>
+            </div>
+            <ng-select
+              appDropdownDefaults
+              class="[&_.ng-input_input]:outline-none"
+              labelForId="ai-voice"
               name="voice"
-              class="field-control w-full"
-              [(ngModel)]="draft.voice"
-              required
-              maxlength="160"
-              (ngModelChange)="invalidateProvider()"
+              [items]="voiceOptions()"
+              bindLabel="name"
+              bindValue="id"
+              [addTag]="addVoice"
+              [addTagText]="t('adminAi.useVoice')"
+              [searchable]="true"
+              [searchFn]="searchVoice"
+              [clearable]="true"
+              [loading]="fetchingVoices()"
+              [ngModel]="draft.voice || null"
+              (ngModelChange)="draft.voice = $event ?? ''; invalidateProvider()"
               [disabled]="busy()"
               [placeholder]="t('adminAi.voiceHint')"
-            />
+              required
+              aria-describedby="ai-voice-help"
+            >
+              <ng-template ng-option-tmp let-item="item">
+                <span class="block text-sm">{{ item.name }}</span>
+                @if (item.id !== item.name || item.language) {
+                  <span class="block text-xs text-[var(--color-on-surface-muted)]"
+                    >{{ item.id }} {{ item.language }}</span
+                  >
+                }
+              </ng-template>
+            </ng-select>
+            <p
+              id="ai-voice-help"
+              class="mt-2 text-xs leading-relaxed text-[var(--color-on-surface-muted)]"
+            >
+              {{
+                t(
+                  draft.capability === 'TTS_GEMINI'
+                    ? 'adminAi.geminiVoicesHelp'
+                    : 'adminAi.elevenVoicesHelp'
+                )
+              }}
+            </p>
+            @if (voicesLoaded()) {
+              <p role="status" class="mt-2 text-xs text-[var(--color-on-surface-muted)]">
+                {{ t('adminAi.voicesLoaded', { count: voices().length }) }}
+              </p>
+            }
+            @if (voicePageToken()) {
+              <button
+                type="button"
+                class="btn-secondary btn-secondary-compact mt-2"
+                [disabled]="busy()"
+                (click)="fetchVoices(true)"
+              >
+                {{ t('adminAi.moreVoices') }}
+              </button>
+            }
+            @if (voiceError()) {
+              <p role="alert" class="mt-2 text-sm text-[var(--color-danger-600)]">
+                {{ t('adminAi.errors.' + voiceError()) }}
+              </p>
+            }
           </div>
         }
         @if (draft.capability === 'LIVEKIT') {
+          <p class="text-xs leading-relaxed text-[var(--color-on-surface-muted)] sm:col-span-2">
+            {{ t('adminAi.livekitDiscoveryHelp') }}
+          </p>
           <div class="sm:col-span-2">
             <label for="ai-secret" class="mb-2 block text-sm font-medium">{{
               t('adminAi.apiSecret')
