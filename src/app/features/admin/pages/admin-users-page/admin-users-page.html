@@ -247,6 +247,14 @@
                     </button>
                     <button
                       type="button"
+                      class="btn-table"
+                      [disabled]="actionBusy() || !!user.deactivatedAt"
+                      (click)="aiUser.set(user)"
+                    >
+                      {{ t('aiAllowance.userAction') }}
+                    </button>
+                    <button
+                      type="button"
                       (click)="requestToggleRole(user)"
                       [attr.aria-label]="t('admin.users.roleChangeConfirm')"
                       [title]="t('admin.users.roleChangeConfirm')"
@@ -349,6 +357,30 @@
       />
     }
 
+    @if (aiUser(); as selectedAiUser) {
+      <p-dialog
+        [visible]="true"
+        (visibleChange)="!$event && aiPanel.canLeave() && aiUser.set(null)"
+        [header]="t('aiAllowance.userTitle')"
+        [modal]="true"
+        [draggable]="false"
+        [resizable]="false"
+        [closable]="aiPanel.canLeave()"
+        [closeOnEscape]="aiPanel.canLeave()"
+        [dismissableMask]="false"
+        [blockScroll]="true"
+        [focusTrap]="true"
+        appendTo="body"
+        [style]="{ width: '64rem', maxWidth: 'calc(100vw - 2rem)' }"
+        [motionOptions]="{ disabled: true }"
+        [maskMotionOptions]="{ disabled: true }"
+      >
+        <p class="mb-4 break-all text-sm text-[var(--color-on-surface-muted)]">
+          {{ aiUser()?.email }}
+        </p>
+        <app-admin-ai-allowances #aiPanel [userId]="selectedAiUser.id" />
+      </p-dialog>
+    }
     @if (premiumUser(); as user) {
       <div
         class="fixed inset-0 z-50 flex items-center justify-center bg-black/35 p-4"

@@ -34,6 +34,7 @@ export const ADMIN_ROUTES: Routes = [
           import('./pages/admin-users-page/admin-users-page').then(
             (m) => m.AdminUsersPageComponent,
           ),
+        canDeactivate: [(component: { canLeave(): boolean }) => component.canLeave()],
         title: 'Users — TN English Admin',
       },
       {

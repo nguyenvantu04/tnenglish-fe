@@ -5,6 +5,7 @@ import {
   inject,
   OnInit,
   signal,
+  ViewChild,
 } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { DropdownDefaultsDirective } from '../../../../shared/directives/dropdown-defaults';
@@ -26,6 +27,8 @@ import {
 } from '../../components/admin-search-filters/admin-search-filters';
 import { AdminI18nService } from '../../services/admin-i18n.service';
 import { AdminUserService } from '../../services/admin-user.service';
+import { AdminAiAllowances } from '../../components/admin-ai-allowances/admin-ai-allowances';
+import { DialogModule } from 'primeng/dialog';
 import {
   AdminPlan,
   AdminPremiumPackage,
@@ -48,6 +51,8 @@ import {
     AdminConfirmDialogComponent,
     AdminPaginationComponent,
     AdminSearchFiltersComponent,
+    AdminAiAllowances,
+    DialogModule,
   ],
   templateUrl: './admin-users-page.html',
   styleUrl: '../../styles/admin-shells.css',
@@ -71,6 +76,11 @@ export class AdminUsersPageComponent implements OnInit {
   readonly actionBusy = signal(false);
   readonly pageData = signal<PageResponse<AdminUserResponse> | null>(null);
 
+  @ViewChild(AdminAiAllowances) private allowancePanel?: AdminAiAllowances;
+  canLeave(): boolean {
+    return !this.allowancePanel || this.allowancePanel.canLeave();
+  }
+  readonly aiUser = signal<AdminUserResponse | null>(null);
   readonly premiumUser = signal<AdminUserResponse | null>(null);
   readonly selectedPackage = signal<AdminPremiumPackage>('THREE_MONTHS');
 

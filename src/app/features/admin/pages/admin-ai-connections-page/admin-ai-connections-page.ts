@@ -23,6 +23,7 @@ import { AdminConfirmDialogComponent } from '../../components/admin-confirm-dial
 import { DialogModule } from 'primeng/dialog';
 import { AiMonitoringPanel } from './ai-monitoring-panel';
 import { AdminAiVoices } from './admin-ai-voices';
+import { AdminAiAllowances } from '../../components/admin-ai-allowances/admin-ai-allowances';
 import { ActivatedRoute } from '@angular/router';
 import { DOCUMENT, DatePipe, NgTemplateOutlet } from '@angular/common';
 import { AiVoiceOption, GEMINI_PREBUILT_VOICES } from './ai-provider-options';
@@ -104,6 +105,7 @@ interface Confirmation {
     DialogModule,
     AiMonitoringPanel,
     AdminAiVoices,
+    AdminAiAllowances,
   ],
   templateUrl: './admin-ai-connections-page.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -197,9 +199,12 @@ export class AdminAiConnectionsPage {
   readonly error = signal('');
   readonly confirmation = signal<Confirmation | null>(null);
   @ViewChild(AdminAiVoices) private voicePanel?: AdminAiVoices;
-  readonly tab = signal<'connections' | 'bindings' | 'voices' | 'monitoring'>('connections');
+  @ViewChild(AdminAiAllowances) private allowancePanel?: AdminAiAllowances;
+  readonly tab = signal<'connections' | 'bindings' | 'voices' | 'monitoring' | 'allowances'>(
+    'connections',
+  );
   readonly editorOpen = signal(false);
-  readonly tabs = ['connections', 'bindings', 'voices', 'monitoring'] as const;
+  readonly tabs = ['connections', 'bindings', 'voices', 'monitoring', 'allowances'] as const;
   readonly capabilities = [
     'TEXT_LLM',
     'STT_OPENAI',
@@ -348,8 +353,11 @@ export class AdminAiConnectionsPage {
     this.invalidateProvider(true);
     this.editorOpen.set(false);
   }
-  async switchTab(tab: 'connections' | 'bindings' | 'voices' | 'monitoring'): Promise<void> {
-    if(this.voicePanel && !await this.voicePanel.canLeave()) return;
+  async switchTab(
+    tab: 'connections' | 'bindings' | 'voices' | 'monitoring' | 'allowances',
+  ): Promise<void> {
+    if (this.allowancePanel && !this.allowancePanel.canLeave()) return;
+    if (this.voicePanel && !(await this.voicePanel.canLeave())) return;
     this.tab.set(tab);
   }
   @HostListener('document:keydown.escape', ['$event']) editorEscape(event: Event): void {
@@ -402,8 +410,9 @@ export class AdminAiConnectionsPage {
     );
   }
   async canLeave(): Promise<boolean> {
+    if (this.allowancePanel && !this.allowancePanel.canLeave()) return false;
     if (this.busy()) return false;
-    if(this.voicePanel && !await this.voicePanel.canLeave()) return false;
+    if (this.voicePanel && !(await this.voicePanel.canLeave())) return false;
     return !this.dirty() || this.ask('leaveTitle', 'leaveConfirm', 'discard');
   }
   @HostListener('window:beforeunload', ['$event']) beforeUnload(event: BeforeUnloadEvent): void {
@@ -437,7 +446,10 @@ export class AdminAiConnectionsPage {
   }
 
   async load(): Promise<void> {
-    if(this.voicePanel) {await this.voicePanel.refresh();return;}
+    if (this.voicePanel) {
+      await this.voicePanel.refresh();
+      return;
+    }
     if (this.busy() || (this.dirty() && !(await this.ask('refresh', 'refreshConfirm', 'discard'))))
       return;
     if (this.destroy.destroyed || this.busy()) return;

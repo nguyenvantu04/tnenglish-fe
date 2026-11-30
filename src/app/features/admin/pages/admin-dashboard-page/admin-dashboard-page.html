@@ -1,429 +1,645 @@
 <ng-container *transloco="let t">
-  <section class="admin-dashboard">
-    <!-- Page header -->
-    <header class="admin-dash-header rise">
-      <div class="min-w-0">
-        <p class="admin-dash-eyebrow">{{ t('admin.dashboard.sections.overview') }}</p>
-        <h1 class="admin-dash-title">{{ t('admin.dashboard.title') }}</h1>
-        <p class="admin-dash-subtitle">{{ t('admin.dashboard.description') }}</p>
+  <section class="flex flex-col gap-6 text-[var(--color-on-surface)]">
+    <header class="flex flex-wrap items-end justify-between gap-4">
+      <div>
+        <h1 class="font-display text-3xl font-semibold">{{ t('adminDashboardV2.title') }}</h1>
+        <p class="mt-2 max-w-prose text-sm text-[var(--color-on-surface-muted)]">
+          {{ t('adminDashboardV2.description') }}
+        </p>
       </div>
-
-      <div class="admin-dash-header-actions">
-        @if (lastRefreshedAt(); as refreshed) {
-          <p class="admin-dash-meta">
-            <span class="admin-dash-live-dot" aria-hidden="true"></span>
-            {{ t('admin.dashboard.lastUpdated', { time: (refreshed | date: 'HH:mm') }) }}
+      <div class="flex flex-wrap items-center gap-3">
+        @if (lastRefreshedAt(); as time) {
+          <p class="text-xs tabular-nums text-[var(--color-on-surface-muted)]">
+            {{ t('adminDashboardV2.updated', { time: (time | date: 'HH:mm') }) }}
           </p>
         }
-        <button type="button" (click)="reload()" [disabled]="loading()" class="admin-dash-btn">
-          <svg
-            class="h-4 w-4"
-            [class.animate-spin]="loading()"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="2"
-            stroke-linecap="round"
-          >
-            <path d="M21 12a9 9 0 11-6.219-8.56" />
-            <polyline points="21 3 21 9 15 9" />
-          </svg>
-          {{ t('admin.dashboard.refresh') }}
+        <button type="button" class="btn-secondary" (click)="reload()" [disabled]="refreshing()">
+          <app-stroke-icon name="refresh" iconClass="h-4 w-4" />
+          {{ t(refreshing() ? 'adminDashboardV2.refreshing' : 'admin.dashboard.refresh') }}
         </button>
       </div>
     </header>
 
-    @if (loading()) {
-      <div class="admin-dash-kpi-grid">
-        @for (i of [1, 2, 3, 4]; track i) {
-          <div class="admin-dash-kpi admin-dash-skeleton h-[132px]"></div>
-        }
-      </div>
-      <div class="admin-dash-bento">
-        <div class="admin-dash-panel admin-dash-skeleton h-[380px] xl:col-span-7"></div>
-        <div class="admin-dash-panel admin-dash-skeleton h-[380px] xl:col-span-5"></div>
-      </div>
-    }
-
     @if (error()) {
-      <div class="admin-dash-panel admin-dash-error">
-        <div class="admin-dash-error-icon" aria-hidden="true">
-          <svg
-            class="h-5 w-5"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="1.8"
-            stroke-linecap="round"
-          >
-            <circle cx="12" cy="12" r="10" />
-            <line x1="12" y1="8" x2="12" y2="12" />
-            <line x1="12" y1="16" x2="12.01" y2="16" />
-          </svg>
-        </div>
-        <div>
-          <p class="font-semibold text-[var(--color-on-surface)]">
-            {{ t('admin.dashboard.loadError') }}
-          </p>
-          <button
-            type="button"
-            (click)="reload()"
-            class="admin-dash-btn admin-dash-btn--primary mt-3"
-          >
-            {{ t('admin.dashboard.retry') }}
-          </button>
-        </div>
+      <div class="banner-error flex flex-wrap items-center justify-between gap-3" role="alert">
+        <p>{{ t(stats() ? 'adminDashboardV2.stale' : 'admin.dashboard.loadError') }}</p>
+        <button type="button" class="btn-secondary" (click)="reload()" [disabled]="refreshing()">
+          {{ t('admin.dashboard.retry') }}
+        </button>
       </div>
     }
 
-    @if (stats(); as s) {
-      <!-- KPI metrics -->
-      <div class="admin-dash-kpi-grid">
-        @for (kpi of kpiCards; track kpi.labelKey) {
-          @if (kpi.route) {
-            <a
-              [routerLink]="kpi.route"
-              class="admin-dash-kpi admin-dash-kpi--link admin-dash-kpi--{{ kpi.tone }}"
+    <div [attr.aria-busy]="loading()">
+      @if (stats(); as s) {
+        <dl class="grid grid-cols-2 gap-3 xl:grid-cols-4">
+          <div class="dash-panel p-4 sm:p-6">
+            <dt class="text-xs font-medium text-[var(--color-on-surface-muted)]">
+              {{ t('adminDashboardV2.kpi.activity') }}
+            </dt>
+            <dd class="mt-3 font-display text-2xl font-semibold tabular-nums sm:text-3xl">
+              {{ s.activeUsersToday | number }}
+            </dd>
+            <dd class="mt-2 text-xs leading-relaxed text-[var(--color-on-surface-muted)]">
+              {{ t('adminDashboardV2.kpi.activityHint') }}
+            </dd>
+          </div>
+          <div class="dash-panel p-4 sm:p-6">
+            <dt class="text-xs font-medium text-[var(--color-on-surface-muted)]">
+              {{ t('adminDashboardV2.kpi.users') }}
+            </dt>
+            <dd class="mt-3 font-display text-2xl font-semibold tabular-nums sm:text-3xl">
+              {{ s.totalUsers | number }}
+            </dd>
+            <dd class="mt-2 text-xs leading-relaxed text-[var(--color-on-surface-muted)]">
+              {{ t('adminDashboardV2.kpi.usersHint', { count: s.activeUsers }) }}
+            </dd>
+          </div>
+          <div class="dash-panel p-4 sm:p-6">
+            <dt class="text-xs font-medium text-[var(--color-on-surface-muted)]">
+              {{ t('adminDashboardV2.kpi.revenue') }}
+            </dt>
+            <dd
+              class="dash-money mt-3 font-display text-2xl font-semibold tabular-nums sm:text-3xl"
             >
-              <ng-container *ngTemplateOutlet="kpiBody; context: { $implicit: kpi }" />
-            </a>
-          } @else {
-            <div class="admin-dash-kpi admin-dash-kpi--{{ kpi.tone }}">
-              <ng-container *ngTemplateOutlet="kpiBody; context: { $implicit: kpi }" />
-            </div>
+              {{ formatVnd(s.premiumRevenueThisMonthVnd) }}
+            </dd>
+            <dd class="mt-2 text-xs leading-relaxed text-[var(--color-on-surface-muted)]">
+              {{
+                t('admin.dashboard.premium.revenueMonthSubtitle', {
+                  count: s.premiumPaymentsThisMonth,
+                })
+              }}
+            </dd>
+          </div>
+          <div class="dash-panel p-4 sm:p-6">
+            <dt class="text-xs font-medium text-[var(--color-on-surface-muted)]">
+              {{ t('adminDashboardV2.kpi.premium') }}
+            </dt>
+            <dd class="mt-3 font-display text-2xl font-semibold tabular-nums sm:text-3xl">
+              {{ s.activePremiumUsers | number }}
+            </dd>
+            <dd class="mt-2 text-xs leading-relaxed text-[var(--color-on-surface-muted)]">
+              {{ t('adminDashboardV2.kpi.premiumHint') }}
+            </dd>
+          </div>
+        </dl>
+      } @else if (loading()) {
+        <div class="grid grid-cols-2 gap-3 xl:grid-cols-4" aria-hidden="true">
+          @for (item of [1, 2, 3, 4]; track item) {
+            <div class="dash-panel skeleton h-40"></div>
           }
-        }
-      </div>
+        </div>
+        <p class="sr-only" role="status">{{ t('admin.dashboard.loading') }}</p>
+      }
+    </div>
 
-      <ng-template #kpiBody let-kpi>
-        <div class="admin-dash-kpi-top">
-          <div class="admin-dash-kpi-icon admin-dash-kpi-icon--{{ kpi.tone }}" aria-hidden="true">
-            @switch (kpi.icon) {
-              @case ('users') {
-                <svg
-                  class="h-[18px] w-[18px]"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="1.8"
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
+    <div class="grid min-w-0 items-start gap-6 xl:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]">
+      <div class="flex min-w-0 flex-col gap-6">
+        <section class="dash-panel p-4 sm:p-6" aria-labelledby="dashboard-catalog-title">
+          <div class="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <h2 id="dashboard-catalog-title" class="font-display text-lg font-semibold">
+                {{ t('adminDashboardV2.catalog.title') }}
+              </h2>
+              <p class="mt-1 text-sm text-[var(--color-on-surface-muted)]">
+                {{ t('adminDashboardV2.catalog.description') }}
+              </p>
+            </div>
+            <button
+              class="btn-secondary btn-secondary-compact"
+              type="button"
+              (click)="reloadCatalog()"
+              [disabled]="catalogLoading()"
+            >
+              {{ t('admin.dashboard.retry') }}
+            </button>
+          </div>
+          <div
+            class="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-2"
+            [attr.aria-busy]="catalogLoading()"
+          >
+            @for (item of catalog(); track item.key) {
+              <a class="dash-catalog-link" [routerLink]="'/admin/' + item.key + '/lessons'">
+                <span
+                  class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[var(--color-brand-50)] text-[var(--color-brand-600)]"
                 >
-                  <path d="M16 21v-2a4 4 0 00-4-4H6a4 4 0 00-4 4v2" />
-                  <circle cx="9" cy="7" r="4" />
-                </svg>
-              }
-              @case ('activity') {
-                <svg
-                  class="h-[18px] w-[18px]"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="1.8"
-                  stroke-linecap="round"
-                >
-                  <polyline points="22 12 18 12 15 21 9 3 6 12 2 12" />
-                </svg>
-              }
-              @case ('revenue') {
-                <svg
-                  class="h-[18px] w-[18px]"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="1.8"
-                  stroke-linecap="round"
-                >
-                  <rect x="2" y="6" width="20" height="12" rx="2" />
-                  <circle cx="12" cy="12" r="2.5" />
-                </svg>
-              }
-              @case ('premium') {
-                <svg
-                  class="h-[18px] w-[18px]"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="1.8"
-                  stroke-linecap="round"
-                >
-                  <path d="M2 6l4.5 4.5L12 4l5.5 6.5L22 6l-2 13H4z" />
-                </svg>
-              }
+                  <app-stroke-icon [name]="item.icon" iconClass="h-5 w-5" />
+                </span>
+                <span class="min-w-0 flex-1">
+                  <span class="block text-sm font-semibold">{{
+                    t('adminModules.' + item.key + '.title')
+                  }}</span>
+                  @if (item.state === 'ready') {
+                    <span
+                      class="mt-1 block text-xs tabular-nums text-[var(--color-on-surface-muted)]"
+                      >{{
+                        t(
+                          'adminDashboardV2.catalog.' +
+                            (item.key === 'vocabulary' ? 'collections' : 'lessons'),
+                          { count: item.count }
+                        )
+                      }}</span
+                    >
+                  } @else {
+                    <span
+                      class="mt-1 block text-xs"
+                      [class.text-[var(--color-danger-600)]]="item.state === 'error'"
+                      [class.text-[var(--color-on-surface-muted)]]="item.state === 'loading'"
+                      >{{ t('adminDashboardV2.catalog.' + item.state) }}</span
+                    >
+                  }
+                </span>
+                <app-stroke-icon name="chevron-right" iconClass="h-4 w-4" />
+              </a>
             }
           </div>
-          <span class="admin-dash-kpi-ratio">{{ kpi.ratio(s) }}%</span>
-        </div>
-        <p class="admin-dash-label mt-4">{{ t(kpi.labelKey) }}</p>
-        <p class="admin-dash-value mt-1">{{ kpi.value(s) }}</p>
-        <p class="admin-dash-kpi-meta mt-1">
-          {{ t(kpi.metaKey, { count: kpiMetaCount(s, kpi.metaKey) }) }}
-        </p>
-        <div class="admin-dash-kpi-track mt-4">
-          <span
-            class="admin-dash-kpi-track-fill admin-dash-kpi-track-fill--{{ kpi.tone }}"
-            [style.width.%]="kpi.ratio(s)"
-          ></span>
-        </div>
-      </ng-template>
+        </section>
 
-      <!-- Analytics bento -->
-      <div class="admin-dash-bento">
-        <section class="admin-dash-panel xl:col-span-7">
-          <div class="admin-dash-panel-head">
+        <section class="dash-panel p-4 sm:p-6" aria-labelledby="dashboard-learning-title">
+          <div class="flex flex-wrap items-center justify-between gap-4">
             <div>
-              <h2 class="admin-dash-panel-title">{{ t('admin.dashboard.sections.content') }}</h2>
-              <p class="admin-dash-panel-desc">{{ t('admin.dashboard.content.subtitle') }}</p>
+              <h2 id="dashboard-learning-title" class="font-display text-lg font-semibold">
+                {{ t('adminDashboardV2.activity.title') }}
+              </h2>
+              <p class="mt-1 text-sm text-[var(--color-on-surface-muted)]">
+                {{ t('adminDashboardV2.activity.description') }}
+              </p>
             </div>
-          </div>
-
-          <div
-            class="admin-dash-column-chart mt-5"
-            role="img"
-            [attr.aria-label]="t('admin.dashboard.content.chartAria', { max: chartMaxValue(s) })"
-          >
-            <div class="admin-dash-column-chart-axis" aria-hidden="true">
-              @for (line of chartGridLines; track line) {
-                <span class="admin-dash-column-chart-tick">{{
-                  chartTick(chartMaxValue(s), line)
-                }}</span>
+            <div
+              class="flex gap-1 rounded-xl bg-[var(--color-surface-muted)] p-1"
+              role="group"
+              [attr.aria-label]="t('adminDashboardV2.speaking.range')"
+            >
+              @for (days of [7, 30]; track days) {
+                <button
+                  type="button"
+                  class="dash-range"
+                  [attr.aria-pressed]="range() === days"
+                  (click)="setRange(days === 7 ? 7 : 30)"
+                >
+                  {{ t('adminDashboardV2.speaking.days', { count: days }) }}
+                </button>
               }
             </div>
-
-            <div class="admin-dash-column-chart-plot">
-              <div class="admin-dash-column-chart-grid" aria-hidden="true">
-                @for (line of chartGridLines; track line) {
-                  <span class="admin-dash-column-chart-gridline"></span>
-                }
-              </div>
-
-              <div class="admin-dash-column-chart-bars">
-                @for (col of contentColumns(s); track col.key) {
-                  <div class="admin-dash-column">
-                    <div class="admin-dash-column-track">
-                      <div class="admin-dash-column-bar" [style.height.%]="col.pct">
-                        <span
-                          class="admin-dash-column-fill admin-dash-column-fill--{{ col.tone }}"
-                        ></span>
+          </div>
+          <p class="mt-4 text-xs tabular-nums text-[var(--color-on-surface-muted)]">
+            {{ period().from }} – {{ period().to }} · {{ t('adminDashboardV2.speaking.timezone') }}
+          </p>
+          <div class="mt-4" [attr.aria-busy]="activity().state === 'loading'">
+            @if (activity().data; as data) {
+              <dl class="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                <div class="dash-small-stat">
+                  <dt>{{ t('adminDashboardV2.activity.learners') }}</dt>
+                  <dd>{{ data.totals.activeLearners | number }}</dd>
+                </div>
+                <div class="dash-small-stat">
+                  <dt>{{ t('adminDashboardV2.activity.sessions') }}</dt>
+                  <dd>{{ data.totals.trackedSessions | number }}</dd>
+                </div>
+                <div class="dash-small-stat">
+                  <dt>{{ t('adminDashboardV2.activity.minutes') }}</dt>
+                  <dd>{{ data.totals.activeSeconds / 60 | number: '1.0-1' }}</dd>
+                </div>
+              </dl>
+              @if (data.totals.trackedSessions === 0) {
+                <p class="banner-info mt-4" role="status">
+                  {{ t('adminDashboardV2.activity.empty') }}
+                </p>
+              }
+              <div class="mt-6">
+                <div class="flex items-center justify-between gap-3">
+                  <h3 id="dashboard-chart-title" class="text-sm font-semibold">
+                    {{ t('adminDashboardV2.activity.trend') }}
+                  </h3>
+                  <span class="text-xs text-[var(--color-on-surface-muted)]">{{
+                    t('adminDashboardV2.activity.chartUnit')
+                  }}</span>
+                </div>
+                <p id="dashboard-chart-help" class="sr-only">
+                  {{ t('adminDashboardV2.activity.chartHelp') }}
+                </p>
+                <div class="dash-chart mt-6">
+                  <div class="dash-chart-axis" aria-hidden="true">
+                    @for (tick of chartScale().ticks; track $index) {
+                      <span>{{ tick | number: '1.0-2' }}</span>
+                    }
+                  </div>
+                  <div class="min-w-0">
+                    <div
+                      class="dash-chart-plot"
+                      role="slider"
+                      tabindex="0"
+                      aria-labelledby="dashboard-chart-title"
+                      aria-describedby="dashboard-chart-help"
+                      aria-orientation="horizontal"
+                      aria-valuemin="1"
+                      [attr.aria-valuemax]="data.days.length"
+                      [attr.aria-valuenow]="(chartDayIndex() ?? data.days.length - 1) + 1"
+                      [attr.aria-valuetext]="
+                        t('adminDashboardV2.activity.chartValue', {
+                          date: chartDay()?.date,
+                          minutes: (chartDay()!.activeSeconds / 60 | number: '1.0-1'),
+                          learners: chartDay()?.activeLearners,
+                        })
+                      "
+                      (keydown)="moveChartDay($event)"
+                      (pointermove)="selectChartDay($event)"
+                      (click)="selectChartDay($event)"
+                    >
+                      <div class="dash-chart-grid" aria-hidden="true">
+                        @for (tick of chartScale().ticks; track $index) {
+                          <span></span>
+                        }
+                      </div>
+                      <div class="dash-chart-bars" aria-hidden="true">
+                        @for (day of data.days; track day.date; let index = $index) {
+                          <div
+                            class="dash-chart-slot"
+                            [class.is-selected]="
+                              index === (chartDayIndex() ?? data.days.length - 1)
+                            "
+                          >
+                            <span
+                              class="dash-chart-bar"
+                              [style.height.%]="
+                                (day.activeSeconds / 60 / chartScale().maximum) * 100
+                              "
+                            ></span>
+                          </div>
+                        }
                       </div>
                     </div>
-                    <div class="admin-dash-column-meta">
-                      <span class="admin-dash-column-label">{{
-                        t('admin.dashboard.content.bars.' + col.key)
+                    <div class="dash-chart-dates" aria-hidden="true">
+                      @for (
+                        label of chartLabels();
+                        track label.date;
+                        let first = $first;
+                        let last = $last
+                      ) {
+                        <span [style.left.%]="first || last ? null : label.position">{{
+                          label.date + 'T00:00:00Z' | date: 'dd/MM' : 'UTC'
+                        }}</span>
+                      }
+                    </div>
+                  </div>
+                </div>
+                @if (chartDay(); as selected) {
+                  <div
+                    class="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-xl bg-[var(--color-surface)] p-3"
+                  >
+                    <div class="text-xs tabular-nums">
+                      <span class="text-[var(--color-on-surface-muted)]">{{
+                        selected.date + 'T00:00:00Z' | date: 'dd/MM/yyyy' : 'UTC'
                       }}</span>
-                      <span class="admin-dash-column-value">{{ col.value.toLocaleString() }}</span>
+                      <p class="mt-1 font-semibold">
+                        {{
+                          t('adminDashboardV2.activity.chartReadout', {
+                            minutes: (selected.activeSeconds / 60 | number: '1.0-1'),
+                            learners: selected.activeLearners,
+                          })
+                        }}
+                      </p>
+                    </div>
+                    <div class="flex gap-2">
+                      <button
+                        type="button"
+                        class="btn-secondary btn-secondary-compact"
+                        [attr.aria-label]="t('adminDashboardV2.activity.previousDay')"
+                        [disabled]="(chartDayIndex() ?? data.days.length - 1) === 0"
+                        (click)="chartDayIndex.set((chartDayIndex() ?? data.days.length - 1) - 1)"
+                      >
+                        <app-stroke-icon name="chevron-left" iconClass="h-4 w-4" />
+                      </button>
+                      <button
+                        type="button"
+                        class="btn-secondary btn-secondary-compact"
+                        [attr.aria-label]="t('adminDashboardV2.activity.nextDay')"
+                        [disabled]="
+                          (chartDayIndex() ?? data.days.length - 1) === data.days.length - 1
+                        "
+                        (click)="chartDayIndex.set((chartDayIndex() ?? data.days.length - 1) + 1)"
+                      >
+                        <app-stroke-icon name="chevron-right" iconClass="h-4 w-4" />
+                      </button>
                     </div>
                   </div>
                 }
+                <details class="mt-4 text-sm">
+                  <summary
+                    class="cursor-pointer rounded-lg py-2 font-medium text-[var(--color-brand-600)]"
+                  >
+                    {{ t('adminDashboardV2.activity.dailyDetails') }}
+                  </summary>
+                  <div class="mt-3 overflow-x-auto">
+                    <table class="w-full text-left text-xs tabular-nums">
+                      <caption class="sr-only">
+                        {{
+                          t('adminDashboardV2.activity.trend')
+                        }}
+                      </caption>
+                      <thead>
+                        <tr class="border-b border-[var(--hairline)]">
+                          <th scope="col" class="p-2">{{ t('adminDashboardV2.activity.date') }}</th>
+                          <th scope="col" class="p-2 text-right">
+                            {{ t('adminDashboardV2.activity.learners') }}
+                          </th>
+                          <th scope="col" class="p-2 text-right">
+                            {{ t('adminDashboardV2.activity.minutes') }}
+                          </th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        @for (day of data.days; track day.date) {
+                          <tr class="border-b border-[var(--hairline)]">
+                            <th scope="row" class="whitespace-nowrap p-2 font-normal">
+                              {{ day.date }}
+                            </th>
+                            <td class="p-2 text-right">{{ day.activeLearners | number }}</td>
+                            <td class="p-2 text-right">
+                              {{ day.activeSeconds / 60 | number: '1.0-1' }}
+                            </td>
+                          </tr>
+                        }
+                      </tbody>
+                    </table>
+                  </div>
+                </details>
               </div>
-            </div>
-          </div>
-
-          <div class="admin-dash-stat-strip mt-6">
-            <div class="admin-dash-stat-cell">
-              <p class="admin-dash-value text-xl">{{ s.totalCategories }}</p>
-              <p class="admin-dash-label mt-1">{{ t('admin.dashboard.stats.categories') }}</p>
-            </div>
-          </div>
-        </section>
-
-        <section class="admin-dash-panel xl:col-span-5">
-          <div class="admin-dash-panel-head">
-            <div>
-              <h2 class="admin-dash-panel-title">{{ t('admin.dashboard.sections.users') }}</h2>
-              <p class="admin-dash-panel-desc">{{ t('admin.dashboard.users.subtitle') }}</p>
-            </div>
-          </div>
-
-          <div class="mt-5 space-y-2">
-            <div class="admin-dash-row">
-              <div>
-                <p class="admin-dash-label">{{ t('admin.dashboard.users.newToday') }}</p>
-                <p class="admin-dash-value mt-1 text-xl">+{{ s.newUsersToday }}</p>
+              <dl class="mt-6 divide-y divide-[var(--hairline)]">
+                @for (row of data.skills; track row.skill) {
+                  <div class="flex flex-wrap items-center justify-between gap-2 py-3">
+                    <dt class="text-sm font-medium">
+                      {{ t('adminModules.' + row.skill.toLowerCase() + '.title') }}
+                    </dt>
+                    <dd class="text-xs tabular-nums text-[var(--color-on-surface-muted)]">
+                      {{
+                        t('adminDashboardV2.activity.skillSummary', {
+                          learners: row.activeLearners,
+                          minutes: (row.activeSeconds / 60 | number: '1.0-1'),
+                        })
+                      }}
+                    </dd>
+                  </div>
+                }
+              </dl>
+              <p class="mt-4 text-xs text-[var(--color-on-surface-muted)]">
+                {{
+                  t('adminDashboardV2.activity.updated', {
+                    time: (data.generatedAt | date: 'HH:mm'),
+                  })
+                }}
+              </p>
+            } @else if (activity().state === 'loading') {
+              <div class="skeleton h-64 rounded-xl" aria-hidden="true"></div>
+              <p class="sr-only" role="status">{{ t('admin.dashboard.loading') }}</p>
+            } @else {
+              <div class="banner-warning" role="status">
+                {{ t('adminDashboardV2.activity.error') }}
               </div>
-              <span class="admin-dash-delta admin-dash-delta--brand">+{{ s.newUsersToday }}</span>
-            </div>
-            <div class="admin-dash-row">
-              <div>
-                <p class="admin-dash-label">{{ t('admin.dashboard.users.newWeek') }}</p>
-                <p class="admin-dash-value mt-1 text-xl">+{{ s.newUsersThisWeek }}</p>
-              </div>
-              <span class="admin-dash-delta admin-dash-delta--emerald"
-                >+{{ s.newUsersThisWeek }}</span
-              >
-            </div>
-            <div class="admin-dash-row">
-              <div>
-                <p class="admin-dash-label">{{ t('admin.dashboard.users.newMonth') }}</p>
-                <p class="admin-dash-value mt-1 text-xl">+{{ s.newUsersThisMonth }}</p>
-              </div>
-              <span class="admin-dash-delta admin-dash-delta--amber"
-                >+{{ s.newUsersThisMonth }}</span
-              >
-            </div>
+              <button class="btn-secondary mt-3" type="button" (click)="retryActivity()">
+                {{ t('admin.dashboard.retry') }}
+              </button>
+            }
           </div>
+          <p class="mt-4 text-xs leading-relaxed text-[var(--color-on-surface-muted)]">
+            {{ t('adminDashboardV2.activity.definition') }}
+          </p>
         </section>
       </div>
 
-      <!-- Quick access -->
-      <section class="admin-dash-panel">
-        <div class="admin-dash-panel-head">
-          <div>
-            <h2 class="admin-dash-panel-title">{{ t('admin.dashboard.quickActions.title') }}</h2>
-            <p class="admin-dash-panel-desc">{{ t('admin.dashboard.quickActions.subtitle') }}</p>
-          </div>
-        </div>
-
-        <div class="admin-dash-actions mt-5">
-          @for (action of quickActions; track action.route) {
-            <a [routerLink]="action.route" class="admin-dash-action">
-              <div class="admin-dash-action-icon" aria-hidden="true">
-                @switch (action.icon) {
-                  @case ('users') {
-                    <svg
-                      class="h-[18px] w-[18px]"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      stroke-width="1.8"
-                      stroke-linecap="round"
-                      stroke-linejoin="round"
-                    >
-                      <path d="M16 21v-2a4 4 0 00-4-4H6a4 4 0 00-4 4v2" />
-                      <circle cx="9" cy="7" r="4" />
-                    </svg>
-                  }
-                  @case ('categories') {
-                    <svg
-                      class="h-[18px] w-[18px]"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      stroke-width="1.8"
-                      stroke-linecap="round"
-                      stroke-linejoin="round"
-                    >
-                      <path
-                        d="M22 19a2 2 0 01-2 2H4a2 2 0 01-2-2V5a2 2 0 012-2h5l2 3h9a2 2 0 012 2z"
-                      />
-                    </svg>
-                  }
-                  @case ('vocabSets') {
-                    <svg
-                      class="h-[18px] w-[18px]"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      stroke-width="1.8"
-                      stroke-linecap="round"
-                      stroke-linejoin="round"
-                    >
-                      <path d="M4 19.5A2.5 2.5 0 016.5 17H20" />
-                      <path d="M6.5 2H20v20H6.5A2.5 2.5 0 014 19.5v-15A2.5 2.5 0 016.5 2z" />
-                    </svg>
-                  }
-                  @case ('dictation') {
-                    <svg
-                      class="h-[18px] w-[18px]"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      stroke-width="1.8"
-                      stroke-linecap="round"
-                    >
-                      <path d="M12 1a3 3 0 00-3 3v8a3 3 0 006 0V4a3 3 0 00-3-3z" />
-                      <path d="M19 10v2a7 7 0 01-14 0v-2" />
-                    </svg>
-                  }
+      <div class="flex min-w-0 flex-col gap-6">
+        <section class="dash-panel p-4 sm:p-6" aria-labelledby="dashboard-attention-title">
+          <h2 id="dashboard-attention-title" class="font-display text-lg font-semibold">
+            {{ t('adminDashboardV2.attention.title') }}
+          </h2>
+          <p class="mt-1 text-sm text-[var(--color-on-surface-muted)]">
+            {{ t('adminDashboardV2.attention.description') }}
+          </p>
+          <div class="mt-4 space-y-3" [attr.aria-busy]="operations().state === 'loading'">
+            @if (error()) {
+              <p class="banner-warning" role="status">
+                {{ t('adminDashboardV2.attention.accountsUnavailable') }}
+              </p>
+            }
+            @if (activity().state === 'error') {
+              <div class="banner-warning" role="status">
+                <p>{{ t('adminDashboardV2.activity.error') }}</p>
+                <button
+                  type="button"
+                  class="btn-secondary btn-secondary-compact mt-3"
+                  (click)="retryActivity()"
+                >
+                  {{ t('admin.dashboard.retry') }}
+                </button>
+              </div>
+            }
+            @if (operations().data?.operations; as ops) {
+              <div
+                class="rounded-xl border p-4"
+                [class.border-[var(--color-warning-200)]]="ops.failures !== 0"
+                [class.bg-[var(--color-warning-50)]]="ops.failures !== 0"
+                [class.border-[var(--hairline)]]="ops.failures === 0"
+              >
+                <p class="flex items-center gap-2 text-sm font-semibold">
+                  <app-stroke-icon
+                    [name]="ops.failures !== 0 ? 'alert-circle' : 'check'"
+                    iconClass="h-4 w-4"
+                  />{{
+                    t(
+                      ops.failures !== 0
+                        ? 'adminDashboardV2.attention.failures'
+                        : 'adminDashboardV2.attention.noFailures',
+                      { count: ops.failures }
+                    )
+                  }}
+                </p>
+                <p class="mt-2 text-xs leading-relaxed text-[var(--color-on-surface-muted)]">
+                  {{ t('adminDashboardV2.attention.scope', { count: ops.calls, days: range() }) }}
+                </p>
+                @if (ops.calls === 0) {
+                  <p class="mt-2 text-xs text-[var(--color-on-surface-muted)]">
+                    {{ t('adminDashboardV2.attention.noCalls') }}
+                  </p>
                 }
               </div>
-              <div class="min-w-0 flex-1">
-                <p class="text-sm font-semibold text-[var(--color-on-surface)]">
-                  {{ t(action.labelKey) }}
-                </p>
-                <p class="mt-0.5 text-xs leading-5 text-[var(--color-on-surface-muted)]">
-                  {{ t(action.descKey) }}
-                </p>
+            } @else if (operations().state === 'loading') {
+              <div class="skeleton h-24 rounded-xl" aria-hidden="true"></div>
+              <p class="sr-only" role="status">{{ t('adminDashboardV2.speaking.loading') }}</p>
+            } @else {
+              <div class="banner-warning" role="status">
+                {{ t('adminDashboardV2.attention.unavailable') }}
               </div>
-              <svg
-                class="h-4 w-4 shrink-0 text-[var(--color-on-surface-muted)]"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="2"
-                stroke-linecap="round"
+              <button
+                class="btn-secondary"
+                type="button"
+                (click)="retrySpeaking()"
+                [disabled]="speakingLoading()"
               >
-                <polyline points="9 18 15 12 9 6" />
-              </svg>
-            </a>
-          }
-        </div>
-      </section>
+                {{ t('admin.dashboard.retry') }}
+              </button>
+            }
+            <div
+              [attr.aria-busy]="writingOperations().state === 'loading'"
+              class="rounded-xl border border-[var(--hairline)] p-4"
+            >
+              <h3 class="text-sm font-semibold">
+                {{ t('adminDashboardV2.attention.writingTitle') }}
+              </h3>
+              @if (writingOperations().data; as writing) {
+                <p
+                  class="mt-2 text-sm tabular-nums"
+                  [class.text-[var(--color-danger-600)]]="writing.failed > 0"
+                >
+                  {{
+                    t('adminDashboardV2.attention.writingCounts', {
+                      failed: writing.failed,
+                      pending: writing.pending,
+                    })
+                  }}
+                </p>
+                <p class="mt-2 text-xs text-[var(--color-on-surface-muted)]">
+                  {{ t('adminDashboardV2.attention.writingScope') }}
+                </p>
+              } @else if (writingOperations().state === 'loading') {
+                <p class="mt-2 text-xs" role="status">{{ t('admin.dashboard.loading') }}</p>
+              } @else {
+                <p class="mt-2 text-xs text-[var(--color-warning-700)]" role="status">
+                  {{ t('adminDashboardV2.attention.writingError') }}
+                </p>
+                <button
+                  type="button"
+                  class="btn-secondary btn-secondary-compact mt-3"
+                  (click)="retryWriting()"
+                >
+                  {{ t('admin.dashboard.retry') }}
+                </button>
+              }
+              <a class="dash-text-link mt-3" routerLink="/admin/writing/lessons"
+                >{{ t('adminDashboardV2.attention.writingDetails') }}
+                <app-stroke-icon name="arrow-right" iconClass="h-4 w-4" />
+              </a>
+            </div>
+            @if (catalogErrors().length) {
+              <div class="banner-warning" role="status">
+                <p>
+                  {{
+                    t('adminDashboardV2.attention.catalogError', { count: catalogErrors().length })
+                  }}
+                </p>
+                <ul class="mt-2 space-y-2">
+                  @for (item of catalogErrors(); track item.key) {
+                    <li>
+                      <a
+                        class="underline underline-offset-4"
+                        [routerLink]="'/admin/' + item.key + '/lessons'"
+                      >
+                        {{ t('adminModules.' + item.key + '.title') }}
+                      </a>
+                    </li>
+                  }
+                </ul>
+              </div>
+            }
+          </div>
+          <a
+            class="dash-text-link mt-4"
+            [routerLink]="operationsLink"
+            [queryParams]="operationsQuery()"
+            >{{ t('adminDashboardV2.attention.details')
+            }}<app-stroke-icon name="arrow-right" iconClass="h-4 w-4"
+          /></a>
+          <a class="dash-catalog-link mt-4" routerLink="/admin/ai-connections">
+            <app-stroke-icon name="layers" iconClass="h-5 w-5" />
+            <span class="flex-1 text-sm font-semibold">{{ t('adminAi.title') }}</span>
+            <app-stroke-icon name="chevron-right" iconClass="h-4 w-4" />
+          </a>
+        </section>
 
-      <!-- Revenue -->
-      <section class="admin-dash-panel">
-        <div class="admin-dash-panel-head">
+        @if (stats(); as s) {
+          <section class="dash-panel p-4 sm:p-6" aria-labelledby="dashboard-users-title">
+            <h2 id="dashboard-users-title" class="font-display text-lg font-semibold">
+              {{ t('adminDashboardV2.registrations.title') }}
+            </h2>
+            <p class="mt-1 text-sm text-[var(--color-on-surface-muted)]">
+              {{ t('adminDashboardV2.registrations.description') }}
+            </p>
+            <dl class="mt-4 divide-y divide-[var(--hairline)] text-sm">
+              <div class="flex justify-between gap-3 py-3">
+                <dt>{{ t('admin.dashboard.users.newToday') }}</dt>
+                <dd class="font-semibold tabular-nums">{{ s.newUsersToday | number }}</dd>
+              </div>
+              <div class="flex justify-between gap-3 py-3">
+                <dt>{{ t('admin.dashboard.users.newWeek') }}</dt>
+                <dd class="font-semibold tabular-nums">{{ s.newUsersThisWeek | number }}</dd>
+              </div>
+              <div class="flex justify-between gap-3 py-3">
+                <dt>{{ t('admin.dashboard.users.newMonth') }}</dt>
+                <dd class="font-semibold tabular-nums">{{ s.newUsersThisMonth | number }}</dd>
+              </div>
+            </dl>
+            <a class="dash-text-link mt-4" routerLink="/admin/users"
+              >{{ t('adminDashboardV2.registrations.manage')
+              }}<app-stroke-icon name="arrow-right" iconClass="h-4 w-4"
+            /></a>
+          </section>
+        }
+      </div>
+    </div>
+
+    @if (stats(); as s) {
+      <section class="dash-panel p-4 sm:p-6" aria-labelledby="dashboard-revenue-title">
+        <div class="flex flex-wrap items-start justify-between gap-4">
           <div>
-            <h2 class="admin-dash-panel-title">{{ t('admin.dashboard.premium.sectionTitle') }}</h2>
-            <p class="admin-dash-panel-desc">{{ t('admin.dashboard.premium.subtitle') }}</p>
+            <h2 id="dashboard-revenue-title" class="font-display text-lg font-semibold">
+              {{ t('adminDashboardV2.revenue.title') }}
+            </h2>
+            <p class="mt-1 text-sm text-[var(--color-on-surface-muted)]">
+              {{ t('adminDashboardV2.revenue.description') }}
+            </p>
           </div>
-          <div class="admin-dash-export">
+          <div class="flex flex-wrap gap-2">
             <button
               type="button"
+              class="btn-secondary btn-secondary-compact"
               (click)="exportPremiumRevenue('PDF')"
-              [disabled]="exporting()"
-              class="admin-dash-btn admin-dash-btn--primary"
             >
-              PDF
+              {{ t('adminDashboardV2.revenue.pdf') }}
             </button>
             <button
               type="button"
+              class="btn-secondary btn-secondary-compact"
               (click)="exportPremiumRevenue('XLSX')"
-              [disabled]="exporting()"
-              class="admin-dash-btn"
             >
-              Excel
+              {{ t('adminDashboardV2.revenue.excel') }}
             </button>
           </div>
         </div>
-
-        <div class="mt-5 grid grid-cols-1 gap-3 md:grid-cols-3">
-          <app-admin-stat-card
-            variant="pro"
-            [label]="t('admin.dashboard.premium.revenueTotal')"
-            [value]="s.premiumRevenueTotalVnd"
-            [valueText]="formatVnd(s.premiumRevenueTotalVnd)"
-            icon="revenue"
-            [subtitle]="
-              t('admin.dashboard.premium.revenueTotalSubtitle', { count: s.premiumPayments })
-            "
-            accentClass="bg-[var(--color-success-50)] text-[var(--color-success-700)]"
-          />
-          <app-admin-stat-card
-            variant="pro"
-            [label]="t('admin.dashboard.premium.revenueMonth')"
-            [value]="s.premiumRevenueThisMonthVnd"
-            [valueText]="formatVnd(s.premiumRevenueThisMonthVnd)"
-            icon="revenue"
-            [subtitle]="
-              t('admin.dashboard.premium.revenueMonthSubtitle', {
-                count: s.premiumPaymentsThisMonth,
-              })
-            "
-            accentClass="bg-[var(--color-warning-50)] text-[var(--color-warning-700)]"
-          />
-          <app-admin-stat-card
-            variant="pro"
-            [label]="t('admin.dashboard.premium.activeUsers')"
-            [value]="s.activePremiumUsers"
-            icon="premium"
-            route="/admin/users"
-            [subtitle]="
-              t('admin.dashboard.premium.activeUsersSubtitle', { count: s.expiredPremiumUsers })
-            "
-            accentClass="bg-[var(--color-brand-50)] text-[var(--color-brand-700)]"
-          />
-        </div>
+        <dl class="mt-6 grid gap-6 sm:grid-cols-3">
+          <div>
+            <dt class="text-xs text-[var(--color-on-surface-muted)]">
+              {{ t('admin.dashboard.premium.revenueTotal') }}
+            </dt>
+            <dd class="dash-money mt-2 font-display text-xl font-semibold tabular-nums">
+              {{ formatVnd(s.premiumRevenueTotalVnd) }}
+            </dd>
+          </div>
+          <div>
+            <dt class="text-xs text-[var(--color-on-surface-muted)]">
+              {{ t('adminDashboardV2.revenue.payments') }}
+            </dt>
+            <dd class="mt-2 font-display text-xl font-semibold tabular-nums">
+              {{ s.premiumPayments | number }}
+            </dd>
+          </div>
+          <div>
+            <dt class="text-xs text-[var(--color-on-surface-muted)]">
+              {{ t('adminDashboardV2.revenue.expired') }}
+            </dt>
+            <dd class="mt-2 font-display text-xl font-semibold tabular-nums">
+              {{ s.expiredPremiumUsers | number }}
+            </dd>
+          </div>
+        </dl>
       </section>
     }
   </section>

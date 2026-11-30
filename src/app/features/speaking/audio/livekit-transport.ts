@@ -44,12 +44,29 @@ export class LiveKitTransport {
     this.room = room;
     let audioBlocked = false;
     let ready = false;
+    let workerInputEnabled = false;
     const current = () => generation === this.generation;
     const report = () => {
       if (!current()) return;
       if (audioBlocked) state('AUDIO_BLOCKED');
-      else state(this.audio.size && ready ? 'LIVE' : 'CONNECTING');
+      else if (!this.audio.size || !ready) state('CONNECTING');
+      else state(workerInputEnabled ? 'LIVE' : 'WAITING_INPUT');
     };
+    const refreshInputGate = () => {
+      const agent = [...room.remoteParticipants.values()].find((participant) => participant.isAgent);
+      workerInputEnabled = agent?.attributes['tn.speaking.inputEnabled'] === 'true';
+      if (!workerInputEnabled) onSpeakerLevel?.(0);
+      report();
+    };
+    room.on(RoomEvent.ParticipantAttributesChanged, (_attributes, participant) => {
+      if (current() && participant.isAgent) refreshInputGate();
+    });
+    room.on(RoomEvent.ParticipantConnected, (participant) => {
+      if (current() && participant.isAgent) refreshInputGate();
+    });
+    room.on(RoomEvent.ParticipantDisconnected, (participant) => {
+      if (current() && participant.isAgent) refreshInputGate();
+    });
 
     room.on(
       RoomEvent.TranscriptionReceived,
@@ -109,7 +126,7 @@ export class LiveKitTransport {
 
     room.on(RoomEvent.ActiveSpeakersChanged, (speakers) => {
       if (!current() || !onSpeakerLevel) return;
-      const localSpeaking = speakers.find((p) => p.isLocal);
+      const localSpeaking = workerInputEnabled ? speakers.find((p) => p.isLocal) : undefined;
       onSpeakerLevel(
         localSpeaking ? Math.min(100, Math.max(25, Math.round(localSpeaking.audioLevel * 120))) : 0,
       );
@@ -144,7 +161,7 @@ export class LiveKitTransport {
     room.on(RoomEvent.Reconnecting, () => {
       if (current()) state('RECONNECTING');
     });
-    room.on(RoomEvent.Reconnected, report);
+    room.on(RoomEvent.Reconnected, refreshInputGate);
     room.on(RoomEvent.Disconnected, () => {
       window.clearTimeout(this.agentTimer);
       if (current()) failed();
@@ -175,7 +192,7 @@ export class LiveKitTransport {
         return;
       }
       ready = true;
-      report();
+      refreshInputGate();
       if (!this.audio.size) {
         this.agentTimer = window.setTimeout(() => {
           if (current() && !this.audio.size) failed();

@@ -106,14 +106,14 @@
                 {{ t('speaking.adjustSetup') }}
               </summary>
               <div class="mt-4">
-                <div class="grid gap-4 sm:grid-cols-2">
+                <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
                   <div>
                     <div class="mb-1.5 flex min-h-7 items-center justify-between gap-2">
                       <label
                         for="speaking-voice"
                         class="block text-xs font-semibold text-[var(--color-on-surface)]"
                       >
-                        {{ t('speaking.voice') }}
+                        {{ t('speaking.liveVoiceLabel') }}
                       </label>
                       <app-speaking-voice-preview [voice]="voice()" />
                     </div>
@@ -136,6 +136,24 @@
                     }
                     </ng-select>
                   </div>
+
+                  @if (options()?.ttsEnabled && options()?.turnVoiceOptions?.length) {
+                  <div class="text-sm">
+                    <label for="speaking-turn-voice" class="mb-2 block text-xs font-semibold">{{ t('speaking.turnVoiceLabel') }}</label>
+                    @if ((options()?.turnVoiceOptions?.length ?? 0) > 1) {
+                      <ng-select labelForId="speaking-turn-voice" appDropdownDefaults [clearable]="false" [searchable]="false"
+                        name="turnVoice" [ngModel]="turnVoice()" (ngModelChange)="turnVoice.set($event)" [disabled]="busy()" aria-describedby="speaking-turn-voice-help">
+                        @for (v of options()?.turnVoiceOptions ?? []; track v.id) {
+                          <ng-option [value]="v.id">{{ v.name || t('speaking.adminTurnVoice') }}{{ v.language ? ' · ' + v.language : '' }}</ng-option>
+                        }
+                      </ng-select>
+                    } @else {
+                      <p class="text-sm">{{ options()?.turnVoiceOptions?.[0]?.name || t(options()?.ttsEnabled ? 'speaking.adminTurnVoice' : 'speaking.deviceVoice') }}</p>
+                    }
+                    <p id="speaking-turn-voice-help" class="mt-2 text-xs leading-5 text-[var(--color-on-surface-muted)]">{{ t('speaking.turnVoiceHelp') }}</p>
+                  </div>
+                  }
+                  <app-speaking-device-voice-picker controlId="speaking-device-voice" [disabled]="busy()" [fallback]="!!options()?.ttsEnabled && !!options()?.turnVoiceOptions?.length" />
 
                   <div>
                     <div class="mb-1.5 flex min-h-7 items-center">

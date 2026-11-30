@@ -69,7 +69,7 @@
         [class.text-[var(--color-brand-700)]]="tab() === item"
         (click)="switchTab(item)"
       >
-        {{ t('adminAi.tabs.' + item) }}
+        {{ t(item === 'allowances' ? 'aiAllowance.tab' : 'adminAi.tabs.' + item) }}
       </button>
     }
   </nav>
@@ -328,7 +328,12 @@
         </p>
       </section>
     }
-    @if (tab() === 'voices') { <app-admin-ai-voices /> }
+    @if (tab() === 'allowances') {
+      <app-admin-ai-allowances />
+    }
+    @if (tab() === 'voices') {
+      <app-admin-ai-voices />
+    }
     @if (tab() === 'monitoring') {
       <app-ai-monitoring-panel
         [connections]="registry.connections"

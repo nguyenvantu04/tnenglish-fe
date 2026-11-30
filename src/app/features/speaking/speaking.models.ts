@@ -20,6 +20,8 @@ export interface SpeakingOptions {
   voices?: string[];
   voiceOptions?: Array<{id: string; name: string; language: string}>;
   defaultVoice?: string;
+  turnVoiceOptions?: Array<{id: string; name: string; language: string}>;
+  defaultTurnVoice?: string;
   topicSpeakingEnabled?: boolean;
   freeTalkEnabled?: boolean;
   numericRubricEnabled?: boolean;
@@ -49,6 +51,7 @@ export interface SpeakingSession {
   scenarioId: string | null;
   lessonMode?: 'ROLEPLAY' | 'TOPIC' | 'FREE_TALK';
   voiceName?: string;
+  turnVoiceName?: string;
   purgedAt?: string | null;
   currentQuestion?: {
     id?: string;

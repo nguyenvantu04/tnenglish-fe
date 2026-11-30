@@ -67,9 +67,7 @@ export class SpeakingApi {
   session(id: string): Observable<SpeakingSession> {
     return this.get(`/sessions/${id}`);
   }
-  conversation(
-    id: string,
-  ): Observable<{
+  conversation(id: string): Observable<{
     turns: SpeakingTurn[];
     conversationVersion: number;
     completeness: string;
@@ -100,6 +98,16 @@ export class SpeakingApi {
   grant(id: string): Observable<RealtimeGrant> {
     return this.http
       .post<Envelope<RealtimeGrant>>(`${this.root}/sessions/${id}/realtime/grants`, {})
+      .pipe(
+        timeout(15000),
+        map((item) => item.data),
+      );
+  }
+  reconnect(id: string, connectionId: string): Observable<RealtimeGrant> {
+    return this.http
+      .post<
+        Envelope<RealtimeGrant>
+      >(`${this.root}/sessions/${id}/realtime/connections/${connectionId}/reconnect`, {})
       .pipe(
         timeout(15000),
         map((item) => item.data),
@@ -168,7 +176,9 @@ export class SpeakingApi {
           conversationVersion: number;
           failed?: boolean;
         }>
-      >(`${this.root}/sessions/${id}/answers`, body, { headers: new HttpHeaders({ 'Idempotency-Key': key }) })
+      >(`${this.root}/sessions/${id}/answers`, body, {
+        headers: new HttpHeaders({ 'Idempotency-Key': key }),
+      })
       .pipe(map((item) => item.data));
   }
   correct(id: string, turnId: string, text: string): Observable<unknown> {

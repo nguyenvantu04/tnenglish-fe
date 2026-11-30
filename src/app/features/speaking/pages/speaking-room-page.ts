@@ -8,6 +8,7 @@ import {
   signal,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { Subscription, timeout } from 'rxjs';
 import { FormsModule } from '@angular/forms';
 import { NgTemplateOutlet } from '@angular/common';
 import { A11yModule } from '@angular/cdk/a11y';
@@ -20,6 +21,7 @@ import { StrokeIcon } from '../../../shared/components/stroke-icon/stroke-icon';
 import { WordCaptureDirective } from '../../wordlist/capture/word-capture.directive';
 import { ActiveStudyTracker } from '../../home/services/active-study-tracker';
 import { SpeakingApi } from '../speaking.api';
+import { SpeakingDeviceVoices } from '../audio/speaking-device-voices';
 import { SpeakingSessionCoordinator } from '../speaking-session.coordinator';
 import {
   SpeakingCorrection,
@@ -50,6 +52,7 @@ import {
 })
 export class SpeakingRoomPage {
   private readonly api = inject(SpeakingApi);
+  private readonly deviceVoices = inject(SpeakingDeviceVoices);
   private readonly router = inject(Router);
   private readonly destroy = inject(DestroyRef);
   private readonly tracker = inject(ActiveStudyTracker);
@@ -183,6 +186,11 @@ export class SpeakingRoomPage {
   private recordGeneration = 0;
   private playback?: HTMLAudioElement;
   private playbackUrl = '';
+  private playbackGeneration = 0;
+  private playbackRequest?: Subscription;
+  private playbackTimer = 0;
+  readonly playbackActive = signal(false);
+  readonly playbackNotice = signal('');
   private alive = true;
   private finishing = false;
   private pendingAnswer?: {
@@ -332,6 +340,7 @@ export class SpeakingRoomPage {
       value.status === 'IN_PROGRESS' && value.purpose !== 'ADMIN_TEST' && !this.finishing,
     );
     if (value.status !== 'IN_PROGRESS') {
+      this.stopPlayback();
       this.discardRecord();
       this.coordinator.cleanup();
     }
@@ -421,11 +430,20 @@ export class SpeakingRoomPage {
       });
   }
 
-  recover() {
+  async recover() {
     const session = this.session();
     if (!session || session.status !== 'IN_PROGRESS' || this.busy() || this.finishing) return;
-    if (this.effectiveMode() === 'REALTIME') void this.connect(session);
-    else this.load();
+    if (this.effectiveMode() !== 'REALTIME') {
+      this.load();
+      return;
+    }
+    this.busy.set(true);
+    this.error.set('');
+    try {
+      await this.connect(session);
+    } finally {
+      if (this.alive) this.busy.set(false);
+    }
   }
 
   cancelSession() {
@@ -522,18 +540,45 @@ export class SpeakingRoomPage {
       });
   }
 
-  speakBrowserText(text: string | null | undefined) {
-    const clean = text?.trim();
-    if (!clean || !('speechSynthesis' in window)) return;
+  private speakDeviceText(text: string, generation: number) {
+    if (!this.playbackCurrent(generation)) return;
+    this.releaseAudio();
+    this.playbackNotice.set(this.deviceVoices.missing(this.session()?.id)
+      ? 'deviceVoiceMissing' : 'deviceVoiceNotice');
+    if (!text.trim() || !('speechSynthesis' in window)) {
+      this.playbackActive.set(false);
+      this.playbackNotice.set('audioUnavailable');
+      return;
+    }
     try {
-      window.speechSynthesis.cancel();
-      const utter = new SpeechSynthesisUtterance(clean);
+      const utter = new SpeechSynthesisUtterance(text);
       utter.lang = 'en-US';
       utter.rate = 0.98;
+      const voice = this.deviceVoices.resolve(this.session()?.id);
+      if (voice) {
+        utter.voice = voice;
+        utter.lang = voice.lang;
+      }
+      utter.onend = () => {
+        if (this.playbackCurrent(generation)) this.playbackActive.set(false);
+      };
+      utter.onerror = (event) => {
+        if (!this.playbackCurrent(generation)) return;
+        this.playbackActive.set(false);
+        this.playbackNotice.set(event.error === 'not-allowed' ? 'audioGestureRequired' : 'audioUnavailable');
+      };
+      this.playbackActive.set(true);
       window.speechSynthesis.speak(utter);
     } catch {
-      this.error.set('tts');
+      this.playbackActive.set(false);
+      this.playbackNotice.set('audioUnavailable');
     }
+  }
+
+  replayReply(turnId: string, text: string | null | undefined) {
+    const session = this.session();
+    if (!session || this.effectiveMode() !== 'TURN_BASED' || this.finishing) return;
+    this.playReply(session.id, turnId, text ?? '');
   }
 
   onTypedKeydown(event: KeyboardEvent) {
@@ -561,6 +606,7 @@ export class SpeakingRoomPage {
       this.error.set('practiceUnavailable');
       return;
     }
+    this.stopPlayback();
     const generation = ++this.recordGeneration;
     this.pendingTranscription = undefined;
     this.canRetryTranscription.set(false);
@@ -699,6 +745,8 @@ export class SpeakingRoomPage {
       transcriptionId: mode === 'VOICE' ? this.transcriptionId : undefined,
     };
     const request = this.pendingAnswer;
+    this.stopPlayback();
+    const replyGeneration = this.playbackGeneration;
     this.busy.set(true);
     this.api
       .answer(session.id, request, request.key)
@@ -731,10 +779,8 @@ export class SpeakingRoomPage {
           }
           this.error.set('');
           this.load();
-          if (this.options()?.ttsEnabled) {
-            this.playReply(session.id, result.assistantTurnId);
-          } else if (result.assistantText) {
-            this.speakBrowserText(result.assistantText);
+          if (replyGeneration === this.playbackGeneration && !this.finishing && this.effectiveMode() === 'TURN_BASED') {
+            this.playReply(session.id, result.assistantTurnId, result.assistantText ?? '');
           }
         },
         error: () => {
@@ -757,51 +803,87 @@ export class SpeakingRoomPage {
     this.load();
   }
 
-  private playReply(id: string, turnId: string) {
-    this.api
-      .turnAudio(id, turnId)
-      .pipe(takeUntilDestroyed(this.destroy))
+  private playbackCurrent(generation: number) {
+    return this.alive && !this.finishing && generation === this.playbackGeneration && this.effectiveMode() === 'TURN_BASED';
+  }
+
+  private playReply(id: string, turnId: string, text: string) {
+    this.stopPlayback();
+    const generation = this.playbackGeneration;
+    if (!this.playbackCurrent(generation)) return;
+    this.playbackActive.set(true);
+    if (!this.options()?.ttsEnabled) {
+      this.speakDeviceText(text, generation);
+      return;
+    }
+    // One bounded request; never allow a late server response to overlap the device fallback.
+    this.playbackRequest = this.api.turnAudio(id, turnId)
+      .pipe(timeout(12000), takeUntilDestroyed(this.destroy))
       .subscribe({
         next: (blob) => {
-          if (this.finishing || !this.alive) return;
-          this.stopPlayback();
+          if (!this.playbackCurrent(generation)) return;
+          if (!blob.size) { this.speakDeviceText(text, generation); return; }
           const url = URL.createObjectURL(blob);
           const audio = new Audio(url);
           this.playbackUrl = url;
           this.playback = audio;
-          const release = () => {
-            if (this.playback === audio) this.stopPlayback();
-            else URL.revokeObjectURL(url);
+          let settled = false;
+          const fallback = () => {
+            if (settled || !this.playbackCurrent(generation)) return;
+            settled = true;
+            this.speakDeviceText(text, generation);
           };
-          audio.onended = release;
-          audio.onerror = () => {
-            release();
-            this.error.set('tts');
+          audio.onended = () => {
+            if (!this.playbackCurrent(generation)) return;
+            settled = true;
+            this.releaseAudio();
+            this.playbackActive.set(false);
           };
-          void audio.play().catch(() => {
-            release();
-            if (this.alive) this.error.set('tts');
+          audio.onerror = fallback;
+          this.playbackTimer = window.setTimeout(fallback, 8000);
+          void audio.play().then(() => {
+            if (settled || !this.playbackCurrent(generation)) return;
+            window.clearTimeout(this.playbackTimer);
+            this.playbackTimer = 0;
+            this.playbackNotice.set('configuredVoiceNotice');
+          }).catch((error: unknown) => {
+            if (settled || !this.playbackCurrent(generation)) return;
+            if (error instanceof DOMException && error.name === 'NotAllowedError') {
+              settled = true;
+              this.releaseAudio();
+              this.playbackActive.set(false);
+              this.playbackNotice.set('audioGestureRequired');
+            } else fallback();
           });
         },
-        error: () => this.error.set('tts'),
+        error: () => this.speakDeviceText(text, generation),
       });
   }
 
-  private stopPlayback() {
+  private releaseAudio() {
+    window.clearTimeout(this.playbackTimer);
+    this.playbackTimer = 0;
     if (this.playback) {
       this.playback.onended = null;
       this.playback.onerror = null;
       this.playback.pause();
+      this.playback.removeAttribute('src');
+      this.playback.load();
     }
     this.playback = undefined;
     if (this.playbackUrl) URL.revokeObjectURL(this.playbackUrl);
     this.playbackUrl = '';
+  }
+
+  stopPlayback() {
+    ++this.playbackGeneration;
+    this.playbackRequest?.unsubscribe();
+    this.playbackRequest = undefined;
+    this.releaseAudio();
+    this.playbackActive.set(false);
+    this.playbackNotice.set('');
     if ('speechSynthesis' in window) {
-      try {
-        window.speechSynthesis.cancel();
-      } catch {
-        // Native speech playback may already have been released during cleanup.
-      }
+      try { window.speechSynthesis.cancel(); } catch { /* Device speech is optional. */ }
     }
   }
 

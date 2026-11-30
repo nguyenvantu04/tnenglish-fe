@@ -179,7 +179,7 @@
         <!-- Feature-Gated Free Talk Setup Panel -->
         @if (activeTab() === 'FREE_TALK' && options()?.freeTalkEnabled) {
           <form
-            class="grid max-w-3xl gap-4 rounded-2xl border border-[var(--hairline-strong)] bg-[var(--color-surface-bright)] p-4 shadow-[var(--shadow-admin-surface)] sm:grid-cols-2 sm:p-6"
+            class="grid max-w-3xl grid-cols-1 gap-4 rounded-2xl border border-[var(--hairline-strong)] bg-[var(--color-surface-bright)] p-4 shadow-[var(--shadow-admin-surface)] sm:grid-cols-2 sm:p-6"
             (ngSubmit)="createFreeTalk()"
           >
             <div class="sm:col-span-2">
@@ -249,7 +249,7 @@
                 {{ t('speaking.adjustSetup') }} · {{ freeLevel }} ·
                 {{ t('speaking.minutesUnit', { count: freeDuration / 60 }) }}
               </summary>
-              <div class="mt-4 grid gap-4 sm:grid-cols-2">
+              <div class="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div class="text-sm">
                   <div class="mb-1.5 flex min-h-7 items-center">
                     <label for="free-level" class="block text-xs font-semibold">{{
@@ -273,7 +273,7 @@
                 <div class="text-sm">
                   <div class="mb-1.5 flex min-h-7 items-center justify-between gap-2">
                     <label for="free-voice" class="block text-xs font-semibold">{{
-                      t('speaking.voice')
+                      t('speaking.liveVoiceLabel')
                     }}</label>
                     <app-speaking-voice-preview [voice]="freeVoice" />
                   </div>
@@ -295,6 +295,24 @@
                     }
                   </ng-select>
                 </div>
+                  @if (options()?.ttsEnabled && options()?.turnVoiceOptions?.length) {
+                  <div class="text-sm">
+                    <label for="free-turn-voice" class="mb-2 block text-xs font-semibold">{{ t('speaking.turnVoiceLabel') }}</label>
+                    @if ((options()?.turnVoiceOptions?.length ?? 0) > 1) {
+                      <ng-select labelForId="free-turn-voice" appDropdownDefaults [clearable]="false" [searchable]="false"
+                        name="turnVoice" [(ngModel)]="freeTurnVoice" [disabled]="freeBusy()" aria-describedby="free-turn-voice-help">
+                        @for (v of options()?.turnVoiceOptions ?? []; track v.id) {
+                          <ng-option [value]="v.id">{{ v.name || t('speaking.adminTurnVoice') }}{{ v.language ? ' · ' + v.language : '' }}</ng-option>
+                        }
+                      </ng-select>
+                    } @else {
+                      <p class="text-sm">{{ options()?.turnVoiceOptions?.[0]?.name || t(options()?.ttsEnabled ? 'speaking.adminTurnVoice' : 'speaking.deviceVoice') }}</p>
+                    }
+                    <p id="free-turn-voice-help" class="mt-2 text-xs leading-5 text-[var(--color-on-surface-muted)]">{{ t('speaking.turnVoiceHelp') }}</p>
+                  </div>
+                  }
+                  <app-speaking-device-voice-picker controlId="free-device-voice" [disabled]="freeBusy()" [fallback]="!!options()?.ttsEnabled && !!options()?.turnVoiceOptions?.length" />
+
                 <div class="text-sm">
                   <label for="free-duration" class="mb-1.5 block text-xs font-semibold">{{
                     t('speaking.duration')

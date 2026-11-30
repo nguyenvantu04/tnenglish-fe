@@ -187,6 +187,8 @@ export class SpeakingSessionCoordinator {
       void this.enqueue(this.connectionId, 'ASSISTANT_TRANSCRIPT_FINAL', pending.assistant);
     this.cleanup();
     const lifecycle = this.lifecycle;
+    const previousConnection = this.session?.id === session.id ? this.connectionId : '';
+    if (!previousConnection) this.connectionId = '';
     this.session = session;
     this.stopped = false;
     this.resumeAttempts = 0;
@@ -198,13 +200,21 @@ export class SpeakingSessionCoordinator {
       return;
     }
     try {
-      await this.flushUntilSettled();
+      const synced = await this.flushUntilSettled();
       if (lifecycle !== this.lifecycle || this.stopped) return;
-      const grant = await firstValueFrom(this.api.grant(session.id));
+      if (!synced) {
+        this.handleRealtimeFailure('sync');
+        return;
+      }
+      const grant = await firstValueFrom(
+        previousConnection
+          ? this.api.reconnect(session.id, previousConnection)
+          : this.api.grant(session.id),
+      );
       if (lifecycle !== this.lifecycle || this.stopped) return;
       await this.open(grant);
     } catch {
-      if (lifecycle === this.lifecycle && !this.stopped) await this.failToTurnBased();
+      if (lifecycle === this.lifecycle && !this.stopped) this.handleRealtimeFailure();
     } finally {
       this.starting = false;
     }
@@ -229,7 +239,7 @@ export class SpeakingSessionCoordinator {
           this.phase.set(value);
         },
         () => {
-          if (generation === this.generation && !this.stopped) void this.failToTurnBased();
+          if (generation === this.generation && !this.stopped) this.handleRealtimeFailure();
         },
         (segment) => {
           if (generation === this.generation && !this.stopped) {
@@ -247,6 +257,8 @@ export class SpeakingSessionCoordinator {
           }
         },
       );
+      if (generation !== this.generation || this.stopped) return;
+      if (this.muted()) await this.webRtc.mute(true);
       if (generation !== this.generation || this.stopped) return;
       this.startHeartbeat(generation);
       return;
@@ -414,7 +426,7 @@ export class SpeakingSessionCoordinator {
       this.worklet.connect(context.destination);
     } catch {
       this.releaseStream(stream);
-      if (generation === this.generation) await this.failToTurnBased();
+      if (generation === this.generation) this.handleRealtimeFailure('mic');
     }
   }
 
@@ -439,7 +451,7 @@ export class SpeakingSessionCoordinator {
           if (!rejected && this.webRtcMode && this.heartbeatFailures < 2) {
             return;
           }
-          if (this.webRtcMode) void this.failToTurnBased();
+          if (this.webRtcMode) this.handleRealtimeFailure();
           else void this.reconnect(generation);
         })
         .finally(() => {
@@ -763,7 +775,7 @@ export class SpeakingSessionCoordinator {
     this.cleanup();
     if (!synced || !this.session || !oldConnection || this.resumeAttempts >= 2) {
       this.reconnecting = false;
-      return this.failToTurnBased();
+      return this.handleRealtimeFailure(synced ? 'liveConnectionFailed' : 'sync');
     }
     const lifecycle = this.lifecycle;
     this.resumeAttempts++;
@@ -773,26 +785,20 @@ export class SpeakingSessionCoordinator {
       if (lifecycle !== this.lifecycle || this.stopped) return;
       await this.open(grant);
     } catch {
-      if (lifecycle === this.lifecycle && !this.stopped) await this.failToTurnBased();
+      if (lifecycle === this.lifecycle && !this.stopped) this.handleRealtimeFailure();
     } finally {
       this.reconnecting = false;
     }
   }
 
-  private async failToTurnBased() {
-    if (!this.session || this.phase() === 'TURN_BASED') return;
+  private handleRealtimeFailure(error = 'liveConnectionFailed'): void {
+    if (!this.session || this.stopped) return;
     this.stopped = true;
     this.cleanup();
-    const lifecycle = this.lifecycle;
-    this.phase.set('FALLBACK_PENDING');
-    try {
-      await firstValueFrom(this.api.fallback(this.session.id));
-      if (lifecycle === this.lifecycle) this.phase.set('TURN_BASED');
-    } catch {
-      if (lifecycle === this.lifecycle) {
-        this.phase.set('FALLBACK_FAILED');
-        this.error.set('fallback');
-      }
-    }
+    this.level.set(0);
+    this.opening = false;
+    this.phase.set('CONNECTION_FAILED');
+    this.error.set(error);
+    // Keep the server session in REALTIME. Only an explicit learner action may change mode.
   }
 }

@@ -19,6 +19,8 @@ import { StrokeIcon, StrokeIconName } from '../../../shared/components/stroke-ic
 import { SpeakingMicCheckComponent } from '../components/speaking-mic-check';
 import { SpeakingVoicePreviewComponent } from '../components/speaking-voice-preview';
 import { SpeakingApi } from '../speaking.api';
+import { SpeakingDeviceVoices } from '../audio/speaking-device-voices';
+import { SpeakingDeviceVoicePicker } from '../components/speaking-device-voice-picker';
 import {
   ClassificationApi,
   ClassificationMetadata,
@@ -42,6 +44,7 @@ import { SpeakingOptions, SpeakingScenario, SpeakingSession } from '../speaking.
     DropdownDefaultsDirective,
     SpeakingMicCheckComponent,
     SpeakingVoicePreviewComponent,
+    SpeakingDeviceVoicePicker,
     ContentGoalBadges,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -58,6 +61,7 @@ export class SpeakingLibraryPage {
     );
   }
   private readonly api = inject(SpeakingApi);
+  private readonly deviceVoices = inject(SpeakingDeviceVoices);
   private readonly destroy = inject(DestroyRef);
   private readonly router = inject(Router);
   private readonly i18n = inject(TranslocoService);
@@ -103,6 +107,7 @@ export class SpeakingLibraryPage {
   readonly freeTopicStarters = ['weekend', 'travel', 'culture', 'career', 'food', 'technology'];
   freeLevel = 'B1';
   freeVoice = '';
+  freeTurnVoice = '';
   freeDuration = 300;
   freeFeedbackTiming: 'turn' | 'end' = 'turn';
   freeTopic = '';
@@ -111,6 +116,7 @@ export class SpeakingLibraryPage {
     key: string;
     level: string;
     voiceName: string;
+    turnVoiceName: string;
     durationSeconds: number;
     scenarioId: null;
     lessonMode: string;
@@ -161,6 +167,7 @@ export class SpeakingLibraryPage {
         next: (value) => {
           this.options.set(value);
           this.freeVoice = value.defaultVoice ?? value.voices?.[0] ?? '';
+          this.freeTurnVoice = value.defaultTurnVoice ?? '';
           if (value.topicSpeakingEnabled && !this.userPickedTab) {
             this.activeTab.set('ALL');
           }
@@ -278,6 +285,7 @@ export class SpeakingLibraryPage {
       this.freeRequest &&
       (this.freeRequest.level !== this.freeLevel ||
         this.freeRequest.voiceName !== this.freeVoice ||
+        this.freeRequest.turnVoiceName !== this.freeTurnVoice ||
         this.freeRequest.durationSeconds !== this.freeDuration ||
         this.freeRequest.topic !== topic)
     ) {
@@ -289,6 +297,7 @@ export class SpeakingLibraryPage {
       lessonMode: 'FREE_TALK',
       level: this.freeLevel,
       voiceName: this.freeVoice,
+      turnVoiceName: this.freeTurnVoice,
       durationSeconds: this.freeDuration,
       supportMode: 'MINIMAL',
       ageConfirmed: true,
@@ -301,6 +310,7 @@ export class SpeakingLibraryPage {
       .pipe(takeUntilDestroyed(this.destroy))
       .subscribe({
         next: (session) => {
+          this.deviceVoices.pinSession(session.id);
           this.freeBusy.set(false);
           try {
             sessionStorage.setItem('tn_speaking_fb_' + session.id, this.freeFeedbackTiming);

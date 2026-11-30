@@ -11,6 +11,8 @@ import { StrokeIcon } from '../../../shared/components/stroke-icon/stroke-icon';
 import { SpeakingMicCheckComponent } from '../components/speaking-mic-check';
 import { SpeakingVoicePreviewComponent } from '../components/speaking-voice-preview';
 import { SpeakingApi } from '../speaking.api';
+import { SpeakingDeviceVoices } from '../audio/speaking-device-voices';
+import { SpeakingDeviceVoicePicker } from '../components/speaking-device-voice-picker';
 import { SpeakingOptions, SpeakingScenario, SpeakingSession } from '../speaking.models';
 
 @Component({
@@ -28,12 +30,14 @@ import { SpeakingOptions, SpeakingScenario, SpeakingSession } from '../speaking.
     TranslocoDirective,
     SpeakingMicCheckComponent,
     SpeakingVoicePreviewComponent,
+    SpeakingDeviceVoicePicker,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './speaking-detail-page.html',
 })
 export class SpeakingDetailPage {
   private readonly api = inject(SpeakingApi);
+  private readonly deviceVoices = inject(SpeakingDeviceVoices);
   private readonly router = inject(Router);
   private readonly destroy = inject(DestroyRef);
 
@@ -46,6 +50,7 @@ export class SpeakingDetailPage {
     durationSeconds: number;
     ageConfirmed: boolean;
     voiceName: string;
+    turnVoiceName: string;
   };
   readonly drawer = signal(false);
   readonly micCheckOpen = signal(false);
@@ -53,6 +58,7 @@ export class SpeakingDetailPage {
   readonly duration = signal(300);
   readonly support = signal('MINIMAL');
   readonly voice = signal('');
+  readonly turnVoice = signal('');
   readonly feedbackTiming = signal<'turn' | 'end'>('turn');
   readonly error = signal('');
   readonly options = signal<SpeakingOptions | null>(null);
@@ -66,6 +72,7 @@ export class SpeakingDetailPage {
         next: (value) => {
           this.options.set(value);
           this.voice.set(value.defaultVoice ?? value.voices?.[0] ?? '');
+          this.turnVoice.set(value.defaultTurnVoice ?? '');
         },
         error: () => this.error.set('load'),
       });
@@ -107,7 +114,8 @@ export class SpeakingDetailPage {
       (this.request.scenarioId !== item.id ||
         this.request.supportMode !== this.support() ||
         this.request.durationSeconds !== this.duration() ||
-        this.request.voiceName !== this.voice())
+        this.request.voiceName !== this.voice() ||
+        this.request.turnVoiceName !== this.turnVoice())
     ) {
       this.request = undefined;
     }
@@ -118,6 +126,7 @@ export class SpeakingDetailPage {
       durationSeconds: this.duration(),
       ageConfirmed: true,
       voiceName: this.voice(),
+      turnVoiceName: this.turnVoice(),
     };
     this.busy.set(true);
     this.error.set('');
@@ -126,6 +135,7 @@ export class SpeakingDetailPage {
       .pipe(takeUntilDestroyed(this.destroy))
       .subscribe({
         next: (session) => {
+          this.deviceVoices.pinSession(session.id);
           this.busy.set(false);
           try {
             sessionStorage.setItem('tn_speaking_fb_' + session.id, this.feedbackTiming());

@@ -37,6 +37,7 @@
       }}</label>
       <ng-select
         #targetSelect
+        appendTo="body"
         labelForId="wli-target"
         [keyDownFn]="selectKey"
         [ngModel]="targetSetId()"
