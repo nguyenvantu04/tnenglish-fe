@@ -4,13 +4,14 @@ import type { ReadingPracticePage } from './pages/reading-practice-page';
 export const READING_ROUTES: Routes = [
   {
     path: '',
+    data: { preloadLibrary: true },
     loadComponent: () => import('./reading-layout').then((m) => m.ReadingLayout),
     children: [
       {
         path: '',
         loadComponent: () =>
           import('./pages/reading-library-page').then((m) => m.ReadingLibraryPage),
-        data: { titleKey: 'reading.title' },
+        data: { titleKey: 'reading.title', preloadLibrary: true },
       },
       {
         path: 'history',

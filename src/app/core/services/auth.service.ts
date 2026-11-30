@@ -7,12 +7,14 @@ import { ApiResponse } from '../dto/api-response.dto';
 import { LoginRequest, RegisterRequest, RegisterResponse, TokenResponse } from '../dto/auth.dto';
 import { TokenStorageService } from './token-storage.service';
 import { UserService } from '../../features/user/services/user-service';
+import { NavigationResponseCache } from '../interceptors/navigation-cache.interceptor';
 
 @Injectable({ providedIn: 'root' })
 export class AuthService {
   private readonly http = inject(HttpClient);
   private readonly tokenStorage = inject(TokenStorageService);
   private readonly userService = inject(UserService);
+  private readonly navigationCache = inject(NavigationResponseCache);
   private refreshRequest$: Observable<string | null> | null = null;
 
   readonly isAuthenticated = signal<boolean>(!!this.tokenStorage.getAccessToken());
@@ -66,6 +68,7 @@ export class AuthService {
   }
 
   applyAccessToken(accessToken: string | null, source: 'session' | 'rotation' = 'session'): void {
+    this.navigationCache.invalidate();
     if (!accessToken) {
       this.tokenStorage.clear();
       this.userService.clearMeCache();
@@ -88,6 +91,7 @@ export class AuthService {
   }
 
   logout(): Observable<ApiResponse<void>> {
+    this.navigationCache.invalidate();
     // Preserve the explicit logout state across page reloads.
     this.tokenStorage.setExplicitlyLoggedOut(true);
     this.tokenStorage.clear();

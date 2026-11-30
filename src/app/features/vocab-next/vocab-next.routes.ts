@@ -81,7 +81,7 @@ export const VOCAB_NEXT_ROUTES: Routes = [
       {
         path: '',
         loadComponent: () => import('./pages/hub-page').then((m) => m.HubPage),
-        data: { titleKey: 'vocabNext.routeTitles.hub' },
+        data: { titleKey: 'vocabNext.routeTitles.hub', preloadLibrary: true },
       },
     ],
   },

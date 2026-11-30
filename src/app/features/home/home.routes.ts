@@ -12,6 +12,7 @@ export const HOME_ROUTES: Routes = [
     pathMatch: 'full',
     loadComponent: () => import('./pages/home-page/home-page').then((m) => m.HomePageComponent),
     title: 'Trang chủ — TN English',
+    data: { preloadLibrary: true },
   },
   {
     path: 'profile',
@@ -21,26 +22,32 @@ export const HOME_ROUTES: Routes = [
   },
   {
     path: 'dictation',
+    data: { preloadLibrary: true },
     loadChildren: () => import('../dictation/dictation.routes').then((m) => m.DICTATION_ROUTES),
   },
   {
     path: 'shadowing',
+    data: { preloadLibrary: true },
     loadChildren: () => import('../shadowing/shadowing.routes').then((m) => m.SHADOWING_ROUTES),
   },
   {
     path: 'reading',
+    data: { preloadLibrary: true },
     loadChildren: () => import('../reading/reading.routes').then((m) => m.READING_ROUTES),
   },
   {
     path: 'writing',
+    data: { preloadLibrary: true },
     loadChildren: () => import('../writing/writing.routes').then((m) => m.WRITING_ROUTES),
   },
   {
     path: 'speaking',
+    data: { preloadLibrary: true },
     loadChildren: () => import('../speaking/speaking.routes').then((m) => m.SPEAKING_ROUTES),
   },
   {
     path: 'wordlist',
+    data: { preloadLibrary: true },
     loadComponent: () => import('../wordlist/pages/wordlist-page').then((m) => m.WordlistPage),
     title: 'Sổ từ của tôi — TN English',
   },

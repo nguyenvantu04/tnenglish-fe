@@ -108,6 +108,7 @@
                   currentPhase() === 'CONNECTING' ||
                   currentPhase() === 'RECONNECTING' ||
                   currentPhase() === 'WAITING_INPUT' ||
+                  currentPhase() === 'INPUT_STALLED' ||
                   currentPhase() === 'MUTED'
                 "
                 [class.bg-[var(--color-danger-500)]]="
@@ -644,7 +645,7 @@
                   type="button"
                   [disabled]="busy() || currentPhase() === 'CONNECTION_FAILED' || currentPhase() === 'CONNECTING' || currentPhase() === 'RECONNECTING'"
                   [attr.aria-pressed]="coordinator.muted()"
-                  [attr.aria-label]="t(coordinator.muted() ? 'speaking.unmute' : 'speaking.mute')"
+                  [attr.aria-label]="t(currentPhase() === 'MIC_BLOCKED' ? 'speaking.restoreMicrophone' : coordinator.muted() ? 'speaking.unmute' : 'speaking.mute')"
                   (click)="coordinator.toggleMute()"
                   class="mx-auto grid h-16 w-16 place-items-center rounded-full transition disabled:cursor-not-allowed disabled:opacity-50"
                   [class.bg-[var(--color-brand-500)]]="!coordinator.muted()"
@@ -665,7 +666,7 @@
                 <p
                   role="status"
                   aria-atomic="true"
-                  class="mt-2.5 text-xs font-medium text-[var(--color-on-surface-muted)]"
+                  class="mx-auto mt-2.5 max-w-xl px-8 text-xs font-medium text-[var(--color-on-surface-muted)] sm:px-0"
                 >
                   {{
                     t(
@@ -673,11 +674,15 @@
                         ? 'speaking.connectingPrompt'
                         : currentPhase() === 'CONNECTION_FAILED'
                           ? 'speaking.liveConnectionFailed'
-                          : coordinator.muted()
-                            ? 'speaking.mutedPrompt'
-                            : currentPhase() === 'WAITING_INPUT'
-                              ? 'speaking.waitingInputPrompt'
-                              : 'speaking.listeningPrompt'
+                          : currentPhase() === 'MIC_BLOCKED'
+                            ? 'speaking.microphoneInterruptedPrompt'
+                            : coordinator.muted()
+                              ? 'speaking.mutedPrompt'
+                              : currentPhase() === 'WAITING_INPUT'
+                                ? 'speaking.waitingInputPrompt'
+                                : currentPhase() === 'INPUT_STALLED'
+                                  ? 'speaking.inputStalledPrompt'
+                                  : 'speaking.listeningPrompt'
                     )
                   }}
                 </p>

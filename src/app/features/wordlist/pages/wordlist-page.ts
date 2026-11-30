@@ -20,6 +20,7 @@ import { DialogModule } from 'primeng/dialog';
 import { ButtonModule } from 'primeng/button';
 import { Subject, Subscription, debounceTime, filter } from 'rxjs';
 import { AuthService } from '../../../core/services/auth.service';
+import { NavigationResponseCache } from '../../../core/interceptors/navigation-cache.interceptor';
 import { AuthNavigationService } from '../../../core/services/auth-navigation.service';
 import { MascotComponent } from '../../../shared/components/mascot/mascot';
 import { StrokeIcon } from '../../../shared/components/stroke-icon/stroke-icon';
@@ -81,6 +82,7 @@ export const MASTERY_STREAK = 3;
 })
 export class WordlistPage {
   private readonly api = inject(WordlistApi);
+  private readonly navigationCache = inject(NavigationResponseCache);
   private readonly setsApi = inject(PersonalWordSetsApi);
   readonly sets = signal<PersonalWordSet[]>([]);
   readonly setsLoading = signal(false);
@@ -259,6 +261,8 @@ export class WordlistPage {
   }
 
   reload(): void {
+    // Explicit reload/retry must bypass the short navigation cache.
+    this.navigationCache.invalidate();
     this.load(
       {
         keyword: this.keyword(),

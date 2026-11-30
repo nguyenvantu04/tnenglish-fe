@@ -256,6 +256,7 @@ export class SpeakingSessionCoordinator {
             this.handleTurnSignal(generation, turnSignal);
           }
         },
+        this.muted(),
       );
       if (generation !== this.generation || this.stopped) return;
       if (this.muted()) await this.webRtc.mute(true);
@@ -313,8 +314,16 @@ export class SpeakingSessionCoordinator {
   }
 
   toggleMute() {
+    if (this.webRtc && this.phase() === 'MIC_BLOCKED') {
+      this.muted.set(false);
+      void this.webRtc.mute(false).catch(() => this.error.set('mic'));
+      return;
+    }
     this.muted.update((value) => !value);
-    if (this.webRtc) void this.webRtc.mute(this.muted()).catch(() => this.error.set('mic'));
+    if (this.webRtc) {
+      void this.webRtc.mute(this.muted()).catch(() => this.error.set('mic'));
+      return; // WebRTC transport owns readiness; unmute must not override the worker gate.
+    }
     if (this.muted()) this.transport?.endAudio();
     if (this.phase() === 'LIVE' || this.phase() === 'MUTED')
       this.phase.set(this.muted() ? 'MUTED' : 'LIVE');
@@ -323,7 +332,7 @@ export class SpeakingSessionCoordinator {
   async enableAudio() {
     try {
       await this.webRtc?.startAudio();
-      this.phase.set('LIVE');
+      // The transport reports the actual mic/gate/reconnection state after playback unlock.
     } catch {
       this.error.set('tts');
     }

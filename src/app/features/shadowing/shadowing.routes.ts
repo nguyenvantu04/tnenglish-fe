@@ -7,6 +7,7 @@ export const SHADOWING_ROUTES: Routes = [
       import('./pages/shadowing-list-page/shadowing-list-page').then(
         (m) => m.ShadowingListPageComponent,
       ),
+    data: { preloadLibrary: true },
     title: 'Shadowing — TN English',
   },
   {

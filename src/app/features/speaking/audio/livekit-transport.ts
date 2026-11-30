@@ -1,4 +1,5 @@
 import {
+  ConnectionState,
   Participant,
   Room,
   RoomEvent,
@@ -29,6 +30,10 @@ export class LiveKitTransport {
   private generation = 0;
   private audio = new Set<HTMLMediaElement>();
   private agentTimer = 0;
+  private healthTimer = 0;
+  private requestedMuted = false;
+  private reportState?: () => void;
+  private playbackUnlocked?: () => void;
 
   async connect(
     grant: RealtimeGrant,
@@ -37,6 +42,7 @@ export class LiveKitTransport {
     onTranscription?: (segment: LiveTranscriptSegment) => void,
     onSpeakerLevel?: (level: number) => void,
     onTurnSignal?: (signal: LiveTurnSignal) => void,
+    initiallyMuted = false,
   ): Promise<void> {
     this.close();
     const generation = this.generation;
@@ -44,18 +50,41 @@ export class LiveKitTransport {
     this.room = room;
     let audioBlocked = false;
     let ready = false;
+    let reconnecting = false;
+    let failedReported = false;
     let workerInputEnabled = false;
-    const current = () => generation === this.generation;
+    let inputWarning = false;
+    this.requestedMuted = initiallyMuted;
+    const current = () => generation === this.generation && this.room === room;
+    const fail = () => {
+      if (!current() || failedReported) return;
+      failedReported = true;
+      failed();
+    };
     const report = () => {
-      if (!current()) return;
-      if (audioBlocked) state('AUDIO_BLOCKED');
+      if (!current() || failedReported) return;
+      const mic = room.localParticipant.getTrackPublication(Track.Source.Microphone)?.audioTrack;
+      if (reconnecting) state('RECONNECTING');
+      else if (audioBlocked) state('AUDIO_BLOCKED');
       else if (!this.audio.size || !ready) state('CONNECTING');
-      else state(workerInputEnabled ? 'LIVE' : 'WAITING_INPUT');
+      else if (this.requestedMuted) state('MUTED');
+      else if (!mic || mic.isMuted || mic.mediaStreamTrack.readyState !== 'live' || mic.mediaStreamTrack.muted)
+        state('MIC_BLOCKED');
+      else if (!workerInputEnabled) state('WAITING_INPUT');
+      else state(inputWarning ? 'INPUT_STALLED' : 'LIVE');
+      if (reconnecting || !workerInputEnabled || this.requestedMuted || !mic
+        || mic.isMuted || mic.mediaStreamTrack.readyState !== 'live' || mic.mediaStreamTrack.muted)
+        onSpeakerLevel?.(0);
+    };
+    this.reportState = report;
+    this.playbackUnlocked = () => {
+      audioBlocked = !room.canPlaybackAudio;
+      report();
     };
     const refreshInputGate = () => {
       const agent = [...room.remoteParticipants.values()].find((participant) => participant.isAgent);
       workerInputEnabled = agent?.attributes['tn.speaking.inputEnabled'] === 'true';
-      if (!workerInputEnabled) onSpeakerLevel?.(0);
+      inputWarning = agent?.attributes['tn.speaking.inputHealth'] === 'NO_TRANSCRIPT';
       report();
     };
     room.on(RoomEvent.ParticipantAttributesChanged, (_attributes, participant) => {
@@ -126,7 +155,8 @@ export class LiveKitTransport {
 
     room.on(RoomEvent.ActiveSpeakersChanged, (speakers) => {
       if (!current() || !onSpeakerLevel) return;
-      const localSpeaking = workerInputEnabled ? speakers.find((p) => p.isLocal) : undefined;
+      const localSpeaking = workerInputEnabled && !reconnecting && !this.requestedMuted
+        ? speakers.find((p) => p.isLocal) : undefined;
       onSpeakerLevel(
         localSpeaking ? Math.min(100, Math.max(25, Math.round(localSpeaking.audioLevel * 120))) : 0,
       );
@@ -137,8 +167,8 @@ export class LiveKitTransport {
       audioBlocked = !room.canPlaybackAudio;
       report();
     });
-    room.on(RoomEvent.TrackSubscribed, (track) => {
-      if (!current() || track.kind !== Track.Kind.Audio) return;
+    room.on(RoomEvent.TrackSubscribed, (track, _publication, participant) => {
+      if (!current() || track.kind !== Track.Kind.Audio || !participant.isAgent) return;
       window.clearTimeout(this.agentTimer);
       const element = track.attach();
       element.hidden = true;
@@ -153,18 +183,34 @@ export class LiveKitTransport {
       report();
     });
     room.on(RoomEvent.TrackUnsubscribed, (track) => {
+      if (!current()) return;
       for (const element of track.detach()) {
         element.remove();
         this.audio.delete(element);
       }
+      report();
     });
-    room.on(RoomEvent.Reconnecting, () => {
-      if (current()) state('RECONNECTING');
+    const onReconnecting = () => {
+      if (!current()) return;
+      reconnecting = true;
+      report();
+    };
+    room.on(RoomEvent.Reconnecting, onReconnecting);
+    room.on(RoomEvent.SignalReconnecting, onReconnecting);
+    room.on(RoomEvent.Reconnected, () => {
+      if (!current()) return;
+      reconnecting = false;
+      refreshInputGate();
     });
-    room.on(RoomEvent.Reconnected, refreshInputGate);
+    room.on(RoomEvent.LocalTrackPublished, report);
+    room.on(RoomEvent.LocalTrackUnpublished, report);
+    room.on(RoomEvent.TrackMuted, report);
+    room.on(RoomEvent.TrackUnmuted, report);
     room.on(RoomEvent.Disconnected, () => {
+      if (!current()) return;
       window.clearTimeout(this.agentTimer);
-      if (current()) failed();
+      window.clearInterval(this.healthTimer);
+      fail();
     });
     try {
       await room.connect(grant.endpoint, grant.accessToken, { autoSubscribe: true });
@@ -182,7 +228,7 @@ export class LiveKitTransport {
         await room.disconnect();
         return;
       }
-      await room.localParticipant.setMicrophoneEnabled(true, {
+      await room.localParticipant.setMicrophoneEnabled(!this.requestedMuted, {
         echoCancellation: true,
         noiseSuppression: true,
         autoGainControl: true,
@@ -195,9 +241,44 @@ export class LiveKitTransport {
       refreshInputGate();
       if (!this.audio.size) {
         this.agentTimer = window.setTimeout(() => {
-          if (current() && !this.audio.size) failed();
+          if (current() && !this.audio.size) fail();
         }, 20000);
       }
+      // SDK public getStats boundary only: metadata, no audio, transcript, SDP or addresses.
+      // A packet counter is not proof of recognition. Never reconnect from these observations.
+      let statsPending = false;
+      let previous: { id: string; bytes: number; packets: number } | undefined;
+      this.healthTimer = window.setInterval(() => {
+        if (!current()) return;
+        report();
+        if (statsPending || reconnecting || room.state !== ConnectionState.Connected) return;
+        const mic = room.localParticipant.getTrackPublication(Track.Source.Microphone)?.audioTrack;
+        if (!mic) return;
+        statsPending = true;
+        void mic.getRTCStatsReport().then((stats) => {
+          if (!current()) return;
+          stats?.forEach((item) => {
+            if (item.type !== 'outbound-rtp' || item.isRemote ||
+                (item.kind !== 'audio' && item.mediaType !== 'audio')) return;
+            const bytes = typeof item.bytesSent === 'number' ? item.bytesSent : 0;
+            const packets = typeof item.packetsSent === 'number' ? item.packetsSent : 0;
+            const baseline = previous;
+            const comparable = baseline !== undefined && baseline.id === item.id
+              && bytes >= baseline.bytes && packets >= baseline.packets;
+            console.debug('speaking-mic-health', {
+              connectionId: grant.connectionId,
+              trackState: mic.mediaStreamTrack.readyState,
+              captureMuted: mic.mediaStreamTrack.muted,
+              requestedMuted: this.requestedMuted,
+              workerInputEnabled,
+              bytesSentDelta: comparable ? bytes - baseline.bytes : null,
+              packetsSentDelta: comparable ? packets - baseline.packets : null,
+            });
+            previous = { id: item.id, bytes, packets };
+          });
+        }).catch(() => { /* Missing stats is not a media failure. */ })
+          .finally(() => { statsPending = false; });
+      }, 5000);
     } catch (error) {
       if (current()) this.close();
       else await room.disconnect();
@@ -206,15 +287,39 @@ export class LiveKitTransport {
   }
 
   async mute(value: boolean): Promise<void> {
-    await this.room?.localParticipant.setMicrophoneEnabled(!value);
+    this.requestedMuted = value;
+    const room = this.room;
+    try {
+      const mic = room?.localParticipant.getTrackPublication(Track.Source.Microphone)?.audioTrack;
+      // Explicit learner action can reacquire an ended/interrupted capture without
+      // creating a new room, grant or Gemini session. setMicrophoneEnabled alone
+      // is a no-op when the SDK still considers an ended track unmuted.
+      if (!value && mic && (mic.mediaStreamTrack.readyState !== 'live' || mic.mediaStreamTrack.muted)) {
+        await mic.restartTrack({ echoCancellation: true, noiseSuppression: true, autoGainControl: true });
+        // Navigation/finish can happen during the permission prompt. Never leave
+        // a newly acquired capture running after its room has been disposed.
+        if (room !== this.room) { mic.stop(); return; }
+      }
+      if (room === this.room) await room?.localParticipant.setMicrophoneEnabled(!this.requestedMuted);
+    } finally {
+      if (room === this.room) this.reportState?.();
+    }
   }
   async startAudio(): Promise<void> {
-    await this.room?.startAudio();
+    const room = this.room;
+    await room?.startAudio();
+    if (room !== this.room) return;
     await Promise.all([...this.audio].map((element) => element.play()));
+    // Successful play may not emit a new SDK event if its flag was already true.
+    // Refresh playback only; report() still honors capture, input gate and reconnect.
+    this.playbackUnlocked?.();
   }
   close(): void {
     this.generation++;
     window.clearTimeout(this.agentTimer);
+    window.clearInterval(this.healthTimer);
+    this.reportState = undefined;
+    this.playbackUnlocked = undefined;
     const room = this.room;
     this.room = undefined;
     if (room) void room.disconnect().catch(() => undefined);

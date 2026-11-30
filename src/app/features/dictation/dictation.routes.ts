@@ -8,6 +8,7 @@ export const DICTATION_ROUTES: Routes = [
         (m) => m.DictationListPageComponent,
       ),
     title: 'Nghe chép chính tả — TN English',
+    data: { preloadLibrary: true },
   },
   {
     path: 'personal/:id',
