@@ -8,7 +8,7 @@
     <app-stroke-icon name="layers" iconClass="h-4 w-4" />{{ t('typeManager.title') }}
   </button>
   <p-dialog
-    [visible]="visible()"
+    [visible]="visible() && auth.isAuthenticated()"
     (visibleChange)="!$event && close()"
     (onHide)="restoreFocus()"
     [header]="t('typeManager.title')"

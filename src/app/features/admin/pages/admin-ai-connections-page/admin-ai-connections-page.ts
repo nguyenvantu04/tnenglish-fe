@@ -6,6 +6,7 @@ import {
   HostListener,
   inject,
   signal,
+  computed,
 } from '@angular/core';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -24,7 +25,7 @@ import { DialogModule } from 'primeng/dialog';
 import { AiMonitoringPanel } from './ai-monitoring-panel';
 import { AdminAiVoices } from './admin-ai-voices';
 import { AdminAiAllowances } from '../../components/admin-ai-allowances/admin-ai-allowances';
-import { ActivatedRoute } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { DOCUMENT, DatePipe, NgTemplateOutlet } from '@angular/common';
 import { AiVoiceOption, GEMINI_PREBUILT_VOICES } from './ai-provider-options';
 import { afterNextRender, Injector } from '@angular/core';
@@ -106,6 +107,7 @@ interface Confirmation {
     AiMonitoringPanel,
     AdminAiVoices,
     AdminAiAllowances,
+    RouterLink,
   ],
   templateUrl: './admin-ai-connections-page.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -117,7 +119,7 @@ export class AdminAiConnectionsPage {
   private readonly injector = inject(Injector);
   readonly focusedTask = signal('');
   hasFocusedTask(): boolean {
-    return this.data()?.bindings.some((b) => b.task === this.focusedTask()) ?? false;
+    return this.adminBindings().some((b) => b.task === this.focusedTask());
   }
   private focusAssignment(): void {
     afterNextRender(
@@ -138,6 +140,15 @@ export class AdminAiConnectionsPage {
   private verificationToken = '';
   private expiryTimer?: ReturnType<typeof setTimeout>;
   readonly data = signal<Registry | null>(null);
+  // LiveKit remains deployment-managed. Preserve server data; hide it only from AI administration.
+  readonly adminConnections = computed(() =>
+    (this.data()?.connections ?? []).filter((connection) => connection.capability !== 'LIVEKIT'),
+  );
+  readonly adminBindings = computed(() =>
+    (this.data()?.bindings ?? []).filter((binding) =>
+      binding.task !== 'speaking.livekit' && this.data()?.taskCapabilities?.[binding.task] !== 'LIVEKIT',
+    ),
+  );
   readonly busy = signal(false);
   readonly fetchingModels = signal(false);
   readonly fetchingVoices = signal(false);
@@ -204,6 +215,36 @@ export class AdminAiConnectionsPage {
     'connections',
   );
   readonly editorOpen = signal(false);
+  readonly featureGroup = signal('');
+  readonly featureGroups = [
+    { id: 'vocabulary', route: '/admin/vocabulary/lessons', statistics: '' },
+    { id: 'dictation', route: '/admin/dictation/settings', statistics: '' },
+    { id: 'shadowing', route: '/admin/shadowing/settings', statistics: '' },
+    { id: 'speaking', route: '/admin/speaking/settings', statistics: '/admin/speaking/statistics' },
+    { id: 'reading', route: '/admin/reading/lessons', statistics: '' },
+    { id: 'writing', route: '/admin/writing/lessons', statistics: '' },
+    { id: 'other', route: '', statistics: '' },
+  ];
+  private taskGroup(task: string): string {
+    const prefix = task.split('.')[0];
+    return this.featureGroups.some((group) => group.id === prefix) ? prefix : 'other';
+  }
+  readonly bindingGroups = computed(() =>
+    this.featureGroups.map((group) => {
+      const bindings = this.adminBindings().filter(
+        (binding) => this.taskGroup(binding.task) === group.id,
+      );
+      return { ...group, bindings, assigned: bindings.filter((binding) => binding.connectionId).length };
+    }).filter((group) => group.bindings.length > 0),
+  );
+  readonly visibleBindingGroups = computed(() =>
+    this.bindingGroups().filter((group) => !this.featureGroup() || group.id === this.featureGroup()),
+  );
+  connectionGroups(id: string): string[] {
+    return this.bindingGroups().filter((group) => group.bindings.some(
+      (binding) => binding.connectionId?.toLowerCase() === id.toLowerCase(),
+    )).map((group) => group.id);
+  }
   readonly tabs = ['connections', 'bindings', 'voices', 'monitoring', 'allowances'] as const;
   readonly capabilities = [
     'TEXT_LLM',
@@ -212,7 +253,6 @@ export class AdminAiConnectionsPage {
     'AZURE_PRONUNCIATION',
     'TTS_GEMINI',
     'TTS_ELEVENLABS',
-    'LIVEKIT',
   ];
   // Public Azure Speech region identifiers: learn.microsoft.com/azure/ai-services/speech-service/regions.
   readonly azureRegions = [
@@ -271,7 +311,7 @@ export class AdminAiConnectionsPage {
     );
   }
   hasModel(): boolean {
-    return !['AZURE_PRONUNCIATION', 'LIVEKIT'].includes(this.draft.capability);
+    return this.draft.capability !== 'AZURE_PRONUNCIATION';
   }
   hasModelList(): boolean {
     return ['TEXT_LLM', 'STT_OPENAI', 'REALTIME_GEMINI', 'TTS_GEMINI', 'TTS_ELEVENLABS'].includes(
@@ -285,9 +325,7 @@ export class AdminAiConnectionsPage {
     return (
       this.candidateReady() &&
       (!this.hasModel() || Boolean(this.draft.model.trim())) &&
-      (!this.hasVoice() || Boolean(this.draft.voice.trim())) &&
-      (this.draft.capability !== 'LIVEKIT' ||
-        (this.draft.apiSecret.length >= 32 && Boolean(this.draft.agentName.trim())))
+      (!this.hasVoice() || Boolean(this.draft.voice.trim()))
     );
   }
   changeCapability(): void {
@@ -297,7 +335,7 @@ export class AdminAiConnectionsPage {
   }
   compatibleConnections(task: string): Connection[] {
     const capability = this.data()?.taskCapabilities?.[task];
-    return (this.data()?.connections ?? []).filter((c) =>
+    return this.adminConnections().filter((c) =>
       capability
         ? c.capability === capability
         : c.capability === 'TEXT_LLM' &&
@@ -313,23 +351,21 @@ export class AdminAiConnectionsPage {
   search = '';
   filteredConnections(): Connection[] {
     const query = this.search.trim().toLocaleLowerCase();
-    return (this.data()?.connections ?? []).filter(
+    return this.adminConnections().filter(
       (c) =>
+        (!this.featureGroup() || this.connectionGroups(c.id).includes(this.featureGroup())) &&
         (!this.capabilityFilter || c.capability === this.capabilityFilter) &&
         (!query || `${c.name} ${c.model} ${c.baseUrl}`.toLocaleLowerCase().includes(query)),
     );
   }
   assignmentCount(id: string): number {
-    return (
-      this.data()?.bindings.filter((b) => b.connectionId?.toLowerCase() === id.toLowerCase())
-        .length ?? 0
-    );
+    return this.adminBindings().filter((b) => b.connectionId?.toLowerCase() === id.toLowerCase()).length;
   }
   assignedTasks(): number {
-    return this.data()?.bindings.filter((b) => b.connectionId).length ?? 0;
+    return this.adminBindings().filter((b) => b.connectionId).length;
   }
   openEditor(connection?: Connection): void {
-    if (this.busy()) return;
+    if (this.busy() || connection?.capability === 'LIVEKIT') return;
     this.invalidateProvider(true);
     this.draft = connection
       ? {
@@ -381,15 +417,13 @@ export class AdminAiConnectionsPage {
   constructor() {
     this.route.queryParamMap.pipe(takeUntilDestroyed(this.destroy)).subscribe((params) => {
       const task = params.get('task') ?? '';
-      const knownTasks = [
-        'dictation.stt',
-        'shadowing.stt',
-        'shadowing.pronunciation',
-        'speaking.realtime',
-        'speaking.text',
-      ];
-      this.focusedTask.set(knownTasks.includes(task) ? task : '');
-      if (this.focusedTask() || params.get('tab') === 'bindings') this.tab.set('bindings');
+      this.focusedTask.set(
+        task !== 'speaking.livekit' && /^[a-z][a-z0-9-]*\.[a-z][a-z0-9-]*$/.test(task) ? task : '',
+      );
+      if (this.focusedTask() || params.get('tab') === 'bindings') {
+        this.featureGroup.set('');
+        this.tab.set('bindings');
+      }
       this.focusAssignment();
     });
     this.destroy.onDestroy(() => {
@@ -406,7 +440,7 @@ export class AdminAiConnectionsPage {
   dirty(): boolean {
     return (
       this.draftDirty() ||
-      Boolean(this.data()?.bindings.some((b) => (this.selected[b.task] || null) !== b.connectionId))
+      this.adminBindings().some((b) => (this.selected[b.task] || null) !== b.connectionId)
     );
   }
   async canLeave(): Promise<boolean> {
@@ -496,6 +530,7 @@ export class AdminAiConnectionsPage {
     return Boolean(this.data()?.taskCapabilities);
   }
   candidateReady(): boolean {
+    if (!this.capabilities.includes(this.draft.capability)) return false;
     if (this.draft.capability !== 'TEXT_LLM' && !this.typedBackendReady()) return false;
     return Boolean(
       (this.draft.capability === 'AZURE_PRONUNCIATION'
@@ -625,7 +660,7 @@ export class AdminAiConnectionsPage {
       });
   }
   async checkSavedConnection(connection: Connection): Promise<void> {
-    if (this.busy() || this.confirmation()) return;
+    if (this.busy() || this.confirmation() || connection.capability === 'LIVEKIT') return;
     const answer = this.ask('testConnection', 'savedProbeConfirm', 'testConnection', 'probeCost');
     this.confirmation.update(
       (value) =>
@@ -743,7 +778,8 @@ export class AdminAiConnectionsPage {
     return (this.selected[binding.task] || null) !== binding.connectionId;
   }
   async apply(binding: Binding): Promise<void> {
-    if (this.busy() || !this.changed(binding) || this.confirmation()) return;
+    if (this.busy() || !this.changed(binding) || this.confirmation()
+      || !this.adminBindings().some((item) => item.task === binding.task)) return;
     const connectionId = this.selected[binding.task] || null;
     if (
       connectionId &&

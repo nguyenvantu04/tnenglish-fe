@@ -25,7 +25,8 @@ import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { CommonModule } from '@angular/common';
 import { ApiResponse } from '../../../../core/dto/api-response.dto';
 
-import { HomeSidebarComponent } from '../../../home/components/home-sidebar/home-sidebar';
+import { LearnerNavigation } from '../../../../shared/components/learner-header/learner-header';
+import { PageScrollDirective } from '../../../../core/navigation/page-scroll.directive';
 import { DictationService } from '../../services/dictation.service';
 import { DictationLessonResponse } from '../../dto/dictation-lesson.dto';
 import { PageResponse } from '../../../../core/dto/page-response.dto';
@@ -43,7 +44,7 @@ import { PaginationComponent } from '../../../../shared/components/pagination/pa
     RouterLink,
     FormsModule,
     CommonModule,
-    HomeSidebarComponent,
+    PageScrollDirective,
     TranslocoDirective,
     ContentTopicFilter,
     PaginationComponent,
@@ -69,7 +70,7 @@ export class DictationListPageComponent {
   private readonly title = inject(Title);
   private readonly destroyRef = inject(DestroyRef);
 
-  readonly drawerOpen = signal(false);
+  readonly drawerOpen = inject(LearnerNavigation).drawerOpen;
   readonly currentLang = signal(this.transloco.getActiveLang());
 
   readonly page = signal(0);

@@ -1,10 +1,4 @@
 <div class="flex h-[100dvh] w-full overflow-hidden bg-[var(--color-surface)]" *transloco="let t">
-  <app-home-sidebar
-    [mobileOpen]="drawerOpen()"
-    (closeMobile)="closeDrawer()"
-    id="home-sidebar-placeholder"
-  />
-
   <main class="min-w-0 flex-1 overflow-y-auto">
     <div class="learner-page">
       <header class="flex items-start gap-3">
@@ -14,7 +8,7 @@
           class="mt-1 grid h-10 w-10 shrink-0 place-items-center rounded-lg border border-[var(--hairline)] bg-[var(--color-surface-bright)] text-[var(--color-on-surface)] transition hover:bg-[var(--color-surface-container)] lg:hidden"
           [attr.aria-label]="t('featurePlaceholder.openMenu')"
           [attr.aria-expanded]="drawerOpen()"
-          aria-controls="home-sidebar-placeholder"
+          aria-controls="learner-sidebar"
         >
           <svg
             class="h-5 w-5"

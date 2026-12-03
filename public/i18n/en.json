@@ -1,4 +1,53 @@
 {
+  "planUsage": {
+    "catalogChanged": "Prices or benefits changed. Review the updated information before checking out again.",
+    "title": "Plan and usage",
+    "subtitle": "Track your account’s product allowances separately from AI provider tokens and costs.",
+    "refresh": "Refresh",
+    "viewPackages": "View Premium plans",
+    "viewUsage": "View my usage",
+    "loadError": "Usage could not be loaded",
+    "loadErrorHint": "Missing data is not zero. Try reloading; the service may not have been updated yet.",
+    "observed": "Observed at",
+    "currentRules": "Current per-feature daily limits apply. Extending Premium does not reset recorded usage. New monthly allowances are not active.",
+    "allowances": "Current AI allowances",
+    "used": "Used or reserved",
+    "remaining": "Remaining",
+    "limit": "Allowance including bonus",
+    "timePerDay": "time / day",
+    "operationsPerDay": "operations / day",
+    "openFeature": "Open feature",
+    "resets": "Resets at",
+    "bonus": "Period bonus",
+    "blocked": "New AI requests are blocked for this period.",
+    "unknown": "Complete usage is unconfirmed. A dash does not mean zero or unlimited.",
+    "separateTitle": "Other limits",
+    "separateHint": "Shadowing assessment, personal-media transcription and storage have separate rules and are not included above. Open each feature for its current limits. Rate, queue and access controls still apply.",
+    "personalMedia": "Personal media",
+    "minutesSeconds": "{{minutes}} min {{seconds}} sec",
+    "premiumHint": "Payment options share Premium benefits and differ in access duration. AI has limits, not unlimited access. Extensions add calendar months and do not immediately reset usage.",
+    "catalogError": "Server prices and benefits are unavailable. Checkout is disabled; stored prices are not substituted.",
+    "loadingPrices": "Loading server prices…",
+    "comparison": "Current AI allowances by plan",
+    "sameBenefits": "These are daily limits, not an unlimited AI promise. Some access, including Azure assessment and personal media, requires Premium. The 1-, 3- and 12-month options share Premium benefits.",
+    "secondsPerDay": "{{count}} seconds / day",
+    "countPerDay": "{{count}} operations / day",
+    "rules": {
+      "speaking": {
+        "practice": "Includes used and reserved session duration, not voiced seconds or provider audio billing."
+      },
+      "writing": {
+        "grading": "New assessment requests count when queued, including failures; separate retry rules apply."
+      },
+      "reading": {
+        "explanation": "New explanations are recorded before AI dispatch. Reading a cached result does not create another charge."
+      },
+      "vocabulary": {
+        "context-reading": "Generation jobs count on acceptance, including failed or cancelled jobs under current rules.",
+        "word-lookup": "Dispatched AI operations are durable; the same operation ID is not charged twice. Uncertain outcomes retain usage for reconciliation."
+      }
+    }
+  },
   "aiAllowance": {
     "tab": "Policies and allowances",
     "title": "AI policies by plan",
@@ -42,7 +91,7 @@
     "confirm": "Confirm and save",
     "saving": "Saving…",
     "states": {
-      "UNTRACKED": "Usage is unconfirmed: AI word lookup still has an in-memory counter that is not durable across restarts or multiple instances.",
+      "UNTRACKED": "No confirmed durable usage source is available for this feature. Missing data is not zero.",
       "UNAVAILABLE": "The usage source is unavailable. Remaining allowance cannot be inferred.",
       "BASELINE_UNKNOWN": "The module has not reported its runtime baseline. Effective allowance is not inferred."
     },
@@ -248,6 +297,22 @@
     "saveError": "Could not save. Every voice needs a successful sample and one must be the default."
   },
   "adminAi": {
+    "groupLabel": "Feature groups",
+    "groupHint": "Filter by feature; counts show tasks assigned to shared connections / total tasks, not service health. Connection filters use saved assignments and do not change drafts.",
+    "allGroups": "All features",
+    "groupAssigned": "{{assigned}} / {{total}} tasks use shared connections",
+    "unassignedConnection": "No feature assigned",
+    "openModule": "Manage feature",
+    "openStatistics": "AI statistics",
+    "groups": {
+      "vocabulary": "Vocabulary",
+      "dictation": "Dictation",
+      "shadowing": "Shadowing",
+      "speaking": "Speaking",
+      "reading": "Reading",
+      "writing": "Writing",
+      "other": "Other"
+    },
     "summary": {
       "title": "AI connections",
       "hint": "View connections by task. Make changes in AI management.",
@@ -371,6 +436,10 @@
     "status": "Status",
     "savedRuntimeHint": "New work uses saved selections when centralized AI configuration is enabled. Monitoring currently covers text tasks only.",
     "monitor": {
+      "coverageTitle": "Coverage: five text AI tasks",
+      "coverageHint": "This panel does not collect STT, pronunciation assessment, Live audio, TTS or LiveKit. Speaking statistics also cover live assessment, turn replies and reports; call latency is not browser playback latency.",
+      "speakingOperations": "Speaking AI operations",
+      "writingOperations": "Writing AI operations",
       "title": "Text AI activity",
       "hint": "Observe AI calls and configurations reported by services.",
       "runtimeSummary": "Compare saved selections with each instance; this is not a connection health check.",
@@ -587,6 +656,10 @@
     "assessmentCount": "{{count}} assessments",
     "usageUnknown": "Usage unknown",
     "usageReported": "Usage reported",
+    "inputTokens": "Input tokens",
+    "outputTokens": "Output tokens",
+    "operationsTokenHint": "All-time totals grouped by assessment status. Tokens are provider-reported; — means unavailable, not zero. These are not billing figures.",
+    "operationsLoadError": "AI operations could not be loaded. Close and reopen this section to retry.",
     "categories": "Writing categories",
     "title": "Writing",
     "intro": "Write with a purpose, get feedback and improve your writing.",
@@ -2102,27 +2175,27 @@
     "benefitsTitle": "Premium benefits",
     "benefits": {
       "unlockPremiumVocab": "Access Premium vocabulary sets and word groups.",
-      "extendedPractice": "Keep practicing with advanced content without interruption.",
-      "futureFeatures": "Ready for upcoming Premium-only features.",
-      "prioritySupport": "Priority support and early access to new content"
+      "extendedPractice": "Azure pronunciation assessment in Shadowing, subject to feature limits.",
+      "futureFeatures": "Use personal media for listening and speaking practice.",
+      "prioritySupport": "AI and transcription have separate limits, not unlimited access."
     },
     "packages": {
       "oneMonth": {
         "title": "1 month",
         "price": "50,000đ",
-        "duration": "30 days access",
+        "duration": "1 calendar month",
         "description": "Best for trying the full Premium experience for a short period."
       },
       "threeMonths": {
         "title": "3 months",
         "price": "120,000đ",
-        "duration": "90 days access",
+        "duration": "3 calendar months",
         "description": "A balanced plan for steady learning at a better price."
       },
       "oneYear": {
         "title": "1 year",
         "price": "365,000đ",
-        "duration": "365 days access",
+        "duration": "12 calendar months",
         "description": "Great for long-term learning with the best overall value."
       }
     },
@@ -2163,8 +2236,9 @@
       "threeMonths": "Save 30,000đ",
       "oneYear": "Save 235,000đ"
     },
-    "secureCheckoutNote": "Secure checkout via PayOS • Premium is activated immediately upon successful payment",
-    "instantActivation": "Instant Activation"
+    "secureCheckoutNote": "Checkout via PayOS. Premium is granted after the system confirms a valid transaction; if it is still processing, check the payment status again.",
+    "instantActivation": "Payment confirmation",
+    "paymentTransport": "Via PayOS checkout"
   },
   "recommendations": {
     "badge": "Recommended today",
@@ -2217,7 +2291,33 @@
     "avatarUrl": "Avatar URL",
     "avatarUrlPlaceholder": "https://...",
     "saveSuccess": "Profile updated",
-    "saveError": "Update failed, try again"
+    "saveError": "Update failed, try again",
+    "password": {
+      "title": "Change password",
+      "description": "Use 8–100 characters and choose a password different from your current one. Do not share your password with anyone.",
+      "currentPassword": "Current password",
+      "newPassword": "New password",
+      "confirmPassword": "Confirm new password",
+      "currentPasswordHint": "Enter your current password",
+      "newPasswordHint": "Enter a new password with 8–100 characters",
+      "confirmPasswordHint": "Enter the new password again",
+      "show": "Show {{field}}",
+      "hide": "Hide {{field}}",
+      "submit": "Change password",
+      "saving": "Changing password…",
+      "clear": "Clear fields",
+      "required": "Please enter a password.",
+      "length": "Your password must contain 8–100 characters.",
+      "sameAsCurrent": "Your new password must differ from your current password.",
+      "mismatch": "The confirmation does not match your new password.",
+      "wrongCurrent": "Your current password is incorrect. Please check it and try again.",
+      "notSet": "This account does not have a password. If you signed in with Google, continue using Google to sign in.",
+      "networkError": "Cannot reach the server. Check your connection before trying again.",
+      "sessionExpired": "Your session has expired. Sign in again before changing your password.",
+      "rateLimited": "Too many attempts. Please wait a moment and try again.",
+      "saveError": "Could not change your password. Please try again.",
+      "success": "Your password has been changed. Use your new password the next time you sign in."
+    }
   },
   "landing": {
     "pageTitle": "TN English — Practise listening, speaking and vocabulary",
@@ -5247,7 +5347,8 @@
     "liveConnectionFailed": "Live could not connect. Try reconnecting or choose turn-based practice.",
     "switchToTurnBased": "Switch to turn-based practice",
     "stt": "Speech could not be transcribed.",
-    "answer": "This turn could not be saved.",
+    "answer": "This turn is not confirmed. Reload the conversation to check before sending again.",
+    "answerSavedNoReply": "Your answer was saved, but the AI reply is unavailable. You can continue with a new answer.",
     "phase": {
       "READY": "Ready",
       "CONNECTING": "Connecting",

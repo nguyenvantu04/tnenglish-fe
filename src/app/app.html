@@ -1,4 +1,39 @@
-<router-outlet />
+<!-- Keep this outlet mounted: guards, component destruction and media cleanup remain Router-owned. -->
+<div
+  [class.contents]="!presentation.learnerShell()"
+  [class.flex]="presentation.learnerShell()"
+  [class.h-dvh]="presentation.learnerShell()"
+  [class.overflow-hidden]="presentation.learnerShell()"
+>
+  @if (presentation.learnerShell()) {
+    <app-home-sidebar
+      id="learner-sidebar"
+      [mobileOpen]="navigation.drawerOpen()"
+      (closeMobile)="presentation.closeDrawer()"
+    />
+  }
+  <div
+    class="learner-route-content"
+    [attr.data-page-motion]="presentation.contentMotion()"
+    [class.page-motion-alternate]="presentation.motionAlternate()"
+    [class.contents]="!presentation.learnerShell()"
+    [class.min-w-0]="presentation.learnerShell()"
+    [class.flex-1]="presentation.learnerShell()"
+    [attr.inert]="presentation.learnerShell() && navigation.drawerOpen() ? '' : null"
+  >
+    <router-outlet />
+  </div>
+</div>
+@if (presentation.pending()) {
+  <div
+    *transloco="let t"
+    class="pointer-events-none fixed inset-x-0 top-0 z-[60] h-1 bg-[var(--color-brand-100)]"
+    role="status"
+  >
+    <span class="sr-only">{{ t('common.loading') }}</span>
+    <div class="h-full w-2/3 rounded-r-full bg-[var(--color-brand-500)]"></div>
+  </div>
+}
 <app-word-capture-popover />
 <app-quick-dictionary-drawer />
 <app-toast-container />

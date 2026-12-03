@@ -11,13 +11,13 @@ import { NavigationEnd, Router, RouterLink } from '@angular/router';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { filter } from 'rxjs/operators';
 
-import { HomeSidebarComponent } from '../../components/home-sidebar/home-sidebar';
+import { LearnerNavigation } from '../../../../shared/components/learner-header/learner-header';
 import { MascotComponent } from '../../../../shared/components/mascot/mascot';
 
 @Component({
   selector: 'app-home-feature-placeholder-page',
   standalone: true,
-  imports: [HomeSidebarComponent, MascotComponent, RouterLink, TranslocoDirective],
+  imports: [MascotComponent, RouterLink, TranslocoDirective],
   templateUrl: './home-feature-placeholder-page.html',
   styleUrl: './home-feature-placeholder-page.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -29,7 +29,7 @@ export class HomeFeaturePlaceholderPageComponent {
   private readonly title = inject(Title);
 
   readonly featureLabelKey = input('sidebar.dictation');
-  readonly drawerOpen = signal(false);
+  readonly drawerOpen = inject(LearnerNavigation).drawerOpen;
   readonly currentLang = signal(this.transloco.getActiveLang());
 
   constructor() {

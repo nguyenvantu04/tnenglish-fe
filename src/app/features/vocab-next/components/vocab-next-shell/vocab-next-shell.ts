@@ -4,13 +4,12 @@ import { Router, RouterOutlet, NavigationEnd } from '@angular/router';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { filter } from 'rxjs';
 import { LearnerNavigation } from '../../../../shared/components/learner-header/learner-header';
-import { HomeSidebarComponent } from '../../../home/components/home-sidebar/home-sidebar';
+import { PageScrollDirective } from '../../../../core/navigation/page-scroll.directive';
 
 @Component({
   selector: 'app-vocab-next-shell',
   standalone: true,
-  providers: [LearnerNavigation],
-  imports: [HomeSidebarComponent, RouterOutlet, TranslocoDirective],
+  imports: [RouterOutlet, TranslocoDirective, PageScrollDirective],
   templateUrl: './vocab-next-shell.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -20,6 +19,7 @@ export class VocabNextShellComponent {
 
   readonly drawerOpen = inject(LearnerNavigation).drawerOpen;
   readonly compactHeader = signal(isVocabDetail(this.router.url));
+  readonly scrollEnabled = signal(!this.router.url.startsWith('/vocab/sessions/'));
 
   constructor() {
     this.router.events
@@ -29,6 +29,7 @@ export class VocabNextShellComponent {
       )
       .subscribe((event) => {
         this.drawerOpen.set(false);
+        this.scrollEnabled.set(!event.urlAfterRedirects.startsWith('/vocab/sessions/'));
         this.compactHeader.set(isVocabDetail(event.urlAfterRedirects));
       });
   }

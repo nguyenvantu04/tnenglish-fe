@@ -3,16 +3,19 @@ import {
   Component,
   OnInit,
   computed,
+  effect,
   inject,
   signal,
 } from '@angular/core';
 import { Location, SlicePipe } from '@angular/common';
+import { Router } from '@angular/router';
+import { AuthService } from '../../../../core/services/auth.service';
 import { FormsModule } from '@angular/forms';
 import { PageNavigation } from '../../../../shared/navigation/page-navigation';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { ToastService } from '../../../../shared/services/toast.service';
 
-import { HomeSidebarComponent } from '../../../home/components/home-sidebar/home-sidebar';
+import { LearnerNavigation } from '../../../../shared/components/learner-header/learner-header';
 import { UserService } from '../../services/user-service';
 import { UserResponse, UserUpdateRequest } from '../../dto/user.dto';
 import { normalizeDisplayName, userDisplayName, validDisplayName } from '../../dto/display-name';
@@ -20,6 +23,7 @@ import { FileUploadComponent } from '../../../../shared/components/file-upload/f
 import { NgSelectComponent } from '@ng-select/ng-select';
 import { StrokeIcon } from '../../../../shared/components/stroke-icon/stroke-icon';
 import { DropdownDefaultsDirective } from '../../../../shared/directives/dropdown-defaults';
+import { ChangePasswordForm } from '../../components/change-password-form/change-password-form';
 
 /** Các trình độ CEFR cho phép chọn */
 type CefrLevel = UserUpdateRequest['level'];
@@ -30,13 +34,14 @@ type CefrLevel = UserUpdateRequest['level'];
   standalone: true,
   imports: [
     TranslocoDirective,
-    HomeSidebarComponent,
+
     SlicePipe,
     FormsModule,
     FileUploadComponent,
     NgSelectComponent,
     StrokeIcon,
     DropdownDefaultsDirective,
+    ChangePasswordForm,
   ],
   templateUrl: './profile-page.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -47,13 +52,23 @@ export class ProfilePageComponent implements OnInit {
   private readonly navigation = inject(PageNavigation);
   private readonly toast = inject(ToastService);
   private readonly transloco = inject(TranslocoService);
+  readonly auth = inject(AuthService);
+  private readonly router = inject(Router);
 
   constructor() {
     this.navigation.panel('edit', this.editing, false);
     this.navigation.panel('menu', this.drawerOpen, false);
+    effect(() => {
+      if (this.auth.isAuthenticated()) return;
+      this.user.set(undefined);
+      this.editing.set(false);
+      this.drawerOpen.set(false);
+      this.draft.set({ displayName: '', avatarUrl: '', level: 'A1', dailyGoalMinutes: 0 });
+      void this.router.navigate(['/auth'], { replaceUrl: true });
+    });
   }
 
-  readonly drawerOpen = signal(false);
+  readonly drawerOpen = inject(LearnerNavigation).drawerOpen;
   readonly user = signal<UserResponse | undefined>(undefined);
   readonly editing = signal<boolean>(false);
   readonly mediaBusy = signal(false);
@@ -85,7 +100,9 @@ export class ProfilePageComponent implements OnInit {
 
   ngOnInit(): void {
     this.userService.getMe().subscribe({
-      next: (res) => this.user.set(res.data),
+      next: (res) => {
+        if (this.auth.isAuthenticated()) this.user.set(res.data);
+      },
     });
   }
 
@@ -117,7 +134,7 @@ export class ProfilePageComponent implements OnInit {
   }
 
   save(): void {
-    if (this.mediaBusy() || this.saving()) return;
+    if (this.mediaBusy() || this.saving() || !this.auth.isAuthenticated()) return;
     const raw = this.draft().displayName ?? '';
     const displayName = normalizeDisplayName(raw);
     if (!validDisplayName(displayName) || /[\p{Cc}\p{Cf}]/u.test(raw)) {
@@ -129,6 +146,7 @@ export class ProfilePageComponent implements OnInit {
     this.errorMessage.set(undefined);
     this.userService.UpdateMe(this.draft()).subscribe({
       next: (res) => {
+        if (!this.auth.isAuthenticated()) return;
         this.user.set(res.data);
         this.editing.set(false);
         this.saving.set(false);

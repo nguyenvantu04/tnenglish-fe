@@ -25,7 +25,8 @@ import { CommonModule } from '@angular/common';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ApiResponse } from '../../../../core/dto/api-response.dto';
 
-import { HomeSidebarComponent } from '../../../home/components/home-sidebar/home-sidebar';
+import { LearnerNavigation } from '../../../../shared/components/learner-header/learner-header';
+import { PageScrollDirective } from '../../../../core/navigation/page-scroll.directive';
 import { ShadowingService } from '../../services/shadowing.service';
 import { DictationLessonResponse } from '../../../dictation/dto/dictation-lesson.dto';
 import { PageResponse } from '../../../../core/dto/page-response.dto';
@@ -42,7 +43,7 @@ import { PaginationComponent } from '../../../../shared/components/pagination/pa
     StrokeIcon,
     ContentGoalBadges,
     CommonModule,
-    HomeSidebarComponent,
+    PageScrollDirective,
     TranslocoDirective,
     PaginationComponent,
     RouterLink,
@@ -70,7 +71,7 @@ export class ShadowingListPageComponent {
   private readonly title = inject(Title);
   private readonly destroyRef = inject(DestroyRef);
 
-  readonly drawerOpen = signal(false);
+  readonly drawerOpen = inject(LearnerNavigation).drawerOpen;
   readonly currentLang = signal(this.transloco.getActiveLang());
 
   readonly page = signal(0);

@@ -1,11 +1,7 @@
-<div *transloco="let t" class="flex h-[100dvh] w-full overflow-hidden bg-[var(--color-surface)]">
-  <!-- Sidebar -->
-  <app-home-sidebar
-    id="profile-sidebar"
-    [mobileOpen]="drawerOpen()"
-    (closeMobile)="drawerOpen.set(false)"
-  />
-
+<div *transloco="let t" class="flex h-[100dvh] w-full overflow-hidden bg-[var(--color-surface)]"
+  [style.display]="auth.isAuthenticated() ? null : 'none'"
+  [attr.inert]="auth.isAuthenticated() ? null : ''">
+  <!-- The learner sidebar is owned by the persistent app shell. -->
   <!-- Main scroll area -->
   <main class="min-w-0 flex-1 overflow-y-auto scroll-pb-32">
     <div class="learner-page">
@@ -15,7 +11,7 @@
         class="mb-4 grid h-10 w-10 place-items-center rounded-lg border border-[var(--hairline)] bg-[var(--color-surface-bright)] lg:hidden"
         [attr.aria-label]="t('sidebar.openMenu')"
         [attr.aria-expanded]="drawerOpen()"
-        aria-controls="profile-sidebar"
+        aria-controls="learner-sidebar"
       >
         <app-stroke-icon name="list" iconClass="h-5 w-5" />
       </button>
@@ -247,6 +243,10 @@
           </form>
         }
       </div>
+
+      @if (user()) {
+        <app-change-password-form />
+      }
     </div>
   </main>
 </div>

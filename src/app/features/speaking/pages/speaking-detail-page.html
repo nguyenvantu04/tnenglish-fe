@@ -2,7 +2,6 @@
   class="flex h-[100dvh] w-full overflow-hidden bg-[var(--color-surface)] text-[var(--color-on-surface)]"
   *transloco="let t"
 >
-  <app-home-sidebar [mobileOpen]="drawer()" (closeMobile)="drawer.set(false)" />
   <main class="min-w-0 flex-1 overflow-y-auto">
     <div class="learner-page space-y-6">
       <!-- Top Bar -->
@@ -127,33 +126,69 @@
                       name="voice"
                       [disabled]="busy()"
                     >
-                    @if (options()?.voiceOptions?.length) {
-                      @for (v of options()?.voiceOptions ?? []; track v.id) {
-                        <ng-option [value]="v.id">{{ v.name }}{{ v.language ? ' · ' + v.language : '' }}</ng-option>
+                      @if (options()?.voiceOptions?.length) {
+                        @for (v of options()?.voiceOptions ?? []; track v.id) {
+                          <ng-option [value]="v.id"
+                            >{{ v.name }}{{ v.language ? ' · ' + v.language : '' }}</ng-option
+                          >
+                        }
+                      } @else {
+                        @for (name of options()?.voices ?? []; track name) {
+                          <ng-option [value]="name">{{ name }}</ng-option>
+                        }
                       }
-                    } @else {
-                      @for (name of options()?.voices ?? []; track name) { <ng-option [value]="name">{{ name }}</ng-option> }
-                    }
                     </ng-select>
                   </div>
 
                   @if (options()?.ttsEnabled && options()?.turnVoiceOptions?.length) {
-                  <div class="text-sm">
-                    <label for="speaking-turn-voice" class="mb-2 block text-xs font-semibold">{{ t('speaking.turnVoiceLabel') }}</label>
-                    @if ((options()?.turnVoiceOptions?.length ?? 0) > 1) {
-                      <ng-select labelForId="speaking-turn-voice" appDropdownDefaults [clearable]="false" [searchable]="false"
-                        name="turnVoice" [ngModel]="turnVoice()" (ngModelChange)="turnVoice.set($event)" [disabled]="busy()" aria-describedby="speaking-turn-voice-help">
-                        @for (v of options()?.turnVoiceOptions ?? []; track v.id) {
-                          <ng-option [value]="v.id">{{ v.name || t('speaking.adminTurnVoice') }}{{ v.language ? ' · ' + v.language : '' }}</ng-option>
-                        }
-                      </ng-select>
-                    } @else {
-                      <p class="text-sm">{{ options()?.turnVoiceOptions?.[0]?.name || t(options()?.ttsEnabled ? 'speaking.adminTurnVoice' : 'speaking.deviceVoice') }}</p>
-                    }
-                    <p id="speaking-turn-voice-help" class="mt-2 text-xs leading-5 text-[var(--color-on-surface-muted)]">{{ t('speaking.turnVoiceHelp') }}</p>
-                  </div>
+                    <div class="text-sm">
+                      <label for="speaking-turn-voice" class="mb-2 block text-xs font-semibold">{{
+                        t('speaking.turnVoiceLabel')
+                      }}</label>
+                      @if ((options()?.turnVoiceOptions?.length ?? 0) > 1) {
+                        <ng-select
+                          labelForId="speaking-turn-voice"
+                          appDropdownDefaults
+                          [clearable]="false"
+                          [searchable]="false"
+                          name="turnVoice"
+                          [ngModel]="turnVoice()"
+                          (ngModelChange)="turnVoice.set($event)"
+                          [disabled]="busy()"
+                          aria-describedby="speaking-turn-voice-help"
+                        >
+                          @for (v of options()?.turnVoiceOptions ?? []; track v.id) {
+                            <ng-option [value]="v.id"
+                              >{{ v.name || t('speaking.adminTurnVoice')
+                              }}{{ v.language ? ' · ' + v.language : '' }}</ng-option
+                            >
+                          }
+                        </ng-select>
+                      } @else {
+                        <p class="text-sm">
+                          {{
+                            options()?.turnVoiceOptions?.[0]?.name ||
+                              t(
+                                options()?.ttsEnabled
+                                  ? 'speaking.adminTurnVoice'
+                                  : 'speaking.deviceVoice'
+                              )
+                          }}
+                        </p>
+                      }
+                      <p
+                        id="speaking-turn-voice-help"
+                        class="mt-2 text-xs leading-5 text-[var(--color-on-surface-muted)]"
+                      >
+                        {{ t('speaking.turnVoiceHelp') }}
+                      </p>
+                    </div>
                   }
-                  <app-speaking-device-voice-picker controlId="speaking-device-voice" [disabled]="busy()" [fallback]="!!options()?.ttsEnabled && !!options()?.turnVoiceOptions?.length" />
+                  <app-speaking-device-voice-picker
+                    controlId="speaking-device-voice"
+                    [disabled]="busy()"
+                    [fallback]="!!options()?.ttsEnabled && !!options()?.turnVoiceOptions?.length"
+                  />
 
                   <div>
                     <div class="mb-1.5 flex min-h-7 items-center">

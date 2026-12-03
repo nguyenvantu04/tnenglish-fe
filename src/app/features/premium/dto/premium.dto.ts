@@ -2,6 +2,7 @@ export type PremiumPackageType = 'ONE_MONTH' | 'THREE_MONTHS' | 'ONE_YEAR';
 
 export interface PremiumRegisterRequest {
   packageType: PremiumPackageType;
+  catalogVersion?: string;
 }
 
 export interface PremiumPaymentResponse {

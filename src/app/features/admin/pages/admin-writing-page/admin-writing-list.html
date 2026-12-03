@@ -254,15 +254,30 @@
     <summary class="cursor-pointer text-sm font-semibold text-[var(--color-on-surface-muted)]">
       {{ t('operations') }}
     </summary>
-    <div class="mt-4 grid gap-3">
-      @for (row of operations(); track $index) {
-        <p class="text-sm tabular-nums">
-          {{ t('evaluationStates.' + row.state) }} ·
-          {{ t('assessmentCount', { count: row.count }) }} ·
-          {{ t(row.usage_state === 'REPORTED' ? 'usageReported' : 'usageUnknown') }}
-        </p>
-      } @empty {
-        <p class="text-sm">{{ t('noOperations') }}</p>
+    <div class="mt-4 space-y-4" [attr.aria-busy]="operationsLoading()">
+      <p class="max-w-prose text-sm text-[var(--color-on-surface-muted)]">{{ t('operationsTokenHint') }}</p>
+      @if (operationsLoading()) {
+        <p class="text-sm" role="status">{{ t('adminLoading') }}</p>
+      } @else if (operationsError()) {
+        <p class="banner-error" role="alert">{{ t('operationsLoadError') }}</p>
+      } @else {
+        <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+          @for (row of operations(); track $index) {
+            <article class="space-y-3 rounded-xl border border-[var(--hairline-strong)] p-4">
+              <h3 class="text-sm font-semibold">{{ t('evaluationStates.' + row.state) }}</h3>
+              <p class="text-sm tabular-nums">{{ t('assessmentCount', { count: row.count }) }}</p>
+              <p class="text-xs text-[var(--color-on-surface-muted)]">{{ t(row.usage_state === 'REPORTED' ? 'usageReported' : 'usageUnknown') }}</p>
+              <dl class="grid grid-cols-2 gap-4 text-sm">
+                <div><dt class="text-xs text-[var(--color-on-surface-muted)]">{{ t('inputTokens') }}</dt>
+                  <dd class="mt-1 font-semibold tabular-nums">{{ row.inputTokens == null ? '—' : (row.inputTokens | number) }}</dd></div>
+                <div><dt class="text-xs text-[var(--color-on-surface-muted)]">{{ t('outputTokens') }}</dt>
+                  <dd class="mt-1 font-semibold tabular-nums">{{ row.outputTokens == null ? '—' : (row.outputTokens | number) }}</dd></div>
+              </dl>
+            </article>
+          } @empty {
+            <p class="text-sm">{{ t('noOperations') }}</p>
+          }
+        </div>
       }
     </div>
   </details>

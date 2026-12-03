@@ -58,6 +58,11 @@ export const HOME_ROUTES: Routes = [
     title: 'Nội dung của tôi — TN English',
   },
   {
+    path: 'plan-usage',
+    loadComponent: () => import('../premium/pages/plan-usage-page/plan-usage-page').then((m) => m.PlanUsagePage),
+    title: 'Gói và mức sử dụng — TN English',
+  },
+  {
     path: 'premium',
     loadChildren: () => import('../premium/premium.routes').then((m) => m.PREMIUM_ROUTES),
   },

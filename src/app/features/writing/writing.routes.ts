@@ -16,14 +16,14 @@ export const WRITING_ROUTES: Routes = [
         loadComponent: () =>
           import('./pages/writing-workspace').then((m) => m.WritingWorkspacePage),
         canDeactivate: [(c: WritingWorkspacePage) => c.canLeave()],
-        data: { titleKey: 'writing.title' },
+        data: { titleKey: 'writing.title', pageMotion: false },
       },
       {
         path: 'work/:workId',
         loadComponent: () =>
           import('./pages/writing-workspace').then((m) => m.WritingWorkspacePage),
         canDeactivate: [(c: WritingWorkspacePage) => c.canLeave()],
-        data: { titleKey: 'writing.title' },
+        data: { titleKey: 'writing.title', pageMotion: false },
       },
     ],
   },

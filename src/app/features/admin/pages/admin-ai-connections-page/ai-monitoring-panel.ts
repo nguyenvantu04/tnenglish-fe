@@ -11,6 +11,7 @@ import { DatePipe, DecimalPipe } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { NgSelectComponent, NgOptionComponent } from '@ng-select/ng-select';
 import { DropdownDefaultsDirective } from '../../../../shared/directives/dropdown-defaults';
@@ -59,6 +60,7 @@ interface Monitoring {
     NgSelectComponent,
     NgOptionComponent,
     DropdownDefaultsDirective,
+    RouterLink,
   ],
   templateUrl: './ai-monitoring-panel.html',
   changeDetection: ChangeDetectionStrategy.OnPush,

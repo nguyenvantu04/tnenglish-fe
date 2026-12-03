@@ -10,7 +10,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { finalize } from 'rxjs';
-import { HomeSidebarComponent } from '../../home/components/home-sidebar/home-sidebar';
+import { LearnerNavigation } from '../../../shared/components/learner-header/learner-header';
 import { LearnerHeader } from '../../../shared/components/learner-header/learner-header';
 import { StrokeIcon } from '../../../shared/components/stroke-icon/stroke-icon';
 import { WordCaptureDirective } from '../../wordlist/capture/word-capture.directive';
@@ -27,14 +27,7 @@ import {
 @Component({
   selector: 'app-speaking-report-page',
   standalone: true,
-  imports: [
-    RouterLink,
-    TranslocoDirective,
-    WordCaptureDirective,
-    HomeSidebarComponent,
-    LearnerHeader,
-    StrokeIcon,
-  ],
+  imports: [RouterLink, TranslocoDirective, WordCaptureDirective, LearnerHeader, StrokeIcon],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './speaking-report-page.html',
 })
@@ -43,7 +36,7 @@ export class SpeakingReportPage {
   private readonly destroy = inject(DestroyRef);
   readonly id = inject(ActivatedRoute).snapshot.paramMap.get('id') ?? '';
 
-  readonly drawer = signal(false);
+  readonly drawer = inject(LearnerNavigation).drawerOpen;
   readonly session = signal<SpeakingSession | null>(null);
   readonly turns = signal<SpeakingTurn[]>([]);
   readonly sessionProgress = signal<SpeakingObjectiveProgress | null>(null);

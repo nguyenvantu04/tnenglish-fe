@@ -12,7 +12,7 @@ export const DICTATION_ROUTES: Routes = [
   },
   {
     path: 'personal/:id',
-    data: { personalMode: 'DICTATION' },
+    data: { personalMode: 'DICTATION', learnerShell: false },
     loadComponent: () =>
       import('./pages/dictation-practice-page/dictation-practice-page').then(
         (m) => m.DictationPracticePageComponent,
@@ -24,6 +24,7 @@ export const DICTATION_ROUTES: Routes = [
   },
   {
     path: ':id',
+    data: { learnerShell: false },
     loadComponent: () =>
       import('./pages/dictation-practice-page/dictation-practice-page').then(
         (m) => m.DictationPracticePageComponent,

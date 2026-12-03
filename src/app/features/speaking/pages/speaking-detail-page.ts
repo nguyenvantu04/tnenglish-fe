@@ -5,7 +5,7 @@ import { DropdownDefaultsDirective } from '../../../shared/directives/dropdown-d
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { TranslocoDirective } from '@jsverse/transloco';
-import { HomeSidebarComponent } from '../../home/components/home-sidebar/home-sidebar';
+import { LearnerNavigation } from '../../../shared/components/learner-header/learner-header';
 import { LearnerHeader } from '../../../shared/components/learner-header/learner-header';
 import { StrokeIcon } from '../../../shared/components/stroke-icon/stroke-icon';
 import { SpeakingMicCheckComponent } from '../components/speaking-mic-check';
@@ -23,7 +23,7 @@ import { SpeakingOptions, SpeakingScenario, SpeakingSession } from '../speaking.
     NgSelectComponent,
     NgOptionComponent,
     DropdownDefaultsDirective,
-    HomeSidebarComponent,
+
     LearnerHeader,
     StrokeIcon,
     RouterLink,
@@ -52,7 +52,7 @@ export class SpeakingDetailPage {
     voiceName: string;
     turnVoiceName: string;
   };
-  readonly drawer = signal(false);
+  readonly drawer = inject(LearnerNavigation).drawerOpen;
   readonly micCheckOpen = signal(false);
   readonly item = signal<SpeakingScenario | null>(null);
   readonly duration = signal(300);

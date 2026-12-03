@@ -86,6 +86,31 @@
     @if (tab() === 'bindings' && focusedTask() && !hasFocusedTask()) {
       <p class="banner-warning" role="status">{{ t('adminAi.summary.taskNotDeployed') }}</p>
     }
+    @if (tab() === 'connections' || tab() === 'bindings') {
+      <section class="space-y-3" aria-labelledby="ai-feature-groups-heading">
+        <div>
+          <h2 id="ai-feature-groups-heading" class="text-sm font-semibold">{{ t('adminAi.groupLabel') }}</h2>
+          <p class="mt-1 text-xs text-[var(--color-on-surface-muted)]">{{ t('adminAi.groupHint') }}</p>
+        </div>
+        <div class="flex flex-wrap gap-3" role="group" [attr.aria-label]="t('adminAi.groupLabel')">
+          <button type="button" class="btn-secondary btn-secondary-compact"
+            [attr.aria-pressed]="!featureGroup()"
+            [class.bg-[var(--color-brand-50)]]="!featureGroup()"
+            [class.text-[var(--color-brand-700)]]="!featureGroup()"
+            (click)="featureGroup.set('')">{{ t('adminAi.allGroups') }}</button>
+          @for (group of bindingGroups(); track group.id) {
+            <button type="button" class="btn-secondary btn-secondary-compact"
+              [attr.aria-pressed]="featureGroup() === group.id"
+              [class.bg-[var(--color-brand-50)]]="featureGroup() === group.id"
+              [class.text-[var(--color-brand-700)]]="featureGroup() === group.id"
+              (click)="featureGroup.set(group.id)">
+              {{ t('adminAi.groups.' + group.id) }}
+              <span class="ml-2 tabular-nums">{{ group.assigned }}/{{ group.bindings.length }}</span>
+            </button>
+          }
+        </div>
+      </section>
+    }
     @if (tab() === 'connections') {
       <div class="grid grid-cols-2 gap-3 sm:gap-4">
         <div
@@ -94,7 +119,7 @@
           <p class="text-sm text-[var(--color-on-surface-muted)]">
             {{ t('adminAi.totalConnections') }}
           </p>
-          <p class="mt-2 text-2xl font-semibold tabular-nums">{{ registry.connections.length }}</p>
+          <p class="mt-2 text-2xl font-semibold tabular-nums">{{ adminConnections().length }}</p>
         </div>
         <div
           class="rounded-xl border border-[var(--hairline-strong)] bg-[var(--color-surface-bright)] p-4"
@@ -103,7 +128,7 @@
             {{ t('adminAi.assignedTasks') }}
           </p>
           <p class="mt-2 text-2xl font-semibold tabular-nums">
-            {{ assignedTasks() }} / {{ registry.bindings.length }}
+            {{ assignedTasks() }} / {{ adminBindings().length }}
           </p>
         </div>
       </div>
@@ -179,7 +204,14 @@
                     </p>
                   </td>
                   <td class="max-w-xs break-all p-3">{{ connection.model }}</td>
-                  <td class="p-3 tabular-nums">{{ assignmentCount(connection.id) }}</td>
+                  <td class="p-3">
+                    <p class="tabular-nums">{{ assignmentCount(connection.id) }}</p>
+                    <p class="mt-1 text-xs text-[var(--color-on-surface-muted)]">
+                      @for (group of connectionGroups(connection.id); track group; let last = $last) {
+                        {{ t('adminAi.groups.' + group) }}{{ last ? '' : ' · ' }}
+                      } @empty { {{ t('adminAi.unassignedConnection') }} }
+                    </p>
+                  </td>
                   <td class="p-3">
                     <ng-container
                       *ngTemplateOutlet="connectionActions; context: { $implicit: connection }"
@@ -189,7 +221,7 @@
               } @empty {
                 <tr>
                   <td colspan="4" class="p-4 text-[var(--color-on-surface-muted)]">
-                    {{ t(search ? 'adminAi.noMatches' : 'adminAi.empty') }}
+                    {{ t(search || capabilityFilter || featureGroup() ? 'adminAi.noMatches' : 'adminAi.empty') }}
                   </td>
                 </tr>
               }
@@ -210,13 +242,18 @@
               <p class="text-sm tabular-nums">
                 {{ t('adminAi.taskCount') }}: {{ assignmentCount(connection.id) }}
               </p>
+              <p class="text-xs text-[var(--color-on-surface-muted)]">
+                @for (group of connectionGroups(connection.id); track group; let last = $last) {
+                  {{ t('adminAi.groups.' + group) }}{{ last ? '' : ' · ' }}
+                } @empty { {{ t('adminAi.unassignedConnection') }} }
+              </p>
               <ng-container
                 *ngTemplateOutlet="connectionActions; context: { $implicit: connection }"
               />
             </article>
           } @empty {
             <p class="text-sm text-[var(--color-on-surface-muted)]">
-              {{ t(search ? 'adminAi.noMatches' : 'adminAi.empty') }}
+              {{ t(search || capabilityFilter || featureGroup() ? 'adminAi.noMatches' : 'adminAi.empty') }}
             </p>
           }
         </div>
@@ -229,17 +266,30 @@
       </details>
     }
     @if (tab() === 'bindings') {
+      <div class="space-y-2">
+        <h2 class="text-xl font-semibold">{{ t('adminAi.bindings') }}</h2>
+        <p class="text-sm text-[var(--color-on-surface-muted)]">{{ t('adminAi.bindingsHint') }}</p>
+      </div>
+      @for (group of visibleBindingGroups(); track group.id) {
       <section
         class="min-w-0 rounded-xl border border-[var(--hairline-strong)] bg-[var(--color-surface-bright)]"
-        aria-labelledby="ai-bindings-heading"
+        [attr.aria-labelledby]="'ai-bindings-' + group.id"
       >
-        <div class="space-y-2 p-4 sm:p-6">
-          <h2 id="ai-bindings-heading" class="text-xl font-semibold">
-            {{ t('adminAi.bindings') }}
-          </h2>
-          <p class="text-sm text-[var(--color-on-surface-muted)]">
-            {{ t('adminAi.bindingsHint') }}
-          </p>
+        <div class="flex flex-wrap items-center justify-between gap-4 p-4 sm:p-6">
+          <div>
+            <h3 [id]="'ai-bindings-' + group.id" class="text-lg font-semibold">{{ t('adminAi.groups.' + group.id) }}</h3>
+            <p class="mt-1 text-xs tabular-nums text-[var(--color-on-surface-muted)]">
+              {{ t('adminAi.groupAssigned', { assigned: group.assigned, total: group.bindings.length }) }}
+            </p>
+          </div>
+          <div class="flex flex-wrap gap-3">
+            @if (group.route) {
+              <a class="btn-secondary btn-secondary-compact" [routerLink]="group.route">{{ t('adminAi.openModule') }}</a>
+            }
+            @if (group.statistics) {
+              <a class="btn-secondary btn-secondary-compact" [routerLink]="group.statistics" [queryParams]="{ tab: 'operations' }">{{ t('adminAi.openStatistics') }}</a>
+            }
+          </div>
         </div>
         <table class="block w-full text-left text-sm md:table md:table-fixed">
           <thead
@@ -255,7 +305,7 @@
             </tr>
           </thead>
           <tbody class="block md:table-row-group">
-            @for (binding of registry.bindings; track binding.task) {
+            @for (binding of group.bindings; track binding.task) {
               <tr
                 [id]="'ai-task-' + binding.task"
                 [class.bg-[var(--color-brand-50)]]="focusedTask() === binding.task"
@@ -321,12 +371,9 @@
             }
           </tbody>
         </table>
-        <p
-          class="border-t border-[var(--hairline-strong)] px-4 py-3 text-xs text-[var(--color-on-surface-muted)] sm:px-6"
-        >
-          {{ t('adminAi.savedRuntimeHint') }}
-        </p>
       </section>
+      }
+      <p class="text-xs text-[var(--color-on-surface-muted)]">{{ t('adminAi.savedRuntimeHint') }}</p>
     }
     @if (tab() === 'allowances') {
       <app-admin-ai-allowances />
@@ -336,8 +383,8 @@
     }
     @if (tab() === 'monitoring') {
       <app-ai-monitoring-panel
-        [connections]="registry.connections"
-        [bindings]="registry.bindings"
+        [connections]="adminConnections()"
+        [bindings]="adminBindings()"
       />
     }
   }
@@ -450,13 +497,11 @@
               (ngModelChange)="invalidateProvider(true)"
               [placeholder]="
                 t(
-                  draft.capability === 'LIVEKIT'
-                    ? 'adminAi.livekitEndpointHint'
-                    : draft.capability === 'TTS_GEMINI' || draft.capability === 'REALTIME_GEMINI'
-                      ? 'adminAi.geminiEndpointHint'
-                      : draft.capability === 'TTS_ELEVENLABS'
-                        ? 'adminAi.elevenEndpointHint'
-                        : 'adminAi.endpointHint'
+                  draft.capability === 'TTS_GEMINI' || draft.capability === 'REALTIME_GEMINI'
+                    ? 'adminAi.geminiEndpointHint'
+                    : draft.capability === 'TTS_ELEVENLABS'
+                      ? 'adminAi.elevenEndpointHint'
+                      : 'adminAi.endpointHint'
                 )
               "
             />
@@ -604,46 +649,6 @@
                 {{ t('adminAi.errors.' + voiceError()) }}
               </p>
             }
-          </div>
-        }
-        @if (draft.capability === 'LIVEKIT') {
-          <p class="text-xs leading-relaxed text-[var(--color-on-surface-muted)] sm:col-span-2">
-            {{ t('adminAi.livekitDiscoveryHelp') }}
-          </p>
-          <div class="sm:col-span-2">
-            <label for="ai-secret" class="mb-2 block text-sm font-medium">{{
-              t('adminAi.apiSecret')
-            }}</label>
-            <input
-              id="ai-secret"
-              name="apiSecret"
-              type="password"
-              autocomplete="new-password"
-              class="field-control w-full"
-              [(ngModel)]="draft.apiSecret"
-              (ngModelChange)="invalidateProvider()"
-              [disabled]="busy()"
-              required
-              minlength="32"
-              maxlength="2000"
-              [placeholder]="t('adminAi.secretHint')"
-            />
-          </div>
-          <div class="sm:col-span-2">
-            <label for="ai-agent" class="mb-2 block text-sm font-medium">{{
-              t('adminAi.agentName')
-            }}</label>
-            <input
-              id="ai-agent"
-              name="agentName"
-              class="field-control w-full"
-              [(ngModel)]="draft.agentName"
-              (ngModelChange)="invalidateProvider()"
-              [disabled]="busy()"
-              required
-              maxlength="100"
-              [placeholder]="t('adminAi.agentHint')"
-            />
           </div>
         }
         @if (providerError()) {

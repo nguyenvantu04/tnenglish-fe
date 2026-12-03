@@ -1,4 +1,10 @@
-<div *transloco="let t" class="admin-shell flex h-dvh w-full overflow-hidden">
+<!-- Preserve routed instances for canDeactivate while hiding and disabling a revoked session. -->
+<div
+  *transloco="let t"
+  class="admin-shell flex h-dvh w-full overflow-hidden"
+  [style.display]="sessionActive() ? null : 'none'"
+  [attr.inert]="sessionActive() ? null : ''"
+>
   <app-admin-sidebar [mobileOpen]="drawerOpen()" (closeMobile)="closeDrawer()" />
 
   <main class="admin-shell-main flex min-h-0 min-w-0 flex-1 flex-col bg-white">

@@ -69,13 +69,13 @@ export const routes: Routes = [
   },
   {
     path: 'home',
-    data: { preloadLibrary: true },
+    data: { preloadLibrary: true, learnerShell: true },
     loadChildren: () => import('./features/home/home.routes').then((m) => m.HOME_ROUTES),
     canActivate: [authGuard],
   },
   {
     path: 'vocab',
-    data: { preloadLibrary: true },
+    data: { preloadLibrary: true, learnerShell: true },
     loadChildren: () =>
       import('./features/vocab-next/vocab-next.routes').then((m) => m.VOCAB_NEXT_ROUTES),
   },

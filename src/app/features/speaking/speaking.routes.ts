@@ -19,6 +19,7 @@ export const SPEAKING_ROUTES: Routes = [
   },
   {
     path: 'sessions/:id',
+    data: { learnerShell: false },
     loadComponent: () => import('./pages/speaking-room-page').then((m) => m.SpeakingRoomPage),
     title: 'Phòng luyện nói — TN English',
   },

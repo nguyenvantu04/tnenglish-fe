@@ -2,8 +2,7 @@
   class="flex h-[100dvh] w-full overflow-hidden bg-[var(--color-surface)] text-[var(--color-on-surface)]"
   *transloco="let t"
 >
-  <app-home-sidebar [mobileOpen]="drawer()" (closeMobile)="drawer.set(false)" />
-  <main class="min-w-0 flex-1 overflow-y-auto">
+  <main appPageScroll class="min-w-0 flex-1 overflow-y-auto">
     <div class="learner-page space-y-6">
       <!-- Top Header -->
       <app-learner-header
@@ -23,7 +22,7 @@
             t('speaking.history')
           }}</span></a
         >
-        <div learnerMeta>
+        <div learnerMeta class="min-h-4" [attr.aria-busy]="optionsLoading()">
           @if (options()) {
             <p
               class="inline-flex items-center gap-2 text-xs font-medium text-[var(--color-on-surface-muted)] tabular-nums"
@@ -33,6 +32,8 @@
                 iconClass="h-4 w-4 text-[var(--color-brand-600)]"
               /><span>{{ t('speaking.quota', { remaining: remainingMinutes() }) }}</span>
             </p>
+          } @else if (optionsLoading()) {
+            <span class="skeleton inline-block h-4 w-40" aria-hidden="true"></span>
           }
         </div>
       </app-learner-header>
@@ -66,7 +67,10 @@
         </div>
       }
 
-      <!-- Service Availability Notice -->
+      <!-- Keep loading feedback out of normal flow so a successful response does not move the catalog. -->
+      @if (optionsLoading()) {
+        <span class="sr-only" role="status">{{ t('speaking.loadingOptions') }}</span>
+      }
       @if (optionsError()) {
         <div class="banner-error flex flex-wrap items-center justify-between gap-3" role="alert">
           <p>{{ t('speaking.optionsLoadError') }}</p>
@@ -74,11 +78,7 @@
             {{ t('speaking.reloadOptions') }}
           </button>
         </div>
-      } @else if (optionsLoading()) {
-        <p class="text-sm text-[var(--color-on-surface-muted)]" role="status">
-          {{ t('speaking.loadingOptions') }}
-        </p>
-      } @else if (!serviceReady()) {
+      } @else if (!optionsLoading() && !serviceReady()) {
         <div
           class="flex items-start gap-3 rounded-2xl border border-[var(--color-warning-200)] bg-[var(--color-warning-50)] px-4 py-3 text-sm text-[var(--color-warning-700)]"
           role="status"
@@ -103,10 +103,11 @@
           role="group"
           [attr.aria-label]="t('speaking.lessonType')"
         >
-          @if (options()?.topicSpeakingEnabled) {
+          @if (!options() || options()?.topicSpeakingEnabled) {
             <button
               type="button"
               [attr.aria-pressed]="activeTab() === 'ALL'"
+              [disabled]="!options()"
               (click)="selectTab('ALL')"
               class="whitespace-nowrap border-b-2 py-3 text-sm font-semibold transition-colors"
               [class.border-[var(--color-brand-500)]]="activeTab() === 'ALL'"
@@ -288,30 +289,65 @@
                   >
                     @if (options()?.voiceOptions?.length) {
                       @for (v of options()?.voiceOptions ?? []; track v.id) {
-                        <ng-option [value]="v.id">{{ v.name }}{{ v.language ? ' · ' + v.language : '' }}</ng-option>
+                        <ng-option [value]="v.id"
+                          >{{ v.name }}{{ v.language ? ' · ' + v.language : '' }}</ng-option
+                        >
                       }
                     } @else {
-                      @for (name of options()?.voices ?? []; track name) { <ng-option [value]="name">{{ name }}</ng-option> }
+                      @for (name of options()?.voices ?? []; track name) {
+                        <ng-option [value]="name">{{ name }}</ng-option>
+                      }
                     }
                   </ng-select>
                 </div>
-                  @if (options()?.ttsEnabled && options()?.turnVoiceOptions?.length) {
+                @if (options()?.ttsEnabled && options()?.turnVoiceOptions?.length) {
                   <div class="text-sm">
-                    <label for="free-turn-voice" class="mb-2 block text-xs font-semibold">{{ t('speaking.turnVoiceLabel') }}</label>
+                    <label for="free-turn-voice" class="mb-2 block text-xs font-semibold">{{
+                      t('speaking.turnVoiceLabel')
+                    }}</label>
                     @if ((options()?.turnVoiceOptions?.length ?? 0) > 1) {
-                      <ng-select labelForId="free-turn-voice" appDropdownDefaults [clearable]="false" [searchable]="false"
-                        name="turnVoice" [(ngModel)]="freeTurnVoice" [disabled]="freeBusy()" aria-describedby="free-turn-voice-help">
+                      <ng-select
+                        labelForId="free-turn-voice"
+                        appDropdownDefaults
+                        [clearable]="false"
+                        [searchable]="false"
+                        name="turnVoice"
+                        [(ngModel)]="freeTurnVoice"
+                        [disabled]="freeBusy()"
+                        aria-describedby="free-turn-voice-help"
+                      >
                         @for (v of options()?.turnVoiceOptions ?? []; track v.id) {
-                          <ng-option [value]="v.id">{{ v.name || t('speaking.adminTurnVoice') }}{{ v.language ? ' · ' + v.language : '' }}</ng-option>
+                          <ng-option [value]="v.id"
+                            >{{ v.name || t('speaking.adminTurnVoice')
+                            }}{{ v.language ? ' · ' + v.language : '' }}</ng-option
+                          >
                         }
                       </ng-select>
                     } @else {
-                      <p class="text-sm">{{ options()?.turnVoiceOptions?.[0]?.name || t(options()?.ttsEnabled ? 'speaking.adminTurnVoice' : 'speaking.deviceVoice') }}</p>
+                      <p class="text-sm">
+                        {{
+                          options()?.turnVoiceOptions?.[0]?.name ||
+                            t(
+                              options()?.ttsEnabled
+                                ? 'speaking.adminTurnVoice'
+                                : 'speaking.deviceVoice'
+                            )
+                        }}
+                      </p>
                     }
-                    <p id="free-turn-voice-help" class="mt-2 text-xs leading-5 text-[var(--color-on-surface-muted)]">{{ t('speaking.turnVoiceHelp') }}</p>
+                    <p
+                      id="free-turn-voice-help"
+                      class="mt-2 text-xs leading-5 text-[var(--color-on-surface-muted)]"
+                    >
+                      {{ t('speaking.turnVoiceHelp') }}
+                    </p>
                   </div>
-                  }
-                  <app-speaking-device-voice-picker controlId="free-device-voice" [disabled]="freeBusy()" [fallback]="!!options()?.ttsEnabled && !!options()?.turnVoiceOptions?.length" />
+                }
+                <app-speaking-device-voice-picker
+                  controlId="free-device-voice"
+                  [disabled]="freeBusy()"
+                  [fallback]="!!options()?.ttsEnabled && !!options()?.turnVoiceOptions?.length"
+                />
 
                 <div class="text-sm">
                   <label for="free-duration" class="mb-1.5 block text-xs font-semibold">{{

@@ -14,7 +14,8 @@ import { DropdownDefaultsDirective } from '../../../shared/directives/dropdown-d
 import { Router, RouterLink } from '@angular/router';
 import { PaginationComponent } from '../../../shared/components/pagination/pagination';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
-import { HomeSidebarComponent } from '../../home/components/home-sidebar/home-sidebar';
+import { LearnerNavigation } from '../../../shared/components/learner-header/learner-header';
+import { PageScrollDirective } from '../../../core/navigation/page-scroll.directive';
 import { StrokeIcon, StrokeIconName } from '../../../shared/components/stroke-icon/stroke-icon';
 import { SpeakingMicCheckComponent } from '../components/speaking-mic-check';
 import { SpeakingVoicePreviewComponent } from '../components/speaking-voice-preview';
@@ -33,7 +34,7 @@ import { SpeakingOptions, SpeakingScenario, SpeakingSession } from '../speaking.
   standalone: true,
   imports: [
     LearnerHeader,
-    HomeSidebarComponent,
+    PageScrollDirective,
     StrokeIcon,
     RouterLink,
     PaginationComponent,
@@ -69,7 +70,7 @@ export class SpeakingLibraryPage {
     initialValue: this.i18n.getActiveLang(),
   });
 
-  readonly drawer = signal(false);
+  readonly drawer = inject(LearnerNavigation).drawerOpen;
   readonly options = signal<SpeakingOptions | null>(null);
   readonly optionsLoading = signal(false);
   readonly optionsError = signal(false);

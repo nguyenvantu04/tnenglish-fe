@@ -11,7 +11,8 @@ import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { Observable, Subscription } from 'rxjs';
 import { API_CONFIG } from '../../../../core/config/api.config';
 import { contentLevelLabelKey, isCefrLevel } from '../../../../core/models/content-level.model';
-import { HomeSidebarComponent } from '../../components/home-sidebar/home-sidebar';
+import { LearnerNavigation } from '../../../../shared/components/learner-header/learner-header';
+import { PageScrollDirective } from '../../../../core/navigation/page-scroll.directive';
 import { LanguageSwitcherComponent } from '../../../../shared/components/language-switcher/language-switcher';
 import { StrokeIcon, StrokeIconName } from '../../../../shared/components/stroke-icon/stroke-icon';
 import { MascotComponent } from '../../../../shared/components/mascot/mascot';
@@ -70,7 +71,7 @@ const HOME_DISCOVERY_LIMIT = 4;
   imports: [
     RouterLink,
     TranslocoDirective,
-    HomeSidebarComponent,
+    PageScrollDirective,
     LanguageSwitcherComponent,
     StrokeIcon,
     MascotComponent,
@@ -114,7 +115,7 @@ export class HomePageComponent {
     return Math.max(0, this.dailyGoalMinutes() - this.todayMinutes());
   });
 
-  readonly drawerOpen = signal(false);
+  readonly drawerOpen = inject(LearnerNavigation).drawerOpen;
   readonly showMeasurementNote = signal(false);
   readonly activeLang = signal(this.transloco.getActiveLang());
   readonly userName = signal<string | null>(null);

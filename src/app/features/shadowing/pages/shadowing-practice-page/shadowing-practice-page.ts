@@ -40,6 +40,7 @@ import {
   timer,
 } from 'rxjs';
 import { NavigationHistory } from '../../../../shared/navigation/navigation-history';
+import { QuickDictionaryService } from '../../../wordlist/dictionary/quick-dictionary.service';
 import { HomeSidebarComponent } from '../../../home/components/home-sidebar/home-sidebar';
 import { ActiveStudyTracker } from '../../../home/services/active-study-tracker';
 import { StrokeIcon } from '../../../../shared/components/stroke-icon/stroke-icon';
@@ -129,6 +130,7 @@ const AZURE_MAX_DURATION_SEC = 30;
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ShadowingPracticePageComponent implements OnInit {
+  readonly dictionary = inject(QuickDictionaryService);
   readonly feedbackPreview = inject(SHADOWING_FEEDBACK_PREVIEW);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);

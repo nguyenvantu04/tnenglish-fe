@@ -27,14 +27,14 @@ export const READING_ROUTES: Routes = [
       {
         path: 'attempts/:attemptId/result',
         loadComponent: () => import('./pages/reading-result-page').then((m) => m.ReadingResultPage),
-        data: { titleKey: 'reading.resultTitle', readingWorkspace: true },
+        data: { titleKey: 'reading.resultTitle', readingWorkspace: true, pageMotion: false },
       },
       {
         path: 'attempts/:attemptId',
         loadComponent: () =>
           import('./pages/reading-practice-page').then((m) => m.ReadingPracticePage),
         canDeactivate: [(component: ReadingPracticePage) => component.canLeave()],
-        data: { titleKey: 'reading.title', readingWorkspace: true },
+        data: { titleKey: 'reading.title', readingWorkspace: true, pageMotion: false },
       },
     ],
   },

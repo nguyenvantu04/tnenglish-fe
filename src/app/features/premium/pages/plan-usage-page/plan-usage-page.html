@@ -1,0 +1,76 @@
+<main class="learner-page" *transloco="let t">
+  <header class="mb-8 flex flex-wrap items-start justify-between gap-4">
+    <div>
+      <h1 class="font-display text-2xl font-semibold text-[var(--color-on-surface)] sm:text-3xl">{{ t('planUsage.title') }}</h1>
+      <p class="mt-2 max-w-prose text-sm text-[var(--color-on-surface-muted)]">{{ t('planUsage.subtitle') }}</p>
+    </div>
+    <div class="flex flex-wrap items-center gap-3">
+      <button type="button" data-usage-refresh="true" class="btn-secondary" [class.opacity-50]="loading()" (click)="!loading() && load()" [attr.aria-disabled]="loading()">{{ t('planUsage.refresh') }}</button>
+      <a routerLink="/home/premium" class="btn-secondary">{{ t('planUsage.viewPackages') }}</a>
+      <button type="button" class="btn-secondary lg:hidden" (click)="navigation.drawerOpen.set(true)" [attr.aria-label]="t('sidebar.openMenu')">
+        <app-stroke-icon name="menu" iconClass="h-5 w-5" />
+      </button>
+    </div>
+  </header>
+
+  @if (loading()) {
+    <section class="grid gap-6 md:grid-cols-2" aria-busy="true" [attr.aria-label]="t('common.loading')">
+      @for (item of [1, 2, 3, 4, 5]; track item) {
+        <div class="app-card min-h-48 p-6" aria-hidden="true"><div class="skeleton h-5 w-40"></div><div class="skeleton mt-6 h-8 w-32"></div><div class="skeleton mt-4 h-3 w-full"></div></div>
+      }
+    </section>
+  } @else if (error()) {
+    <section class="banner-error" role="alert">
+      <h2 class="font-semibold">{{ t('planUsage.loadError') }}</h2>
+      <p class="mt-2">{{ t('planUsage.loadErrorHint') }}</p>
+      <button type="button" data-usage-retry="true" class="btn-secondary mt-4" (click)="load()">{{ t('common.retry') }}</button>
+    </section>
+  } @else if (data(); as snapshot) {
+    <section class="app-card mb-8 p-4 sm:p-6" [attr.aria-label]="t('premium.currentPlan')">
+      <div class="flex flex-wrap items-start justify-between gap-4">
+        <div>
+          <p class="text-sm text-[var(--color-on-surface-muted)]">{{ t('premium.currentPlan') }}</p>
+          <p class="mt-1 font-display text-2xl font-semibold">{{ snapshot.plan === 'PREMIUM' ? t('premium.premiumMember') : t('premium.freeMember') }}</p>
+          @if (snapshot.plan === 'PREMIUM' && snapshot.premiumExpiresAt) {
+            <p class="mt-2 text-sm tabular-nums text-[var(--color-on-surface-muted)]">{{ t('premium.expiresAtLabel') }}: {{ snapshot.premiumExpiresAt | date:'dd/MM/yyyy HH:mm' }}</p>
+          }
+        </div>
+        <p class="text-xs tabular-nums text-[var(--color-on-surface-muted)]">{{ t('planUsage.observed') }}: {{ snapshot.observedAt | date:'dd/MM/yyyy HH:mm:ss' }}</p>
+      </div>
+      <p class="mt-4 border-t border-[var(--hairline)] pt-4 text-sm text-[var(--color-on-surface-muted)]">{{ t('planUsage.currentRules') }}</p>
+    </section>
+
+    <section class="grid gap-6 md:grid-cols-2" [attr.aria-label]="t('planUsage.allowances')">
+      @for (row of snapshot.features; track row.feature) {
+        <article class="app-card min-w-0 p-4 sm:p-6">
+          <div class="flex flex-wrap items-start justify-between gap-3">
+            <h2 class="font-display text-lg font-semibold">{{ t('aiAllowance.features.' + row.feature) }}</h2>
+            <a [routerLink]="links[row.feature] || '/home'" class="text-sm font-semibold text-[var(--color-brand-600)]">{{ t('planUsage.openFeature') }}</a>
+          </div>
+          <p class="mt-2 text-xs text-[var(--color-on-surface-muted)]">{{ t('planUsage.rules.' + row.feature) }}</p>
+          @if (row.blocked) { <p class="banner-warning mt-4">{{ t('planUsage.blocked') }}</p> }
+          @if (row.state !== 'AVAILABLE') {
+            <p class="banner-info mt-4" role="status">{{ t('planUsage.unknown') }}</p>
+          }
+          <dl class="mt-6 grid grid-cols-2 gap-4 tabular-nums">
+            <div><dt class="text-xs text-[var(--color-on-surface-muted)]">{{ t('planUsage.used') }}</dt><dd class="mt-1 text-xl font-semibold">{{ value(row, row.used) }}</dd></div>
+            <div><dt class="text-xs text-[var(--color-on-surface-muted)]">{{ t('planUsage.remaining') }}</dt><dd class="mt-1 text-xl font-semibold">{{ value(row, row.remaining) }}</dd></div>
+          </dl>
+          <p class="mt-4 text-sm tabular-nums text-[var(--color-on-surface-muted)]">{{ t('planUsage.limit') }}: {{ value(row, row.limit) }} · {{ t(row.feature === 'speaking.practice' ? 'planUsage.timePerDay' : 'planUsage.operationsPerDay') }}</p>
+          @if (row.used !== null && row.limit !== null && row.limit > 0) {
+            <div class="mt-3 h-2 overflow-hidden rounded-full bg-[var(--color-surface-muted)]" role="progressbar" [attr.aria-label]="t('aiAllowance.features.' + row.feature)" [attr.aria-valuenow]="row.used > row.limit ? row.limit : row.used" [attr.aria-valuemax]="row.limit" aria-valuemin="0" [attr.aria-valuetext]="value(row, row.used) + ' / ' + value(row, row.limit)">
+              <div class="h-full rounded-full bg-[var(--color-brand-500)]" [style.width.%]="percent(row)"></div>
+            </div>
+          }
+          <p class="mt-4 text-xs tabular-nums text-[var(--color-on-surface-muted)]">{{ t('planUsage.resets') }}: {{ row.resetsAt | date:'dd/MM/yyyy HH:mm':(row.timezone === 'UTC' ? '+0000' : '+0700') }} ({{ row.timezone }})</p>
+          @if (row.bonus > 0) { <p class="mt-2 text-xs tabular-nums text-[var(--color-on-surface-muted)]">{{ t('planUsage.bonus') }}: {{ value(row, row.bonus) }}</p> }
+        </article>
+      }
+    </section>
+    <aside class="mt-8 rounded-2xl border border-[var(--hairline)] p-4 text-sm text-[var(--color-on-surface-muted)] sm:p-6">
+      <h2 class="font-semibold text-[var(--color-on-surface)]">{{ t('planUsage.separateTitle') }}</h2>
+      <p class="mt-2 max-w-prose">{{ t('planUsage.separateHint') }}</p>
+      <div class="mt-4 flex flex-wrap gap-4"><a routerLink="/home/shadowing" class="font-semibold text-[var(--color-brand-600)]">{{ t('sidebar.shadowing') }}</a><a routerLink="/home/videos" class="font-semibold text-[var(--color-brand-600)]">{{ t('planUsage.personalMedia') }}</a></div>
+    </aside>
+  }
+</main>

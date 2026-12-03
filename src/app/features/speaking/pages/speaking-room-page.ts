@@ -19,6 +19,7 @@ import { LanguageSwitcherComponent } from '../../../shared/components/language-s
 import { MascotComponent } from '../../../shared/components/mascot/mascot';
 import { StrokeIcon } from '../../../shared/components/stroke-icon/stroke-icon';
 import { WordCaptureDirective } from '../../wordlist/capture/word-capture.directive';
+import { QuickDictionaryService } from '../../wordlist/dictionary/quick-dictionary.service';
 import { ActiveStudyTracker } from '../../home/services/active-study-tracker';
 import { SpeakingApi } from '../speaking.api';
 import { SpeakingDeviceVoices } from '../audio/speaking-device-voices';
@@ -57,6 +58,7 @@ export class SpeakingRoomPage {
   private readonly destroy = inject(DestroyRef);
   private readonly tracker = inject(ActiveStudyTracker);
   readonly coordinator = inject(SpeakingSessionCoordinator);
+  readonly dictionary = inject(QuickDictionaryService);
 
   readonly drawer = signal(false);
   readonly mobilePanelOpen = signal(false);
@@ -757,7 +759,9 @@ export class SpeakingRoomPage {
           this.pendingAnswer = undefined;
           if (request.transcriptionId) this.clearTranscript();
           if (result.failed || !result.assistantTurnId) {
-            this.error.set('answer');
+            this.text.set('');
+            this.preview.set('');
+            this.error.set('answerSavedNoReply');
             this.load();
             return;
           }

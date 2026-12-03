@@ -98,6 +98,10 @@ export class QuickDictionaryDrawer {
   private readonly currentUrl = signal(this.router.url);
   readonly showLauncher = computed(() => {
     const path = this.currentUrl().split(/[?#]/, 1)[0];
+    // These workspaces expose an in-flow dictionary control beside their own tools.
+    // A viewport-fixed launcher otherwise covers Send / View result while scrolling.
+    if (/^\/home\/speaking\/sessions\/[^/]+$/.test(path) ||
+        /^\/home\/(?:shadowing|dictation)\/(?:personal\/)?[^/]+$/.test(path)) return false;
     return (
       path === '/home' ||
       path.startsWith('/home/') ||

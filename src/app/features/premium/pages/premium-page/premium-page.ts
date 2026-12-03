@@ -1,8 +1,19 @@
-import { ChangeDetectionStrategy, Component, computed, inject, OnInit, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  inject,
+  DestroyRef,
+  OnInit,
+  signal,
+} from '@angular/core';
 import { NgClass } from '@angular/common';
+import { RouterLink } from '@angular/router';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { PlanCatalog, PlanUsageApi } from '../../services/plan-usage.api';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 
-import { HomeSidebarComponent } from '../../../home/components/home-sidebar/home-sidebar';
+import { LearnerNavigation } from '../../../../shared/components/learner-header/learner-header';
 import { SpinnerComponent } from '../../../../shared/components/spinner/spinner.component';
 import { ToastService } from '../../../../shared/services/toast.service';
 import { UserService } from '../../../user/services/user-service';
@@ -14,7 +25,6 @@ import { StrokeIcon } from '../../../../shared/components/stroke-icon/stroke-ico
 interface PremiumPackageOption {
   readonly type: PremiumPackageType;
   readonly titleKey: string;
-  readonly priceKey: string;
   readonly durationKey: string;
   readonly descriptionKey: string;
   readonly badgeKey?: string;
@@ -27,7 +37,7 @@ const ALLOWED_PAYMENT_HOSTS = new Set(['pay.payos.vn']);
 @Component({
   selector: 'app-premium-page',
   standalone: true,
-  imports: [StrokeIcon, TranslocoDirective, NgClass, HomeSidebarComponent, SpinnerComponent],
+  imports: [StrokeIcon, TranslocoDirective, NgClass, SpinnerComponent, RouterLink],
   templateUrl: './premium-page.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -36,8 +46,13 @@ export class PremiumPageComponent implements OnInit {
   private readonly toast = inject(ToastService);
   private readonly transloco = inject(TranslocoService);
   private readonly userService = inject(UserService);
+  private readonly plans = inject(PlanUsageApi);
+  private readonly destroy = inject(DestroyRef);
+  readonly catalog = signal<PlanCatalog | null>(null);
+  readonly loadingCatalog = signal(false);
+  readonly catalogError = signal(false);
 
-  readonly drawerOpen = signal(false);
+  readonly drawerOpen = inject(LearnerNavigation).drawerOpen;
   readonly user = signal<UserResponse | undefined>(undefined);
   readonly loadingUser = signal(true);
 
@@ -47,8 +62,8 @@ export class PremiumPageComponent implements OnInit {
 
   readonly isPremium = computed(() => this.user()?.premiumActive === true);
 
-  readonly selectedOption = computed(() =>
-    this.packages.find((p) => p.type === this.selectedPackage()) ?? this.packages[1]
+  readonly selectedOption = computed(
+    () => this.packages.find((p) => p.type === this.selectedPackage()) ?? this.packages[1],
   );
 
   readonly premiumExpiryLabel = computed(() => {
@@ -63,13 +78,41 @@ export class PremiumPageComponent implements OnInit {
   });
 
   ngOnInit(): void {
-    this.userService.getMe().subscribe({
+    this.loadCatalog();
+    this.userService.getMe().pipe(takeUntilDestroyed(this.destroy)).subscribe({
       next: (res) => {
         this.user.set(res.data);
         this.loadingUser.set(false);
       },
       error: () => this.loadingUser.set(false),
     });
+  }
+
+  loadCatalog(): void {
+    if (this.loadingCatalog()) return;
+    this.loadingCatalog.set(true); this.catalogError.set(false); this.catalog.set(null);
+    this.plans.catalog().pipe(takeUntilDestroyed(this.destroy)).subscribe({
+      next: data => {
+        if (!data?.version || !Array.isArray(data.offers) || !Array.isArray(data.benefits) || !this.packages.every(option => data.offers.some(offer => offer.packageType === option.type && Number.isSafeInteger(offer.amountVnd) && offer.amountVnd > 0))) {
+          this.catalogError.set(true);
+        } else this.catalog.set(data);
+        this.loadingCatalog.set(false);
+      },
+      error: () => { this.catalogError.set(true); this.loadingCatalog.set(false); },
+    });
+  }
+
+  price(type: PremiumPackageType): string {
+    const offer = this.catalog()?.offers.find(row => row.packageType === type);
+    if (!offer) return '—';
+    return new Intl.NumberFormat(this.transloco.getActiveLang() === 'en' ? 'en-US' : 'vi-VN', { style: 'currency', currency: 'VND', maximumFractionDigits: 0 }).format(offer.amountVnd);
+  }
+
+  benefitLabel(feature: string, plan: 'FREE' | 'PREMIUM'): string {
+    const row = this.catalog()?.benefits.find(benefit => benefit.feature === feature && benefit.plan === plan);
+    if (!row || row.limit === null) return this.transloco.translate('aiAllowance.unknown');
+    if (row.unit === 'SECONDS') return this.transloco.translate('planUsage.secondsPerDay', { count: row.limit });
+    return this.transloco.translate('planUsage.countPerDay', { count: row.limit });
   }
 
   openDrawer(): void {
@@ -84,14 +127,12 @@ export class PremiumPageComponent implements OnInit {
     {
       type: 'ONE_MONTH',
       titleKey: 'premium.packages.oneMonth.title',
-      priceKey: 'premium.packages.oneMonth.price',
       durationKey: 'premium.packages.oneMonth.duration',
       descriptionKey: 'premium.packages.oneMonth.description',
     },
     {
       type: 'THREE_MONTHS',
       titleKey: 'premium.packages.threeMonths.title',
-      priceKey: 'premium.packages.threeMonths.price',
       durationKey: 'premium.packages.threeMonths.duration',
       descriptionKey: 'premium.packages.threeMonths.description',
       badgeKey: 'premium.recommended',
@@ -100,7 +141,6 @@ export class PremiumPageComponent implements OnInit {
     {
       type: 'ONE_YEAR',
       titleKey: 'premium.packages.oneYear.title',
-      priceKey: 'premium.packages.oneYear.price',
       durationKey: 'premium.packages.oneYear.duration',
       descriptionKey: 'premium.packages.oneYear.description',
       badgeKey: 'premium.bestValue',
@@ -117,7 +157,8 @@ export class PremiumPageComponent implements OnInit {
   }
 
   checkout(packageType = this.selectedPackage()): void {
-    if (this.submittingPackage()) {
+    const catalog = this.catalog();
+    if (this.submittingPackage() || !catalog) {
       return;
     }
 
@@ -125,7 +166,7 @@ export class PremiumPageComponent implements OnInit {
     this.submittingPackage.set(packageType);
     this.errorMessageKey.set(undefined);
 
-    this.premiumService.register({ packageType }).subscribe({
+    this.premiumService.register({ packageType, catalogVersion: catalog.version }).subscribe({
       next: (response) => {
         const paymentUrl = response.data?.paymentUrl;
 
@@ -142,7 +183,10 @@ export class PremiumPageComponent implements OnInit {
 
         window.location.href = safePaymentUrl;
       },
-      error: () => this.handleCheckoutError('premium.errors.registerFailed'),
+      error: (error: { status?: number }) => {
+        this.handleCheckoutError(error.status === 409 ? 'planUsage.catalogChanged' : 'premium.errors.registerFailed');
+        if (error.status === 409) this.loadCatalog();
+      },
     });
   }
 

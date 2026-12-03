@@ -1,6 +1,5 @@
 <div class="flex h-[100dvh] w-full overflow-hidden bg-[var(--color-surface)]" *transloco="let t">
-  <app-home-sidebar [mobileOpen]="drawerOpen()" (closeMobile)="closeDrawer()" />
-  <main class="min-w-0 flex-1 overflow-y-auto">
+  <main appPageScroll class="min-w-0 flex-1 overflow-y-auto">
     <div class="learner-page space-y-6">
       <!-- Page header -->
       <header class="flex items-center justify-between gap-3">

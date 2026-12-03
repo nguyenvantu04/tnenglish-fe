@@ -12,6 +12,7 @@ import {
   input,
   output,
   signal,
+  untracked,
 } from '@angular/core';
 import { DOCUMENT, NgClass, isPlatformBrowser } from '@angular/common';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -113,6 +114,19 @@ export class HomeSidebarComponent implements OnInit {
   readonly isCompactDisplay = computed(() => this.isDesktop() && this.collapsed());
 
   constructor() {
+    // The shared sidebar outlives pages; never keep the previous account after an auth change.
+    let revision = this.authService.authRevision();
+    effect(() => {
+      const nextRevision = this.authService.authRevision();
+      if (nextRevision === revision) return;
+      revision = nextRevision;
+      untracked(() => {
+        this.user.set(undefined);
+        this.closeMenuWithoutFocus();
+        if (this.authService.isAuthenticated()) this.loadUser();
+        else this.userLoading.set(false);
+      });
+    });
     this.userService.profileUpdates$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((user) => {
       if (this.user()?.id === user.id) this.user.set(user);
     });
@@ -196,6 +210,7 @@ export class HomeSidebarComponent implements OnInit {
   }
 
   private loadUser(forceRefresh = false): void {
+    const revision = this.authService.authRevision();
     this.userLoading.set(true);
     this.userError.set(false);
     this.userService
@@ -203,11 +218,13 @@ export class HomeSidebarComponent implements OnInit {
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (res) => {
+          if (revision !== this.authService.authRevision()) return;
           this.user.set(res.data);
           this.avatarFailed.set(false);
           this.userLoading.set(false);
         },
         error: () => {
+          if (revision !== this.authService.authRevision()) return;
           this.userError.set(true);
           this.userLoading.set(false);
         },
@@ -245,6 +262,7 @@ export class HomeSidebarComponent implements OnInit {
           badgeSource: 'wordlist',
         },
         { icon: 'play', labelKey: 'sidebar.myVideos', route: '/home/videos' },
+        { icon: 'bar-chart', labelKey: 'planUsage.title', route: '/home/plan-usage' },
       ],
     },
   ];

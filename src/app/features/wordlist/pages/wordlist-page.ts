@@ -25,7 +25,8 @@ import { AuthNavigationService } from '../../../core/services/auth-navigation.se
 import { MascotComponent } from '../../../shared/components/mascot/mascot';
 import { StrokeIcon } from '../../../shared/components/stroke-icon/stroke-icon';
 import { ToastService } from '../../../shared/services/toast.service';
-import { HomeSidebarComponent } from '../../home/components/home-sidebar/home-sidebar';
+import { LearnerNavigation } from '../../../shared/components/learner-header/learner-header';
+import { PageScrollDirective } from '../../../core/navigation/page-scroll.directive';
 import { StudyAudio } from '../../vocab-next/audio/study-audio';
 import { VocabularyApiError } from '../../vocab-next/api/vocabulary-next.models';
 import { WordlistApi } from '../api/wordlist.api';
@@ -65,7 +66,7 @@ export const MASTERY_STREAK = 3;
     ButtonModule,
     MascotComponent,
     StrokeIcon,
-    HomeSidebarComponent,
+    PageScrollDirective,
     WordCaptureDirective,
     PaginationComponent,
     NgSelectComponent,
@@ -109,7 +110,7 @@ export class WordlistPage {
 
   readonly isAuthenticated = this.auth.isAuthenticated;
   readonly masteryStreak = MASTERY_STREAK;
-  readonly drawerOpen = signal(false);
+  readonly drawerOpen = inject(LearnerNavigation).drawerOpen;
 
   readonly statusTabs: ReadonlyArray<WordlistStatusFilter> = ['ALL', 'LEARNING', 'MASTERED'];
   readonly sourceOptions: ReadonlyArray<SavedWordSource | 'ALL'> = [

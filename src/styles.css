@@ -2701,8 +2701,45 @@
   }
 }
 
+/* Route entry is presentation-only: no transform, layout, pointer or focus changes.
+   No fill-mode keeps opacity/stacking back to normal as soon as entry completes. */
+@layer components {
+  @keyframes learnerPageEnter {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+  @keyframes learnerPageEnterAlternate {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .learner-route-content[data-page-motion='forward'],
+    .learner-route-content[data-page-motion='history'] {
+      animation: learnerPageEnter var(--duration-micro) ease-out;
+    }
+    .learner-route-content.page-motion-alternate[data-page-motion='forward'],
+    .learner-route-content.page-motion-alternate[data-page-motion='history'] {
+      animation-name: learnerPageEnterAlternate;
+    }
+    .learner-route-content[data-page-motion='history'] {
+      animation-duration: 120ms;
+    }
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   @layer components {
+    .learner-route-content[data-page-motion] {
+      animation: none;
+    }
     .tn-mascot-svg,
     .tn-mascot-svg *,
     app-personal-media-demo *,

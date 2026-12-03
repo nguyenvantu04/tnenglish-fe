@@ -88,6 +88,7 @@ export class WordlistApi {
     context: string,
     language: 'vi' | 'en',
   ): Observable<WordAiSuggestionDto> {
+    const requestId = crypto.randomUUID();
     return this.http
       .post<ApiEnvelope<WordAiSuggestionDto>>(
         `${API_CONFIG.baseUrl}/vocabulary/me/word-lookup-ai`,
@@ -96,6 +97,7 @@ export class WordlistApi {
           context,
           language,
         },
+        { headers: { 'Idempotency-Key': requestId } },
       )
       .pipe(
         map((body) => body.data),

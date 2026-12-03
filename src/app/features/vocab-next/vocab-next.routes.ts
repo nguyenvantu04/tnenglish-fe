@@ -15,7 +15,7 @@ export const VOCAB_NEXT_ROUTES: Routes = [
         loadComponent: () => import('./pages/player-page').then((m) => m.PlayerPage),
         providers: [SessionStudyStore],
         canDeactivate: [studyLeaveGuard],
-        data: { titleKey: 'vocabNext.routeTitles.session' },
+        data: { titleKey: 'vocabNext.routeTitles.session', pageMotion: false },
       },
       {
         path: 'learned',
@@ -49,13 +49,13 @@ export const VOCAB_NEXT_ROUTES: Routes = [
         path: ':slug/:wordSetId/games',
         canMatch: [numericWordSetCanMatch],
         loadComponent: () => import('./pages/games-page').then((m) => m.GamesPage),
-        data: { titleKey: 'vocabNext.routeTitles.games' },
+        data: { titleKey: 'vocabNext.routeTitles.games', pageMotion: false },
       },
       {
         path: ':slug/:wordSetId/reading',
         canMatch: [numericWordSetCanMatch],
         loadComponent: () => import('./pages/reading-page').then((m) => m.ReadingPage),
-        data: { titleKey: 'vocabNext.routeTitles.reading' },
+        data: { titleKey: 'vocabNext.routeTitles.reading', pageMotion: false },
       },
       {
         path: ':slug/:wordSetId',
@@ -71,7 +71,7 @@ export const VOCAB_NEXT_ROUTES: Routes = [
       {
         path: ':slug/games',
         loadComponent: () => import('./pages/games-page').then((m) => m.GamesPage),
-        data: { titleKey: 'vocabNext.routeTitles.games' },
+        data: { titleKey: 'vocabNext.routeTitles.games', pageMotion: false },
       },
       {
         path: ':slug',

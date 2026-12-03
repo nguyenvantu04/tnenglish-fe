@@ -11,8 +11,8 @@ import { TranslocoDirective } from '@jsverse/transloco';
 import { LanguageSwitcherComponent } from '../language-switcher/language-switcher';
 import { StrokeIcon } from '../stroke-icon/stroke-icon';
 
-/** Layout-local navigation state; never owns learning or session state. */
-@Injectable()
+/** Shared shell navigation state; never owns learning or session state. */
+@Injectable({ providedIn: 'root' })
 export class LearnerNavigation {
   readonly drawerOpen = signal(false);
 }
@@ -35,7 +35,7 @@ export class LearnerNavigation {
             type="button"
             class="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-[var(--color-outline)] bg-[var(--color-surface-bright)] text-[var(--color-on-surface)] lg:hidden"
             [attr.aria-label]="t('sidebar.openMenu')"
-            [attr.aria-expanded]="navigation ? navigation.drawerOpen() : menuOpen()"
+            [attr.aria-expanded]="menuEnabled() ? menuOpen() : navigation?.drawerOpen()"
             (click)="openMenu()"
           >
             <app-stroke-icon name="list" iconClass="h-5 w-5" />
@@ -64,7 +64,7 @@ export class LearnerHeader {
   readonly menuRequested = output<void>();
 
   openMenu(): void {
-    if (this.navigation) this.navigation.drawerOpen.set(true);
-    else this.menuRequested.emit();
+    if (this.menuEnabled()) this.menuRequested.emit();
+    else this.navigation?.drawerOpen.set(true);
   }
 }

@@ -4,6 +4,7 @@ import {
   DestroyRef,
   ElementRef,
   HostListener,
+  effect,
   inject,
   signal,
   viewChild,
@@ -17,6 +18,7 @@ import { WritingApi, writingError } from '../../../writing/api/writing.api';
 import { WritingTaskTypesStore } from '../../../writing/api/writing-task-types.store';
 import { SaveWritingTaskType, WritingTaskType } from '../../../writing/api/writing.models';
 import { StrokeIcon } from '../../../../shared/components/stroke-icon/stroke-icon';
+import { AuthService } from '../../../../core/services/auth.service';
 
 @Component({
   selector: 'app-admin-writing-types',
@@ -28,6 +30,7 @@ import { StrokeIcon } from '../../../../shared/components/stroke-icon/stroke-ico
 export class AdminWritingTypes {
   readonly catalog = inject(WritingTaskTypesStore);
   private readonly api = inject(WritingApi);
+  readonly auth = inject(AuthService);
   readonly visible = signal(false);
   readonly editing = signal(false);
   readonly selected = signal<WritingTaskType | null>(null);
@@ -88,8 +91,19 @@ export class AdminWritingTypes {
   });
   constructor() {
     inject(DestroyRef).onDestroy(() => (this.dead = true));
+    effect(() => {
+      if (this.auth.isAuthenticated()) return;
+      // PrimeNG portals live outside the hidden admin shell. Close and clear them too.
+      this.visible.set(false);
+      this.editing.set(false);
+      this.discard.set(false);
+      this.selected.set(null);
+      this.pending = null;
+      this.form.reset();
+    });
   }
   open() {
+    if (!this.auth.isAuthenticated()) return;
     this.visible.set(true);
     this.editing.set(false);
     this.discard.set(false);
@@ -147,6 +161,7 @@ export class AdminWritingTypes {
     else this.close();
   }
   restoreFocus() {
+    if (!this.auth.isAuthenticated()) return;
     this.focus(() => this.launchButton()?.nativeElement);
   }
   @HostListener('window:beforeunload', ['$event']) beforeUnload(event: BeforeUnloadEvent) {

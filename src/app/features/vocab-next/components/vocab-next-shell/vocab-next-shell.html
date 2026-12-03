@@ -2,13 +2,10 @@
   class="vocab-workspace flex h-[100dvh] w-full overflow-hidden bg-[var(--color-surface)] text-[var(--color-on-surface)]"
   *transloco="let t"
 >
-  <app-home-sidebar
-    id="vocab-next-sidebar"
-    [mobileOpen]="drawerOpen()"
-    (closeMobile)="closeDrawer()"
-  />
-
-  <main class="min-w-0 flex-1 overflow-y-auto [scrollbar-gutter:stable]">
+  <main
+    [appPageScroll]="scrollEnabled()"
+    class="min-w-0 flex-1 overflow-y-auto [scrollbar-gutter:stable]"
+  >
     <div class="learner-page">
       <router-outlet />
     </div>

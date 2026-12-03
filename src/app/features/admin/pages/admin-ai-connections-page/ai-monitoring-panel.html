@@ -20,6 +20,14 @@
         {{ t('adminAi.refresh') }}
       </button>
     </div>
+    <aside class="mt-4 space-y-3 rounded-xl border border-[var(--color-info-200)] bg-[var(--color-info-50)] p-4" aria-labelledby="ai-monitor-coverage-heading">
+      <h3 id="ai-monitor-coverage-heading" class="text-sm font-semibold text-[var(--color-info-700)]">{{ t('adminAi.monitor.coverageTitle') }}</h3>
+      <p class="max-w-prose text-sm text-[var(--color-info-700)]">{{ t('adminAi.monitor.coverageHint') }}</p>
+      <div class="flex flex-wrap gap-3">
+        <a class="btn-secondary btn-secondary-compact" routerLink="/admin/speaking/statistics" [queryParams]="{ tab: 'operations' }">{{ t('adminAi.monitor.speakingOperations') }}</a>
+        <a class="btn-secondary btn-secondary-compact" routerLink="/admin/writing/lessons">{{ t('adminAi.monitor.writingOperations') }}</a>
+      </div>
+    </aside>
     <div class="mt-4 grid gap-4 md:grid-cols-3">
       <div>
         <label for="monitor-period" class="mb-2 block text-sm font-medium">{{

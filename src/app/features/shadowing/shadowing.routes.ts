@@ -12,7 +12,7 @@ export const SHADOWING_ROUTES: Routes = [
   },
   {
     path: 'personal/:id',
-    data: { personalMode: 'SHADOWING' },
+    data: { personalMode: 'SHADOWING', learnerShell: false },
     canDeactivate: [
       (component: { canLeave(): boolean | Promise<boolean> }) => component.canLeave(),
     ],
@@ -24,6 +24,7 @@ export const SHADOWING_ROUTES: Routes = [
   },
   {
     path: ':id',
+    data: { learnerShell: false },
     canDeactivate: [
       (component: { canLeave(): boolean | Promise<boolean> }) => component.canLeave(),
     ],

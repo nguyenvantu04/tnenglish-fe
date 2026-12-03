@@ -1,7 +1,10 @@
-import { Routes } from '@angular/router';
-import type { AdminSpeakingPage } from './pages/admin-speaking-page/admin-speaking-page';
-import type { AdminReadingEditor } from './pages/admin-reading-page/admin-reading-editor';
-import type { AdminWritingEditor } from './pages/admin-writing-page/admin-writing-editor';
+import { inject } from '@angular/core';
+import { CanDeactivateFn, Routes } from '@angular/router';
+import { AuthService } from '../../core/services/auth.service';
+
+/** Dirty-state prompts protect an authenticated edit, not a revoked privileged view. */
+const canLeaveAdmin: CanDeactivateFn<{ canLeave(): boolean | Promise<boolean> }> = (component) =>
+  !inject(AuthService).isAuthenticated() || component.canLeave();
 
 export const ADMIN_ROUTES: Routes = [
   {
@@ -24,9 +27,7 @@ export const ADMIN_ROUTES: Routes = [
           import('./pages/admin-ai-connections-page/admin-ai-connections-page').then(
             (m) => m.AdminAiConnectionsPage,
           ),
-        canDeactivate: [
-          (component: { canLeave(): boolean | Promise<boolean> }) => component.canLeave(),
-        ],
+        canDeactivate: [canLeaveAdmin],
       },
       {
         path: 'users',
@@ -34,7 +35,7 @@ export const ADMIN_ROUTES: Routes = [
           import('./pages/admin-users-page/admin-users-page').then(
             (m) => m.AdminUsersPageComponent,
           ),
-        canDeactivate: [(component: { canLeave(): boolean }) => component.canLeave()],
+        canDeactivate: [canLeaveAdmin],
         title: 'Users — TN English Admin',
       },
       {
@@ -78,7 +79,7 @@ export const ADMIN_ROUTES: Routes = [
               import('./pages/admin-writing-page/admin-writing-list').then(
                 (m) => m.AdminWritingList,
               ),
-            canDeactivate: [(component: { canLeave(): boolean }) => component.canLeave()],
+            canDeactivate: [canLeaveAdmin],
           },
           {
             path: 'lessons/new',
@@ -86,7 +87,7 @@ export const ADMIN_ROUTES: Routes = [
               import('./pages/admin-writing-page/admin-writing-editor').then(
                 (m) => m.AdminWritingEditor,
               ),
-            canDeactivate: [(c: AdminWritingEditor) => c.canLeave()],
+            canDeactivate: [canLeaveAdmin],
           },
           {
             path: 'lessons/:lessonId/edit',
@@ -94,7 +95,7 @@ export const ADMIN_ROUTES: Routes = [
               import('./pages/admin-writing-page/admin-writing-editor').then(
                 (m) => m.AdminWritingEditor,
               ),
-            canDeactivate: [(c: AdminWritingEditor) => c.canLeave()],
+            canDeactivate: [canLeaveAdmin],
           },
           {
             path: 'categories',
@@ -121,7 +122,7 @@ export const ADMIN_ROUTES: Routes = [
               import('./pages/admin-reading-page/admin-reading-editor').then(
                 (m) => m.AdminReadingEditor,
               ),
-            canDeactivate: [(component: AdminReadingEditor) => component.canLeave()],
+            canDeactivate: [canLeaveAdmin],
           },
           {
             path: 'lessons/:lessonId/edit',
@@ -129,7 +130,7 @@ export const ADMIN_ROUTES: Routes = [
               import('./pages/admin-reading-page/admin-reading-editor').then(
                 (m) => m.AdminReadingEditor,
               ),
-            canDeactivate: [(component: AdminReadingEditor) => component.canLeave()],
+            canDeactivate: [canLeaveAdmin],
           },
           {
             path: 'categories',
@@ -145,7 +146,7 @@ export const ADMIN_ROUTES: Routes = [
           { path: '', redirectTo: 'lessons', pathMatch: 'full' },
           {
             path: 'lessons',
-            canDeactivate: [(component: AdminSpeakingPage) => component.canLeave()],
+            canDeactivate: [canLeaveAdmin],
             loadComponent: () =>
               import('./pages/admin-speaking-page/admin-speaking-page').then(
                 (m) => m.AdminSpeakingPage,
@@ -178,9 +179,7 @@ export const ADMIN_ROUTES: Routes = [
                 (m) => m.AdminSpeakingOperationsPage,
               ),
             data: { view: 'settings' },
-            canDeactivate: [
-              (component: { canLeave(): boolean | Promise<boolean> }) => component.canLeave(),
-            ],
+            canDeactivate: [canLeaveAdmin],
           },
         ],
         title: 'Speaking — TN English Admin',
@@ -191,9 +190,7 @@ export const ADMIN_ROUTES: Routes = [
           { path: '', redirectTo: 'lessons', pathMatch: 'full' },
           {
             path: 'lessons',
-            canDeactivate: [
-              (component: { canLeave(): boolean | Promise<boolean> }) => component.canLeave(),
-            ],
+            canDeactivate: [canLeaveAdmin],
             loadComponent: () =>
               import('./pages/admin-dictation-page/admin-dictation-page').then(
                 (m) => m.AdminDictationPageComponent,
@@ -211,9 +208,7 @@ export const ADMIN_ROUTES: Routes = [
               import('./pages/admin-dictation-page/admin-dictation-settings-page').then(
                 (m) => m.AdminDictationSettingsPage,
               ),
-            canDeactivate: [
-              (component: { canLeave(): boolean | Promise<boolean> }) => component.canLeave(),
-            ],
+            canDeactivate: [canLeaveAdmin],
           },
         ],
         title: 'Dictation — TN English Admin',
@@ -224,9 +219,7 @@ export const ADMIN_ROUTES: Routes = [
           { path: '', redirectTo: 'lessons', pathMatch: 'full' },
           {
             path: 'lessons',
-            canDeactivate: [
-              (component: { canLeave(): boolean | Promise<boolean> }) => component.canLeave(),
-            ],
+            canDeactivate: [canLeaveAdmin],
             loadComponent: () =>
               import('./pages/admin-shadowing-page/admin-shadowing-page').then(
                 (m) => m.AdminShadowingPage,
@@ -244,9 +237,7 @@ export const ADMIN_ROUTES: Routes = [
               import('./pages/admin-shadowing-page/admin-shadowing-settings-page').then(
                 (m) => m.AdminShadowingSettingsPage,
               ),
-            canDeactivate: [
-              (component: { canLeave(): boolean | Promise<boolean> }) => component.canLeave(),
-            ],
+            canDeactivate: [canLeaveAdmin],
           },
         ],
         title: 'Shadowing — TN English Admin',

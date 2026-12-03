@@ -13,7 +13,8 @@ import { RouterLink } from '@angular/router';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { NgOptionComponent, NgSelectComponent } from '@ng-select/ng-select';
 import { DropdownDefaultsDirective } from '../../../shared/directives/dropdown-defaults';
-import { HomeSidebarComponent } from '../../home/components/home-sidebar/home-sidebar';
+import { LearnerNavigation } from '../../../shared/components/learner-header/learner-header';
+import { PageScrollDirective } from '../../../core/navigation/page-scroll.directive';
 import { MascotComponent } from '../../../shared/components/mascot/mascot';
 import { StrokeIcon } from '../../../shared/components/stroke-icon/stroke-icon';
 import { PaginationComponent } from '../../../shared/components/pagination/pagination';
@@ -32,7 +33,7 @@ import { SpeakingSession } from '../speaking.models';
     NgOptionComponent,
     DropdownDefaultsDirective,
     PaginationComponent,
-    HomeSidebarComponent,
+    PageScrollDirective,
     MascotComponent,
     StrokeIcon,
   ],
@@ -47,7 +48,7 @@ export class SpeakingHistoryPage {
     initialValue: this.i18n.getActiveLang(),
   });
 
-  readonly drawer = signal(false);
+  readonly drawer = inject(LearnerNavigation).drawerOpen;
   readonly items = signal<SpeakingSession[]>([]);
   readonly page = signal(0);
   readonly pageSize = signal(20);

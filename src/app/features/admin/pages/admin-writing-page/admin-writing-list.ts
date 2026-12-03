@@ -8,6 +8,7 @@ import {
 } from '@angular/core';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
+import { DecimalPipe } from '@angular/common';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { firstValueFrom } from 'rxjs';
 import { NgOptionComponent, NgSelectComponent } from '@ng-select/ng-select';
@@ -22,6 +23,7 @@ import { AdminWritingTypes } from '../../components/admin-writing-types/admin-wr
   standalone: true,
   imports: [
     RouterLink,
+    DecimalPipe,
     TranslocoDirective,
     ReactiveFormsModule,
     StrokeIcon,
@@ -49,7 +51,12 @@ export class AdminWritingList {
   readonly states = ['DRAFT', 'PUBLISHED', 'ARCHIVED', 'blocked'];
   readonly page = signal<WritingPage<AdminWritingTask> | null>(null);
   readonly loading = signal(false);
-  readonly operations = signal<{ state: string; usage_state: string; count: number }[]>([]);
+  readonly operations = signal<{
+    state: string; usage_state: string; count: number;
+    inputTokens: number | null; outputTokens: number | null;
+  }[]>([]);
+  readonly operationsLoading = signal(false);
+  readonly operationsError = signal(false);
   private dead = false;
   readonly error = signal('');
   private request = 0;
@@ -62,12 +69,17 @@ export class AdminWritingList {
     void this.load();
   }
   async loadOperations(event: Event) {
-    if (!(event.target as HTMLDetailsElement).open) return;
+    if (!(event.target as HTMLDetailsElement).open || this.operationsLoading()) return;
+    this.operationsLoading.set(true);
+    this.operationsError.set(false);
+    this.operations.set([]);
     try {
       const rows = await firstValueFrom(this.api.operations());
       if (!this.dead) this.operations.set(rows);
-    } catch (error) {
-      if (!this.dead) this.error.set(writingError(error));
+    } catch {
+      if (!this.dead) this.operationsError.set(true);
+    } finally {
+      if (!this.dead) this.operationsLoading.set(false);
     }
   }
   async load(page = 0) {

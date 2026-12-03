@@ -40,6 +40,7 @@ import { ToastService } from '../../../../shared/services/toast.service';
 import { StrokeIcon } from '../../../../shared/components/stroke-icon/stroke-icon';
 import { WordCaptureDirective } from '../../../wordlist/capture/word-capture.directive';
 import { WordCaptureService } from '../../../wordlist/capture/word-capture.service';
+import { QuickDictionaryService } from '../../../wordlist/dictionary/quick-dictionary.service';
 import { WordlistStore } from '../../../wordlist/services/wordlist-store';
 import { ActiveStudyTracker } from '../../../home/services/active-study-tracker';
 
@@ -130,6 +131,7 @@ export interface FeedbackDiffToken {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class DictationPracticePageComponent {
+  readonly dictionary = inject(QuickDictionaryService);
   private readonly confirmation = inject(ConfirmationService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
