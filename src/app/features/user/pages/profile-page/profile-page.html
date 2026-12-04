@@ -49,7 +49,8 @@
           <button
             type="button"
             (click)="startEdit()"
-            class="inline-flex min-h-11 items-center gap-2 rounded-xl border border-[var(--color-brand-200)] bg-[var(--color-surface-container)] px-5 py-2.5 text-sm font-semibold text-[var(--color-brand-600)] transition hover:bg-[var(--color-brand-100)]"
+            [disabled]="passwordEditing()"
+            class="inline-flex min-h-11 items-center gap-2 rounded-xl border border-[var(--color-brand-200)] bg-[var(--color-surface-container)] px-5 py-2.5 text-sm font-semibold text-[var(--color-brand-600)] transition hover:bg-[var(--color-brand-100)] disabled:cursor-not-allowed disabled:opacity-50"
           >
             <svg
               class="h-4 w-4"
@@ -245,7 +246,10 @@
       </div>
 
       @if (user()) {
-        <app-change-password-form />
+        <app-change-password-form
+          [profileEditing]="editing()"
+          (expandedChange)="passwordEditing.set($event)"
+        />
       }
     </div>
   </main>

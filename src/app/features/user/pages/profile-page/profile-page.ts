@@ -71,6 +71,7 @@ export class ProfilePageComponent implements OnInit {
   readonly drawerOpen = inject(LearnerNavigation).drawerOpen;
   readonly user = signal<UserResponse | undefined>(undefined);
   readonly editing = signal<boolean>(false);
+  readonly passwordEditing = signal(false);
   readonly mediaBusy = signal(false);
   readonly saving = signal<boolean>(false);
   readonly errorMessage = signal<string | undefined>(undefined);
@@ -108,7 +109,7 @@ export class ProfilePageComponent implements OnInit {
 
   startEdit(): void {
     const u = this.user();
-    if (!u) {
+    if (!u || this.passwordEditing()) {
       return;
     }
     // Nạp dữ liệu hiện tại vào bản nháp

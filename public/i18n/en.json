@@ -2293,17 +2293,21 @@
     "saveSuccess": "Profile updated",
     "saveError": "Update failed, try again",
     "password": {
+      "securityTitle": "Account security",
+      "label": "Sign-in password",
+      "summary": "Update your password.",
+      "finishProfileEdit": "Save or cancel your profile changes before changing your password.",
       "title": "Change password",
-      "description": "Use 8–100 characters and choose a password different from your current one. Do not share your password with anyone.",
+      "description": "Use 8–100 characters, different from your current password.",
       "currentPassword": "Current password",
       "newPassword": "New password",
       "confirmPassword": "Confirm new password",
       "currentPasswordHint": "Enter your current password",
-      "newPasswordHint": "Enter a new password with 8–100 characters",
+      "newPasswordHint": "Enter your new password",
       "confirmPasswordHint": "Enter the new password again",
       "show": "Show {{field}}",
       "hide": "Hide {{field}}",
-      "submit": "Change password",
+      "submit": "Save new password",
       "saving": "Changing password…",
       "clear": "Clear fields",
       "required": "Please enter a password.",
@@ -2316,7 +2320,7 @@
       "sessionExpired": "Your session has expired. Sign in again before changing your password.",
       "rateLimited": "Too many attempts. Please wait a moment and try again.",
       "saveError": "Could not change your password. Please try again.",
-      "success": "Your password has been changed. Use your new password the next time you sign in."
+      "success": "Your password has been changed."
     }
   },
   "landing": {

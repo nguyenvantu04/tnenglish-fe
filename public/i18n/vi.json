@@ -2290,17 +2290,21 @@
     "saveSuccess": "Đã cập nhật hồ sơ",
     "saveError": "Cập nhật thất bại, thử lại",
     "password": {
+      "securityTitle": "Bảo mật tài khoản",
+      "label": "Mật khẩu đăng nhập",
+      "summary": "Thay đổi mật khẩu của bạn.",
+      "finishProfileEdit": "Lưu hoặc hủy chỉnh sửa hồ sơ trước khi đổi mật khẩu.",
       "title": "Đổi mật khẩu",
-      "description": "Dùng mật khẩu từ 8 đến 100 ký tự, khác mật khẩu hiện tại. Không chia sẻ mật khẩu của bạn với người khác.",
+      "description": "Mật khẩu mới từ 8–100 ký tự và khác mật khẩu hiện tại.",
       "currentPassword": "Mật khẩu hiện tại",
       "newPassword": "Mật khẩu mới",
       "confirmPassword": "Xác nhận mật khẩu mới",
       "currentPasswordHint": "Nhập mật khẩu đang sử dụng",
-      "newPasswordHint": "Nhập mật khẩu mới từ 8 đến 100 ký tự",
+      "newPasswordHint": "Nhập mật khẩu mới",
       "confirmPasswordHint": "Nhập lại mật khẩu mới",
       "show": "Hiện {{field}}",
       "hide": "Ẩn {{field}}",
-      "submit": "Đổi mật khẩu",
+      "submit": "Lưu mật khẩu mới",
       "saving": "Đang đổi mật khẩu…",
       "clear": "Xóa nội dung",
       "required": "Vui lòng nhập mật khẩu.",
@@ -2313,7 +2317,7 @@
       "sessionExpired": "Phiên đăng nhập đã hết hạn. Hãy đăng nhập lại trước khi đổi mật khẩu.",
       "rateLimited": "Bạn thao tác quá nhiều lần. Vui lòng đợi một lát rồi thử lại.",
       "saveError": "Chưa đổi được mật khẩu. Vui lòng thử lại.",
-      "success": "Đã đổi mật khẩu thành công. Hãy dùng mật khẩu mới cho lần đăng nhập tiếp theo."
+      "success": "Đã đổi mật khẩu thành công."
     }
   },
   "landing": {
