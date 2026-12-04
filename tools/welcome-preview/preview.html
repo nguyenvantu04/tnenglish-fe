@@ -86,7 +86,9 @@
     </div>
     @if (phase() === 'name') {
       <div class="intro">
-        <h2 id="welcome-title" data-heading tabindex="-1" autofocus>{{ t('welcome.title') }}</h2>
+        <h2 id="welcome-title" class="outline-none" data-heading tabindex="-1" autofocus>
+          {{ t('welcome.title') }}
+        </h2>
         <p id="welcome-intro">{{ t('welcome.intro') }}</p>
       </div>
       <form (submit)="submit($event)" novalidate>
@@ -125,7 +127,7 @@
       </p>
     } @else {
       <div class="success-content">
-        <h2 id="success-title" data-success tabindex="-1">
+        <h2 id="success-title" class="outline-none" data-success tabindex="-1">
           {{ t('welcome.success', { name: savedName() }) }}
         </h2>
         <p id="success-intro">{{ t('welcome.successHint') }}</p>
