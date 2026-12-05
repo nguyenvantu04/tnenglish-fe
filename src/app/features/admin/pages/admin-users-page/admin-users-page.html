@@ -250,8 +250,11 @@
                       class="btn-table"
                       [disabled]="actionBusy() || !!user.deactivatedAt"
                       (click)="aiUser.set(user)"
+                      [attr.aria-label]="t('userAllowance.openFor', { email: user.email })"
+                      aria-haspopup="dialog"
                     >
-                      {{ t('aiAllowance.userAction') }}
+                      <app-stroke-icon name="plus" iconClass="h-4 w-4" />
+                      {{ t('userAllowance.action') }}
                     </button>
                     <button
                       type="button"
@@ -358,28 +361,7 @@
     }
 
     @if (aiUser(); as selectedAiUser) {
-      <p-dialog
-        [visible]="true"
-        (visibleChange)="!$event && aiPanel.canLeave() && aiUser.set(null)"
-        [header]="t('aiAllowance.userTitle')"
-        [modal]="true"
-        [draggable]="false"
-        [resizable]="false"
-        [closable]="aiPanel.canLeave()"
-        [closeOnEscape]="aiPanel.canLeave()"
-        [dismissableMask]="false"
-        [blockScroll]="true"
-        [focusTrap]="true"
-        appendTo="body"
-        [style]="{ width: '64rem', maxWidth: 'calc(100vw - 2rem)' }"
-        [motionOptions]="{ disabled: true }"
-        [maskMotionOptions]="{ disabled: true }"
-      >
-        <p class="mb-4 break-all text-sm text-[var(--color-on-surface-muted)]">
-          {{ aiUser()?.email }}
-        </p>
-        <app-admin-ai-allowances #aiPanel [userId]="selectedAiUser.id" />
-      </p-dialog>
+      <app-admin-user-allowances [user]="selectedAiUser" (closed)="aiUser.set(null)" />
     }
     @if (premiumUser(); as user) {
       <div

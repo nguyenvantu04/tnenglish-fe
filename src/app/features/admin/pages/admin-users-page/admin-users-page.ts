@@ -27,8 +27,7 @@ import {
 } from '../../components/admin-search-filters/admin-search-filters';
 import { AdminI18nService } from '../../services/admin-i18n.service';
 import { AdminUserService } from '../../services/admin-user.service';
-import { AdminAiAllowances } from '../../components/admin-ai-allowances/admin-ai-allowances';
-import { DialogModule } from 'primeng/dialog';
+import { AdminUserAllowances } from '../../components/admin-user-allowances/admin-user-allowances';
 import {
   AdminPlan,
   AdminPremiumPackage,
@@ -51,8 +50,7 @@ import {
     AdminConfirmDialogComponent,
     AdminPaginationComponent,
     AdminSearchFiltersComponent,
-    AdminAiAllowances,
-    DialogModule,
+    AdminUserAllowances,
   ],
   templateUrl: './admin-users-page.html',
   styleUrl: '../../styles/admin-shells.css',
@@ -76,7 +74,7 @@ export class AdminUsersPageComponent implements OnInit {
   readonly actionBusy = signal(false);
   readonly pageData = signal<PageResponse<AdminUserResponse> | null>(null);
 
-  @ViewChild(AdminAiAllowances) private allowancePanel?: AdminAiAllowances;
+  @ViewChild(AdminUserAllowances) private allowancePanel?: AdminUserAllowances;
   canLeave(): boolean {
     return !this.allowancePanel || this.allowancePanel.canLeave();
   }
