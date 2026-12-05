@@ -36,6 +36,9 @@
   @if (invalidWord()) {
     <p class="text-xs text-[var(--color-on-surface-muted)]">{{ t('wordlist.ai.inputError') }}</p>
   }
+  @if (authenticated()) {
+    <app-feature-allowance feature="vocabulary.word-lookup" />
+  }
   <div class="flex flex-wrap gap-2">
     <button
       type="button"

@@ -69,6 +69,9 @@
         </div>
       }
       <div #content class="dialog-content">
+        @if (opened()) {
+          <app-feature-allowance class="mb-6" feature="vocabulary.context-reading" />
+        }
         @if (phase() === 'setup') {
           <section aria-labelledby="context-setup-title">
             <h3

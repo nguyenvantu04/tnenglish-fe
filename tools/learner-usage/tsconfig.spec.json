@@ -1,0 +1,11 @@
+{
+  "extends": "../../tsconfig.spec.json",
+  "include": [
+    "../../src/**/*.d.ts",
+    "../../src/app/features/premium/**/*.spec.ts",
+    "../../src/app/features/home/components/home-sidebar/home-sidebar.spec.ts",
+    "../../src/app/features/wordlist/dictionary/word-ai-panel.spec.ts",
+    "../../src/app/features/admin/components/admin-user-allowances/admin-user-allowances.spec.ts",
+    "../../src/app/features/user/components/change-password-form/change-password-form.spec.ts"
+  ]
+}

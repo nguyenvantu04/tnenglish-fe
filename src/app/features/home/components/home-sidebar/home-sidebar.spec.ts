@@ -1,4 +1,5 @@
 import { TestBed } from '@angular/core/testing';
+import { signal } from '@angular/core';
 import { provideRouter } from '@angular/router';
 import { provideTransloco, TranslocoLoader } from '@jsverse/transloco';
 import { of } from 'rxjs';
@@ -6,6 +7,8 @@ import { describe, expect, it } from 'vitest';
 import { UserService } from '../../../user/services/user-service';
 import { AuthService } from '../../../../core/services/auth.service';
 import { HomeSidebarComponent } from './home-sidebar';
+import { PlanAccessStore } from '../../../premium/services/plan-access.store';
+import { WordlistStore } from '../../../wordlist/services/wordlist-store';
 
 class Loader implements TranslocoLoader {
   getTranslation() {
@@ -25,7 +28,8 @@ class Loader implements TranslocoLoader {
 }
 
 describe('HomeSidebarComponent games nav', () => {
-  it('shows Trò chơi and activates it only on game routes', async () => {
+  it('keeps game navigation and updates Premium badge from effective entitlements rather than a cached profile', async () => {
+    const membership = signal('premium');
     Object.defineProperty(window, 'matchMedia', {
       writable: true,
       value: (query: string) => ({
@@ -39,8 +43,27 @@ describe('HomeSidebarComponent games nav', () => {
       imports: [HomeSidebarComponent],
       providers: [
         provideRouter([]),
-        { provide: UserService, useValue: { getMe: () => of({ data: undefined }) } },
-        { provide: AuthService, useValue: { logout: () => of(null) } },
+        {
+          provide: UserService,
+          useValue: {
+            getMe: () =>
+              of({ data: { id: 'test-user', userName: 'Learner', premiumActive: true } }),
+            profileUpdates$: of(),
+          },
+        },
+        {
+          provide: AuthService,
+          useValue: {
+            logout: () => of(null),
+            authRevision: signal(0),
+            isAuthenticated: signal(true),
+          },
+        },
+        {
+          provide: PlanAccessStore,
+          useValue: { ensure: () => {}, isPremium: () => membership() === 'premium', membership },
+        },
+        { provide: WordlistStore, useValue: { learningCount: signal(0) } },
         provideTransloco({
           config: { availableLangs: ['vi', 'en'], defaultLang: 'vi', prodMode: true },
           loader: Loader,
@@ -73,5 +96,12 @@ describe('HomeSidebarComponent games nav', () => {
     fixture.detectChanges();
     const text = fixture.nativeElement.textContent as string;
     expect(text).toContain('Trò chơi');
+    expect(fixture.componentInstance.isPremiumActive()).toBe(true);
+    membership.set('expired');
+    fixture.detectChanges();
+    expect(fixture.componentInstance.user()?.premiumActive).toBe(true);
+    expect(fixture.componentInstance.isPremiumActive()).toBe(false);
+    expect(fixture.nativeElement.textContent).not.toContain('learnerUsage.premiumBadge');
+    expect(fixture.nativeElement.textContent).toContain('learnerUsage.membership.free');
   });
 });

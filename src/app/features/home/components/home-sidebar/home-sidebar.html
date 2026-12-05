@@ -239,10 +239,15 @@
                 </span>
               } @else if (isPremiumActive()) {
                 <span
-                  class="rounded bg-[var(--color-warning-50)] px-1.5 py-0.5 text-2xs font-bold uppercase tracking-wider text-[var(--color-warning-700)]"
+                  class="rounded bg-[var(--color-warning-50)] px-1.5 py-0.5 text-2xs font-bold text-[var(--color-gold-700)]"
                 >
-                  PRO
+                  {{ t('learnerUsage.premiumBadge') }}
                 </span>
+              } @else if (planAccess.membership() === 'expired') {
+                <span
+                  class="rounded bg-[var(--color-surface-muted)] px-2 py-1 text-2xs font-semibold text-[var(--color-on-surface-muted)]"
+                  >{{ t('learnerUsage.membership.free') }}</span
+                >
               }
             </div>
             <p class="truncate text-xs text-[var(--color-on-surface-muted)]">

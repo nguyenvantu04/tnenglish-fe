@@ -19,12 +19,14 @@ import { StrokeIcon } from '../../../shared/components/stroke-icon/stroke-icon';
 import { VocabularyApiError } from '../../vocab-next/api/vocabulary-next.models';
 import { WordlistApi } from '../api/wordlist.api';
 import { WordAiSuggestionDto } from '../api/wordlist.models';
+import { FeatureAllowance } from '../../premium/components/feature-allowance';
+import { PlanAccessStore } from '../../premium/services/plan-access.store';
 
 /** Gợi ý tạm thời; chỉ bấm mới gọi provider, không tự lưu hoặc sửa dữ liệu cha. */
 @Component({
   selector: 'app-word-ai-panel',
   standalone: true,
-  imports: [FormsModule, TranslocoDirective, StrokeIcon],
+  imports: [FormsModule, TranslocoDirective, StrokeIcon, FeatureAllowance],
   templateUrl: './word-ai-panel.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -34,6 +36,7 @@ export class WordAiPanel {
   readonly useSuggestion = output<WordAiSuggestionDto>();
   readonly login = output<void>();
   private readonly api = inject(WordlistApi);
+  private readonly access = inject(PlanAccessStore);
   private readonly auth = inject(AuthService);
   private readonly transloco = inject(TranslocoService);
   private readonly destroyRef = inject(DestroyRef);
@@ -89,6 +92,7 @@ export class WordAiPanel {
         next: (result) => {
           if (generation !== this.generation) return;
           this.busy.set(false);
+          this.access.refreshUsage();
           if (
             result?.word !== word ||
             typeof result.recognized !== 'boolean' ||
@@ -102,19 +106,22 @@ export class WordAiPanel {
         error: (error: VocabularyApiError) => {
           if (generation !== this.generation) return;
           this.busy.set(false);
+          this.access.refreshUsage();
           const code = error.domainCode;
           this.errorKey.set(
             error.status === 401
               ? 'wordlist.errors.auth'
               : code === 'WORD_LOOKUP_AI_DISABLED'
                 ? 'wordlist.ai.disabled'
-                : error.status === 429
+                : code === 'WORD_LOOKUP_AI_LIMIT'
                   ? 'wordlist.ai.limit'
-                  : error.status === 422
-                    ? 'wordlist.ai.inputError'
-                    : error.status === 502
-                      ? 'wordlist.ai.invalid'
-                      : 'wordlist.ai.unavailable',
+                  : error.status === 429
+                    ? 'learnerUsage.busy'
+                    : error.status === 422
+                      ? 'wordlist.ai.inputError'
+                      : error.status === 502
+                        ? 'wordlist.ai.invalid'
+                        : 'wordlist.ai.unavailable',
           );
         },
       });

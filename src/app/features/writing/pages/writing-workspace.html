@@ -147,6 +147,7 @@
               />{{ t('privacy') }}</label
             >
           </div>
+          <app-feature-allowance class="mt-6" feature="writing.grading" />
           <div class="submit-row">
             <button
               type="button"
@@ -165,14 +166,9 @@
               {{ t(store.busy() ? 'sending' : 'submit')
               }}<app-stroke-icon name="arrow-right" iconClass="h-4 w-4" />
             </button>
-            <p>
-              {{
-                t(store.options()?.gradingAvailable ? 'quota' : 'gradingUnavailable', {
-                  remaining: store.options()?.remaining ?? 0,
-                  limit: store.options()?.dailyLimit ?? 5,
-                })
-              }}
-            </p>
+            @if (store.options()?.gradingAvailable === false) {
+              <p>{{ t('gradingUnavailable') }}</p>
+            }
           </div>
         }
       </app-writing-exercise-layout>

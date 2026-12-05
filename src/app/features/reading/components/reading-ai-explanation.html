@@ -1,32 +1,122 @@
 <section *transloco="let t" class="ai-panel">
-  <button type="button" class="ai-trigger" [id]="triggerId()" [attr.aria-expanded]="opened()" [attr.aria-controls]="triggerId() + '-content'" (click)="toggle()">
+  <button
+    type="button"
+    class="ai-trigger"
+    [id]="triggerId()"
+    [attr.aria-expanded]="opened()"
+    [attr.aria-controls]="triggerId() + '-content'"
+    (click)="toggle()"
+  >
     <span class="ai-icon"><app-stroke-icon name="message-circle" iconClass="h-5 w-5" /></span>
-    <span class="ai-trigger-label">{{ t(opened() ? 'readingAi.title' : 'readingAi.open') }}<small>{{ t('readingAi.label') }}</small></span>
+    <span class="ai-trigger-label"
+      >{{ t(opened() ? 'readingAi.title' : 'readingAi.open')
+      }}<small>{{ t('readingAi.label') }}</small></span
+    >
     <app-stroke-icon name="chevron-down" [class.rotate-180]="opened()" iconClass="h-4 w-4" />
   </button>
   @if (opened()) {
-    <div class="ai-content" [id]="triggerId() + '-content'" [attr.aria-busy]="entry()?.state === 'loading'" [attr.lang]="language()">
+    <app-feature-allowance feature="reading.explanation" />
+    <div
+      class="ai-content"
+      [id]="triggerId() + '-content'"
+      [attr.aria-busy]="entry()?.state === 'loading'"
+      [attr.lang]="language()"
+    >
       @switch (entry()?.state) {
         @case ('loading') {
-          <div role="status"><p class="font-medium text-sm">{{ t('readingAi.loading') }}</p><p class="ai-muted mt-2 text-xs">{{ t('readingAi.loadingHelp') }}</p><div class="loading-lines" aria-hidden="true"><i></i><i></i><i></i></div></div>
+          <div role="status">
+            <p class="font-medium text-sm">{{ t('readingAi.loading') }}</p>
+            <p class="ai-muted mt-2 text-xs">{{ t('readingAi.loadingHelp') }}</p>
+            <div class="loading-lines" aria-hidden="true"><i></i><i></i><i></i></div>
+          </div>
         }
         @case ('error') {
-          <div class="error-block" role="alert"><app-stroke-icon name="alert-circle" iconClass="h-5 w-5" /><h3>{{ t('readingAi.error') }}</h3><p>{{ t('readingAi.' + errorKey()) }}</p><button type="button" class="btn-secondary" (click)="request()">{{ t('readingAi.retry') }}</button></div>
+          <div class="error-block" role="alert">
+            <app-stroke-icon name="alert-circle" iconClass="h-5 w-5" />
+            <h3>{{ t('readingAi.error') }}</h3>
+            <p>{{ t('readingAi.' + errorKey()) }}</p>
+            <button type="button" class="btn-secondary" (click)="request()">
+              {{ t('readingAi.retry') }}
+            </button>
+          </div>
         }
         @case ('ready') {
           @if (entry()?.data; as data) {
             @if (data.status === 'NEEDS_REVIEW') {
-              <div class="review-block" role="status"><h3>{{ t('readingAi.review') }}</h3><p>{{ t('readingAi.reviewHelp') }}</p></div>
+              <div class="review-block" role="status">
+                <h3>{{ t('readingAi.review') }}</h3>
+                <p>{{ t('readingAi.reviewHelp') }}</p>
+              </div>
             } @else {
-              <div class="explanation-step"><span class="step-number">1</span><div><h3>{{ t('readingAi.why') }}</h3><p>{{ data.why }}</p></div></div>
+              <div class="explanation-step">
+                <span class="step-number">1</span>
+                <div>
+                  <h3>{{ t('readingAi.why') }}</h3>
+                  <p>{{ data.why }}</p>
+                </div>
+              </div>
               @for (item of data.evidence; track $index) {
-                <div class="evidence-block"><div class="evidence-heading"><h3>{{ t('readingAi.evidence') }}</h3><span>{{ t('readingAi.paragraph', { label: label(item.paragraphId) }) }}</span></div><blockquote lang="en">“{{ item.quote }}”</blockquote><button type="button" class="btn-secondary btn-secondary-compact" (click)="jump(item)">{{ t('readingAi.jump') }}<app-stroke-icon name="arrow-right" iconClass="h-4 w-4" /></button></div>
+                <div class="evidence-block">
+                  <div class="evidence-heading">
+                    <h3>{{ t('readingAi.evidence') }}</h3>
+                    <span>{{ t('readingAi.paragraph', { label: label(item.paragraphId) }) }}</span>
+                  </div>
+                  <blockquote lang="en">“{{ item.quote }}”</blockquote>
+                  <button
+                    type="button"
+                    class="btn-secondary btn-secondary-compact"
+                    (click)="jump(item)"
+                  >
+                    {{ t('readingAi.jump')
+                    }}<app-stroke-icon name="arrow-right" iconClass="h-4 w-4" />
+                  </button>
+                </div>
               } @empty {
                 <p class="no-evidence">{{ t('readingAi.noEvidence') }}</p>
               }
-              <div class="explanation-step"><span class="step-number">2</span><div><h3>{{ t('readingAi.reasoning') }}</h3><p>{{ data.reasoning }}</p></div></div>
-              <div class="tip-block"><app-stroke-icon name="lightbulb" iconClass="h-5 w-5" /><div><h3>{{ t('readingAi.tip') }}</h3><p>{{ data.tip }}</p></div></div>
-              <div class="feedback"><p>{{ t('readingAi.feedback') }}</p><div class="feedback-actions"><button type="button" class="btn-secondary btn-secondary-compact" [disabled]="entry()?.feedbackBusy" [attr.aria-pressed]="entry()?.feedback === 'HELPFUL'" (click)="feedback('HELPFUL')"><app-stroke-icon name="check" iconClass="h-4 w-4" />{{ t('readingAi.helpful') }}</button><button type="button" class="btn-secondary btn-secondary-compact" [disabled]="entry()?.feedbackBusy" [attr.aria-pressed]="entry()?.feedback === 'UNCLEAR'" (click)="feedback('UNCLEAR')">{{ t('readingAi.unclear') }}</button></div>@if (entry()?.feedbackError) { <p role="alert">{{ t('readingAi.feedbackError') }}</p> } @else if (entry()?.feedback) { <p role="status">{{ t('readingAi.thanks') }}</p> }</div>
+              <div class="explanation-step">
+                <span class="step-number">2</span>
+                <div>
+                  <h3>{{ t('readingAi.reasoning') }}</h3>
+                  <p>{{ data.reasoning }}</p>
+                </div>
+              </div>
+              <div class="tip-block">
+                <app-stroke-icon name="lightbulb" iconClass="h-5 w-5" />
+                <div>
+                  <h3>{{ t('readingAi.tip') }}</h3>
+                  <p>{{ data.tip }}</p>
+                </div>
+              </div>
+              <div class="feedback">
+                <p>{{ t('readingAi.feedback') }}</p>
+                <div class="feedback-actions">
+                  <button
+                    type="button"
+                    class="btn-secondary btn-secondary-compact"
+                    [disabled]="entry()?.feedbackBusy"
+                    [attr.aria-pressed]="entry()?.feedback === 'HELPFUL'"
+                    (click)="feedback('HELPFUL')"
+                  >
+                    <app-stroke-icon name="check" iconClass="h-4 w-4" />{{
+                      t('readingAi.helpful')
+                    }}</button
+                  ><button
+                    type="button"
+                    class="btn-secondary btn-secondary-compact"
+                    [disabled]="entry()?.feedbackBusy"
+                    [attr.aria-pressed]="entry()?.feedback === 'UNCLEAR'"
+                    (click)="feedback('UNCLEAR')"
+                  >
+                    {{ t('readingAi.unclear') }}
+                  </button>
+                </div>
+                @if (entry()?.feedbackError) {
+                  <p role="alert">{{ t('readingAi.feedbackError') }}</p>
+                } @else if (entry()?.feedback) {
+                  <p role="status">{{ t('readingAi.thanks') }}</p>
+                }
+              </div>
             }
             <p class="ai-note">{{ t('readingAi.note') }}</p>
           }

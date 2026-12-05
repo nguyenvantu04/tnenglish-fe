@@ -28,6 +28,7 @@ import { WordlistStore } from '../../../wordlist/services/wordlist-store';
 import { QuickDictionaryService } from '../../../wordlist/dictionary/quick-dictionary.service';
 import { BrandLogoComponent } from '../../../../shared/components/brand-logo/brand-logo';
 import { StrokeIcon, StrokeIconName } from '../../../../shared/components/stroke-icon/stroke-icon';
+import { PlanAccessStore } from '../../../premium/services/plan-access.store';
 
 /** Translation key for each nav item label */
 interface NavItem {
@@ -53,6 +54,7 @@ interface NavGroup {
 })
 export class HomeSidebarComponent implements OnInit {
   private readonly userService = inject(UserService);
+  readonly planAccess = inject(PlanAccessStore);
   private readonly authService = inject(AuthService);
   private readonly wordlistStore = inject(WordlistStore);
   private readonly quickDictionary = inject(QuickDictionaryService);
@@ -96,9 +98,8 @@ export class HomeSidebarComponent implements OnInit {
   /** Chỉ user có role ADMIN mới thấy lối tắt vào trang quản trị. */
   readonly isAdmin = computed(() => this.user()?.role === 'ADMIN');
 
-  /** User chưa có Premium active sẽ thấy CTA nâng cấp nhanh ở cuối sidebar. */
-  readonly isPremiumActive = computed(() => this.user()?.premiumActive === true);
-  readonly isFreeUser = computed(() => !!this.user() && !this.isPremiumActive());
+  /** Use the same effective entitlements as checkout and usage, including live expiry. */
+  readonly isPremiumActive = this.planAccess.isPremium;
 
   /** Trạng thái mở/đóng menu cài đặt khi bấm vào hồ sơ người dùng */
   readonly menuOpen = signal<boolean>(false);
@@ -200,6 +201,7 @@ export class HomeSidebarComponent implements OnInit {
   });
 
   ngOnInit(): void {
+    this.planAccess.ensure();
     this.loadUser();
   }
 

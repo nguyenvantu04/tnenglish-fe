@@ -28,11 +28,13 @@ import { WritingApi, writingError } from '../api/writing.api';
 import { firstValueFrom, timeout } from 'rxjs';
 import { WritingWorkspaceStore } from '../state/writing-workspace.store';
 import { WritingTaskTypesStore } from '../api/writing-task-types.store';
+import { FeatureAllowance } from '../../premium/components/feature-allowance';
 @Component({
   selector: 'app-writing-workspace',
   standalone: true,
   imports: [
     LearnerHeader,
+    FeatureAllowance,
     ConfirmDialog,
     WritingExerciseLayout,
     WritingDraftEditor,

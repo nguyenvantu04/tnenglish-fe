@@ -30,6 +30,8 @@ import {
 } from '../../api/context-reading.api';
 import { StudyIdentity } from '../../auth/study-identity';
 import { CONTEXT_READING_EN, CONTEXT_READING_VI } from './context-reading.i18n';
+import { FeatureAllowance } from '../../../premium/components/feature-allowance';
+import { PlanAccessStore } from '../../../premium/services/plan-access.store';
 
 type Segment = { kind: 'text'; text: string } | { kind: 'gap'; id: string; index: number };
 type Phase = 'setup' | 'loading' | 'generating' | 'error' | 'practice';
@@ -37,7 +39,7 @@ type Phase = 'setup' | 'loading' | 'generating' | 'error' | 'practice';
 @Component({
   selector: 'app-context-reading-dialog',
   standalone: true,
-  imports: [TranslocoDirective, MascotComponent, StrokeIcon],
+  imports: [TranslocoDirective, MascotComponent, StrokeIcon, FeatureAllowance],
   providers: [
     provideTranslocoScope({
       scope: 'context-reading',
@@ -55,6 +57,7 @@ type Phase = 'setup' | 'loading' | 'generating' | 'error' | 'practice';
 export class ContextReadingDialog {
   readonly unit = input.required<WordSetDto>();
   private readonly api = inject(ContextReadingApi);
+  private readonly access = inject(PlanAccessStore);
   private readonly identity = inject(StudyIdentity);
   private readonly document = inject(DOCUMENT);
   private readonly injector = inject(Injector);
@@ -250,7 +253,7 @@ export class ContextReadingDialog {
     if (event.key !== 'Tab') return;
     const controls = Array.from(
       this.dialog()?.nativeElement.querySelectorAll<HTMLElement>(
-        'button:not(:disabled),input:not(:disabled),[tabindex="0"]',
+        'button:not(:disabled),input:not(:disabled),a[href],[tabindex="0"]',
       ) ?? [],
     ).filter((control) => control.getClientRects().length > 0);
     const first = controls[0],
@@ -314,18 +317,21 @@ export class ContextReadingDialog {
         next: (job) => {
           this.busy.set(false);
           this.initialized = true;
+          this.access.refreshUsage();
           this.acceptJob(job);
         },
         error: (error: VocabularyApiError) => {
           this.busy.set(false);
           this.error.set(error);
           this.phase.set('error');
+          this.access.refreshUsage();
           if (error.status !== 0 && error.status < 500) this.generationKey = null;
         },
       });
   }
   private acceptJob(job: ContextReadingJob): void {
     this.job.set(job);
+    if (['READY', 'FAILED', 'CANCELLED'].includes(job.status)) this.access.refreshUsage();
     if (job.status === 'READY') {
       this.loadExercise(job.id);
       return;

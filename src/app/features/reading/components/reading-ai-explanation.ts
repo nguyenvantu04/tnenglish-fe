@@ -21,6 +21,8 @@ import {
 } from '../api/reading.models';
 import { StrokeIcon } from '../../../shared/components/stroke-icon/stroke-icon';
 import { READING_AI_EN, READING_AI_VI } from './reading-ai.i18n';
+import { FeatureAllowance } from '../../premium/components/feature-allowance';
+import { PlanAccessStore } from '../../premium/services/plan-access.store';
 
 export interface ReadingAiEntry {
   state: 'loading' | 'ready' | 'error';
@@ -42,7 +44,7 @@ export class ReadingAiCache {
 @Component({
   selector: 'app-reading-ai-explanation',
   standalone: true,
-  imports: [TranslocoDirective, StrokeIcon],
+  imports: [TranslocoDirective, StrokeIcon, FeatureAllowance],
   providers: [
     provideTranslocoScope({
       scope: 'reading-ai',
@@ -63,6 +65,7 @@ export class ReadingAiExplanation {
   readonly paragraphs = input<Paragraph[]>([]);
   readonly evidence = output<ReadingAiEvidence & { triggerId: string }>();
   private readonly api = inject(ReadingApi);
+  private readonly access = inject(PlanAccessStore);
   private readonly destroy = inject(DestroyRef);
   private readonly i18n = inject(TranslocoService);
   private readonly cache = inject(ReadingAiCache, { optional: true });
@@ -124,16 +127,20 @@ export class ReadingAiExplanation {
       .explain(this.attemptId(), this.slotId(), language)
       .pipe(takeUntilDestroyed(this.cache?.destroy ?? this.destroy))
       .subscribe({
-        next: (data) =>
+        next: (data) => {
+          this.access.refreshUsage();
           this.updateEntries((values) => ({
             ...values,
             [key]: { state: 'ready', data, feedback: data.feedback ?? undefined },
-          })),
-        error: (error) =>
+          }));
+        },
+        error: (error) => {
+          this.access.refreshUsage();
           this.updateEntries((values) => ({
             ...values,
             [key]: { state: 'error', error: readingError(error) },
-          })),
+          }));
+        },
       });
   }
 

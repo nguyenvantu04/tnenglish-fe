@@ -1,4 +1,12 @@
-import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  OnInit,
+  inject,
+  signal,
+} from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NgClass } from '@angular/common';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
@@ -8,18 +16,22 @@ import { ToastService } from '../../../../shared/services/toast.service';
 import { UserService } from '../../../user/services/user-service';
 import { PremiumService } from '../../services/premium.service';
 import { PremiumPaymentReturnResponse } from '../../dto/premium.dto';
+import { PlanAccessStore } from '../../services/plan-access.store';
+import { StrokeIcon, StrokeIconName } from '../../../../shared/components/stroke-icon/stroke-icon';
 
-type ReturnState = 'loading' | 'success' | 'pending' | 'failed' | 'invalid';
+type ReturnState = 'loading' | 'success' | 'pending' | 'unconfirmed' | 'failed' | 'invalid';
 
 @Component({
   selector: 'app-payment-return-page',
   standalone: true,
-  imports: [TranslocoDirective, NgClass, RouterLink, SpinnerComponent],
+  imports: [TranslocoDirective, NgClass, RouterLink, SpinnerComponent, StrokeIcon],
   templateUrl: './payment-return-page.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class PaymentReturnPageComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);
+  private readonly access = inject(PlanAccessStore);
+  private readonly destroy = inject(DestroyRef);
   private readonly premiumService = inject(PremiumService);
   private readonly userService = inject(UserService);
   private readonly toast = inject(ToastService);
@@ -62,6 +74,8 @@ export class PaymentReturnPageComponent implements OnInit {
         return 'premium.return.successTitle';
       case 'pending':
         return 'premium.return.pendingTitle';
+      case 'unconfirmed':
+        return 'learnerUsage.paymentUnconfirmed';
       case 'failed':
         return 'premium.return.failedTitle';
       case 'invalid':
@@ -77,6 +91,8 @@ export class PaymentReturnPageComponent implements OnInit {
         return 'premium.return.successMessage';
       case 'pending':
         return 'premium.return.pendingMessage';
+      case 'unconfirmed':
+        return 'learnerUsage.paymentRetryHint';
       case 'failed':
         return 'premium.return.failedMessage';
       case 'invalid':
@@ -86,17 +102,17 @@ export class PaymentReturnPageComponent implements OnInit {
     }
   }
 
-  statusIcon(): string {
+  statusIcon(): StrokeIconName {
     switch (this.state()) {
       case 'success':
-        return '✓';
+        return 'check';
       case 'pending':
-        return '…';
+        return 'clock';
       case 'failed':
       case 'invalid':
-        return '!';
+        return 'alert-circle';
       default:
-        return '';
+        return 'clock';
     }
   }
 
@@ -105,6 +121,7 @@ export class PaymentReturnPageComponent implements OnInit {
       case 'success':
         return 'bg-[var(--color-success-50)] text-[var(--color-success-700)] border-[var(--color-success-200)]';
       case 'pending':
+      case 'unconfirmed':
         return 'bg-[var(--color-warning-50)] text-[var(--color-warning-700)] border-[var(--color-warning-200)]';
       case 'failed':
       case 'invalid':
@@ -118,13 +135,16 @@ export class PaymentReturnPageComponent implements OnInit {
     this.state.set('loading');
     this.backendMessage.set(undefined);
 
-    this.premiumService.handlePaymentReturn(params).subscribe({
-      next: (response) => this.applyReturnResult(response.data),
-      error: () => {
-        this.state.set('failed');
-        this.toast.error(this.transloco.translate('premium.errors.returnFailed'));
-      },
-    });
+    this.premiumService
+      .handlePaymentReturn(params)
+      .pipe(takeUntilDestroyed(this.destroy))
+      .subscribe({
+        next: (response) => this.applyReturnResult(response.data),
+        error: () => {
+          this.state.set('unconfirmed');
+          this.toast.error(this.transloco.translate('premium.errors.returnFailed'));
+        },
+      });
   }
 
   private applyReturnResult(data: PremiumPaymentReturnResponse | undefined): void {
@@ -144,7 +164,11 @@ export class PaymentReturnPageComponent implements OnInit {
     if (data.paymentSuccess) {
       this.state.set('success');
       this.toast.success(this.transloco.translate('premium.return.successTitle'));
-      this.userService.getMe(true).subscribe({ error: () => this.userService.clearMeCache() });
+      this.access.refresh();
+      this.userService
+        .getMe(true)
+        .pipe(takeUntilDestroyed(this.destroy))
+        .subscribe({ error: () => this.userService.clearMeCache() });
       return;
     }
 
@@ -169,10 +193,12 @@ export class PaymentReturnPageComponent implements OnInit {
       return false;
     }
 
-    return paymentStatus === 'PENDING'
-      || providerCode === '00'
-      || providerStatus === 'PAID'
-      || providerStatus === 'SUCCESS';
+    return (
+      paymentStatus === 'PENDING' ||
+      providerCode === '00' ||
+      providerStatus === 'PAID' ||
+      providerStatus === 'SUCCESS'
+    );
   }
 
   private isCancelled(data: PremiumPaymentReturnResponse): boolean {

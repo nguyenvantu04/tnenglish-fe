@@ -14,6 +14,8 @@ import { SpeakingApi } from '../speaking.api';
 import { SpeakingDeviceVoices } from '../audio/speaking-device-voices';
 import { SpeakingDeviceVoicePicker } from '../components/speaking-device-voice-picker';
 import { SpeakingOptions, SpeakingScenario, SpeakingSession } from '../speaking.models';
+import { FeatureAllowance } from '../../premium/components/feature-allowance';
+import { PlanAccessStore } from '../../premium/services/plan-access.store';
 
 @Component({
   selector: 'app-speaking-detail-page',
@@ -31,12 +33,14 @@ import { SpeakingOptions, SpeakingScenario, SpeakingSession } from '../speaking.
     SpeakingMicCheckComponent,
     SpeakingVoicePreviewComponent,
     SpeakingDeviceVoicePicker,
+    FeatureAllowance,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './speaking-detail-page.html',
 })
 export class SpeakingDetailPage {
   private readonly api = inject(SpeakingApi);
+  private readonly access = inject(PlanAccessStore);
   private readonly deviceVoices = inject(SpeakingDeviceVoices);
   private readonly router = inject(Router);
   private readonly destroy = inject(DestroyRef);
@@ -137,6 +141,7 @@ export class SpeakingDetailPage {
         next: (session) => {
           this.deviceVoices.pinSession(session.id);
           this.busy.set(false);
+          this.access.refreshUsage();
           try {
             sessionStorage.setItem('tn_speaking_fb_' + session.id, this.feedbackTiming());
           } catch {
@@ -146,6 +151,7 @@ export class SpeakingDetailPage {
         },
         error: (err) => {
           this.busy.set(false);
+          this.access.refreshUsage();
           this.error.set(err?.status === 409 ? 'activeElsewhereError' : 'create');
         },
       });
