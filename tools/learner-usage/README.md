@@ -21,11 +21,13 @@ Coverage includes:
 - Unknown, exhausted, blocked and granted usage, exact speaking seconds and benefit-aware upgrade suggestions.
 - Read-only usage recovery and draft-preserving links; direct refresh at the five consuming API boundaries, including synchronous results and navigation into Speaking/review.
 - Catalog conflicts, unavailable or ambiguous prices, exact payment-host validation and duplicate checkout prevention.
+- Shared Free/Premium allowances are merged only when validated limits, units, periods and timezones agree; real differences and unknown benefits stay separate.
+- The usage page owns a bounded scrolling viewport and registers it for route scroll restoration.
 - Verified, pending, cancelled, invalid and network-unconfirmed payment return states.
 
 ## Browser verification
 
-Use an isolated mock API adapter, never live account mutations. Check VI/EN at 375×812 and 1280×900:
+Use an isolated mock API adapter, never live account mutations. **Keep the production shell constraints** (`flex h-dvh overflow-hidden` with a `min-w-0 flex-1` route pane and a desktop sidebar); a bare router outlet can hide scrolling regressions. Check VI/EN at 375×812 and 1280×900:
 
 1. Free, active/expiring Premium and expired Premium; no renewal-as-refill wording.
 2. Exhausted, blocked, untracked and granted feature rows; server-provided reset times.
@@ -34,6 +36,8 @@ Use an isolated mock API adapter, never live account mutations. Check VI/EN at 3
 5. Typed Word AI context and generated result survive a read-only Refresh. Plan links open another tab without clearing the draft.
 6. Context Reading native dialog: Tab reaches plan links, opening them preserves the dialog and choices; Escape returns focus to its launcher.
 7. Keep the page open across a mocked expiry boundary; effective membership changes to Free without clearing recorded usage.
+8. Scroll the usage page using wheel, keyboard and touch where supported; reach the fifth card and Other limits footer without scrolling or overflowing the outer shell. Check returning to the top and focus visibility.
+9. When all five validated catalog allowances match, show one common value per feature and explicitly say upgrading does not increase them. Also check mixed and unconfirmed benefits; never merge two unknown values or fabricate a Premium uplift.
 
 ## Existing repository-wide blockers observed during this change
 

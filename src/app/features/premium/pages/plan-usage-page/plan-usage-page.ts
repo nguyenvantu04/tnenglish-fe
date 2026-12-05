@@ -7,10 +7,11 @@ import { PlanAccessStore } from '../../services/plan-access.store';
 import { LearnerNavigation } from '../../../../shared/components/learner-header/learner-header';
 import { StrokeIcon } from '../../../../shared/components/stroke-icon/stroke-icon';
 import { PlanUsageRow } from '../../services/plan-usage.api';
+import { PageScrollDirective } from '../../../../core/navigation/page-scroll.directive';
 
 @Component({
   selector: 'app-plan-usage-page',
-  imports: [TranslocoDirective, RouterLink, DatePipe, StrokeIcon, PlanMembership],
+  imports: [TranslocoDirective, RouterLink, DatePipe, StrokeIcon, PlanMembership, PageScrollDirective],
   templateUrl: './plan-usage-page.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

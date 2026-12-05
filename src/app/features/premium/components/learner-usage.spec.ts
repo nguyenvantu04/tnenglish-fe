@@ -10,6 +10,7 @@ import { PlanAccessStore, allowanceState } from '../services/plan-access.store';
 import { usage } from '../services/plan-access.testing';
 import { LearnerNavigation } from '../../../shared/components/learner-header/learner-header';
 import { PlanUsagePage } from '../pages/plan-usage-page/plan-usage-page';
+import { PageScroll } from '../../../core/navigation/page-scroll.directive';
 
 class Loader implements TranslocoLoader {
   getTranslation() {
@@ -19,6 +20,7 @@ class Loader implements TranslocoLoader {
         operations: '{{count}} uses',
         extra: 'Extra {{amount}}',
         until: 'use by',
+        viewBenefits: 'View Premium benefits',
         membership: {
           free: 'Free',
           premium: 'Premium active',
@@ -43,6 +45,7 @@ async function setup(
     | typeof PlanMembership
     | typeof PlanUsagePage = FeatureAllowance,
 ) {
+  const scroll = { attach: vi.fn(), detach: vi.fn() };
   const snapshot = signal(usage());
   const membership = signal('free');
   const access = {
@@ -64,6 +67,7 @@ async function setup(
     providers: [
       provideRouter([]),
       LearnerNavigation,
+      { provide: PageScroll, useValue: scroll },
       { provide: PlanAccessStore, useValue: access },
       provideTransloco({
         config: { availableLangs: ['en'], defaultLang: 'en', prodMode: true },
@@ -79,6 +83,7 @@ async function setup(
   return {
     fixture,
     access,
+    scroll,
     snapshot,
     membership,
     text: () => fixture.nativeElement.textContent as string,
@@ -144,12 +149,26 @@ describe('Learner usage presentation', () => {
     expect(text()).toContain('Premium expired · Using Free');
     expect(fixture.nativeElement.querySelector('a[href="/home/premium"]')).not.toBeNull();
   });
+  it('invites Free members to view benefits without claiming higher AI allowances', async () => {
+    const { fixture } = await setup(PlanMembership);
+    const link = fixture.nativeElement.querySelector('a[href="/home/premium"]');
+    expect(link.textContent.trim()).toBe('View Premium benefits');
+  });
   it('can suppress duplicate membership CTAs on the checkout page', async () => {
     const { fixture, membership } = await setup(PlanMembership);
     membership.set('expiring');
     fixture.componentRef.setInput('showActions', false);
     fixture.detectChanges();
     expect(fixture.nativeElement.querySelector('a')).toBeNull();
+  });
+  it('owns a bounded scrolling viewport inside the overflow-hidden learner shell', async () => {
+    const { fixture, scroll } = await setup(PlanUsagePage);
+    const viewport = fixture.nativeElement.querySelector('main');
+    expect(viewport.classList.contains('h-dvh')).toBe(true);
+    expect(viewport.classList.contains('overflow-y-auto')).toBe(true);
+    expect(scroll.attach).toHaveBeenCalledWith(viewport);
+    fixture.destroy();
+    expect(scroll.detach).toHaveBeenCalledWith(viewport);
   });
   it('renders all five feature cards, capped progress, and read-only refresh on the usage page', async () => {
     const { fixture, snapshot, access, text } = await setup(PlanUsagePage);

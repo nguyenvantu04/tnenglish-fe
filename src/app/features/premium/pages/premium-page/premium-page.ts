@@ -52,6 +52,9 @@ export class PremiumPageComponent implements OnInit {
   readonly catalog = signal<PlanCatalog | null>(null);
   readonly loadingCatalog = signal(false);
   readonly catalogError = signal(false);
+  readonly allAllowancesShared = computed(() =>
+    this.features.every((feature) => this.sharedAllowance(feature)),
+  );
 
   readonly drawerOpen = inject(LearnerNavigation).drawerOpen;
 
@@ -116,6 +119,21 @@ export class PremiumPageComponent implements OnInit {
       currency: 'VND',
       maximumFractionDigits: 0,
     }).format(offer.amountVnd);
+  }
+
+  sharedAllowance(feature: string): boolean {
+    const free = benefit(this.catalog(), feature, 'FREE');
+    const premium = benefit(this.catalog(), feature, 'PREMIUM');
+    return !!(
+      free &&
+      premium &&
+      free.limit === premium.limit &&
+      free.unit === premium.unit &&
+      free.period === premium.period &&
+      typeof free.timezone === 'string' &&
+      free.timezone.length > 0 &&
+      free.timezone === premium.timezone
+    );
   }
 
   benefitLabel(feature: string, plan: 'FREE' | 'PREMIUM'): string {

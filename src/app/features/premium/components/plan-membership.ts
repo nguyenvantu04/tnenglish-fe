@@ -50,7 +50,9 @@ import { PlanAccessStore } from '../services/plan-access.store';
         @if (showActions() && (access.membership() === 'expired' || access.isPremium())) {
           <a routerLink="/home/premium" class="btn-secondary">{{ t('learnerUsage.renew') }}</a>
         } @else if (showActions() && access.membership() === 'free') {
-          <a routerLink="/home/premium" class="btn-secondary">{{ t('learnerUsage.compare') }}</a>
+          <a routerLink="/home/premium" class="btn-secondary">{{
+            t('learnerUsage.viewBenefits')
+          }}</a>
         }
       </div>
       <p class="mt-4 max-w-prose text-sm leading-6 text-[var(--color-on-surface-muted)]">

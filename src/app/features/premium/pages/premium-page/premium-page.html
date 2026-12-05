@@ -143,26 +143,41 @@
 
         @if (catalog()) {
           <section class="app-card mt-8 rounded-2xl p-4 sm:p-6">
-            <h2 class="font-display text-xl font-semibold">{{ t('planUsage.comparison') }}</h2>
+            <h2 class="font-display text-xl font-semibold">
+              {{ t(allAllowancesShared() ? 'planUsage.sharedAllowances' : 'planUsage.comparison') }}
+            </h2>
             <p class="mt-2 text-sm text-[var(--color-on-surface-muted)]">
-              {{ t('planUsage.sameBenefits') }}
+              {{ t(allAllowancesShared() ? 'planUsage.sharedAllowancesHint' : 'planUsage.sameBenefits') }}
             </p>
             <div class="mt-4 divide-y divide-[var(--hairline)]">
               @for (feature of features; track feature) {
-                <div class="grid grid-cols-2 gap-4 py-4 sm:grid-cols-3">
+                <div
+                  class="grid grid-cols-2 gap-4 py-4 sm:grid-cols-3"
+                  [attr.data-allowance-feature]="feature"
+                  [attr.data-shared-allowance]="sharedAllowance(feature)"
+                >
                   <p class="col-span-2 text-sm font-semibold sm:col-span-1">
                     {{ t('aiAllowance.features.' + feature) }}
                   </p>
-                  <div class="text-sm tabular-nums">
-                    <p class="text-xs text-[var(--color-on-surface-muted)]">
-                      {{ t('premium.freeMember') }}
-                    </p>
-                    <p class="mt-1">{{ benefitLabel(feature, 'FREE') }}</p>
-                  </div>
-                  <div class="text-sm tabular-nums text-[var(--color-gold-700)]">
-                    <p class="text-xs">{{ t('premium.premiumMember') }}</p>
-                    <p class="mt-1 font-semibold">{{ benefitLabel(feature, 'PREMIUM') }}</p>
-                  </div>
+                  @if (sharedAllowance(feature)) {
+                    <div class="col-span-2 text-sm tabular-nums">
+                      <p class="text-xs text-[var(--color-on-surface-muted)]">
+                        {{ t('planUsage.bothPlans') }}
+                      </p>
+                      <p class="mt-1 font-semibold">{{ benefitLabel(feature, 'FREE') }}</p>
+                    </div>
+                  } @else {
+                    <div class="text-sm tabular-nums">
+                      <p class="text-xs text-[var(--color-on-surface-muted)]">
+                        {{ t('premium.freeMember') }}
+                      </p>
+                      <p class="mt-1">{{ benefitLabel(feature, 'FREE') }}</p>
+                    </div>
+                    <div class="text-sm tabular-nums text-[var(--color-gold-700)]">
+                      <p class="text-xs">{{ t('premium.premiumMember') }}</p>
+                      <p class="mt-1 font-semibold">{{ benefitLabel(feature, 'PREMIUM') }}</p>
+                    </div>
+                  }
                 </div>
               }
             </div>

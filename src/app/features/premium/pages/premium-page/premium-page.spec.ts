@@ -146,6 +146,54 @@ describe('Premium package choice and checkout', () => {
     expect(component.catalogError()).toBe(true);
     expect(component.catalog()).toBeNull();
   });
+  it('merges confirmed equal allowances instead of implying an AI upgrade benefit', async () => {
+    const { component, fixture } = await render();
+    const shared = catalog();
+    shared.benefits.forEach((row) => (row.limit = row.feature === 'speaking.practice' ? 1800 : 5));
+    component.catalog.set(shared);
+    fixture.detectChanges();
+    expect(component.allAllowancesShared()).toBe(true);
+    expect(fixture.nativeElement.querySelectorAll('[data-shared-allowance="true"]')).toHaveLength(5);
+    expect(fixture.nativeElement.textContent).toContain('planUsage.sharedAllowancesHint');
+    const speaking = fixture.nativeElement.querySelector('[data-allowance-feature="speaking.practice"]');
+    expect(speaking.textContent).toContain('planUsage.bothPlans');
+    expect(speaking.textContent).not.toContain('premium.premiumMember');
+    expect(speaking.textContent).not.toContain('premium.freeMember');
+  });
+  it('retains separate values for real differences and never merges unknown or mismatched periods', async () => {
+    const { component, fixture } = await render();
+    const mixed = catalog();
+    mixed.benefits.forEach((row) => (row.limit = 5));
+    mixed.benefits[3].limit = 20;
+    mixed.benefits[5].state = 'BASELINE_UNKNOWN';
+    mixed.benefits[7].timezone = 'Asia/Ho_Chi_Minh';
+    component.catalog.set(mixed);
+    fixture.detectChanges();
+    expect(component.allAllowancesShared()).toBe(false);
+    expect(component.sharedAllowance('speaking.practice')).toBe(true);
+    expect(component.sharedAllowance('writing.grading')).toBe(false);
+    expect(component.sharedAllowance('reading.explanation')).toBe(false);
+    expect(component.sharedAllowance('vocabulary.context-reading')).toBe(false);
+    const rows = fixture.nativeElement.querySelectorAll('[data-shared-allowance="false"]');
+    expect(rows).toHaveLength(3);
+    expect(fixture.nativeElement.textContent).not.toContain('planUsage.sharedAllowancesHint');
+    for (const row of rows) {
+      expect(row.textContent).toContain('premium.freeMember');
+      expect(row.textContent).toContain('premium.premiumMember');
+    }
+    mixed.benefits[1].period = 'MONTH' as 'DAY';
+    component.catalog.set({ ...mixed });
+    expect(component.sharedAllowance('speaking.practice')).toBe(false);
+  });
+  it('treats confirmed zero as a shared limit, not missing benefits', async () => {
+    const { component } = await render();
+    const zero = catalog();
+    zero.benefits.forEach((row) => (row.limit = 0));
+    component.catalog.set(zero);
+    expect(component.allAllowancesShared()).toBe(true);
+    component.catalog.set(null);
+    expect(component.allAllowancesShared()).toBe(false);
+  });
   it('disables checkout when server prices are unavailable', async () => {
     const { component, plans } = await render();
     plans.catalog.mockReturnValueOnce(throwError(() => new Error('offline')));
