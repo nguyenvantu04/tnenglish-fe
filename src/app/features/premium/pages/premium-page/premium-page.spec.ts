@@ -185,6 +185,24 @@ describe('Premium package choice and checkout', () => {
     component.catalog.set({ ...mixed });
     expect(component.sharedAllowance('speaking.practice')).toBe(false);
   });
+  it('renders all five approved Premium increases as separate server-provided benefits', async () => {
+    const { component, fixture } = await render();
+    const approved = catalog();
+    const free = [1800, 5, 30, 5, 20];
+    const premium = [3600, 15, 90, 15, 60];
+    approved.benefits.forEach((row, index) => {
+      row.limit = (row.plan === 'FREE' ? free : premium)[Math.floor(index / 2)];
+    });
+    component.catalog.set(approved);
+    fixture.detectChanges();
+    expect(component.allAllowancesShared()).toBe(false);
+    expect(fixture.nativeElement.querySelectorAll('[data-shared-allowance="false"]')).toHaveLength(5);
+    expect(fixture.nativeElement.textContent).not.toContain('planUsage.sharedAllowancesHint');
+    for (const row of fixture.nativeElement.querySelectorAll('[data-allowance-feature]')) {
+      expect(row.textContent).toContain('premium.freeMember');
+      expect(row.textContent).toContain('premium.premiumMember');
+    }
+  });
   it('treats confirmed zero as a shared limit, not missing benefits', async () => {
     const { component } = await render();
     const zero = catalog();
