@@ -1,7 +1,23 @@
 /// <reference types="@angular/localize" />
 
 import { bootstrapApplication } from '@angular/platform-browser';
-import { appConfig } from './app/app.config';
-import { AppComponent } from './app/app';
+import { isDevMode, provideBrowserGlobalErrorListeners } from '@angular/core';
+import { provideTransloco } from '@jsverse/transloco';
+import { FarewellComponent, FarewellTranslations } from './app/farewell/farewell';
 
-bootstrapApplication(AppComponent, appConfig).catch((err) => console.error(err));
+// Closure mode deliberately does not bootstrap the router, authentication or API services.
+// Every existing URL displays the same farewell without loading the old application.
+bootstrapApplication(FarewellComponent, {
+  providers: [
+    provideBrowserGlobalErrorListeners(),
+    provideTransloco({
+      config: {
+        availableLangs: ['vi', 'en'],
+        defaultLang: 'vi',
+        reRenderOnLangChange: true,
+        prodMode: !isDevMode(),
+      },
+      loader: FarewellTranslations,
+    }),
+  ],
+}).catch((err) => console.error(err));

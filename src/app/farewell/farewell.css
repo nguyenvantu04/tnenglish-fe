@@ -1,0 +1,14 @@
+:host {
+  display: block;
+  color-scheme: light;
+}
+
+.farewell-halo {
+  background:
+    radial-gradient(ellipse at 50% 35%, var(--color-brand-100), transparent 65%),
+    radial-gradient(ellipse at 100% 100%, var(--color-brand-50), transparent 50%);
+}
+
+.farewell-keepsake {
+  transform: rotate(-6deg);
+}
